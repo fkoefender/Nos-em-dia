@@ -14,16 +14,16 @@ import { combinados, contar, semFesta } from '../core/descobertas';
 import { planoGratis } from '../core/plano';
 import { medirCasal, medirPessoa, type Medicao, type TemaMedido } from '../core/medicao';
 import { lerCurso } from '../core/rascunhos';
-import { antesEHoje, fotoDoCasal, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, sinaisDaSemana, type OQueMudou } from '../core/relatorio';
+import { fotoDoCasal, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, type OQueMudou } from '../core/relatorio';
 import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
-import { Contagem, GraficoMeu, GraficoNiveis, fraseDoCaminho, TodosAndando } from '../ui/grafico';
+import { Contagem, GraficoMeu, GraficoNiveis, fraseDoCaminho, MinhasPistas, TodosAndando } from '../ui/grafico';
 import { Descoberta } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
-import { AntesHoje, Apagar, SolENuvem } from './historia';
+import { Apagar } from './historia';
 import { DIA } from '../core/seguranca';
 import { PodeFaltar } from './perguntas';
 
@@ -76,6 +76,7 @@ function SoMeu() {
   const nav = useNavigation();
   const { p, agora } = useLoja();
   const m = medirPessoa(p);
+  const proximoPasso = useProximoPasso();
   if (!m) {
     const [aberta, respondeu] = [!!rodadaAberta(p.grupos[1]), !!rodadaPronta(p.grupos[1])];
     return (
@@ -86,8 +87,6 @@ function SoMeu() {
       </>
     );
   }
-  const mudou = antesEHoje(p);
-  const semana = sinaisDaSemana(p, agora);
   return (
     <>
       <T>Medição de hoje, com {m.temas.length} de {GRUPOS.length} temas. Só você vê.</T>
@@ -103,47 +102,44 @@ function SoMeu() {
         <T tipo="titulo">{m.foco.pergunta}</T>
         <Botao texto="Conversar em separado" onPress={() => nav.navigate('Separada', { g: m.foco.grupo })} />
       </Bloco>
-      <Secao t="Os 15 temas, um por um" />
-      <T tipo="pequeno">A bolinha sai da sua última posição e vai até a atual. O caminho aparece quando você responde de novo ou revê um tema.</T>
-      {m.temas.map((t) => (
-        <Bloco key={t.grupo}>
-          <T tipo="sub">{t.nome}</T>
-          <GraficoMeu hoje={t.hoje} antes={t.antes} lugar={t.lugar} vinha={t.vinha} em={t.em} agora={agora} nome={t.nome} />
-          <T>{SENTIR_FAZER[t.hoje]}</T>
-          <Botao jeito="contorno" texto="Ver minhas respostas" leitura={`Ver minhas respostas de ${t.nome}`} onPress={() => nav.navigate('Respostas', { g: t.grupo })} />
-        </Bloco>
-      ))}
-      {m.faltam.map((t) => <CartaoVazio key={t.grupo} {...t} />)}
-      {mudou.length ? <Secao t="O que mudou nas suas respostas" /> : null}
-      {mudou.slice(0, 3).map((x) => <AntesHoje key={x.pergunta} m={x} />)}
-      {semana ? <><Secao t="Sua semana a dois" /><SolENuvem {...semana} /></> : null}
+      <Secao t="Entre o que você sente e o que você faz" />
+      <T tipo="pequeno">Ao lado de cada tema, o dia da sua última resposta. O traço mostra de onde a bolinha saiu. Toque no tema para abrir.</T>
+      <MinhasPistas
+        temas={m.temas}
+        faltam={m.faltam}
+        acao={proximoPasso}
+        quadro={(g) => {
+          const t = m.temas.find((x) => x.grupo === g)!;
+          return (
+            <Bloco>
+              <T tipo="sub">{t.nome}</T>
+              <GraficoMeu hoje={t.hoje} antes={t.antes} lugar={t.lugar} vinha={t.vinha} em={t.em} agora={agora} nome={t.nome} />
+              <T>{SENTIR_FAZER[t.hoje]}</T>
+              <Botao jeito="contorno" texto="Ver minhas respostas" leitura={`Ver minhas respostas de ${t.nome}`} onPress={() => nav.navigate('Respostas', { g: t.grupo })} />
+            </Bloco>
+          );
+        }}
+      />
     </>
   );
 }
 
-/** Botão curto, na cor do sol, para o meio do gráfico. */
-function BotaoNoGrafico({ texto, tema, onPress }: { texto: string; tema: string; onPress: () => void }) {
-  return <Botao texto={texto} leitura={`${texto}: ${tema}`} jeito="contorno" onPress={onPress} style={{ backgroundColor: cor.sol, minHeight: 46, paddingVertical: 8, paddingHorizontal: 18 }} />;
-}
-
 /** O próximo passo de quem ainda não tem medição no tema. */
-function useResponder(g: number): { texto: string; ir: () => void } {
+function useProximoPasso() {
   const nav = useNavigation();
   const { e, p } = useLoja();
-  if (rodadaPronta(p.grupos[g]) && !rodadaPronta(p.grupos[g])!.pulada) return { texto: 'Ver minhas respostas', ir: () => nav.navigate('Respostas', { g }) };
-  if (!A.temaLiberado(e, g)) return { texto: 'Conhecer este tema', ir: () => nav.navigate('Grupo', { g }) };
-  return { texto: rodadaAberta(p.grupos[g]) ? 'Voltar de onde parei' : 'Responder agora', ir: () => nav.navigate('Perguntas', { g }) };
+  return (g: number): { texto: string; ir: () => void } => {
+    if (rodadaPronta(p.grupos[g]) && !rodadaPronta(p.grupos[g])!.pulada) return { texto: 'Ver minhas respostas', ir: () => nav.navigate('Respostas', { g }) };
+    if (!A.temaLiberado(e, g)) return { texto: 'Conhecer este tema', ir: () => nav.navigate('Grupo', { g }) };
+    return { texto: rodadaAberta(p.grupos[g]) ? 'Voltar de onde parei' : 'Responder agora', ir: () => nav.navigate('Perguntas', { g }) };
+  };
 }
 
-function CartaoVazio({ grupo: g, nome }: { grupo: number; nome: string }) {
-  const { agora } = useLoja();
-  const { texto, ir } = useResponder(g);
-  return (
-    <Bloco>
-      <T tipo="sub">{nome}</T>
-      <GraficoMeu agora={agora} nome={nome} botao={<BotaoNoGrafico texto={texto} tema={nome} onPress={ir} />} />
-    </Bloco>
-  );
+/** Tirar a dúvida: só para quem ainda não reviu as próprias respostas. */
+function useTirarDuvida() {
+  const nav = useNavigation();
+  const { p } = useLoja();
+  return (g: number) => (rodadaPronta(p.grupos[g])?.revisadoEm ? undefined : { texto: lerCurso(p, g) ? 'Voltar de onde parei' : 'Tirar a dúvida', ir: () => nav.navigate('Separada', { g }) });
 }
 
 /** O retrato pelos níveis: quantos temas em cada um e o que eles mostram juntos. */
@@ -191,17 +187,14 @@ export function MudouNaSemana({ m, abrir }: { m: OQueMudou; abrir?: (g: number) 
 /** O convite de cada tema. "Alinhar" é a conversa dos dois, e só aparece quando o nível já é conhecido: em dúvida, o resultado pode ser qualquer um. */
 const chamada = (t: TemaMedido) => (t.situacao === 'a_confirmar' ? 'Tirar a dúvida' : t.nivel === 'afastando' || t.nivel === 'desalinhados' ? 'Alinhar este tema' : 'Conversar sobre este tema');
 
+/** O tema aberto dentro da lista. Só abre quem já tem medição. */
 function CartaoTema({ t }: { t: TemaMedido }) {
   const nav = useNavigation();
   const { p, agora } = useLoja();
-  const responder = useResponder(t.grupo);
   const confirmar = t.situacao === 'a_confirmar';
   const minha = rodadaPronta(p.grupos[t.grupo]);
   const parou = confirmar && !minha?.revisadoEm && !!lerCurso(p, t.grupo);
-  const acao = confirmar
-    ? minha?.revisadoEm ? null : { texto: parou ? 'Voltar de onde parei' : 'Tirar a dúvida', ir: () => nav.navigate('Separada', { g: t.grupo }) }
-    : t.situacao === 'comecar' ? responder : null;
-  const vazio = !t.medicoes.length;
+  const acao = useTirarDuvida()(t.grupo);
   return (
     <Bloco>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
@@ -209,21 +202,40 @@ function CartaoTema({ t }: { t: TemaMedido }) {
         <Circulos visao={{ situacao: t.situacao, passo: t.passo }} largura={58} />
       </View>
       <T tipo="forte">{t.rotulo}</T>
-      <GraficoNiveis medicoes={t.medicoes} agora={agora} nome={t.nome} atual={t.passo} vazio={t.rotulo} botao={acao ? <BotaoNoGrafico texto={acao.texto} tema={t.nome} onPress={acao.ir} /> : undefined} />
+      <GraficoNiveis medicoes={t.medicoes} agora={agora} nome={t.nome} atual={t.passo} vazio={t.rotulo} />
       {parou ? <T tipo="forte">{FALTA_CONFIRMAR.comecou}</T> : null}
       {confirmar ? <T>{FALTA_CONFIRMAR.texto}{minha?.revisadoEm ? ' Você já reviu as suas.' : ''}</T> : null}
-      {t.situacao === 'comecar' && minha && !minha.pulada ? <T>Você já respondeu. {ESPERA}</T> : null}
-      {acao && !vazio ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}
       {t.direcao ? <T tipo="pequeno">{t.direcao === 'primeira' ? PRIMEIRA_MEDICAO : fraseDoCaminho(t.direcao, t.passo!, t.medicoes.at(-2)?.passo)}{t.valeAtualizar ? ` Medido há ${Math.floor((agora - t.medicoes.at(-1)!.em) / DIA)} dias.` : ''}</T> : null}
-      {t.valeAtualizar && !acao && minha && !rodadaAberta(p.grupos[t.grupo]) && agora - minha.fim! > config.diasValeAtualizar * DIA ? <Botao texto="Atualizar este tema" leitura={`Atualizar este tema: ${t.nome}`} onPress={() => nav.navigate('Perguntas', { g: t.grupo })} /> : null}
-      {acao ? null : <Botao jeito="contorno" texto={chamada(t)} leitura={`${chamada(t)}: ${t.nome}`} onPress={() => nav.navigate('Grupo', { g: t.grupo })} />}
+      {confirmar && acao ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}
+      {t.valeAtualizar && !confirmar && minha && !rodadaAberta(p.grupos[t.grupo]) && agora - minha.fim! > config.diasValeAtualizar * DIA ? <Botao texto="Atualizar este tema" leitura={`Atualizar este tema: ${t.nome}`} onPress={() => nav.navigate('Perguntas', { g: t.grupo })} /> : null}
+      {confirmar && acao ? null : <Botao jeito="contorno" texto={chamada(t)} leitura={`${chamada(t)}: ${t.nome}`} onPress={() => nav.navigate('Grupo', { g: t.grupo })} />}
     </Bloco>
+  );
+}
+
+/** Todos os relatórios guardados, do mais novo ao mais antigo. Eles moram só aqui. */
+function Guardados() {
+  const nav = useNavigation();
+  const { e } = useLoja();
+  const [todos, setTodos] = useState(false);
+  const lista = [...e.casal.relatorios].reverse();
+  if (!lista.length) return null;
+  return (
+    <>
+      <Secao t="Relatórios guardados" />
+      <View>
+        {lista.slice(0, todos ? undefined : 3).map((em) => <Linha key={em} titulo={dataCurta(em)} detalhe="Como vocês estavam nesse dia" onPress={() => nav.navigate('Guardado', { em })} />)}
+      </View>
+      {lista.length > 3 && !todos ? <Botao jeito="texto" texto={`Ver os ${lista.length} relatórios`} onPress={() => setTodos(true)} /> : null}
+    </>
   );
 }
 
 function DoCasal() {
   const nav = useNavigation();
-  const { e, eu, par, agora, agir, fazer } = useLoja();
+  const { e, eu, par, p, agora, agir, fazer } = useLoja();
+  const proximoPasso = useProximoPasso();
+  const tirarDuvida = useTirarDuvida();
   const r = montarRelatorio(e, agora);
   const m = medirCasal(e, agora);
   // Só conta quando o relatório aparece mesmo, e não a tela de espera nem a dos planos.
@@ -274,14 +286,15 @@ function DoCasal() {
             <Botao jeito="contorno" texto="Agora não" onPress={() => { fazer('adiarOferta'); agir((x, em) => decidiuPlano(x, eu, 'recusou', em)); }} />
           </Bloco>
         )}
+        <Guardados />
         <T tipo="pequeno">O que já foi salvo continua visível, com ou sem assinatura.</T>
       </>
     );
   }
   const mudou = mudouPorUltimo(e, agora);
   const foco = m.temas.find((t) => t.grupo === m.foco?.grupo);
-  // Os medidos vêm antes, para a tela não começar vazia. Os outros continuam com o próprio gráfico.
-  const medidos = [...m.temas.filter((t) => t.situacao !== 'comecar'), ...m.temas.filter((t) => t.situacao === 'comecar')];
+  // A frase que já apareceu em "O que mudou" não se repete, e as antigas ficam na História.
+  const importantes = r.importantes.filter((f) => agora - f.em < config.fraseNoRelatorioDias * DIA && !mudou?.frases.some((x) => x.texto === f.texto));
   return (
     <>
       <T>{dataCurta(agora - 6 * 86_400_000)} a {dataCurta(agora)}, com os últimos dados que vocês salvaram.</T>
@@ -298,7 +311,13 @@ function DoCasal() {
       ) : null}
       <Retrato m={m} />
       <Secao t="De onde cada tema veio e onde está" />
-      <TodosAndando temas={m.temas} agora={agora} />
+      <TodosAndando
+        temas={m.temas}
+        agora={agora}
+        espera={(g) => { const minha = rodadaPronta(p.grupos[g]); return m.temas.find((t) => t.grupo === g)!.situacao === 'a_confirmar' ? (minha?.revisadoEm ? 'falta confirmar, você já reviu' : 'falta confirmar') : minha && !minha.pulada ? 'você já respondeu' : ''; }}
+        acao={(g) => { const s = m.temas.find((t) => t.grupo === g)!.situacao; return s === 'a_confirmar' ? tirarDuvida(g) : s === 'comecar' ? proximoPasso(g) : undefined; }}
+        quadro={(g) => <CartaoTema t={m.temas.find((t) => t.grupo === g)!} />}
+      />
       {m.cruzamento ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">O que os níveis mostram juntos</T>
@@ -314,9 +333,6 @@ function DoCasal() {
           <Botao texto={chamada(foco!)} leitura={`Olhar primeiro. ${chamada(foco!)}: ${foco!.nome}`} onPress={() => nav.navigate(foco!.situacao === 'a_confirmar' ? 'Separada' : 'Grupo', { g: foco!.grupo })} />
         </Bloco>
       ) : null}
-      <Secao t="Os 15 temas, um por um" />
-      <T tipo="pequeno">A bolinha vai da última posição até a atual. Para a direita, os dois estão mais perto.</T>
-      {medidos.map((t) => <CartaoTema key={t.grupo} t={t} />)}
       <Secao t="Combinados" />
       {r.tarefas.length || combinados(e).length ? null : <T>Nenhum pedido aceito ainda. Os combinados nascem de um pedido de vocês.</T>}
       {!r.tarefas.length && combinados(e).length ? <T>Nenhum combinado valendo agora. Vocês já criaram {combinados(e).length} desde o começo.</T> : null}
@@ -344,9 +360,9 @@ function DoCasal() {
         );
       })}
       <PedirDeNovo />
-      <Secao t="Importante para nós" />
+      {importantes.length || !r.importantes.length ? <Secao t="Importante para nós" /> : null}
       {r.importantes.length ? null : <T>Só entra aqui o que cada um liberou com Pode levar.</T>}
-      {r.importantes.map((f) => (
+      {importantes.map((f) => (
         <View key={f.id}>
           <T>“{f.texto}”</T>
           <T tipo="pequeno">{f.de}, sobre {f.tema}, {dataCurta(f.em)}</T>
@@ -356,14 +372,7 @@ function DoCasal() {
       <T tipo="pequeno">
         {planoGratis(e, eu, agora) ? 'O próximo relatório da semana chega 7 dias depois do primeiro.' : `O relatório da semana se guarda sozinho aos domingos, às ${config.plano.domingoHora}h, e aparece quando um de vocês abre o app.`}
       </T>
-      {e.casal.relatorios.length ? (
-        <>
-          <Secao t="Relatórios guardados" />
-          <View>
-            {e.casal.relatorios.slice(-3).reverse().map((em) => <Linha key={em} titulo={dataCurta(em)} detalhe="Como vocês estavam nesse dia" onPress={() => nav.navigate('Guardado', { em })} />)}
-          </View>
-        </>
-      ) : null}
+      <Guardados />
     </>
   );
 }

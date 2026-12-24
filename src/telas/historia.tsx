@@ -4,14 +4,14 @@ import { useNavigation } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { GRUPOS } from '../content/grupos';
 import * as A from '../core/acoes';
-import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaPronta, suspenso } from '../core/casal';
-import { combinados, lembrancas } from '../core/descobertas';
+import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, suspenso } from '../core/casal';
+import { lembrancas } from '../core/descobertas';
 import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
 import { medirCasal } from '../core/medicao';
-import { antesEHoje, COMECO, compararCom, datasParaComparar, semanasDeMomentos, type Mudanca } from '../core/relatorio';
+import { antesEHoje, compararCom, datasParaComparar, semanasDeMomentos, type Mudanca } from '../core/relatorio';
 import { diasDeHistorico, planoDoCasal } from '../core/assinatura';
 import type { Desejo } from '../core/tipos';
-import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
 import { useLoja } from '../ui/loja';
 import { Descoberta } from '../ui/prazer';
@@ -77,38 +77,35 @@ export function SolENuvem({ sol, nuvem }: { sol: number; nuvem: number }) {
 }
 
 /**
- * O caminho de cada tema e, embaixo, só o que mudou da data tocada até agora.
- * O Essencial compara com o último relatório; os outros planos, com qualquer data do gráfico.
+ * O caminho de cada tema e, embaixo, só o que mudou do dia tocado até agora. Só dá para tocar nos dias em que algum tema mudou.
  */
 function Caminhos({ medicao }: { medicao: ReturnType<typeof medirCasal> }) {
   const nav = useNavigation();
   const { e, agora } = useLoja();
   const [tocada, setTocada] = useState<number | null>(null);
   const temas = medicao?.temas ?? GRUPOS.map((g) => ({ grupo: g.id, nome: g.nome, medicoes: [] }));
-  const { inicio, doComeco, fins } = colunasDoTempo(temas, agora, diasDeHistorico(e, agora));
-  const datas = datasParaComparar(e, agora);
-  const essencial = planoDoCasal(e, agora)?.plano === 'essencial';
-  const livre = !!datas.length && !essencial && fins.length > 1;
-  const coluna = livre ? Math.min(tocada ?? 0, fins.length - 2) : undefined;
-  // Na primeira coluna, cada tema é comparado com o começo dele, mesmo que tenha sido medido um pouco depois.
-  const em = !livre ? datas[0] : coluna ? fins[coluna] : doComeco ? COMECO : inicio;
-  const lista = em === undefined ? [] : compararCom(e, em, agora).filter((x) => x.hoje);
+  const { fins, mudancas } = colunasDoTempo(temas, agora, diasDeHistorico(e, agora));
+  // O Essencial compara só com o último relatório, e isso já está em "O que mudou", no Relatório.
+  const livre = !!datasParaComparar(e, agora).length && planoDoCasal(e, agora)?.plano !== 'essencial';
+  const i = mudancas.findIndex((x) => x.k === tocada);
+  const toque = livre ? mudancas[i] : undefined;
+  // A mudança do dia tocado também entra: compara com a coluna de antes.
+  const lista = toque ? compararCom(e, fins[toque.k - 1], agora).filter((x) => x.hoje) : [];
   const mudaram = lista.filter((x) => x.antes && x.antes !== x.hoje);
   const iguais = lista.filter((x) => x.antes === x.hoje).length;
   const depois = lista.filter((x) => !x.antes).length;
-  const ir = (k: number) => setTocada(Math.max(0, Math.min(fins.length - 2, k)));
-  const dia = !livre ? `Do relatório de ${diaMes(em ?? agora)}` : coluna ? `De ${diaMes(fins[coluna])}` : doComeco ? 'Do começo' : `De ${diaMes(inicio)}`;
+  const periodo = toque && `De ${diaMes(toque.em)} até agora`;
   return (
     <>
-      <GraficoDoTempo temas={temas} agora={agora} abrir={(g) => nav.navigate('Grupo', { g })} coluna={tocada === null ? undefined : coluna} periodo={tocada === null ? undefined : `${dia} até agora`} escolher={livre ? ir : undefined} />
-      {lista.length && (mudaram.length || tocada !== null) ? (
+      <GraficoDoTempo temas={temas} agora={agora} abrir={(g) => nav.navigate('Grupo', { g })} coluna={toque?.k} periodo={periodo} escolher={livre ? setTocada : undefined} />
+      {periodo ? (
         <Bloco>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <T tipo="sub" style={{ flex: 1 }}>{dia} até agora</T>
-            {coluna !== undefined ? <Seta lado="antes" desligada={coluna === 0} onPress={() => ir(coluna - 1)} /> : null}
-            {coluna !== undefined ? <Seta lado="depois" desligada={coluna === fins.length - 2} onPress={() => ir(coluna + 1)} /> : null}
+            <T tipo="sub" style={{ flex: 1 }}>{periodo}</T>
+            {mudancas.length > 1 ? <Seta lado="antes" desligada={i <= 0} onPress={() => setTocada(mudancas[i - 1].k)} /> : null}
+            {mudancas.length > 1 ? <Seta lado="depois" desligada={i === mudancas.length - 1} onPress={() => setTocada(mudancas[i + 1].k)} /> : null}
           </View>
-          {mudaram.length ? null : <T>Nenhum tema mudou de posição.</T>}
+          {mudaram.length ? null : <T>Os temas voltaram à posição em que estavam.</T>}
           {mudaram.map((x) => (
             <View key={x.grupo} accessible accessibilityLabel={`${x.nome}: de ${NOME_NIVEL[x.antes!]} para ${NOME_NIVEL[x.hoje!]}`} style={{ gap: 2 }}>
               <T tipo="forte">{x.nome}</T>
@@ -162,6 +159,7 @@ function LinhaDoTempo({ marcos }: { marcos: Marco[] }) {
             <View style={{ flex: 1, paddingBottom: 16 }}>
               <T>{m.texto}</T>
               <T tipo="pequeno">{dataCurta(m.em)}</T>
+              {m.apagar ? <Apagar {...m.apagar} /> : null}
             </View>
           </View>
         ))}
@@ -172,19 +170,18 @@ function LinhaDoTempo({ marcos }: { marcos: Marco[] }) {
 }
 
 export function Historia() {
-  const { e, eu, par, p, agir, fazer, agora } = useLoja();
+  const { e, eu, par, p, agir, agora } = useLoja();
   const nav = useNavigation();
   const [lado, setLado] = useState<'minha' | 'nossa'>(e.casal.ativo && !suspenso(e) ? 'nossa' : 'minha');
   const [texto, setTexto] = useState('');
   const fora = !e.casal.ativo || suspenso(e);
-  const linha = lado === 'minha' ? minhaLinha(e, eu) : nossaLinha(e, agora);
+  const linha = lado === 'minha' ? minhaLinha(e, eu) : nossaLinha(e, eu, agora);
   const [todas, setTodas] = useState(false);
   const medicao = medirCasal(e, agora);
   const mudancas = antesEHoje(p);
   const semanas = semanasDeMomentos(p);
-  const feitos = GRUPOS.filter((g) => rodadaPronta(p.grupos[g.id]));
-  const frases = e.casal.frases.filter((f) => f.de === eu);
-  const doCasal = (['A', 'B'] as const).flatMap((q) => e.pessoas[q].desejos.filter((d) => d.doCasal).map((d) => ({ ...d, de: e.pessoas[q].apelido })));
+  // Com a história do casal aberta, as frases ficam lá, com o botão de apagar.
+  const frases = fora ? e.casal.frases.filter((f) => f.de === eu) : [];
   return (
     <Tela>
       <T tipo="grande">História da relação</T>
@@ -243,13 +240,6 @@ export function Historia() {
               <Apagar tipo="frase" id={f.id} nome={f.texto} />
             </Bloco>
           ))}
-          <T tipo="sub" style={{ marginTop: 10 }}>Suas respostas por tema</T>
-          {feitos.length ? null : <T>Elas aparecem aqui depois do primeiro grupo.</T>}
-          <View>
-            {feitos.map((g) => (
-              <Linha key={g.id} titulo={g.nome} detalhe={`${p.grupos[g.id].rodadas.filter((r) => r.fim).length}ª rodada, ${dataCurta(rodadaPronta(p.grupos[g.id])!.fim!)}`} onPress={() => nav.navigate('Respostas', { g: g.id })} />
-            ))}
-          </View>
         </>
       ) : fora ? (
         <>
@@ -264,28 +254,7 @@ export function Historia() {
           {medicao ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
           <Caminhos medicao={medicao} />
           <LinhaDoTempo key="nossa" marcos={linha} />
-          <T tipo="sub" style={{ marginTop: 10 }}>Relatórios guardados</T>
-          {e.casal.relatorios.length ? null : <T>Ao guardar um relatório, ele fica aqui para vocês abrirem quando quiserem.</T>}
-          <View>
-            {[...e.casal.relatorios].reverse().map((em) => <Linha key={em} titulo={dataCurta(em)} detalhe="Como vocês estavam nesse dia" onPress={() => nav.navigate('Guardado', { em })} />)}
-          </View>
-          <T tipo="sub" style={{ marginTop: 10 }}>Frases que vocês trouxeram</T>
-          {e.casal.frases.length ? e.casal.frases.map((f) => (
-            <View key={f.id}>
-              <T>“{f.texto}” ({e.pessoas[f.de].apelido}, {dataCurta(f.em)})</T>
-              {f.de === eu ? <Apagar tipo="frase" id={f.id} nome={f.texto} /> : null}
-            </View>
-          )) : <T>Só entra aqui o que cada um escolheu enviar.</T>}
-          <T tipo="sub" style={{ marginTop: 10 }}>Sonhos que vocês dividiram</T>
-          {doCasal.length ? doCasal.map((d) => <T key={d.id}>{d.texto} ({d.de}). {SITUACAO[d.situacao]}.</T>) : <T>Cada um escolhe o que mostrar aqui.</T>}
-          <T tipo="sub" style={{ marginTop: 10 }}>Combinados que vocês criaram</T>
-          {combinados(e).length ? null : <T>Nas conversas, cada um pode fazer um pedido. Os aceitos ficam aqui.</T>}
-          {combinados(e).map((x) => (
-            <Bloco key={x.id}>
-              <T>{x.proposta ?? x.texto}, {dataCurta(x.em)}</T>
-              <Apagar tipo="combinado" id={x.id} nome={x.proposta ?? x.texto} />
-            </Bloco>
-          ))}
+          <T tipo="pequeno">Combinados, frases e sonhos que vocês dividirem também entram na linha do tempo.</T>
         </>
       )}
     </Tela>

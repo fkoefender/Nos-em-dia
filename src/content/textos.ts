@@ -82,10 +82,10 @@ export const CONTATOS = [
 ];
 
 export const SIGNIFICADO = {
-  alinhados: 'Os dois estão bem e contam a mesma história.',
+  alinhados: 'Os dois se sentem perto, e as respostas combinam. Concordar que estão longe não conta como alinhado.',
   alinhando: 'Ainda há diferenças, e a base de vocês aparece mais.',
   desalinhando: 'Ainda há base, e há pontos pedindo conversa.',
-  desalinhados: 'Pelo menos uma pessoa está mal, ou os dois vivem relações diferentes.',
+  desalinhados: 'Pelo menos uma pessoa se sente longe, ou os dois vivem relações diferentes.',
 };
 
 /** O texto só cita a posição em que o tema está. Outra posição só aparece quando ele passou de uma para a outra. */

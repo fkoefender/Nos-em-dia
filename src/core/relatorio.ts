@@ -165,13 +165,6 @@ export function semanasDeMomentos(p: Pessoa): { de: number; sol: number; nuvem: 
   return [...semanas.values()].sort((a, b) => b.de - a.de);
 }
 
-/** Sol e nuvem dos últimos 7 dias. */
-export function sinaisDaSemana(p: Pessoa, agora: number): { sol: number; nuvem: number } | null {
-  const l = p.momentos.filter((m) => agora - m.em <= 7 * DIA);
-  const [sol, nuvem] = (['sol', 'nuvem'] as const).map((v) => l.filter((m) => m.valor === v).length);
-  return sol + nuvem ? { sol, nuvem } : null;
-}
-
 /** Depois de responder tudo, o app continua acompanhando: o tema que a própria pessoa respondeu há mais tempo é o próximo a refazer. */
 export function temaParaRefazer(e: Estado, q: Quem, agora: number): { grupo: number; nome: string; dias: number; em: number; vale: boolean } | null {
   const prontos = GRUPOS.flatMap((g) => {

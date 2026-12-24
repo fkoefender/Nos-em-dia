@@ -9,21 +9,24 @@ describe('história da relação', () => {
     const e = A.estadoInicial();
     A.entrar(e, 'A', { estatisticas: false, percurso: false }, T0);
     expect(minhaLinha(e, 'A')).toEqual([{ em: T0, texto: 'Você começou a usar o app.' }]);
-    expect(nossaLinha(e, T0)).toEqual([]);
+    expect(nossaLinha(e, 'A', T0)).toEqual([]);
   });
   it('conta o caminho do casal, do mais novo ao mais antigo, e diz para onde cada tema foi', () => {
     const e = A.casalDeExemplo(T0);
-    const l = nossaLinha(e, T0);
+    const l = nossaLinha(e, 'A', T0);
     expect(l.map((x) => x.em)).toEqual([...l.map((x) => x.em)].sort((a, b) => b - a));
     expect(l.at(-1)!.texto).toBe('Vocês passaram a usar o app como casal.');
     expect(l.some((x) => x.texto.startsWith('Vocês combinaram'))).toBe(true);
+    expect(l.some((x) => /relatório/.test(x.texto))).toBe(false);
+    // Cada um só apaga a própria frase.
+    expect(l.filter((x) => x.apagar?.tipo === 'frase')).toHaveLength(e.casal.frases.filter((f) => f.de === 'A').length);
     expect(l.map((x) => x.texto)).toContain('Comunicação: de Desalinhando para Alinhados.');
     expect(l.some((x) => /: primeiro retrato de vocês, em /.test(x.texto))).toBe(true);
   });
   it('some por inteiro quando o resultado do casal está fora do ar', () => {
     const e = A.casalDeExemplo(T0);
     A.alternarPausa(e, 'B');
-    expect(nossaLinha(e, T0)).toEqual([]);
+    expect(nossaLinha(e, 'A', T0)).toEqual([]);
   });
   it('na prévia, duas pessoas que já entraram ficam conectadas; quem desfez o vínculo não', () => {
     const e = A.estadoInicial();

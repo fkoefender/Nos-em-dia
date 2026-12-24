@@ -22,6 +22,8 @@ export const CONFIG_PADRAO = {
   diasValeAtualizar: 30,
   /** Até quando uma mudança ainda aparece em "O que mudou" se nada mais novo aconteceu. */
   mudouAteDias: 30,
+  /** Até quando uma frase aparece em "Importante para nós". Depois, ela fica só na História. */
+  fraseNoRelatorioDias: 30,
   validade: { segundosPorPergunta: 5, mesmaPosicao: 0.8, diferencaPar: 2 },
   convite: {
     dias: 7,
