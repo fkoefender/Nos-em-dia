@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="widget_nome">Nós em Dia</string>
+  <string name="widget_descricao">Um toque para o seu dia</string>
+  <string name="widget_pergunta">Como está o tempo aí?</string>
+  <string name="widget_sol">Sol</string>
+  <string name="widget_nuvem">Nuvem</string>
+  <string name="widget_anotado">Anotado</string>
+  <string name="widget_comecar">Abra o app para começar</string>
+  <color name="widget_fundo">#DDF0FD</color>
+  <color name="widget_tinta">#12263F</color>
+  <color name="widget_botao">#FFFFFF</color>
+</resources>

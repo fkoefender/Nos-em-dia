@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["WidgetSolNuvemModule"] },
+  "android": { "modules": ["br.com.nosemdia.widget.WidgetSolNuvemModule"] }
+}

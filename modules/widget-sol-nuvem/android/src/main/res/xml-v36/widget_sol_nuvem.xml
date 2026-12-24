@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fora da tela bloqueada, onde o Android 16 passou a aceitar widgets. Só muda widgetCategory em relação a res/xml. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:description="@string/widget_descricao"
+  android:initialLayout="@layout/widget_sol_nuvem"
+  android:minWidth="180dp"
+  android:minHeight="110dp"
+  android:minResizeWidth="150dp"
+  android:minResizeHeight="100dp"
+  android:previewLayout="@layout/widget_previa"
+  android:resizeMode="horizontal|vertical"
+  android:targetCellWidth="3"
+  android:targetCellHeight="2"
+  android:updatePeriodMillis="1800000"
+  android:widgetCategory="home_screen|not_keyguard" />

@@ -1,3 +1,5 @@
+// @ts-expect-error o app não usa os tipos do Node; só este teste lê arquivos
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as T from '../content/textos';
 import { GRUPOS } from '../content/grupos';
@@ -691,5 +693,45 @@ describe('lembretes', () => {
     A.apagarItem(e, 'A', 'frase', e.casal.frases[0].id);
     A.apagarItem(e, 'B', 'combinado', e.casal.pedidos[0].id);
     expect([e.casal.frases.length, e.casal.pedidos.length, e.casal.ativo]).toEqual([0, 0, true]);
+  });
+});
+
+describe('widget', () => {
+  const toque = (valor: 'sol' | 'nuvem', em: number) => ({ id: `${em}`, valor, em });
+  const doWidget = (e: Estado) => e.pessoas.A.momentos.filter((m) => m.origem === 'widget').map((m) => [m.valor, m.em - AGORA]);
+
+  it('sem aceite, nenhum toque entra', () => {
+    const e = casal();
+    A.guardarToquesDoWidget(e, 'A', [toque('sol', AGORA)], AGORA);
+    expect(e.pessoas.A.momentos).toEqual([]);
+  });
+
+  it('segundo toque em até 1 minuto corrige, e ler de novo não repete', () => {
+    const e = casal();
+    A.mudarPermissao(e, 'A', 'momentos', true, AGORA);
+    const lote = [toque('nuvem', AGORA + 60_000), toque('sol', AGORA), toque('sol', AGORA + 61_000), toque('sol', AGORA + 2 * DIA)];
+    for (let i = 0; i < 2; i++) A.guardarToquesDoWidget(e, 'A', lote, AGORA + DIA);
+    expect(doWidget(e)).toEqual([['nuvem', 0], ['sol', 61_000]]);
+  });
+
+  it('o toque no widget não gasta o limite do dia', () => {
+    const e = casal();
+    A.mudarPermissao(e, 'A', 'momentos', true, AGORA);
+    e.pessoas.A.logada = true;
+    A.guardarRotina(e, 'A', 3, rotinaPadrao(), true, AGORA);
+    const antes = JSON.stringify(e.pessoas.A.agenda);
+    A.guardarToquesDoWidget(e, 'A', [toque('sol', AGORA)], AGORA);
+    A.atualizarAgenda(e, 'A', AGORA);
+    expect(JSON.stringify(e.pessoas.A.agenda)).toBe(antes);
+  });
+
+  it('os textos e o código dos dois aparelhos combinam com o app', () => {
+    const ler = (x: string) => readFileSync(new URL(`../../${x}`, import.meta.url), 'utf8');
+    const android = ler('modules/widget-sol-nuvem/android/src/main/res/values/widget.xml');
+    const iphone = ler('targets/widget/SolNuvem.swift');
+    for (const x of [android, iphone]) for (const t of [T.WIDGET.nome, T.WIDGET.descricao, T.WIDGET.anotado, T.WIDGET.comecar, config.avisos.perguntas[0]]) expect(x).toContain(t);
+    expect(ler('modules/widget-sol-nuvem/ios/Caderno.swift')).toBe(ler('targets/widget/Caderno.swift'));
+    const [comum, novo] = ['xml', 'xml-v36'].map((x) => ler(`modules/widget-sol-nuvem/android/src/main/res/${x}/widget_sol_nuvem.xml`).replace(/<!--.*?-->/s, ''));
+    expect(novo).toBe(comum.replace('home_screen', 'home_screen|not_keyguard'));
   });
 });

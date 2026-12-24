@@ -9,7 +9,15 @@
     "backgroundColor": "#DDF0FD",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "br.com.nosemdia.app"
+      "bundleIdentifier": "br.com.nosemdia.app",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.br.com.nosemdia.app"
+        ]
+      },
+      "infoPlist": {
+        "GrupoDoWidget": "group.br.com.nosemdia.app"
+      }
     },
     "android": {
       "package": "br.com.nosemdia.app",
@@ -53,7 +61,8 @@
           "calendarPermission": false,
           "remindersPermission": false
         }
-      ]
+      ],
+      "@bacons/apple-targets"
     ]
   }
 }

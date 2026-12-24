@@ -10,7 +10,7 @@ import { guardarRelatorio, plano14 } from './plano';
 import { roteiro } from './trio';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
 import { VERSAO_ACEITE } from '../content/textos';
-import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Rodada, RespostaAviso, Gesto, Lembrete } from './tipos';
+import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Rodada, RespostaAviso, ToqueDoWidget, Gesto, Lembrete } from './tipos';
 import { outra } from './tipos';
 
 const novoId = () => Math.random().toString(36).slice(2, 10);
@@ -378,6 +378,24 @@ export function falarNoTrio(e: Estado, q: Quem, texto: string, agora: number): '
 export function marcarMomento(e: Estado, q: Quem, valor: Momento['valor'], origem: Momento['origem'], agora: number) {
   if (!e.pessoas[q].permissoes.momentos) return;
   e.pessoas[q].momentos.push({ em: agora, valor, origem });
+}
+
+/**
+ * Junta ao mapa os toques do widget. Sem aceite, nada entra. Um segundo toque logo depois corrige o primeiro,
+ * e ler o mesmo toque duas vezes não o repete.
+ */
+export function guardarToquesDoWidget(e: Estado, q: Quem, toques: ToqueDoWidget[], agora: number) {
+  const p = e.pessoas[q];
+  if (!p.permissoes.momentos) return;
+  for (const t of [...toques].sort((a, b) => a.em - b.em)) {
+    if (t.em > agora) continue;
+    const meus = p.momentos.filter((m) => m.origem === 'widget');
+    if (meus.some((m) => m.em === t.em)) continue;
+    const anterior = meus.find((m) => t.em > m.em && t.em - m.em <= config.avisos.widgetCorrigeSegundos * 1000);
+    if (anterior) anterior.valor = t.valor;
+    else p.momentos.push({ em: t.em, valor: t.valor, origem: 'widget' });
+  }
+  p.momentos.sort((a, b) => a.em - b.em);
 }
 
 /** Resposta a uma notificação: guarda também o primeiro envio, o motivo do horário e se foi adiada. */

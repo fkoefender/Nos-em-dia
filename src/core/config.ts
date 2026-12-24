@@ -28,6 +28,8 @@ export const CONFIG_PADRAO = {
     /** Textos discretos. O primeiro é a sugestão. A pessoa também pode escrever o dela. */
     perguntas: ['Como está o tempo aí?', 'Sol ou nuvem?'],
     fraseMaximo: 40,
+    /** No widget, um segundo toque dentro deste tempo corrige o primeiro. */
+    widgetCorrigeSegundos: 60,
     /** Começos de palavra que entregariam o assunto ou um dado sensível na tela bloqueada, sem acento. */
     reveladoras: [
       'amad', 'amor', 'relac', 'casal', 'casament', 'casad', 'namor', 'marido', 'mulher', 'espos', 'parceir', 'conjuge', 'sentind', 'sentiment',

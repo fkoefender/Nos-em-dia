@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { ACEITE, ATIVAR, CALENDARIO, GESTOS, MARCAR_PARA_OUTRO, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
+import { ACEITE, ATIVAR, CALENDARIO, GESTOS, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, suspenso } from '../core/casal';
 import { config } from '../core/config';
@@ -9,6 +9,7 @@ import type { Estado, Gesto, Lembrete } from '../core/tipos';
 import { inicioDoDia, mapaDaSemana, padroes, fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { porNoCalendario, temCalendario } from '../nativo/calendario';
+import { fixarWidget, podeFixar, temWidget } from '../nativo/widget';
 import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
@@ -164,6 +165,31 @@ export function Momentos() {
         else if (s.violencia) nav.navigate('Checagem', {});
       }} />
 
+      {p.permissoes.momentos ? (
+        <>
+          <T tipo="forte">Que pergunta deve aparecer?</T>
+          {config.avisos.perguntas.map((t) => (
+            <Escolha key={t} marcado={frase === null && perguntaDoAviso(p, e.pessoas[par].apelido) === t} texto={t} onPress={() => { setFrase(null); mudar({ pergunta: t }); }} />
+          ))}
+          <Escolha marcado={frase !== null || propria} texto={propria && frase === null ? `A minha: ${perguntaDoAviso(p, e.pessoas[par].apelido)}` : 'Escrever a minha frase'} onPress={() => setFrase(propria ? perguntaDoAviso(p, e.pessoas[par].apelido) : '')} />
+          {frase !== null ? (
+            <Bloco>
+              <Campo rotulo="Minha frase" valor={frase} mudar={setFrase} dica="Escolha algo que só você entenda" linhas={1} maximo={config.avisos.fraseMaximo} />
+              {frase.trim() ? (
+                <Bloco fundo={cor.tinta}>
+                  <T tipo="forte" style={{ color: cor.branco }}>{frase.trim()}</T>
+                  <T style={{ color: cor.branco }}>{botoes}</T>
+                </Bloco>
+              ) : null}
+              {fraseDiscreta(frase, e.pessoas[par].apelido) ? null : <T tipo="forte">Quem olhar a tela pode entender o assunto. Tente outra frase.</T>}
+              <Botao texto="Usar esta frase" desligado={!frase.trim() || !fraseDiscreta(frase, e.pessoas[par].apelido)} onPress={() => { mudar({ pergunta: frase.trim() }); setFrase(null); }} />
+              <T tipo="pequeno">Sua frase fica só neste aparelho.</T>
+            </Bloco>
+          ) : null}
+          {temWidget ? <CartaoWidget pergunta={perguntaDoAviso(p, e.pessoas[par].apelido)} /> : null}
+        </>
+      ) : null}
+
       <T tipo="sub" style={{ marginTop: 12 }}>Notificações</T>
       {p.logada ? (
         <>
@@ -177,25 +203,6 @@ export function Momentos() {
                 <T style={{ color: cor.branco }}>{botoes}</T>
               </Bloco>
               <T tipo="pequeno">O relógio adia a pergunta uma vez, por {config.avisos.adiarMinutos} minutos. Na volta, dá para pular.</T>
-              <T tipo="forte">Que pergunta deve aparecer?</T>
-              {config.avisos.perguntas.map((t) => (
-                <Escolha key={t} marcado={frase === null && perguntaDoAviso(p, e.pessoas[par].apelido) === t} texto={t} onPress={() => { setFrase(null); mudar({ pergunta: t }); }} />
-              ))}
-              <Escolha marcado={frase !== null || propria} texto={propria && frase === null ? `A minha: ${perguntaDoAviso(p, e.pessoas[par].apelido)}` : 'Escrever a minha frase'} onPress={() => setFrase(propria ? perguntaDoAviso(p, e.pessoas[par].apelido) : '')} />
-              {frase !== null ? (
-                <Bloco>
-                  <Campo rotulo="Minha frase" valor={frase} mudar={setFrase} dica="Escolha algo que só você entenda" linhas={1} maximo={config.avisos.fraseMaximo} />
-                  {frase.trim() ? (
-                    <Bloco fundo={cor.tinta}>
-                      <T tipo="forte" style={{ color: cor.branco }}>{frase.trim()}</T>
-                      <T style={{ color: cor.branco }}>{botoes}</T>
-                    </Bloco>
-                  ) : null}
-                  {fraseDiscreta(frase, e.pessoas[par].apelido) ? null : <T tipo="forte">Quem olhar a tela pode entender o assunto. Tente outra frase.</T>}
-                  <Botao texto="Usar esta frase" desligado={!frase.trim() || !fraseDiscreta(frase, e.pessoas[par].apelido)} onPress={() => { mudar({ pergunta: frase.trim() }); setFrase(null); }} />
-                  <T tipo="pequeno">Sua frase fica só neste aparelho.</T>
-                </Bloco>
-              ) : null}
               {p.permissoes.momentos ? <Botao jeito="contorno" texto="Mudar quantidade e momentos" onPress={() => nav.navigate('Ativar', { passo: 2 })} /> : null}
               {config.previa && p.agenda.length ? <T tipo="pequeno">Próximas, visíveis só na prévia: {p.agenda.slice(0, 3).map((a) => diaHora(a.em)).join('; ')}.</T> : null}
             </>
@@ -208,6 +215,53 @@ export function Momentos() {
         </>
       )}
     </Tela>
+  );
+}
+
+function CartaoWidget({ pergunta }: { pergunta: string }) {
+  const { eu, agir } = useLoja();
+  const [anotado, setAnotado] = useState(false);
+  const [recado, setRecado] = useState('');
+  useEffect(() => {
+    if (!anotado) return;
+    const t = setTimeout(() => setAnotado(false), 3000);
+    return () => clearTimeout(t);
+  }, [anotado]);
+  const tocar = (valor: 'sol' | 'nuvem') => {
+    agir((x, em) => A.guardarToquesDoWidget(x, eu, [{ id: String(em), valor, em }], em));
+    setAnotado(true);
+  };
+  return (
+    <>
+      <T tipo="sub" style={{ marginTop: 12 }}>{WIDGET.titulo}</T>
+      <T>{WIDGET.explica}</T>
+      {config.previa ? (
+        <View style={{ alignSelf: 'center', width: 260, height: 150, borderRadius: 24, padding: 14, gap: 10, backgroundColor: cor.ceuClaro, justifyContent: 'center' }}>
+          {anotado ? (
+            <T tipo="forte" style={{ textAlign: 'center' }}>{WIDGET.anotado}</T>
+          ) : (
+            <>
+              <T tipo="forte" style={{ textAlign: 'center' }}>{pergunta}</T>
+              <View style={{ flex: 1, flexDirection: 'row', gap: 10 }}>
+                {([['sol', 'Sol', <Sol key="s" />], ['nuvem', 'Nuvem', <Nuvem key="n" />]] as const).map(([valor, nome, arte]) => (
+                  <Toque key={valor} accessibilityRole="button" accessibilityLabel={`${nome} no widget`} onPress={() => tocar(valor)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: cor.branco }}>
+                    {arte}
+                    <T tipo="pequeno">{nome}</T>
+                  </Toque>
+                ))}
+              </View>
+            </>
+          )}
+        </View>
+      ) : null}
+      <T tipo="pequeno">{WIDGET.corrige}</T>
+      {podeFixar ? (
+        <Botao jeito="contorno" texto="Pôr na tela inicial" onPress={() => fixarWidget().then((ok) => setRecado(ok ? '' : WIDGET.comoAndroid)).catch(() => setRecado(WIDGET.comoAndroid))} />
+      ) : (
+        <T tipo="pequeno">{WIDGET.comoIphone}{config.previa ? ` ${WIDGET.comoAndroid}` : ''}</T>
+      )}
+      {recado ? <T tipo="pequeno">{recado}</T> : null}
+    </>
   );
 }
 

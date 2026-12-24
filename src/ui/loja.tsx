@@ -1,11 +1,14 @@
 import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 import * as A from '../core/acoes';
 import { config, structuredCloneSimples } from '../core/config';
 import type { Estado, Pessoa, Quem } from '../core/tipos';
 import { outra } from '../core/tipos';
 import { podeRegistrar, registrarToque } from '../core/toques';
 import { ligarVibracao, ouvirToques } from './toque';
+import { perguntaDoAviso } from '../core/momentos';
 import { gravar, ler } from '../nativo/guardar';
+import { configurarWidget, descartarToques, lerToques } from '../nativo/widget';
 import { agendar, ouvirRespostas } from '../nativo/avisos';
 
 const CHAVE = 'estado-v1';
@@ -33,8 +36,10 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       atual.current = novo;
       setE(novo);
       const { percurso, ...resto } = novo;
-      gravar(CHAVE, JSON.stringify(resto)).catch(() => {});
+      const gravou = gravar(CHAVE, JSON.stringify(resto));
+      gravou.catch(() => {});
       gravar(CHAVE_PERCURSO, JSON.stringify(percurso)).catch(() => {});
+      return gravou;
     };
     return {
       aplicar,
@@ -43,6 +48,15 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
         const saida = acao(copia, Date.now() + copia.relogio);
         aplicar(copia);
         return saida;
+      },
+      /** Os toques só saem do widget depois de gravados no banco do app. */
+      async colherWidget() {
+        const toques = await lerToques();
+        if (!toques.length || !atual.current) return;
+        const copia = structuredCloneSimples(atual.current);
+        A.guardarToquesDoWidget(copia, copia.ativa, toques, Date.now());
+        await aplicar(copia);
+        await descartarToques(toques.map((t) => t.id));
       },
     };
   }, []);
@@ -63,6 +77,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       A.limparVencidos(inicial, Date.now() + inicial.relogio);
       A.atualizarAgenda(inicial, inicial.ativa, Date.now() + inicial.relogio);
       valor.aplicar(inicial);
+      valor.colherWidget().catch(() => {});
       agendar(inicial, inicial.ativa).catch(() => {});
     })();
     return () => {
@@ -89,13 +104,27 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
     [valor],
   );
 
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') valor.colherWidget().catch(() => {});
+    });
+    return () => sub.remove();
+  }, [valor]);
+
+  const dono = e && (config.previa ? e.ativa : 'A');
+  const comWidget = !!dono && e.pessoas[dono].permissoes.momentos;
+  const pergunta = dono ? perguntaDoAviso(e.pessoas[dono], e.pessoas[outra(dono)].apelido) : '';
+  useEffect(() => {
+    if (dono) configurarWidget(comWidget, pergunta).catch(() => {});
+  }, [dono, comWidget, pergunta]);
+
   const efeitos = !e || e.pessoas[config.previa ? e.ativa : 'A'].efeitos !== false;
   useEffect(() => ligarVibracao(efeitos), [efeitos]);
 
   if (!e) return null;
   const eu = config.previa ? e.ativa : 'A';
   return (
-    <Contexto value={{ e, eu, par: outra(eu), p: e.pessoas[eu], agora: Date.now() + e.relogio, agir: valor.agir, trocarTudo: valor.aplicar }}>{children}</Contexto>
+    <Contexto value={{ e, eu, par: outra(eu), p: e.pessoas[eu], agora: Date.now() + e.relogio, agir: valor.agir, trocarTudo: (x) => void valor.aplicar(x) }}>{children}</Contexto>
   );
 }
 

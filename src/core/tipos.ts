@@ -33,6 +33,8 @@ export type Momento = { em: number; valor: 'sol' | 'nuvem' | 'pulou' | 'sem_resp
 export type RespostaAviso = 'sol' | 'nuvem' | 'pulou' | 'adiar';
 /** Um momento da rotina, com o nome e o horário que a pessoa deu. `hora` aceita meia hora: 7.5 = 7h30. */
 export type MomentoRotina = { id: string; nome: string; hora: number };
+/** Toque guardado pelo widget até o app abrir. */
+export type ToqueDoWidget = { id: string; valor: 'sol' | 'nuvem'; em: number };
 export type Lembrete = { id: string; texto: string; quando: number; origem: 'proprio' | 'par' | 'tarefa' | 'plano'; feito?: boolean; adiado?: boolean; gesto?: Gesto; semanal?: boolean; pedido?: string; /** Só em pedido do par: ele autorizou pôr no calendário. */ calendario?: boolean };
 export type Gesto = 'perguntar' | 'ouvir' | 'junto' | 'agradecer';
 export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };

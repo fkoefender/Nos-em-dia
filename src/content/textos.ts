@@ -127,6 +127,19 @@ export const ATIVAR = {
   par: 'Seu par não vê essas respostas, e elas não mudam o nível do casal.',
 };
 
+/** Os textos do próprio widget ficam no código de cada aparelho e precisam ser iguais a estes (há um teste). */
+export const WIDGET = {
+  nome: 'Nós em Dia',
+  descricao: 'Um toque para o seu dia',
+  anotado: 'Anotado',
+  comecar: 'Abra o app para começar',
+  titulo: 'O widget na tela inicial',
+  explica: 'A mesma pergunta e dois botões, sem abrir o app. Ele nunca mostra o que você respondeu e não conta no limite do dia.',
+  corrige: 'Tocou errado? Toque de novo em até 1 minuto, e vale o segundo.',
+  comoIphone: 'No iPhone: segure o dedo na tela inicial, toque em Editar, depois em Adicionar Widget, e procure Nós em Dia.',
+  comoAndroid: 'No Android: segure o dedo na tela inicial, toque em Widgets e procure Nós em Dia.',
+};
+
 /** Lembrete mostra cuidado, nunca falta de memória: sem "não esqueça", "atrasado" ou "pendente". */
 export const TITULO_LEMBRETE = 'Você separou este momento';
 
