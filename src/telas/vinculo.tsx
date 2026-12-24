@@ -5,6 +5,8 @@ import { CONECTAR, CONVERSA, ESPERA, PERMISSAO_CASAL, SEMANA_CONVITE, SO_ANDROID
 import * as A from '../core/acoes';
 import { diasGratis } from '../core/casal';
 import { config } from '../core/config';
+import { contarEtapa } from '../core/contador';
+import { umaVez } from '../core/toques';
 import { DIA } from '../core/seguranca';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
 import { Celebracao, Descoberta, Encontro } from '../ui/prazer';
@@ -162,6 +164,10 @@ export function Convite() {
   }
 
   const texto = (codigo: string) => `${mensagem.trim()} ${A.linkDoConvite(codigo)}`;
+  const enviou = () => agir((x, em) => {
+    contarEtapa(x, eu, 'convite');
+    umaVez(x, eu, 'convite', 'enviado', em);
+  });
   const copiarLink = async () => {
     setEnviado('');
     fazer('apelido', { texto: apelido });
@@ -171,6 +177,7 @@ export function Convite() {
     const copiou = await copiar(texto(codigo));
     if (!copiou && !config.previa) return setEnviado('Não deu para copiar. Tente de novo.');
     fazer('copiarConvite');
+    enviou();
     setEnviado(copiou ? 'Convite copiado. Cole na conversa com seu par.' : 'Na prévia, seu navegador não deixou copiar, mas o convite vale para testar.');
   };
   const { segundos, dias } = config.convite.semana;
@@ -217,7 +224,7 @@ export function Convite() {
             <T tipo="pequeno">Vale {config.convite.dias} dias e serve uma vez. A conexão só acontece com o sim do seu par.</T>
           </Bloco>
           {config.previa ? <T tipo="pequeno">Na prévia o link não abre. Para seguir, toque em Trocar, no alto, e entre como a outra pessoa.</T> : null}
-          <Botao jeito="contorno" texto="Enviar por outro app" onPress={() => compartilhar(texto(meu.codigo)).then(setEnviado, () => setEnviado('Não deu para abrir o envio. Tente de novo.'))} />
+          <Botao jeito="contorno" texto="Enviar por outro app" onPress={() => compartilhar(texto(meu.codigo)).then((t) => { setEnviado(t); if (t) enviou(); }, () => setEnviado('Não deu para abrir o envio. Tente de novo.'))} />
           <Botao jeito="texto" texto="Cancelar o convite" onPress={() => { fazer('cancelarConvite'); setEnviado(''); }} />
         </>
       ) : null}

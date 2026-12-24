@@ -314,6 +314,7 @@ export function apagarTudo(e: Estado, q: Quem) {
   esquecerRelato(q);
   e.pessoas[q] = novaPessoa();
   e.percurso[q] = { codigo: novoCodigoUso(), eventos: [], toques: [] };
+  if (e.contador) e.contador[q] = {};
   const lembretesPar = e.pessoas[par].lembretes.filter((l) => l.origem === 'proprio');
   desfazerVinculo(e);
   e.pessoas[par].lembretes = lembretesPar;

@@ -74,7 +74,8 @@ export function Voce() {
 
       <T tipo="sub" style={{ marginTop: 12 }}>Meus dados</T>
       <Botao jeito="contorno" texto={copia ? 'Esconder meus dados' : 'Ver tudo o que guardei'} onPress={() => setCopia(!copia)} />
-      {copia ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, sonhos: p.desejos, guardados: p.guardados, momentos: p.momentos, lembretes: p.lembretes, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])) }, null, 1)}</T></Bloco> : null}
+      <T tipo="pequeno">O app anota neste aparelho por quais etapas você passou, sem código nem data. Isso não é enviado a ninguém.</T>
+      {copia ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, sonhos: p.desejos, guardados: p.guardados, momentos: p.momentos, lembretes: p.lembretes, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])), percurso: e.percurso[eu], etapas: Object.keys(e.contador?.[eu] ?? {}) }, null, 1)}</T></Bloco> : null}
       <Confirmar
         botao="Apagar tudo"
         aviso="Suas respostas, frases e conversas somem deste app, inclusive do relatório do casal, e o vínculo é desfeito. A prova dos seus aceites fica guardada por 5 anos, sem respostas. Não dá para voltar atrás."

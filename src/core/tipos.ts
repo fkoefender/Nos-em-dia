@@ -188,6 +188,9 @@ export type Casal = {
   assinante?: boolean;
 };
 
+export type EtapaContada =
+  | 'entrada' | 'primeira_resposta' | 'tema_1' | 'login' | 'convite' | 'par_tema_1' | 'relatorio_1' | 'outro_dia' | 'relatorio_2' | 'plano_decidido' | 'mes_2'
+  | 'dia_1' | 'dia_3' | 'dia_7' | 'dia_14' | 'dia_30';
 export type EventoUso = { etapa: string; evento: string; semana: number };
 export type TipoToque = 'botao' | 'escolha' | 'link' | 'voltar' | 'aba';
 export type RegistroToque = { tela: string; tipo: TipoToque; ordem: number; segundos: number; semana: number; versao: string };
@@ -198,7 +201,9 @@ export type Estado = {
   pessoas: Record<Quem, Pessoa>;
   casal: Casal;
   /** Percurso, com código próprio e fora das respostas. */
-  percurso: Record<Quem, { codigo: string; eventos: EventoUso[]; toques: RegistroToque[] }>;
+  percurso: Record<Quem, { codigo: string; eventos: EventoUso[]; toques: RegistroToque[]; /** Eventos que só contam uma vez por pessoa. */ marcos?: string[] }>;
+  /** Contador anônimo de etapas, em chave própria do aparelho. Não é enviado a ninguém. */
+  contador?: Record<Quem, Partial<Record<EtapaContada, 1>>>;
   /** Prova dos aceites, sem apelido nem resposta. Fica por 5 anos, mesmo depois da exclusão. */
   aceites: { codigo: string; texto: string; aceito: boolean; versao: string; em: number }[];
   /** Sinais para o agente de qualidade: só pergunta e motivo. */

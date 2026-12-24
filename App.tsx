@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { config } from './src/core/config';
+import { nomeDaTela } from './src/core/toques';
 import { Casa } from './src/telas/casa';
 import { Entrada, Permissoes, Protecao } from './src/telas/entrada';
 import { Checagem, Contatos, Perguntas, Resumo } from './src/telas/perguntas';
@@ -56,7 +57,7 @@ function Navegacao() {
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
       <StatusBar style={config.previa ? 'light' : 'dark'} />
       {config.previa ? <BarraPrevia nav={nav} /> : <View style={{ height: top }} />}
-      <NavigationContainer ref={nav} initialState={inicio} theme={tema} documentTitle={{ enabled: false }} onStateChange={() => telaAberta(nav.getCurrentRoute()?.name ?? 'Entrada')} onReady={() => telaAberta(nav.getCurrentRoute()?.name ?? 'Entrada')}>
+      <NavigationContainer ref={nav} initialState={inicio} theme={tema} documentTitle={{ enabled: false }} onStateChange={() => telaAberta(nomeDaTela(nav.getCurrentRoute()))} onReady={() => telaAberta(nomeDaTela(nav.getCurrentRoute()))}>
         <Pilha.Navigator initialRouteName={p.entrou ? 'Casa' : 'Entrada'} screenOptions={{ headerShown: false }}>
           <Pilha.Screen name="Entrada" component={Entrada} />
           <Pilha.Screen name="Permissoes" component={Permissoes} />

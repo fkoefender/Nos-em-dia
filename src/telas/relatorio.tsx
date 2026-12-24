@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { DESCOBERTAS } from '../content/descobertas';
@@ -7,6 +7,8 @@ import { ESPERA, FALTA_CONFIRMAR, SENTIR_FAZER, SIGNIFICADO } from '../content/t
 import * as A from '../core/acoes';
 import { precisaAssinar } from '../core/assinatura';
 import { config } from '../core/config';
+import { decidiuPlano } from '../core/contador';
+import { umaVez } from '../core/toques';
 import { diasGratis, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso } from '../core/casal';
 import { limiteDeUso, podeRelatorio, saldo } from '../core/conversas';
 import { combinados, contar, semFesta } from '../core/descobertas';
@@ -197,9 +199,13 @@ function CartaoTema({ t }: { t: TemaMedido }) {
 
 function DoCasal() {
   const nav = useNavigation();
-  const { e, eu, par, agora, fazer } = useLoja();
+  const { e, eu, par, agora, agir, fazer } = useLoja();
   const r = montarRelatorio(e, agora);
   const m = medirCasal(e, agora);
+  const guardados = r && m ? e.casal.relatorios.length : 0;
+  useEffect(() => {
+    if (guardados) agir((x, em) => umaVez(x, eu, 'relatorio', guardados === 1 ? 'primeiro' : 'segundo', em, 'Relatorio'));
+  }, [guardados, agir, eu]);
   const minhaVez = (id: string) => e.casal.pedidos.find((x) => x.id === id)!;
   if (!r || !m) {
     const fora = e.casal.ativo && suspenso(e);
@@ -239,7 +245,7 @@ function DoCasal() {
             <T tipo="sub">Querem continuar com os relatórios e as conversas?</T>
             <T>Os primeiros {diasGratis(e)} dias foram grátis. Nada é cobrado sem você escolher assinar.</T>
             <Botao texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
-            <Botao jeito="contorno" texto="Agora não" onPress={() => fazer('adiarOferta')} />
+            <Botao jeito="contorno" texto="Agora não" onPress={() => { fazer('adiarOferta'); agir((x, em) => decidiuPlano(x, eu, 'recusou', em)); }} />
           </Bloco>
         )}
         <T tipo="pequeno">O que já foi salvo continua visível, com ou sem assinatura.</T>

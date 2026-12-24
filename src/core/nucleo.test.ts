@@ -601,7 +601,7 @@ describe('todo toque na tela', () => {
   it('guarda só tela, tipo, ordem, segundos, semana e versão', () => {
     const e = casal();
     expect(registrarToque(e, 'A', t('Perguntas'), AGORA)).toBe(true);
-    expect(registrarToque(e, 'A', t('Casa'), AGORA)).toBe(true);
+    expect(registrarToque(e, 'A', t('Inicio'), AGORA)).toBe(true);
     expect(Object.keys(e.percurso.A.toques[1]).sort()).toEqual(['ordem', 'segundos', 'semana', 'tela', 'tipo', 'versao']);
     expect(e.percurso.A.toques.map((x) => x.ordem)).toEqual([1, 2]);
   });

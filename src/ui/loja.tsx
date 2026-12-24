@@ -1,6 +1,7 @@
 import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import * as A from '../core/acoes';
+import { acompanharEtapas } from '../core/contador';
 import { config, structuredCloneSimples } from '../core/config';
 import type { Estado, Pessoa, Quem } from '../core/tipos';
 import { outra } from '../core/tipos';
@@ -17,6 +18,8 @@ import { criarSinc, esperandoPar, rodarAqui, SEM_REDE, type Nome, type Sinc } fr
 const CHAVE = config.previa && (globalThis as { simulacao?: boolean }).simulacao ? 'simulacao-v1' : 'estado-v1';
 /** O percurso fica guardado à parte das respostas. */
 const CHAVE_PERCURSO = 'percurso-v1';
+/** O contador anônimo também. Ele não sai do aparelho. */
+const CHAVE_CONTADOR = 'contador-v1';
 
 /** O banco pode falhar por um instante, logo depois de o celular ligar. */
 async function insistir<T>(f: () => Promise<T>, vezes = 3): Promise<T> {
@@ -62,12 +65,14 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
 
   const valor = useMemo(() => {
     const aplicar = (novo: Estado) => {
+      acompanharEtapas(novo, novo.ativa, Date.now() + novo.relogio);
       atual.current = novo;
       setE(novo);
-      const { percurso, ...resto } = novo;
+      const { percurso, contador, ...resto } = novo;
       const gravou = gravar(CHAVE, JSON.stringify(resto));
       gravou.catch(() => {});
       gravar(CHAVE_PERCURSO, JSON.stringify(percurso)).catch(() => {});
+      if (contador) gravar(CHAVE_CONTADOR, JSON.stringify(contador)).catch(() => {});
       return gravou;
     };
     const sinc = criarSinc({ estado: () => atual.current, trocar: (x) => void aplicar(x), avisar: setSemRede });
@@ -124,6 +129,8 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       // O percurso é só o registro de uso. Sem ele, o app abre do mesmo jeito.
       const percurso = await ler(CHAVE_PERCURSO).then((x) => x && JSON.parse(x)).catch(() => null);
       if (percurso) inicial = { ...inicial, percurso };
+      const contador = await ler(CHAVE_CONTADOR).then((x) => x && JSON.parse(x)).catch(() => null);
+      if (contador) inicial = { ...inicial, contador };
       if (!vivo) return;
       A.completar(inicial);
       if (config.previa) A.juntarNaPrevia(inicial, Date.now() + inicial.relogio);

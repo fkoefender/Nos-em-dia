@@ -99,6 +99,7 @@ function mudarDeLado(e: Estado, quem: Quem) {
   if (e.ativa === quem) return;
   e.pessoas = { A: e.pessoas.B, B: e.pessoas.A };
   e.percurso = { A: e.percurso.B, B: e.percurso.A };
+  if (e.contador) e.contador = { A: e.contador.B, B: e.contador.A };
   e.ativa = quem;
 }
 

@@ -7,7 +7,11 @@ import type { Estado, Quem, TipoToque } from './tipos';
 export const VERSAO_APP = '0.1.0';
 
 const NUNCA = ['Checagem', 'Contatos', 'Entrada', 'Permissoes'];
-const DO_CASAL = ['Casa', 'Grupo', 'Trio', 'Contestar'];
+const DO_CASAL = ['Inicio', 'Relatorio', 'Historia', 'Guardado', 'Grupo', 'Trio', 'Contestar'];
+const ABAS: Record<string, string> = { inicio: 'Inicio', relatorio: 'Relatorio', historia: 'Historia', voce: 'Voce' };
+/** As quatro abas são uma rota só, mas cada uma entra no registro com o próprio nome. */
+export const nomeDaTela = (rota?: { name: string; params?: object }) =>
+  !rota ? 'Entrada' : rota.name === 'Casa' ? ABAS[(rota.params as { aba?: string } | undefined)?.aba ?? 'inicio'] : rota.name;
 
 /**
  * Todo toque é registrado, menos onde o registro exporia alguém: segurança, contatos de ajuda,
@@ -44,6 +48,15 @@ export function registrarToque(e: Estado, q: Quem, t: { tela: string; tipo: Tipo
   const lista = e.percurso[q].toques;
   lista.push({ tela: t.tela, tipo: t.tipo, ordem: (lista.at(-1)?.ordem ?? 0) + 1, segundos: Math.max(0, Math.round(t.segundos)), semana: inicioDaSemana(agora), versao: VERSAO_APP });
   return true;
+}
+
+/** Um evento que conta uma vez por pessoa. Com `tela` do casal, só entra com o aceite dos dois. */
+export function umaVez(e: Estado, q: Quem, etapa: string, evento: string, agora: number, tela = 'Voce') {
+  const p = e.percurso[q];
+  const marco = `${etapa}/${evento}`;
+  if (p.marcos?.includes(marco) || !podeRegistrar(e, q, tela)) return;
+  p.eventos.push({ etapa, evento, semana: inicioDaSemana(agora) });
+  (p.marcos ??= []).push(marco);
 }
 
 /** Só a semana é guardada, então o corte usa o fim dela para nunca passar de 30 dias. */

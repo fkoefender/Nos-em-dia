@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as S from '../core/assinatura';
 import { diasGratis } from '../core/casal';
 import { config } from '../core/config';
+import { decidiuPlano } from '../core/contador';
 import { DIA } from '../core/seguranca';
+import { umaVez } from '../core/toques';
 import type { Ciclo, PlanoId } from '../core/tipos';
 import { Bloco, Botao, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
@@ -38,6 +40,7 @@ export function Planos() {
   const [ajuda, setAjuda] = useState(false);
   const [ritmo, setRitmo] = useState<number | null>(null);
   const [comparar, setComparar] = useState(false);
+  useEffect(() => agir((x, em) => umaVez(x, eu, 'plano', 'visto', em)), [agir, eu]);
   const oferta = S.precisaAssinar(e, agora);
   const atual = S.planoDoCasal(e, agora);
   const renovar = atual?.de === eu && atual.resposta === 'mais_um_ano';
@@ -89,9 +92,9 @@ export function Planos() {
           <Botao
             texto={plano ? `Assinar ${S.nomePlano(plano)}, ${S.precoDe(plano, ciclo)}` : 'Assinar o plano escolhido'}
             desligado={!plano || !config.previa}
-            onPress={() => { agir((x, em) => S.assinar(x, eu, plano!, ciclo, em)); setPlano(null); }}
+            onPress={() => { agir((x, em) => { S.assinar(x, eu, plano!, ciclo, em); decidiuPlano(x, eu, 'assinou', em); }); setPlano(null); }}
           />
-          <Botao jeito="contorno" texto="Agora não" onPress={() => { if (oferta) fazer('adiarOferta'); nav.goBack(); }} />
+          <Botao jeito="contorno" texto="Agora não" onPress={() => { if (oferta) { fazer('adiarOferta'); agir((x, em) => decidiuPlano(x, eu, 'recusou', em)); } nav.goBack(); }} />
           {config.previa ? <T tipo="pequeno">Na prévia, a assinatura é simulada e nada é cobrado.</T> : null}
         </>
       ) : null}
