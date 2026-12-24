@@ -23,7 +23,7 @@ App para casais, iPhone e Android, feito com Expo (React Native) e TypeScript.
 - Cópia de segurança cifrada com chave só da pessoa
 - Aviso no celular quando o par responde (push). Hoje o app pergunta ao servidor enquanto está aberto
 - Botão para baixar os dados em arquivo (a rota `/v1/baixar` existe; na tela aparecem só os do aparelho) e a pergunta depois de 12 meses sem uso
-- Relatório individual e os dias grátis de quem ainda está sem o par: hoje o plano começa só com o casal vinculado
+- Dias grátis de quem ainda está sem o par: hoje o plano começa só com o casal vinculado
 - Login real, assinatura, sinal de idade das lojas e trava por rosto ou digital
 - Pergunta "Gostei / Não gostei" por sessão, para medir as descobertas
 - Painel da equipe, contador anônimo do teste grátis e comparação de versões
