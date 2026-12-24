@@ -2,7 +2,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { PedidoInvalido } from '../../src/core/comandos';
 import { config } from '../../src/core/config';
 import { lerPedidoIA } from './ia';
-import { paginaDoConvite, type Lojas } from './pagina';
+import { DENUNCIA } from '../../src/content/textos';
+import { paginaDeApagar, paginaDoConvite, type Lojas } from './pagina';
 import { Recusado, type Pedido, type Servico } from './servico';
 
 const MAXIMO = 512 * 1024;
@@ -36,7 +37,7 @@ async function corpo(req: IncomingMessage): Promise<any> {
 }
 
 /** `proxies`: quantos intermediários de confiança existem na frente. O endereço vem do que o último deles viu. */
-export function criarHttp(s: Servico, { lojas, origem = '', proxies = 0 }: { lojas: Lojas; origem?: string; proxies?: number }) {
+export function criarHttp(s: Servico, { lojas, origem = '', proxies = 0, contato = '' }: { lojas: Lojas; origem?: string; proxies?: number; contato?: string }) {
   const geral = freio(120);
   const contasNovas = freio(20, 3_600_000);
   const convites = freio(20, 3_600_000);
@@ -67,17 +68,10 @@ export function criarHttp(s: Servico, { lojas, origem = '', proxies = 0 }: { loj
         return;
       }
       if (vale) await s.somar('convite:pagina');
-      res.writeHead(vale ? 200 : 404, {
-        'content-type': 'text/html; charset=utf-8',
-        'cache-control': 'no-store',
-        'referrer-policy': 'no-referrer',
-        'x-robots-tag': 'noindex',
-        'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-      });
-      res.end(paginaDoConvite(codigo.toUpperCase(), vale));
-      return;
+      return mostrar(res, vale ? 200 : 404, paginaDoConvite(codigo.toUpperCase(), vale), true);
     }
 
+    if (rota === 'GET /apagar') return mostrar(res, 200, paginaDeApagar(contato));
     if (rota === 'GET /v1/config') return responder(res, 200, { ajustes: ajustes() });
     if (rota === 'POST /v1/entrar') {
       contasNovas(ip);
@@ -109,6 +103,13 @@ export function criarHttp(s: Servico, { lojas, origem = '', proxies = 0 }: { loj
         if (!p) throw new Recusado(400, 'formato');
         return responder(res, 200, await s.falar(conta, p, typeof b.conversa === 'string' ? b.conversa : undefined));
       }
+      case 'POST /v1/denunciar': {
+        conversas(conta.id);
+        const { fala, motivo } = await corpo(req);
+        if (typeof fala !== 'string' || !fala.trim() || fala.length > 600 || !Object.hasOwn(DENUNCIA.motivos, motivo)) throw new Recusado(400, 'formato');
+        await s.denunciar(conta, fala.trim(), motivo);
+        return responder(res, 200, { recebida: true });
+      }
       case 'GET /v1/baixar':
         return responder(res, 200, await s.baixar(conta));
       case 'POST /v1/apagar':
@@ -119,6 +120,16 @@ export function criarHttp(s: Servico, { lojas, origem = '', proxies = 0 }: { loj
     }
   }
 
+  const mostrar = (res: ServerResponse, estado: number, html: string, escondida = false) =>
+    void res
+      .writeHead(estado, {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-store',
+        'referrer-policy': 'no-referrer',
+        ...(escondida ? { 'x-robots-tag': 'noindex' } : {}),
+        'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      })
+      .end(html);
   const cabecalhos = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
   const responder = (res: ServerResponse, estado: number, dados: unknown) => void res.writeHead(estado, cabecalhos).end(JSON.stringify(dados));
 

@@ -17,6 +17,21 @@ ${ligada ? `<p class="aviso">${PAGINA_CONVITE.extra(porExtenso(segundos), dias)}
 ${CONVITE.oQueE.map((t) => `<p>${t}</p>`).join('\n')}`
     : `<h1>Este convite não vale mais</h1>
 <p>Um convite vale ${config.convite.dias} dias e serve uma vez. Se quiser, peça outro a quem enviou.</p>`;
+  return moldura(meio);
+}
+
+/** Pedida pelo Google Play: diz o nome do app, como apagar e o que a lei manda guardar. */
+export function paginaDeApagar(contato: string): string {
+  return moldura(`<h1>Apagar sua conta e seus dados do ${NOME_APP}</h1>
+<h2>Pelo app</h2>
+<p>Abra o ${NOME_APP}, toque em <b>Você</b>, depois em <b>Apagar tudo</b> e confirme. Acontece na hora.</p>
+${contato ? `<h2>Sem o app</h2>\n<p>Escreva para <a href="mailto:${contato}">${contato}</a> com o assunto “Apagar minha conta”. Respondemos em até ${config.conferenciaDias} dias.</p>\n` : ''}<h2>O que é apagado</h2>
+<p>Respostas, frases, pedidos, créditos e a ligação com seu par. Seu par fica só com o que é dele.</p>
+<h2>O que fica, por lei</h2>
+<p>A data, a hora e o endereço de internet de cada acesso ficam por 6 meses. A prova dos seus aceites fica por ${config.retencao.aceiteAnos} anos, sem respostas.</p>`);
+}
+
+function moldura(meio: string): string {
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -27,6 +42,9 @@ ${CONVITE.oQueE.map((t) => `<p>${t}</p>`).join('\n')}`
 body{margin:0;background:#E3F1FB;color:#12263F;font:18px/1.55 system-ui,sans-serif}
 main{max-width:30rem;margin:auto;padding:2.5rem 1.25rem}
 h1{font-size:1.9rem;line-height:1.15;text-wrap:balance}
+h2{font-size:1.2rem;margin-top:2rem}
+a{color:inherit}
+.botao{color:#fff}
 .aviso{background:#FFF3CF;border-radius:1rem;padding:1rem}
 .botao{display:block;background:#12263F;color:#fff;text-align:center;text-decoration:none;font-weight:700;border-radius:2rem;padding:1rem;margin:1.5rem 0}
 .botao:focus-visible{outline:3px solid #FF6B5B;outline-offset:3px}

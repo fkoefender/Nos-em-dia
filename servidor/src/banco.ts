@@ -40,6 +40,11 @@ create table if not exists acessos (
   porta integer
 );
 create index if not exists acessos_em on acessos (em);
+create table if not exists denuncias (
+  dia date not null,
+  motivo text not null,
+  fala text not null
+);
 create table if not exists totais (
   dia date not null,
   nome text not null,

@@ -1,3 +1,4 @@
+import { pergunta } from '../content/grupos';
 import { novaPessoa, novoCasal } from './acoes';
 import { checagensFeitas, suspenso } from './casal';
 import { structuredCloneSimples } from './config';
@@ -18,6 +19,9 @@ export type Minhas = {
   sonhos: Pessoa['desejos'];
 };
 
+/** A resposta de uma pergunta de segurança nunca sai do aparelho: vai só se falta refazer a checagem. */
+const podeIr = ([id]: [string, unknown]) => !pergunta(+id).seguranca;
+
 export function minhasParaEnviar(p: Pessoa): Minhas {
   const grupos: Minhas['grupos'] = {};
   for (const [g, gp] of Object.entries(p.grupos)) {
@@ -30,9 +34,9 @@ export function minhasParaEnviar(p: Pessoa): Minhas {
         fim: r.fim,
         pulada: r.pulada,
         ritmo: r.ritmo,
-        revistas: r.revistas,
+        revistas: Object.fromEntries(Object.entries(r.revistas).filter(podeIr)),
         revisadoEm: r.revisadoEm,
-        respostas: Object.fromEntries(Object.entries(r.respostas).map(([id, x]) => [id, { cena: x.cena, tipo: x.tipo, versao: x.versao }])),
+        respostas: Object.fromEntries(Object.entries(r.respostas).filter(podeIr).map(([id, x]) => [id, { cena: x.cena, tipo: x.tipo, versao: x.versao }])),
       })),
     };
   }

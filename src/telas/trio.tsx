@@ -11,6 +11,7 @@ import { Bloco, Botao, Campo, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
+import { Denunciar } from './denunciar';
 import { AceiteIA, EsperaConversa } from './limite';
 import { ListaContatos } from './perguntas';
 
@@ -129,6 +130,7 @@ export function TelaTrio() {
       ) : (
         <>
           <T tipo="titulo">{passo.pergunta}</T>
+          {t.pergunta?.passo === t.passo ? <Denunciar key={t.passo} fala={passo.pergunta} /> : null}
           {minhaVez ? (
             <>
               <Campo rotulo="Sua fala" valor={texto} mudar={setTexto} dica={passo.tipo === 'combinado' ? 'Um pedido, com as suas palavras' : 'Escreva com calma'} linhas={3} />

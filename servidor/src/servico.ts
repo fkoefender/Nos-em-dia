@@ -347,6 +347,17 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
     });
   }
 
+  /** Só a fala da IA, o motivo e o dia. Sem conta, sem hora e sem apelidos: não dá para voltar à pessoa. */
+  async function denunciar(conta: Conta, fala: string, motivo: string) {
+    await banco.transacao(async (c) => {
+      const l = await ligacaoDe(c, conta);
+      const { e } = await lerDoc(c, l.casal);
+      const limpa = trocarNomes(fala, [[e.pessoas.A.apelido, '[nome]'], [e.pessoas.B.apelido, '[nome]']]);
+      await c.query('insert into denuncias (dia, motivo, fala) values ($1, $2, $3)', [diaDe(relogio()), motivo, limpa]);
+      await somar(c, relogio(), `ia:denuncia:${motivo}`);
+    });
+  }
+
   // ---------- Compras ----------
 
   /** Chamado só depois de a loja confirmar a compra. O app não chega até aqui sozinho. */
@@ -393,6 +404,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
     const r = config.retencao;
     await banco.query('delete from acessos where em < $1', [agora - r.acessoDias * DIA]);
     await banco.query('delete from aceites where em < $1', [agora - r.aceiteAnos * 365.25 * DIA]);
+    await banco.query('delete from denuncias where dia < $1', [diaDe(agora - r.denunciaDias * DIA)]);
     await banco.query('delete from convites where ate < $1', [agora]);
     await banco.query('delete from quedas where ate < $1', [agora - DIA]);
     const { rows: paradas } = await banco.query<Conta>('select id, prova from contas where uso < $1', [agora - (r.semUsoDias + r.semRespostaDias) * DIA]);
@@ -455,7 +467,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
 
   return {
     preparar: async () => void (await banco.transacao(async (c) => { for (const t of TABELAS.split(';\n')) if (t.trim()) await c.query(t); })),
-    entrar, reconhecer, registrarAcesso, ver, fazer, falar, creditar, comprasBarradas, baixar, limpar, pulsar, conviteVale,
+    entrar, reconhecer, registrarAcesso, ver, fazer, falar, denunciar, creditar, comprasBarradas, baixar, limpar, pulsar, conviteVale,
     apagar: (conta: Conta) => desfazer(conta, true),
     somar: (nome: string) => somar(banco, relogio(), nome),
   };
@@ -473,7 +485,7 @@ export function conferirMinhas(m: Minhas): Minhas {
     const x = m.grupos[g.id];
     if (!x) continue;
     if (!Array.isArray(x.rodadas) || x.rodadas.length > 200) nao();
-    const ids = new Set(g.perguntas.map((p) => p.id));
+    const ids = new Set(g.perguntas.filter((p) => !p.seguranca).map((p) => p.id));
     grupos[g.id] = {
       versao: num(x.versao, 1e6),
       rodadas: x.rodadas.map((r) => ({

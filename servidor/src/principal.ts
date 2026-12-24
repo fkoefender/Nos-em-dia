@@ -56,6 +56,7 @@ setInterval(limpar, 6 * 3_600_000).unref();
 const http = criarHttp(servico, {
   lojas: { android: process.env.LOJA_ANDROID ?? 'https://play.google.com/store/apps/details?id=br.com.nosemdia.app', iphone: process.env.LOJA_IPHONE ?? 'https://apps.apple.com/br/' },
   origem: process.env.ORIGEM_DEMONSTRACAO,
+  contato: process.env.CONTATO,
   proxies: Number(process.env.PROXIES ?? 0),
 });
 const porta = Number(process.env.PORT ?? 8787);

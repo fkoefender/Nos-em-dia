@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { ACEITE, ATIVAR, CALENDARIO, GESTOS, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
 import * as A from '../core/acoes';
@@ -88,6 +88,9 @@ export function Voce() {
 
       <T tipo="sub" style={{ marginTop: 12 }}>Sobre o app</T>
       <T>{ACEITE.bomSaber}</T>
+      {([['Política de privacidade', config.links.privacidade], ['Apagar conta e dados pela internet', config.links.apagar]] as const).map(([nome, url]) =>
+        url ? <Botao key={nome} jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={nome} onPress={() => void Linking.openURL(url).catch(() => {})} /> : <T key={nome} tipo="pequeno">{nome}: ainda não publicada</T>,
+      )}
       {['Empresa', 'CNPJ', 'Endereço', 'Atendimento, com resposta em até 5 dias', 'Encarregado de dados'].map((x) => (
         <T key={x} tipo="pequeno">{x}: ainda não definido</T>
       ))}

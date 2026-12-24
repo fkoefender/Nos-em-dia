@@ -218,6 +218,7 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
       if (!ligado) return null;
       return chamar<FalaDoServidor>('POST', '/v1/ia', pedido, 90).catch(() => null);
     },
+    denunciar: (fala: string, motivo: string): Promise<boolean> => (ligado && conta ? chamar('POST', '/v1/denunciar', { fala, motivo }).then(() => true, () => false) : Promise.resolve(false)),
     baixar: () => (ligado && conta ? chamar<unknown>('GET', '/v1/baixar').catch(() => null) : Promise.resolve(null)),
   };
 }

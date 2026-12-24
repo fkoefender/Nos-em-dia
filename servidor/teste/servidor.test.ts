@@ -7,9 +7,10 @@ import { saldo } from '../../src/core/conversas';
 import { DIA } from '../../src/core/seguranca';
 import type { Cena, Estado } from '../../src/core/tipos';
 import { aplicarVisao, minhasParaEnviar } from '../../src/core/visao';
-import { grupo } from '../../src/content/grupos';
+import { GRUPOS, grupo } from '../../src/content/grupos';
 import type { Banco } from '../src/banco';
 import { criarCofre } from '../src/cofre';
+import { criarHttp } from '../src/http';
 import { conferirFala, conversar, lerPedidoIA, type IA } from '../src/ia';
 import { criarServico, trocarNomes, type Conta, type Servico } from '../src/servico';
 
@@ -38,7 +39,7 @@ beforeAll(async () => {
   await s.preparar();
 });
 beforeEach(async () => {
-  for (const t of ['contas', 'casais', 'convites', 'aceites', 'acessos', 'totais', 'servidor', 'quedas']) await pg.query(`delete from ${t}`);
+  for (const t of ['contas', 'casais', 'convites', 'aceites', 'acessos', 'totais', 'servidor', 'quedas', 'denuncias']) await pg.query(`delete from ${t}`);
   agora = Date.UTC(2027, 0, 10, 15);
   respostas = [];
   recebido = [];
@@ -482,6 +483,49 @@ describe('IA', () => {
       const f = Array.from({ length: n }, () => falas).flat();
       const r = await conversar(quebrada, { tipo: 'separada', g: 3, passo, antes: null, falas: f }, 10);
       if (!r.proximo) expect(conferirFala(r.fala, true)).toBeNull();
+    }
+  });
+});
+
+describe('exigências do Google Play', () => {
+  it('denúncia guarda só a fala, sem apelido e sem ligar à conta', async () => {
+    const a = await Celular.novo();
+    await a.fazer('apelido', { texto: 'Lua' });
+    await s.denunciar(a.conta, 'Lua, o que houve depois?', 'ofensiva');
+    const { rows } = await pg.query<Record<string, unknown>>('select * from denuncias');
+    expect(rows).toHaveLength(1);
+    expect(Object.keys(rows[0]).sort()).toEqual(['dia', 'fala', 'motivo']);
+    expect(rows[0].fala).toBe('[nome], o que houve depois?');
+  });
+  it('a resposta de uma pergunta de segurança não sai do aparelho', () => {
+    const e = A.estadoInicial();
+    const g = GRUPOS.find((x) => x.perguntas.some((q) => q.seguranca))!;
+    A.preencherExemplo(e, 'A', g.id, 'alinhados', agora);
+    const q = g.perguntas.find((x) => x.seguranca)!;
+    expect(e.pessoas.A.grupos[g.id].rodadas[0].respostas[q.id]).toBeDefined();
+    const vai = minhasParaEnviar(e.pessoas.A).grupos[g.id].rodadas[0].respostas;
+    expect(vai[q.id]).toBeUndefined();
+    expect(Object.keys(vai)).toHaveLength(9);
+  });
+  it('a página de apagar diz o nome do app, e a de convite inválido não aparece em busca', async () => {
+    const http = criarHttp(s, { lojas: { android: 'https://loja.example/?id=x', iphone: 'https://loja.example/' }, contato: 'ajuda@exemplo.com' });
+    await new Promise<void>((ok) => http.listen(0, ok));
+    const base = `http://127.0.0.1:${(http.address() as { port: number }).port}`;
+    try {
+      const r = await fetch(`${base}/apagar`);
+      expect(r.status).toBe(200);
+      const html = await r.text();
+      expect(html).toContain('Nós em Dia');
+      expect(html).toContain('ajuda@exemplo.com');
+      const c = await fetch(`${base}/c/ABCDEF`);
+      expect([c.status, c.headers.get('x-robots-tag')]).toEqual([404, 'noindex']);
+      const { chave } = await (await fetch(`${base}/v1/entrar`, { method: 'POST' })).json();
+      const denunciar = (dados: unknown) => fetch(`${base}/v1/denunciar`, { method: 'POST', headers: { authorization: `Bearer ${chave}` }, body: JSON.stringify(dados) }).then((x) => x.status);
+      expect(await denunciar({ fala: 'Uma fala', motivo: 'conselho' })).toBe(200);
+      expect(await denunciar({ fala: 'Uma fala', motivo: 'toString' })).toBe(400);
+      expect((await fetch(`${base}/v1/ver`)).status).toBe(401);
+    } finally {
+      http.close();
     }
   });
 });

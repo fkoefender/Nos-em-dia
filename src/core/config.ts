@@ -93,6 +93,8 @@ export const CONFIG_PADRAO = {
     porRevisao: 4,
     gratis: { separadas: 2, aTres: 2, aCadaDias: 7 },
   },
+  /** Endereços públicos, pedidos pelo Google Play. Vazios até as páginas estarem no ar. */
+  links: { privacidade: '', apagar: '' },
   /** Quem fornece a IA. O nome aparece no pedido de permissão. */
   ia: { empresa: 'Anthropic', pais: 'Estados Unidos', guardaDias: 30 },
   creditos: {
@@ -111,7 +113,7 @@ export const CONFIG_PADRAO = {
   anuncio: { ligado: false, empresa: '', texto: '', link: '' },
   /** Dias do plano do período grátis e limites dos avisos dele. */
   plano: { segundoTema: 3, fraseBoa: 5, relatorio: 8, terceiroTema: 10, balancoAntesDoFim: 1, hora: 18, semRespostaPara: 2 },
-  retencao: { conversaDias: 30, horarioMomentoDias: 90, percursoDias: 30, ritmoAbertoDias: 30, lembreteDias: 30, acessoDias: 183, aceiteAnos: 5, semUsoDias: 365, semRespostaDias: 90 },
+  retencao: { conversaDias: 30, horarioMomentoDias: 90, percursoDias: 30, ritmoAbertoDias: 30, lembreteDias: 30, acessoDias: 183, denunciaDias: 183, aceiteAnos: 5, semUsoDias: 365, semRespostaDias: 90 },
 };
 
 export type Config = typeof CONFIG_PADRAO;

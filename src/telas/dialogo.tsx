@@ -7,6 +7,7 @@ import { Botao, Campo, T } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import type { FalaDoServidor } from '../ui/sinc';
 import { cor } from '../ui/tema';
+import { Denunciar } from './denunciar';
 
 export type FalaIA = { de: 'app' | 'pessoa'; texto: string };
 export type Fecho = { textos: string[]; fala: string; cena: Cena | null };
@@ -74,6 +75,7 @@ export function Dialogo({ g, passo, inicio, antes, conversa, dica, seguro, risco
       ) : (
         <>
           <T tipo="titulo">{falas.at(-1)!.texto}</T>
+          {falas.length > 1 ? <Denunciar key={falas.length} fala={falas.at(-1)!.texto} /> : null}
           <Campo rotulo="Sua resposta" valor={texto} mudar={setTexto} dica={dica} linhas={4} maximo={1200} />
           <Botao texto="Enviar" desligado={!texto.trim()} onPress={() => void enviar()} />
         </>

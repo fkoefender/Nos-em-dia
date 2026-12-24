@@ -49,10 +49,18 @@ Variáveis, sempre fora do repositório:
 | `IA_MODELO`, `ANTHROPIC_API_KEY` | sem elas, só perguntas prontas |
 | `AJUSTES` | arquivo JSON com números de `config.ts` a trocar |
 | `LOJA_ANDROID`, `LOJA_IPHONE` | endereços da página do convite |
+| `CONTATO` | e-mail público na página `/apagar`, para quem não tem mais o app. O Google Play exige esse caminho |
 | `PROXIES` | quantos intermediários confiáveis existem na frente |
 | `ORIGEM_DEMONSTRACAO` | só para testar no navegador; vazia em produção |
 
 No app: `EXPO_PUBLIC_SERVIDOR` (endereço) e `EXPO_PUBLIC_PREVIA=nao`. Sem as duas, sai a prévia, com as duas pessoas no mesmo aparelho.
+
+## Google Play
+
+- Primeiro lançamento só no Android. O código do iPhone fica como está, para depois
+- Pronto: apagar conta e dados no app (Você, Apagar tudo) e a página `/apagar`; botão para denunciar uma fala da IA; preço, período e renovação na tela de planos; aceites só por toque
+- Falta: publicar a Política de privacidade e preencher `config.links`, `CONTATO`, a assinatura do app para a loja e o formulário de segurança dos dados
+- As respostas da checagem de segurança nunca saem do aparelho. Ao servidor vão só a data de cada checagem e se o resultado do casal deve ficar suspenso; isso precisa ser declarado
 
 ## Widget de sol e nuvem
 

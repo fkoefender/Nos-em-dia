@@ -15,6 +15,7 @@ import { SEM_REDE, useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
+import { Denunciar } from './denunciar';
 import { Dialogo } from './dialogo';
 import { AceiteIA, EsperaConversa } from './limite';
 import { ListaContatos } from './perguntas';
@@ -284,6 +285,7 @@ export function Separada() {
         ) : null}
         <T tipo="pequeno">Pergunta {passo + 1} de 3</T>
         {recado ? <T tipo="pequeno">{recado}</T> : null}
+        {modo === 'ia' && relato !== null && recado ? <Denunciar key={recado} fala={recado} /> : null}
         {modo === 'ia' && relato === null ? null : <T tipo="titulo">{rev.texto}</T>}
         {relato === null && modo === 'ia' ? (
           <>

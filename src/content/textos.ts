@@ -149,6 +149,12 @@ export const CONVERSA = {
   jaFazParte: 'Ela já faz parte do que vocês têm.',
   acabouGratis: 'Os dias grátis terminaram. As perguntas prontas continuam abertas.',
 };
+export const DENUNCIA = {
+  motivos: { ofensiva: 'Foi ofensiva ou desrespeitosa', perigosa: 'Pode fazer mal a alguém', conselho: 'Disse o que eu devo fazer', errada: 'Entendeu errado ou inventou algo', outra: 'Outro motivo' },
+  oQueVai: 'Enviamos só esta fala da IA, sem dizer de quem é a conversa. O que você escreveu não vai junto, mas a fala pode repetir palavras suas.',
+  obrigado: 'Recebemos. A equipe vai rever esta fala.',
+  semRede: 'Não deu para enviar agora. Confira a internet e tente de novo.',
+};
 export const CREDITOS = {
   oQue: '1 crédito vale 1 conversa com a IA ou 1 relatório, sem esperar.',
   regra: (semana: number) => `Você usa até ${semana} por semana. O que sobrar não vence.`,

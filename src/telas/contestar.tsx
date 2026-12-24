@@ -11,6 +11,7 @@ import { Bloco, Botao, Campo, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
+import { Denunciar } from './denunciar';
 import { Fala } from './dialogo';
 import { AceiteIA } from './limite';
 
@@ -76,7 +77,7 @@ export function Contestar() {
     setFalas(novas);
     setTexto('');
     setEspera(true);
-    const respostas = Object.fromEntries(Object.entries(r?.respostas ?? {}).map(([id, x]) => [id, r?.revistas[+id] ?? x.cena]).filter(([, c]) => c != null));
+    const respostas = Object.fromEntries(Object.entries(r?.respostas ?? {}).filter(([id]) => grupo(g).perguntas.some((q) => q.id === +id && !q.seguranca)).map(([id, x]) => [id, r?.revistas[+id] ?? x.cena]).filter(([, c]) => c != null));
     const x = await sinc.falar({ tipo: 'contestar', g, respostas, falas: novas.map((f) => ({ de: f.minha ? 'pessoa' : 'app', texto: f.texto })) });
     setEspera(false);
     if (x && x.risco !== 'nenhum') {
@@ -103,6 +104,7 @@ export function Contestar() {
         <Fala key={i} minha={f.minha}>{f.texto}</Fala>
       ))}
       {espera ? <T tipo="pequeno">A IA está lendo…</T> : <T tipo="titulo">{pergunta}</T>}
+      {!espera && passo === 'ia' ? <Denunciar key={daIA} fala={daIA} /> : null}
 
       {!espera && (passo === 'ouvir' || passo === 'entender' || passo === 'ia') ? (
         <>
