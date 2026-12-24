@@ -4,6 +4,7 @@ import { GRUPOS } from '../content/grupos';
 import { DESCOBERTAS } from '../content/descobertas';
 import * as A from './acoes';
 import { agradecer, dadosDoResumo, esquecerRelato, lembrancas, marcarVisto, semFesta, sortear } from './descobertas';
+import { anuncioAtual } from './anuncio';
 import { NAO_DISPONIVEL, recalcular, rotuloPara, visaoDoGrupo } from './casal';
 import { CONFIG_PADRAO, aplicarConfig, config } from './config';
 import { conferirLinha } from './linha';
@@ -389,6 +390,18 @@ describe('descobertas e celebrações', () => {
     expect(x.obrigado).toBeUndefined();
     agradecer(e, 'A', x.id, 'Obrigada por isso.', AGORA);
     expect(x.obrigado?.texto).toBe('Obrigada por isso.');
+  });
+});
+
+describe('publicidade', () => {
+  it('começa desligada, exige dados completos e some para quem assina', () => {
+    expect(anuncioAtual(false)).toBeNull();
+    aplicarConfig({ anuncio: { ligado: true, empresa: 'Loja', texto: 'Oi', link: 'http://x' } });
+    expect(anuncioAtual(false)).toBeNull();
+    aplicarConfig({ anuncio: { ligado: true, empresa: 'Loja', texto: 'Oi', link: 'https://x' } });
+    expect(anuncioAtual(false)?.empresa).toBe('Loja');
+    expect(anuncioAtual(true)).toBeNull();
+    aplicarConfig({});
   });
 });
 

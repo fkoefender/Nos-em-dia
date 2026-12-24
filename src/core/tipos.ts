@@ -115,6 +115,8 @@ export type Casal = {
   frases: Frase[];
   trio?: Trio;
   relatorios: number[];
+  /** Quem assina não vê anúncio de outras empresas. */
+  assinante?: boolean;
 };
 
 export type EventoUso = { etapa: string; evento: string; semana: number };

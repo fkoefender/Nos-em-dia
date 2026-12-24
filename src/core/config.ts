@@ -32,6 +32,11 @@ export const CONFIG_PADRAO = {
   mapa: { minimoRespostas: 3, minimoSemanas: 2 },
   /** Decisão do produto (24/12/2026): a cobrança começa no segundo relatório, aos 14 dias. */
   assinatura: { ligada: false, diasGratis: 14 },
+  /**
+   * Espaço de outras empresas, desligado até haver anunciante. Venda direta, sem rastreador:
+   * o mesmo anúncio para todos, sem olhar respostas, nível ou uso. Só aparece na tela inicial.
+   */
+  anuncio: { ligado: false, empresa: '', texto: '', link: '' },
   /** Dias do plano do período grátis e limites dos avisos dele. */
   plano: { segundoTema: 3, fraseBoa: 5, terceiroTema: 10, nossos14: 13, hora: 18, semRespostaPara: 2 },
   retencao: { conversaDias: 30, horarioMomentoDias: 90, percursoDias: 30 },

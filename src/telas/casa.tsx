@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GRUPOS, grupo } from '../content/grupos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
 import { montarRelatorio, precisaAssinar } from '../core/relatorio';
 import { NOME_PASSO, guardarRelatorio } from '../core/plano';
@@ -200,6 +201,7 @@ function Inicio() {
         <CartaoPedido key={x.id} id={x.id} />
       ))}
 
+      <Anuncio />
       <View>
         <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>Os 15 temas</T>
         {visoes.map(({ g, v }) => {
@@ -219,6 +221,19 @@ function Inicio() {
         })}
       </View>
     </Tela>
+  );
+}
+
+function Anuncio() {
+  const { e } = useLoja();
+  const a = anuncioAtual(!!e.casal.assinante);
+  if (!a) return null;
+  return (
+    <Bloco>
+      <T tipo="pequeno">Publicidade de {a.empresa}</T>
+      <T>{a.texto}</T>
+      <Botao jeito="contorno" texto="Abrir o site" onPress={() => Linking.openURL(a.link).catch(() => {})} />
+    </Bloco>
   );
 }
 
