@@ -104,8 +104,8 @@ function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, bot
   const p = pontos.at(-1);
   const xDe = (m: Ponto<K>) => (m.onde === undefined ? x(m.id) : (largura / colunas.length) * m.onde);
   const antes = pontos.findLast((m) => p && xDe(m) !== xDe(p));
-  /** Com três colunas, a data cabe inteira dentro da coluna dela. */
-  const larguraDaData = colunas.length > 3 ? 104 : largura / colunas.length;
+  /** A data cabe dentro da coluna dela, menos em tela muito estreita. */
+  const larguraDaData = Math.max(76, largura / colunas.length);
   const aqui = atual && p?.id;
   const historico = !!dias && pontos.length > 1;
   const alt = historico ? 42 : pontos.length ? 56 : 60;

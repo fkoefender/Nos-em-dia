@@ -132,7 +132,7 @@ function useResponder(g: number): { texto: string; ir: () => void } {
   const { e, p } = useLoja();
   if (rodadaPronta(p.grupos[g]) && !rodadaPronta(p.grupos[g])!.pulada) return { texto: 'Ver minhas respostas', ir: () => nav.navigate('Respostas', { g }) };
   if (!A.temaLiberado(e, g)) return { texto: 'Conhecer este tema', ir: () => nav.navigate('Grupo', { g }) };
-  return { texto: rodadaAberta(p.grupos[g]) ? 'Continuar' : 'Responder agora', ir: () => nav.navigate('Perguntas', { g }) };
+  return { texto: rodadaAberta(p.grupos[g]) ? 'Voltar de onde parei' : 'Responder agora', ir: () => nav.navigate('Perguntas', { g }) };
 }
 
 function CartaoVazio({ grupo: g, nome }: { grupo: number; nome: string }) {
@@ -197,8 +197,9 @@ function CartaoTema({ t }: { t: TemaMedido }) {
   const responder = useResponder(t.grupo);
   const confirmar = t.situacao === 'a_confirmar';
   const minha = rodadaPronta(p.grupos[t.grupo]);
+  const parou = confirmar && !minha?.revisadoEm && !!lerCurso(p, t.grupo, 'curso');
   const acao = confirmar
-    ? minha?.revisadoEm ? null : { texto: lerCurso(p, t.grupo, 'curso') ? 'Continuar' : 'Tirar a dúvida', ir: () => nav.navigate('Separada', { g: t.grupo }) }
+    ? minha?.revisadoEm ? null : { texto: parou ? 'Voltar de onde parei' : 'Tirar a dúvida', ir: () => nav.navigate('Separada', { g: t.grupo }) }
     : t.situacao === 'comecar' ? responder : null;
   const vazio = !t.medicoes.length;
   return (
@@ -209,6 +210,7 @@ function CartaoTema({ t }: { t: TemaMedido }) {
       </View>
       <T tipo="forte">{t.rotulo}</T>
       <GraficoNiveis medicoes={t.medicoes} agora={agora} nome={t.nome} atual={t.passo} vazio={t.rotulo} botao={acao ? <BotaoNoGrafico texto={acao.texto} tema={t.nome} onPress={acao.ir} /> : undefined} />
+      {parou ? <T tipo="forte">{FALTA_CONFIRMAR.comecou}</T> : null}
       {confirmar ? <T>{FALTA_CONFIRMAR.texto}{minha?.revisadoEm ? ' Você já reviu as suas.' : ''}</T> : null}
       {t.situacao === 'comecar' && minha && !minha.pulada ? <T>Você já respondeu. {ESPERA}</T> : null}
       {acao && !vazio ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}

@@ -95,6 +95,7 @@ export const PRIMEIRA_MEDICAO = (lado: string, meio: boolean) => `Primeira medi�
 export const FALTA_CONFIRMAR = {
   curto: 'O app ainda não tem certeza do nível.',
   texto: 'Ainda não dá para ter certeza do nível: uma resposta diferente poderia mudar o resultado. Cada um responde a 5 perguntas novas de marcar, ou conversa com a IA, e o nível aparece quando os dois terminarem.',
+  comecou: 'Você já começou a tirar a dúvida deste tema e parou no meio. O que você já respondeu está guardado.',
 };
 /** O que os níveis mostram quando são vistos juntos. Descreve e pergunta; quem conclui é o casal. */
 export const CRUZAMENTO = {
