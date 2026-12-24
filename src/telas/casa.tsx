@@ -226,7 +226,7 @@ function Inicio() {
       {refazer && (refazer.vale || !proximo) ? (
         <Bloco>
           <T tipo="sub">{refazer.vale ? `Vale atualizar: ${refazer.nome}` : 'Seus temas estão em dia'}</T>
-          <T>{refazer.vale ? `Você respondeu há ${refazer.dias} dias. Quando os dois respondem de novo, a bolinha mostra para onde o tema andou.` : `O próximo a atualizar é ${refazer.nome}, a partir de ${dataCurta(refazer.em)}.`}</T>
+          <T>{refazer.vale ? `Você respondeu há ${refazer.dias} dias. ${ativo && !fora ? 'Quando os dois respondem de novo, a bolinha mostra para onde o tema andou.' : 'Responder de novo mostra o que mudou para você.'}` : `O próximo a atualizar é ${refazer.nome}, a partir de ${dataCurta(refazer.em)}.`}</T>
           {refazer.vale ? <Botao jeito="contorno" texto="Responder de novo" leitura={`Responder de novo: ${refazer.nome}`} onPress={() => nav.navigate('Perguntas', { g: refazer.grupo })} /> : null}
         </Bloco>
       ) : null}
