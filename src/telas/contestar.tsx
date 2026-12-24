@@ -6,9 +6,11 @@ import { CONTESTAR, CONVERSA, type Motivo } from '../content/textos';
 import * as A from '../core/acoes';
 import { rodadaPronta, suspenso } from '../core/casal';
 import { config } from '../core/config';
-import type { Cena } from '../core/tipos';
+import { guardarCurso, lerCurso } from '../core/rascunhos';
+import type { Cena, CursoContestar } from '../core/tipos';
 import { Bloco, Botao, Campo, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
+import { useRascunho } from '../ui/rascunho';
 import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
 import { Denunciar } from './denunciar';
@@ -25,18 +27,24 @@ export function Contestar() {
   const nav = useNavigation();
   const { g } = useRoute<RouteProp<Rotas, 'Contestar'>>().params;
   const { p, eu, agir, e, fazer, sinc } = useLoja();
-  const [passo, setPasso] = useState<Passo>('ouvir');
-  const [falas, setFalas] = useState<{ minha: boolean; texto: string }[]>([]);
-  const [texto, setTexto] = useState('');
-  const [relato, setRelato] = useState('');
-  const [motivo, setMotivo] = useState<Motivo>('mantenho');
+  const [volta] = useState(() => lerCurso(p, g, 'contestar'));
+  const [passo, setPasso] = useState<Passo>((volta?.passo as Passo) ?? 'ouvir');
+  const [falas, setFalas] = useState<{ minha: boolean; texto: string }[]>(volta?.falas ?? []);
+  const [texto, setTexto] = useState(volta?.texto ?? '');
+  const [relato, setRelato] = useState(volta?.relato ?? '');
+  const [motivo, setMotivo] = useState<Motivo>((volta?.motivo as Motivo) ?? 'mantenho');
   const [levou, setLevou] = useState(false);
-  const [daIA, setDaIA] = useState('');
+  const [daIA, setDaIA] = useState(volta?.daIA ?? '');
   const [espera, setEspera] = useState(false);
   const [longe, setLonge] = useState(false);
   const comIA = sinc.ligado && p.permissoes.ia;
   const r = rodadaPronta(p.grupos[g]);
   const visao = p.visoes?.[g];
+  const acabou = passo === 'fim' || passo === 'aberta';
+  useRascunho<CursoContestar>(
+    acabou || !r?.fim || (!falas.length && !texto) ? null : { rodada: r.fim, passo, falas, texto, relato, motivo, daIA },
+    (x) => agir((y, em) => guardarCurso(y, eu, g, 'contestar', x, em)),
+  );
   const pesou = r
     ? grupo(g)
         .perguntas.filter((q) => !q.seguranca)

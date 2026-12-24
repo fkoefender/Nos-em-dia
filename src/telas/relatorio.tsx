@@ -11,6 +11,7 @@ import { limiteDeUso, podeRelatorio, saldo } from '../core/conversas';
 import { contar, semFesta } from '../core/descobertas';
 import { planoGratis } from '../core/plano';
 import { medirCasal, medirPessoa, type Medicao, type TemaMedido } from '../core/medicao';
+import { lerCurso } from '../core/rascunhos';
 import { antesEHoje, fotoDoCasal, montarRelatorio, sinaisDaSemana } from '../core/relatorio';
 import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
@@ -145,7 +146,7 @@ function CartaoTema({ t, inicio }: { t: TemaMedido; inicio: number }) {
   const confirmar = t.situacao === 'a_confirmar';
   const minha = rodadaPronta(p.grupos[t.grupo]);
   const acao = confirmar
-    ? minha?.revisadoEm ? null : { texto: 'Tirar a dúvida', ir: () => nav.navigate('Separada', { g: t.grupo }) }
+    ? minha?.revisadoEm ? null : { texto: lerCurso(p, t.grupo, 'curso') ? 'Continuar' : 'Tirar a dúvida', ir: () => nav.navigate('Separada', { g: t.grupo }) }
     : t.situacao === 'comecar' ? responder : null;
   const vazio = !t.medicoes.length;
   return (

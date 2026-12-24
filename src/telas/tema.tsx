@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, pergunta } from '../content/grupos';
@@ -7,11 +7,13 @@ import * as A from '../core/acoes';
 import { NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
 import { conversaAberta, podeConversar } from '../core/conversas';
-import type { Cena } from '../core/tipos';
+import { guardarCurso, lerCurso } from '../core/rascunhos';
+import type { Cena, CursoConversa, Etapa } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
 import { Descoberta, Entra } from '../ui/prazer';
 import { abrirRetrato, retratoFechado, semFesta } from '../core/descobertas';
 import { SEM_REDE, useLoja } from '../ui/loja';
+import { useRascunho } from '../ui/rascunho';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
@@ -38,6 +40,7 @@ export function Tema() {
     nivel: v.nivel ? SIGNIFICADO[v.nivel] : '',
   }[v.situacao];
   const temConversa = !!pronta && !pronta.pulada;
+  const curso = lerCurso(p, g, 'curso');
   if (retratoFechado(p, g, v) && !semFesta(e, eu, agora)) {
     return (
       <Tela voltar titulo={G.nome} fundo={cor.ceuClaro} rodape={<Botao texto="Ver o retrato" onPress={() => agir((x) => abrirRetrato(x.pessoas[eu], g, v.em))} />}>
@@ -84,7 +87,7 @@ export function Tema() {
           <T tipo="sub">Conversar em separado</T>
           <T>Só você. Três perguntas novas para rever suas respostas, de 10 a 15 minutos. Seu par não vê nada.</T>
           <T>Perca 10 minutos. Não perca 10 anos. As perguntas são nossas. Tirem vocês as conclusões.</T>
-          <Botao texto="Começar minha conversa" onPress={() => nav.navigate('Separada', { g })} />
+          <Botao texto={curso ? (curso.passo < 3 ? `Continuar da pergunta ${curso.passo + 1} de 3` : 'Continuar de onde parei') : 'Começar minha conversa'} onPress={() => nav.navigate('Separada', { g })} />
         </Bloco>
       ) : null}
       {e.casal.ativo && v.situacao === 'nivel' ? (
@@ -166,6 +169,8 @@ export function Respostas() {
   );
 }
 
+const ETAPA: Etapa = { texto: '', relato: null, sugerida: null, recado: '' };
+
 /** Conversa separada: com a IA, que só pergunta, ou com as perguntas prontas. Os passos são os mesmos. */
 export function Separada() {
   const nav = useNavigation();
@@ -173,21 +178,50 @@ export function Separada() {
   const { e, eu, p, agora, agir, fazer, perguntar, sinc } = useLoja();
   const G = grupo(g);
   const r = rodadaPronta(p.grupos[g]);
-  const [passo, setPasso] = useState(0);
-  const [texto, setTexto] = useState('');
-  const [relato, setRelato] = useState<string | null>(null);
-  const [cenas, setCenas] = useState<Record<number, Cena>>({});
+  const [volta] = useState(() => lerCurso(p, g, 'curso'));
+  const [passo, setPasso] = useState(volta?.passo ?? 0);
+  const [etapas, setEtapas] = useState<Record<number, Etapa>>(volta?.etapas ?? {});
+  const { texto, relato, sugerida, recado } = etapas[passo] ?? ETAPA;
+  const mudar = (x: Partial<Etapa>, em = passo) => setEtapas((l) => ({ ...l, [em]: { ...(l[em] ?? ETAPA), ...x } }));
+  const setTexto = (t: string) => mudar({ texto: t });
+  const setRecado = (t: string) => mudar({ recado: t });
+  const [cenas, setCenas] = useState<Record<number, Cena>>(volta?.cenas ?? {});
   const [ajuda, setAjuda] = useState(false);
   const [guardado, setGuardado] = useState(false);
-  const [escreveu, setEscreveu] = useState(false);
+  const [escreveu, setEscreveu] = useState(volta?.escreveu ?? false);
   const [ideia, setIdeia] = useState(false);
   const temIA = config.previa || sinc.ligado;
-  const [modo, setModo] = useState<'ia' | 'prontas' | null>(temIA ? null : 'prontas');
-  const [conversa, setConversa] = useState('');
-  const [sugerida, setSugerida] = useState<Cena | null>(null);
+  const [modo, setModo] = useState<'ia' | 'prontas' | null>(() => {
+    if (!temIA || volta?.modo === 'prontas') return 'prontas';
+    // A conversa com a IA fica aberta por algumas horas. Depois disso, a pessoa escolhe de novo e segue do mesmo passo.
+    return volta && conversaAberta(e, eu, 'separada', agora)?.id === volta.conversa ? 'ia' : null;
+  });
+  const [conversa, setConversa] = useState(volta?.conversa ?? '');
+  const [vez, setVez] = useState(0);
+  const [retomou, setRetomou] = useState(!!volta);
+  const parou = useRef(false);
   const [tentou, setTentou] = useState(false);
-  const [recado, setRecado] = useState('');
   const podeCasal = e.casal.ativo && !suspenso(e);
+  const ultimo = podeCasal ? 5 : 3;
+  const mexeu = passo > 0 || Object.values(etapas).some((x) => x.texto || x.relato !== null || (x.falas?.length ?? 0) > 1);
+  useRascunho<CursoConversa>(
+    passo <= ultimo && mexeu && r ? { rodada: r.fim!, modo: modo ?? volta?.modo ?? 'prontas', conversa, passo, cenas, etapas, escreveu } : null,
+    // Depois de um sinal de risco, nada do que foi escrito volta à tela.
+    (x) => agir((y, em) => guardarCurso(y, eu, g, 'curso', parou.current ? null : x, em)),
+  );
+  const recomecar = () => {
+    setEtapas({});
+    setCenas({});
+    setPasso(0);
+    setVez(vez + 1);
+    setRetomou(false);
+  };
+  /** A seta volta um passo. No primeiro, sai, e a conversa fica guardada. */
+  const voltar = () => {
+    setRetomou(false);
+    if (relato !== null && modo === 'prontas') return mudar({ texto: relato, relato: null });
+    return passo > 0 ? setPasso(passo - 1) : nav.goBack();
+  };
   const encerrar = (por: 'app' | 'completa') => {
     if (modo === 'ia') fazer('encerrarConversa', { id: conversa, por });
   };
@@ -203,7 +237,9 @@ export function Separada() {
   };
   const risco = (qual: 'violencia' | 'vida') => {
     encerrar('app');
-    setTexto('');
+    parou.current = true;
+    setEtapas({});
+    agir((x, em) => guardarCurso(x, eu, g, 'curso', null, em));
     if (qual === 'vida') return setAjuda(true);
     agir((x) => void (x.pessoas[eu].checagemPendente = true));
     nav.reset({ index: 1, routes: [{ name: 'Casa' }, { name: 'Contatos' }] });
@@ -226,10 +262,7 @@ export function Separada() {
     return !s.vida && !s.violencia;
   };
   const avancar = () => {
-    setTexto('');
-    setRelato(null);
-    setSugerida(null);
-    setRecado('');
+    setRetomou(false);
     setGuardado(false);
     setPasso(passo + 1);
   };
@@ -246,17 +279,18 @@ export function Separada() {
   }
 
   if (modo === null) {
-    const vez = podeConversar(e, eu, 'separada', agora);
+    const limite = podeConversar(e, eu, 'separada', agora);
     return (
       <Tela voltar titulo={`${G.nome}, em separado`}>
-        {tentou && !vez.pode ? (
-          <EsperaConversa vez={vez} usar={() => void comecar(true)} prontas={() => setModo('prontas')} />
+        {tentou && !limite.pode ? (
+          <EsperaConversa vez={limite} usar={() => void comecar(true)} prontas={() => setModo('prontas')} />
         ) : (
           <>
-            <T tipo="titulo">Como você quer conversar?</T>
+            <T tipo="titulo">Como você quer {volta ? 'continuar' : 'conversar'}?</T>
+            {volta ? <T>Você parou na pergunta {Math.min(volta.passo + 1, 3)} de 3, e o que já respondeu está guardado.</T> : null}
             <T>{CONVERSA.sobre} {SOBRE_O_PAR}</T>
             <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
-            <Botao texto="Conversar com a IA" desligado={!p.permissoes.ia} onPress={() => (vez.pode ? void comecar() : setTentou(true))} />
+            <Botao texto="Conversar com a IA" desligado={!p.permissoes.ia} onPress={() => (limite.pode ? void comecar() : setTentou(true))} />
             <Botao jeito="contorno" texto="Usar as perguntas prontas" onPress={() => setModo('prontas')} />
             <T tipo="pequeno">{CONVERSA.prontas}{config.previa ? ` ${CONVERSA.previa}` : ''}</T>
           </>
@@ -277,8 +311,14 @@ export function Separada() {
       avancar();
     };
     return (
-      <Tela voltar titulo={`${G.nome}, em separado`}>
-        {passo === 0 && relato === null && modo === 'prontas' ? (
+      <Tela voltar={voltar} titulo={`${G.nome}, em separado`}>
+        {retomou ? (
+          <Bloco fundo={cor.solClaro}>
+            <T>Você voltou de onde parou. O que já respondeu está guardado.</T>
+            <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Começar de novo" onPress={recomecar} />
+          </Bloco>
+        ) : null}
+        {passo === 0 && relato === null && modo === 'prontas' && !retomou ? (
           <Bloco fundo={cor.ceuClaro}>
             <T>Estas perguntas foram escritas pela equipe do app. Nenhuma IA participa. {SOBRE_O_PAR}</T>
           </Bloco>
@@ -290,7 +330,9 @@ export function Separada() {
         {relato === null && modo === 'ia' ? (
           <>
             <Dialogo
-              key={passo}
+              key={`${passo}-${vez}`}
+              etapa={etapas[passo]}
+              mudou={mudar}
               g={g}
               passo={passo}
               inicio={rev.texto}
@@ -301,15 +343,15 @@ export function Separada() {
               risco={risco}
               fora={() => agir((x) => void x.pessoas[eu].conversas[g]?.falas.pop())}
               sair={() => { encerrar('app'); nav.navigate('Casa'); }}
-              falhou={(textos) => { semIA(); setRelato(textos.join('\n')); }}
-              fim={(f) => { setRelato(f.textos.join('\n')); setSugerida(f.cena); setRecado(f.fala); }}
+              falhou={(textos) => { semIA(); mudar({ relato: textos.join('\n') }); }}
+              fim={(f) => mudar({ relato: f.textos.join('\n'), sugerida: f.cena, recado: f.fala })}
             />
             <Botao jeito="texto" texto="Pular esta" onPress={() => escolher(null)} />
           </>
         ) : relato === null ? (
           <>
             <Campo rotulo="Seu relato" valor={texto} mudar={setTexto} dica="Conte com as suas palavras" linhas={4} />
-            <Botao texto="Continuar" desligado={!texto.trim()} onPress={() => { if (seguro(texto)) { anotar(texto); setRelato(texto.trim()); } }} />
+            <Botao texto="Continuar" desligado={!texto.trim()} onPress={() => { if (seguro(texto)) { anotar(texto); mudar({ relato: texto.trim(), recado: '' }); } }} />
             <Botao jeito="texto" texto="Pular esta" onPress={() => escolher(null)} />
           </>
         ) : (
@@ -350,6 +392,8 @@ export function Separada() {
           <Dialogo
             g={g}
             passo={3}
+            etapa={etapas[3]}
+            mudou={mudar}
             inicio="Depois de olhar de novo, o que você conclui?"
             antes={null}
             conversa={conversa}
