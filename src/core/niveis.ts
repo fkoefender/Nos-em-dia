@@ -46,18 +46,29 @@ function balancar(p: Pontos, r: () => number): Pontos {
   return saida;
 }
 
+const ORDEM: Nivel[] = ['desalinhados', 'afastando', 'alinhados'];
+
+/** Entre dois níveis, decide o lado para onde os dois puxaram. Se cada um puxou para um lado, vale a conta. */
+export function destravar(c: { nivel: Nivel; vizinho: Nivel; claro: boolean }, a: Rodada['lado'], b: Rodada['lado']): Nivel {
+  if (c.claro || !a || a !== b) return c.nivel;
+  const [menor, maior] = [c.nivel, c.vizinho].sort((x, y) => ORDEM.indexOf(x) - ORDEM.indexOf(y));
+  return a === 'perto' ? maior : menor;
+}
+
 /** Nível do grupo e em que parte das repetições ele se mantém. */
 export function calcular(a: Pontos, b: Pontos) {
   const nivel = classificar(nota(a), nota(b), distancia(a, b));
   const r = sorteador(semente(JSON.stringify([a, b])));
   const n = config.margem.repeticoes;
-  let iguais = 0;
+  const vezes: Record<Nivel, number> = { desalinhados: 0, afastando: 0, alinhados: 0 };
   for (let i = 0; i < n; i++) {
     const [x, y] = [balancar(a, r), balancar(b, r)];
-    if (classificar(nota(x), nota(y), distancia(x, y)) === nivel) iguais++;
+    vezes[classificar(nota(x), nota(y), distancia(x, y))]++;
   }
-  const firmeza = iguais / n;
-  return { nivel, firmeza, claro: firmeza >= config.margem.minimoClaro, notas: { A: nota(a), B: nota(b) } };
+  const firmeza = vezes[nivel] / n;
+  /** O outro nível em que o tema mais cai quando uma resposta muda. */
+  const vizinho = ORDEM.filter((x) => x !== nivel).sort((x, y) => vezes[y] - vezes[x])[0];
+  return { nivel, vizinho, firmeza, claro: firmeza >= config.margem.minimoClaro, notas: { A: nota(a), B: nota(b) } };
 }
 
 /** Diferença entre sentir e praticar. Vai só para a própria pessoa. */
@@ -111,12 +122,12 @@ export function confianca(grupoId: number, r: Rodada): Confianca {
 }
 
 export type Revisao = 'firme' | 'oscila' | 'nao_sustenta';
-export function lerRevisao(grupoId: number, r: Rodada): Revisao {
-  const mudancas = grupo(grupoId).revisao.map(({ pergunta }) => {
-    const antes = r.respostas[pergunta]?.cena;
-    const depois = r.revistas[pergunta];
-    return antes == null || depois == null ? 0 : Math.abs(antes - depois);
+export function lerRevisao(r: Rodada): Revisao {
+  const mudancas = Object.keys(r.revistas).map((id) => {
+    const antes = r.respostas[+id]?.cena;
+    return antes == null ? 0 : Math.abs(antes - r.revistas[+id]);
   });
   if (mudancas.filter((m) => m >= 2).length >= 2) return 'nao_sustenta';
-  return mudancas.filter((m) => m > 0).length <= 1 && Math.max(...mudancas) <= 1 ? 'firme' : 'oscila';
+  const poucas = Math.max(1, Math.floor(mudancas.length / 2));
+  return mudancas.filter((m) => m > 0).length <= poucas && Math.max(0, ...mudancas) <= 1 ? 'firme' : 'oscila';
 }

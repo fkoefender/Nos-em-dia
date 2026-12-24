@@ -1,7 +1,6 @@
 import { GRUPOS } from '../content/grupos';
 import { CRUZAMENTO, FALTA_CONFIRMAR, PERGUNTA_MEDICAO, PROXIMO_PASSO } from '../content/textos';
 import { NOME_NIVEL, suspenso, visaoDoGrupo, type VisaoGrupo } from './casal';
-import { config } from './config';
 import { pontos, sentirPraticar } from './niveis';
 import { emRisco } from './seguranca';
 import type { Estado, Nivel, Pessoa, Rodada } from './tipos';
@@ -24,18 +23,19 @@ export type TemaMedido = {
 export type Medicao = {
   temas: TemaMedido[];
   contagem: Record<Nivel | 'a_confirmar' | 'sem', number>;
-  /** Começo do eixo do tempo, igual nos 15 gráficos. */
-  inicio: number;
   cruzamento: { texto: string; pergunta: string } | null;
   foco: { grupo: number; nome: string; porque: string; pergunta: string } | null;
 };
+
+/** Cada nível já publicado de um tema, do mais antigo ao mais novo. */
+export const medicoesDe = (e: Estado, g: number) => e.casal.historico.filter((h) => h.grupo === g).map(({ em, nivel, versao }) => ({ em, nivel, versao })).sort((a, b) => a.em - b.em);
 
 /** O retrato do casal pelos três níveis. Usa só o que os dois já podem ver: nunca nota, resposta ou quem falta. */
 export function medirCasal(e: Estado, agora: number): Medicao | null {
   if (!e.casal.ativo || suspenso(e)) return null;
   const temas = GRUPOS.map((g): TemaMedido => {
     const v = visaoDoGrupo(e, g.id, agora);
-    const medicoes = v.situacao === 'comecar' ? [] : e.casal.historico.filter((h) => h.grupo === g.id).map(({ em, nivel, versao }) => ({ em, nivel, versao })).sort((a, b) => a.em - b.em);
+    const medicoes = v.situacao === 'comecar' ? [] : medicoesDe(e, g.id);
     const [antes, ultima] = [medicoes.at(-2), medicoes.at(-1)];
     // Só há direção entre medições das mesmas perguntas. O nível só é publicado quando os dois têm algo novo.
     const dif = antes && ultima ? PESO[ultima.nivel] - PESO[antes.nivel] : 0;
@@ -62,11 +62,9 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
   const alvo = [...distantes].sort((a, b) => PESO[a.nivel!] - PESO[b.nivel!] || Number(b.direcao === 'longe') - Number(a.direcao === 'longe'))[0];
   const rever = alvo ? undefined : temas.find((t) => t.situacao === 'a_confirmar') ?? temas.find((t) => t.valeAtualizar);
   const foco = alvo ?? rever;
-  const primeiras = temas.flatMap((t) => t.medicoes.map((m) => m.em));
   return {
     temas,
     contagem: { alinhados: de('alinhados').length, afastando: de('afastando').length, desalinhados: de('desalinhados').length, a_confirmar: quantos(['a_confirmar']), sem: quantos(['comecar', 'sem_nivel']) },
-    inicio: Math.min(agora - config.graficoDias * 86_400_000, ...primeiras),
     cruzamento,
     foco: foco ? {
       grupo: foco.grupo,

@@ -13,6 +13,8 @@ export const CONFIG_PADRAO = {
   cortes: { baixo: 40, alto: 65, distanciaAlinhados: 30, distanciaDesalinhados: 45 },
   margem: { repeticoes: 200, chanceVizinha: 0.3, minimoClaro: 0.8 },
   minimoEmComum: 7,
+  /** Perguntas novas de marcar para destravar um tema. Precisa ser ímpar, para não haver empate. */
+  retomada: { perguntas: 5 },
   avisoSentirPraticar: 25,
   quedaTendencia: 15,
   diasValeAtualizar: 30,
@@ -33,8 +35,10 @@ export const CONFIG_PADRAO = {
   pedidoDias: 7,
   /** Por quantos dias um combinado aceito aparece no relatório. */
   combinadoDias: 14,
-  /** Menor período que o eixo do tempo dos gráficos mostra. */
-  graficoDias: 14,
+  /** Quantas medições de um tema o relatório mostra. A história mostra todas. */
+  medicoesNoGrafico: 4,
+  /** Tempo que a bolinha leva de uma medição à seguinte. */
+  bolinhaMs: 900,
   trio: { conviteHoras: 24, retomarDias: 7, pausaMinutos: 20 },
   /** `voltaMinutos`: depois desse tempo fora, voltar ao app conta como abrir de novo. */
   seguranca: { respostasSemRisco: 2, diasEntre: 7, voltaMinutos: 30 },

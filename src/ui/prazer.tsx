@@ -8,7 +8,7 @@ import { useLoja } from './loja';
 import { cor } from './tema';
 
 /** Falso quando a pessoa desligou os efeitos no app ou pediu menos movimento no celular. */
-function useMovimento() {
+export function useMovimento() {
   const { p } = useLoja();
   const [reduzir, setReduzir] = useState(false);
   useEffect(() => {

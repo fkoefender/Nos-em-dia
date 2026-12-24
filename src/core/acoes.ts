@@ -1,3 +1,4 @@
+import { ladoDe } from './retomada';
 import { config } from './config';
 import { embaralhar, semente, sorteador } from './acaso';
 import { recalcular, rodadaAberta, rodadaPronta, suspenso } from './casal';
@@ -149,6 +150,7 @@ export function concluirRevisao(e: Estado, q: Quem, g: number, cenas: Record<num
   const r = rodadaPronta(e.pessoas[q].grupos[g]);
   if (!r) return;
   Object.assign(r.revistas, cenas);
+  r.lado = ladoDe(cenas) ?? r.lado;
   r.revisadoEm = agora;
   e.pessoas[q].grupos[g].versao++;
   registrarUso(e, q, 'conversa', 'perguntas_revistas', agora);

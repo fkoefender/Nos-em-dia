@@ -76,11 +76,11 @@ function SoMeu() {
         <Botao texto="Conversar em separado" onPress={() => nav.navigate('Separada', { g: m.foco.grupo })} />
       </Bloco>
       <Secao t="Os 15 temas, um por um" />
-      <T tipo="pequeno">O ponto cheio é a última medição. O ponto vazio, quando aparece, é a anterior.</T>
+      <T tipo="pequeno">A bolinha anda da medição anterior até a última. Toque no gráfico para ver de novo.</T>
       {m.temas.map((t) => (
         <Bloco key={t.grupo}>
           <T tipo="sub">{t.nome}</T>
-          <GraficoMeu hoje={t.hoje} antes={t.antes} nome={t.nome} />
+          <GraficoMeu hoje={t.hoje} antes={t.antes} em={t.em} agora={agora} nome={t.nome} />
           <T>{SENTIR_FAZER[t.hoje]}</T>
           <T tipo="pequeno">Medido em {dataCurta(t.em)}</T>
           <Botao jeito="contorno" texto="Ver minhas respostas" leitura={`Ver minhas respostas de ${t.nome}`} onPress={() => nav.navigate('Respostas', { g: t.grupo })} />
@@ -109,11 +109,12 @@ function useResponder(g: number): { texto: string; ir: () => void } {
 }
 
 function CartaoVazio({ grupo: g, nome }: { grupo: number; nome: string }) {
+  const { agora } = useLoja();
   const { texto, ir } = useResponder(g);
   return (
     <Bloco>
       <T tipo="sub">{nome}</T>
-      <GraficoMeu nome={nome} botao={<BotaoNoGrafico texto={texto} tema={nome} onPress={ir} />} />
+      <GraficoMeu agora={agora} nome={nome} botao={<BotaoNoGrafico texto={texto} tema={nome} onPress={ir} />} />
     </Bloco>
   );
 }
@@ -139,7 +140,7 @@ function Retrato({ m }: { m: Medicao }) {
 /** O convite de cada tema. "Alinhar" é a conversa dos dois, e só aparece quando o nível já é conhecido: em dúvida, o resultado pode ser qualquer um. */
 const chamada = (t: TemaMedido) => (t.situacao === 'a_confirmar' ? 'Tirar a dúvida' : t.nivel === 'afastando' || t.nivel === 'desalinhados' ? 'Alinhar este tema' : 'Conversar sobre este tema');
 
-function CartaoTema({ t, inicio }: { t: TemaMedido; inicio: number }) {
+function CartaoTema({ t }: { t: TemaMedido }) {
   const nav = useNavigation();
   const { p, agora } = useLoja();
   const responder = useResponder(t.grupo);
@@ -156,7 +157,7 @@ function CartaoTema({ t, inicio }: { t: TemaMedido; inicio: number }) {
         <Circulos visao={{ situacao: t.situacao, nivel: t.nivel }} largura={58} />
       </View>
       <T tipo="forte">{t.rotulo}</T>
-      <GraficoNiveis medicoes={t.medicoes} inicio={inicio} agora={agora} nome={t.nome} atual={t.nivel} vazio={t.rotulo} botao={acao ? <BotaoNoGrafico texto={acao.texto} tema={t.nome} onPress={acao.ir} /> : undefined} />
+      <GraficoNiveis medicoes={t.medicoes} agora={agora} nome={t.nome} atual={t.nivel} vazio={t.rotulo} botao={acao ? <BotaoNoGrafico texto={acao.texto} tema={t.nome} onPress={acao.ir} /> : undefined} />
       {confirmar ? <T>{FALTA_CONFIRMAR.texto}{minha?.revisadoEm ? ' Você já reviu as suas.' : ''}</T> : null}
       {t.situacao === 'comecar' && minha && !minha.pulada ? <T>Você já respondeu. {ESPERA}</T> : null}
       {acao && !vazio ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}
@@ -251,8 +252,8 @@ function DoCasal() {
         </Bloco>
       ) : null}
       <Secao t="Os 15 temas, um por um" />
-      <T tipo="pequeno">Cada ponto é uma medição, e o maior é a última. Quanto mais alto, melhor os dois estão no tema.</T>
-      {medidos.map((t) => <CartaoTema key={t.grupo} t={t} inicio={m.inicio} />)}
+      <T tipo="pequeno">Cada linha é uma medição, e a bolinha anda até a última. Para a direita, os dois estão mais perto. Toque no gráfico para ver de novo.</T>
+      {medidos.map((t) => <CartaoTema key={t.grupo} t={t} />)}
       <Secao t="Combinados" />
       {r.tarefas.length ? null : <T>Nenhum pedido aceito ainda. Os combinados nascem de um pedido de vocês.</T>}
       {r.tarefas.map((t) => {

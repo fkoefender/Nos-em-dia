@@ -243,7 +243,7 @@ export function Historia() {
           {medidos.map((t) => (
             <View key={t.grupo} style={{ gap: 6 }}>
               <T tipo="forte">{t.nome}</T>
-              <GraficoNiveis medicoes={t.medicoes} inicio={medicao!.inicio} agora={agora} nome={t.nome} atual={t.nivel} />
+              <GraficoNiveis ultimas={Infinity} medicoes={t.medicoes} agora={agora} nome={t.nome} atual={t.nivel} />
             </View>
           ))}
           <T tipo="sub" style={{ marginTop: 10 }}>Relatórios guardados</T>

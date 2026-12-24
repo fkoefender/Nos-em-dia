@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as T from '../content/textos';
-import { GRUPOS } from '../content/grupos';
+import { GRUPOS, RETOMADA } from '../content/grupos';
 import { minhasParaEnviar } from './visao';
 import { DESCOBERTAS } from '../content/descobertas';
 import * as A from './acoes';
@@ -61,7 +61,7 @@ describe('conteúdo', () => {
     const nomes = { A: 'Lua', B: 'Teo' };
     const trio = roteiro({ grupo: 1, convidou: 'A', em: 0, aceito: true, passo: 0, falas: [] }, nomes, 'Rotina').map((x) => x.pergunta);
     const { bomSaber: _limites, ...aceite } = T.ACEITE;
-    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.FALTA_CONFIRMAR, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos', 'Alinhados'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.PERGUNTA_MEDICAO, T.WIDGET, T.CONVERSA.sobre, T.CONVERSA.comIA, T.CONVERSA.semIA, T.CONVERSA.igual, trio]).match(/"[^"]+"/g)!;
+    const textos = JSON.stringify([GRUPOS, RETOMADA, T.CONVERSA.marcar, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.FALTA_CONFIRMAR, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos', 'Alinhados'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.PERGUNTA_MEDICAO, T.WIDGET, T.CONVERSA.sobre, T.CONVERSA.comIA, T.CONVERSA.semIA, T.CONVERSA.igual, trio]).match(/"[^"]+"/g)!;
     expect(textos.filter((t) => !conferirLinha(t).ok)).toEqual([]);
   });
 });

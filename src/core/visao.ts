@@ -37,6 +37,7 @@ export function minhasParaEnviar(p: Pessoa): Minhas {
         ritmo: r.ritmo,
         revistas: Object.fromEntries(Object.entries(r.revistas).filter(podeIr)),
         revisadoEm: r.revisadoEm,
+        lado: r.lado,
         respostas: Object.fromEntries(Object.entries(r.respostas).filter(podeIr).map(([id, x]) => [id, { cena: x.cena, tipo: x.tipo, versao: x.versao }])),
       })),
     };

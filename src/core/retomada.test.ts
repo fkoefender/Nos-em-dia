@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { GRUPOS, RETOMADA } from '../content/grupos';
+import * as A from './acoes';
+import { rodadaPronta, visaoDoGrupo } from './casal';
+import { calcular, destravar } from './niveis';
+import { ladoDe, perguntasDaTrava, quantas } from './retomada';
+import type { Cena, Estado, Quem, Rodada } from './tipos';
+import { minhasParaEnviar } from './visao';
+
+const T0 = new Date(2026, 5, 10, 12).getTime();
+const rodada = (cenas: (number | null)[], g = 1): Rodada => ({
+  inicio: T0, fim: T0, revistas: {},
+  respostas: Object.fromEntries(cenas.map((c, i) => [(g - 1) * 10 + i + 1, { cena: c as Cena | null, tipo: c === null ? 'nao_sei' : 'cena', versao: 1 }])),
+}) as Rodada;
+
+describe('perguntas de marcar', () => {
+  it('toda pergunta fora da segurança tem uma nova, com quatro respostas diferentes', () => {
+    for (const q of GRUPOS.flatMap((g) => g.perguntas)) {
+      const nova = RETOMADA[q.id];
+      if (q.seguranca) { expect(nova).toBeUndefined(); continue; }
+      expect(nova.tela).not.toBe(q.tela);
+      expect(new Set(nova.cenas).size).toBe(4);
+    }
+  });
+  it('começa pelas respostas do meio e depois pelas que contrariam o resto', () => {
+    const fila = perguntasDaTrava(1, rodada([3, 3, 1, 3, 2, 3, 0, 3, 3, 1]));
+    expect(new Set(fila.slice(0, 3))).toEqual(new Set([3, 5, 10]));
+    expect(fila[3]).toBe(7);
+  });
+  it('não pergunta de novo o que a pessoa não quis responder, nem a segurança', () => {
+    const fila = perguntasDaTrava(7, rodada([1, null, 1, 1, 1, 1, 1, 1, 1, 1], 7));
+    expect(fila).not.toContain(62);
+    expect(fila).not.toContain(63);
+  });
+  it('na segunda vez, traz primeiro as que ainda não foram revistas', () => {
+    const r = rodada(Array(10).fill(1));
+    const primeiras = perguntasDaTrava(1, r).slice(0, 5);
+    for (const id of primeiras) r.revistas[id] = 1;
+    expect(perguntasDaTrava(1, r).slice(0, 5).some((id) => primeiras.includes(id))).toBe(false);
+  });
+  it('a quantidade é sempre ímpar, e sempre há um lado', () => {
+    expect([10, 5, 4, 3, 2, 1, 0].map((n) => quantas(Array(n).fill(1)))).toEqual([5, 5, 3, 3, 1, 1, 0]);
+    expect(ladoDe({ 1: 2, 2: 3, 3: 2, 4: 0, 5: 1 })).toBe('perto');
+    expect(ladoDe({ 1: 2, 2: 3, 3: 1, 4: 0, 5: 1 })).toBe('longe');
+    expect(ladoDe({})).toBeUndefined();
+  });
+});
+
+describe('o nível destrava', () => {
+  const c = { nivel: 'afastando', vizinho: 'alinhados', claro: false } as const;
+  it('vai para o lado dos dois, e a conta vale quando cada um puxa para um', () => {
+    expect(destravar(c, 'perto', 'perto')).toBe('alinhados');
+    expect(destravar(c, 'longe', 'longe')).toBe('afastando');
+    expect(destravar(c, 'perto', 'longe')).toBe('afastando');
+    expect(destravar({ ...c, claro: true }, 'perto', 'perto')).toBe('afastando');
+  });
+  const responder = (e: Estado, q: Quem, cenas: number[], em: number) => {
+    A.abrirRodada(e, q, 1, em);
+    cenas.forEach((x, i) => A.responder(e, q, 1, i + 1, { cena: x as Cena, tipo: 'cena', posicao: i % 4, ms: 9000 }, em));
+    A.concluirRodada(e, q, 1, em);
+  };
+  const casal = () => {
+    const e = A.casalDeExemplo(T0);
+    delete e.casal.niveis[1];
+    e.casal.historico = e.casal.historico.filter((h) => h.grupo !== 1);
+    for (const q of ['A', 'B'] as const) responder(e, q, [2, 2, 2, 2, 2, 2, 2, 2, 1, 2], T0);
+    return e;
+  };
+  const marcar = (e: Estado, q: Quem, cena: number, em: number) => {
+    const r = rodadaPronta(e.pessoas[q].grupos[1])!;
+    A.concluirRevisao(e, q, 1, Object.fromEntries(perguntasDaTrava(1, r).slice(0, 5).map((id) => [id, cena as Cena])), em);
+  };
+  it('sai de "Falta confirmar" só quando os dois terminam, e o selo não conta quem puxou para onde', () => {
+    const e = casal();
+    expect(visaoDoGrupo(e, 1, T0).situacao).toBe('a_confirmar');
+    marcar(e, 'A', 3, T0 + 1);
+    expect(visaoDoGrupo(e, 1, T0).situacao).toBe('a_confirmar');
+    const iguais = structuredClone(e);
+    marcar(iguais, 'B', 3, T0 + 2);
+    expect(visaoDoGrupo(iguais, 1, T0)).toMatchObject({ situacao: 'nivel', nivel: 'alinhados', podeMudar: false });
+    marcar(e, 'B', 1, T0 + 2);
+    expect(visaoDoGrupo(e, 1, T0)).toMatchObject({ situacao: 'nivel', podeMudar: false });
+  });
+  it('com as respostas de sempre, o tema em dúvida pode ir para qualquer um dos três níveis', () => {
+    const vistos = new Set<string>();
+    for (const [a, b] of [[3, 3], [0, 0], [1, 1], [2, 2], [3, 0]]) {
+      const e = casal();
+      marcar(e, 'A', a, T0 + 1);
+      marcar(e, 'B', b, T0 + 2);
+      vistos.add(visaoDoGrupo(e, 1, T0).nivel!);
+    }
+    expect(vistos).toEqual(new Set(['alinhados', 'afastando', 'desalinhados']));
+  });
+  it('o lado vai ao servidor junto com as respostas, e o vizinho nunca é o próprio nível', () => {
+    const e = casal();
+    marcar(e, 'A', 3, T0 + 1);
+    expect(minhasParaEnviar(e.pessoas.A).grupos[1].rodadas.at(-1)!.lado).toBe('perto');
+    const x = calcular({ 1: 2, 2: 2 }, { 1: 2, 2: 2 });
+    expect(x.vizinho).not.toBe(x.nivel);
+  });
+});

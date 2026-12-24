@@ -27,7 +27,6 @@ describe('medição do casal', () => {
     expect(m.temas).toHaveLength(15);
     expect(Object.values(m.contagem).reduce((a, b) => a + b, 0)).toBe(15);
     expect(m.temas.find((t) => t.grupo === 2)).toMatchObject({ nivel: 'alinhados', direcao: 'perto' });
-    expect(Math.min(...m.temas.flatMap((t) => t.medicoes.map((x) => x.em)))).toBeGreaterThanOrEqual(m.inicio);
   });
   it('não leva nota nem resposta, e some quando o casal está suspenso', () => {
     const e = casal();

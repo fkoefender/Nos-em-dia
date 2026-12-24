@@ -1,6 +1,6 @@
 import { grupo } from '../content/grupos';
 import { config } from './config';
-import { calcular, confianca, emComum, lerRevisao, nota, pontos } from './niveis';
+import { calcular, confianca, emComum, lerRevisao, nota, pontos, destravar } from './niveis';
 import { DIA, emRisco } from './seguranca';
 import type { Estado, GrupoPessoa, Nivel, Publicado, Quem, Rodada } from './tipos';
 
@@ -42,7 +42,10 @@ export function recalcular(e: Estado, g: number, agora: number): void {
   const [ra, rb] = [rodadaPronta(ga), rodadaPronta(gb)];
   if (!ga || !gb || !ra || !rb) return;
   const anterior = e.casal.niveis[g];
-  if (anterior && !(ga.versao > anterior.base.A && gb.versao > anterior.base.B)) return;
+  // "Falta confirmar" promete o nível quando os dois terminarem, então ele não espera outra novidade.
+  const revistos = !!ra.revisadoEm && !!rb.revisadoEm;
+  const prometido = anterior?.estado === 'a_confirmar' && revistos;
+  if (anterior && !prometido && !(ga.versao > anterior.base.A && gb.versao > anterior.base.B)) return;
 
   const comum = { base: { A: ga.versao, B: gb.versao }, rodadas: { A: ga.rodadas.filter((r) => r.fim).length, B: gb.rodadas.filter((r) => r.fim).length }, em: agora };
   const [pa, pb] = [pontos(ra), pontos(rb)];
@@ -52,15 +55,16 @@ export function recalcular(e: Estado, g: number, agora: number): void {
     return;
   }
   const c = calcular(pa, pb);
-  const revistos = !!ra.revisadoEm && !!rb.revisadoEm;
-  let nivel = c.nivel;
+  // Depois das perguntas novas dos dois, o tema sai com um nível. O selo é o mesmo quando os lados diferem, para não contar o que o par marcou.
+  const decidido = revistos && !!ra.lado && !!rb.lado;
+  let nivel = decidido ? destravar(c, ra.lado, rb.lado) : c.nivel;
   if (anterior && nivel === 'alinhados' && caiuDesdeAnterior(e, g, anterior, c.notas)) nivel = 'afastando';
   const confirmar = !revistos && (!c.claro || conf.includes('rever'));
   const publicado: Publicado = {
     ...comum,
     nivel,
-    estado: confirmar ? 'a_confirmar' : c.claro ? 'nivel' : 'pode_mudar',
-    palpavel: revistos && nivel === 'alinhados' && lerRevisao(g, ra) === 'firme' && lerRevisao(g, rb) === 'firme',
+    estado: confirmar ? 'a_confirmar' : c.claro || decidido ? 'nivel' : 'pode_mudar',
+    palpavel: revistos && nivel === 'alinhados' && lerRevisao(ra) === 'firme' && lerRevisao(rb) === 'firme',
     notas: c.notas,
   };
   e.casal.niveis[g] = publicado;

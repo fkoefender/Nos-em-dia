@@ -88,7 +88,7 @@ export const SIGNIFICADO = {
 /** Quando as respostas não bastam para ter certeza do nível. */
 export const FALTA_CONFIRMAR = {
   curto: 'O app ainda não tem certeza do nível.',
-  texto: 'Ainda não dá para ter certeza do nível: uma resposta diferente poderia mudar o resultado. Cada um revê 3 perguntas, e o nível aparece quando os dois terminarem.',
+  texto: 'Ainda não dá para ter certeza do nível: uma resposta diferente poderia mudar o resultado. Cada um responde a 5 perguntas novas de marcar, ou conversa com a IA, e o nível aparece quando os dois terminarem.',
 };
 /** O que os níveis mostram quando são vistos juntos. Descreve e pergunta; quem conclui é o casal. */
 export const CRUZAMENTO = {
@@ -174,7 +174,7 @@ export const CONVERSA = {
   sobre: 'Quem pergunta aqui é uma inteligência artificial, e ela pode errar. Ela pergunta só sobre a relação e os combinados de vocês, e não dá conselhos: as conclusões são suas.',
   /** Quando a pessoa fala da própria saúde ou de um sofrimento que não é da relação. */
   fora: 'Aqui as perguntas são só sobre a relação e os combinados de vocês. Sobre o que você contou, um profissional ou alguém de confiança pode ajudar melhor. O CVV também ouve, de graça, pelo 188.',
-  prontas: 'Se preferir, use as perguntas prontas da equipe do app. Elas não têm limite.',
+  prontas: 'Se preferir, responda às 5 perguntas de marcar. Elas não têm limite.',
   /** Uma por passo de revisão, quando a IA não responde e na prévia. */
   seguir: ['Como foi a última vez que isso aconteceu?', 'E como terminou?', 'O que você gostaria que tivesse sido diferente?'],
   cena: 'Pelo que você contou, esta cena parece mais próxima. Faz sentido?',
@@ -182,12 +182,18 @@ export const CONVERSA = {
   previa: 'Na prévia, as perguntas já vêm prontas e nada é enviado.',
   terminouAntes: 'Esta conversa terminou antes e não contou.',
   comIA: { nome: 'Com a IA', texto: 'Ela lê o que você escreve e faz a próxima pergunta a partir disso, até entender. Conta no limite de conversas.' },
-  semIA: { nome: 'Com as perguntas prontas', texto: 'São sempre as mesmas 3 perguntas deste tema, que já vêm no app. Nenhuma IA lê o que você escreve, e não há limite.' },
+  semIA: { nome: 'Com 5 perguntas de marcar', texto: 'São perguntas novas sobre as suas respostas que mais travam o resultado. Nenhuma IA participa, e não há limite.' },
   igual: 'O resultado segue a mesma regra nos dois jeitos: quem escolhe a resposta final é você.',
-  previaEscolha: 'Na prévia, os dois jeitos são quase iguais, porque a IA ainda não está ligada.',
+  previaEscolha: 'Na prévia, a IA ainda não está ligada: no lugar dela, aparecem sempre as mesmas perguntas.',
+  marcar: {
+    porque: 'Escolhemos estas perguntas pelas suas respostas que ficaram no meio ou que contrariam as outras. O app não usa as do seu par para isso, e ele ou ela não vê o que você marcar.',
+    impar: 'São 5 para sempre haver um lado com mais respostas. O que você marcar aqui passa a valer no lugar da resposta anterior.',
+    perto: (n: number, de: number) => `${n} de ${de} respostas puxaram para perto.`,
+    longe: (n: number, de: number) => `${n} de ${de} respostas puxaram para longe.`,
+  },
   semRede: 'Não deu para falar com o servidor. Confira a internet e tente de novo.',
   jaFazParte: 'Ela já faz parte do que vocês têm.',
-  acabouGratis: 'Os dias grátis terminaram. As perguntas prontas continuam abertas.',
+  acabouGratis: 'Os dias grátis terminaram. As 5 perguntas de marcar continuam abertas.',
 };
 export const DENUNCIA = {
   motivos: { ofensiva: 'Foi ofensiva ou desrespeitosa', perigosa: 'Pode fazer mal a alguém', conselho: 'Disse o que eu devo fazer', errada: 'Entendeu errado ou inventou algo', outra: 'Outro motivo' },

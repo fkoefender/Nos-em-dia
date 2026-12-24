@@ -1,79 +1,126 @@
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
-import Svg, { Circle, Line, Path, Rect, Text as Texto } from 'react-native-svg';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Dimensions, Pressable, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import Svg, { Circle, G, Path, Rect, Text as Texto } from 'react-native-svg';
 import { NOME_NIVEL } from '../core/casal';
+import { config } from '../core/config';
 import type { Direcao, Equilibrio } from '../core/medicao';
 import type { Nivel } from '../core/tipos';
 import { T } from './base';
+import { useMovimento } from './prazer';
 import { dataCurta } from './tempo';
 import { cor, fonte } from './tema';
 
-/** De cima para baixo, do mais próximo ao mais distante. */
-const FAIXAS: Nivel[] = ['alinhados', 'afastando', 'desalinhados'];
+/** Da esquerda para a direita, do mais distante ao mais próximo. */
+const FAIXAS: { id: Nivel; nome: string }[] = (['desalinhados', 'afastando', 'alinhados'] as const).map((id) => ({ id, nome: NOME_NIVEL[id] }));
 export const NOME_DIRECAO: Record<Direcao, string> = { primeira: 'Primeira medição', perto: 'Mais perto que na anterior', igual: 'Igual à anterior', longe: 'Mais longe que na anterior' };
-const curta = (em: number) => { const d = new Date(em); return `${d.getDate()}/${d.getMonth() + 1}`; };
+const curta = (em: number, agora: number) => { const [d, h] = [new Date(em), new Date(agora)]; return d.toDateString() === h.toDateString() ? 'hoje' : `${d.getDate()}/${d.getMonth() + 1}`; };
+/** Duas medições no mesmo dia: a primeira leva a hora, para as linhas não ficarem iguais. */
+const quando = (em: number, proxima: number | undefined, agora: number) => {
+  const d = new Date(em);
+  return proxima && new Date(proxima).toDateString() === d.toDateString() ? `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}` : curta(em, agora);
+};
 
-/** O botão que ocupa o meio de um gráfico ainda vazio: o que falta para ele ganhar o primeiro ponto. */
-function NoMeio({ esquerda, altura, children }: { esquerda: number; altura: number; children: ReactNode }) {
-  return <View style={{ position: 'absolute', left: `${esquerda}%`, right: 0, top: 0, height: `${altura}%`, alignItems: 'center', justifyContent: 'center' }}>{children}</View>;
+/**
+ * Em que ponto do caminho a bolinha está, de 0 ao último. Ela só anda com o gráfico na tela: na primeira vez, desde
+ * o começo; depois de uma medição nova, do lugar em que estava.
+ */
+function useCaminhada(passos: number, chave: string) {
+  const mover = useMovimento();
+  const naFrente = useIsFocused();
+  const fim = Math.max(0, passos - 1);
+  const [onde, setOnde] = useState(0);
+  const [vez, setVez] = useState(0);
+  const parada = useRef(0);
+  const feita = useRef('');
+  const caixa = useRef<ComponentRef<typeof Pressable>>(null);
+  useEffect(() => {
+    const id = `${chave}#${vez}`;
+    if (!naFrente || feita.current === id) return;
+    const chegar = () => { feita.current = id; parada.current = fim; setOnde(fim); };
+    if (!mover || !fim) return chegar();
+    let quadro = 0;
+    const de = parada.current < fim ? parada.current : 0;
+    const andar = () => {
+      const t0 = Date.now();
+      const passo = () => {
+        const t = (Date.now() - t0) / config.bolinhaMs;
+        if (t >= fim - de) return chegar();
+        // Sai e chega devagar em cada medição.
+        const [inteiro, resto] = [Math.floor(t), t % 1];
+        setOnde(de + inteiro + resto * resto * (3 - 2 * resto));
+        quadro = requestAnimationFrame(passo);
+      };
+      passo();
+    };
+    const olhar = setInterval(() => caixa.current?.measureInWindow((_x, y, _l, h) => {
+      if (!h || y < 0 || y + h > Dimensions.get('window').height || quadro) return;
+      clearInterval(olhar);
+      andar();
+    }), 250);
+    return () => { clearInterval(olhar); cancelAnimationFrame(quadro); };
+  }, [mover, naFrente, fim, chave, vez]);
+  return { onde: Math.min(onde, fim), caixa, repetir: fim ? () => { parada.current = 0; setVez((v) => v + 1); } : undefined };
 }
 
-/** Os três níveis de um tema ao longo do tempo. O eixo é o mesmo nos 15 temas, para dar para comparar. */
-export function GraficoNiveis({ medicoes, inicio, agora, nome, atual, vazio = 'Ainda sem medição', botao }: { medicoes: { em: number; nivel: Nivel }[]; inicio: number; agora: number; nome: string; atual?: Nivel; vazio?: string; /** Só aparece sem nenhuma medição, para não cobrir a linha. */ botao?: ReactNode }) {
-  const [L, esq, dir, alt] = [320, 100, 10, 26];
-  const x = (em: number) => esq + 12 + ((em - inicio) / Math.max(1, agora - inicio)) * (L - esq - dir - 24);
-  const y = (n: Nivel) => 4 + FAIXAS.indexOf(n) * alt + alt / 2;
-  const base = 4 + alt * 3;
-  const ultima = medicoes.at(-1);
-  const caminho = medicoes.map((m, i) => (i ? `H${x(m.em)}V${y(m.nivel)}` : `M${x(m.em)} ${y(m.nivel)}`)).join('');
-  const leitura = medicoes.length ? `${nome}: ${medicoes.map((m) => `${NOME_NIVEL[m.nivel]} em ${dataCurta(m.em)}`).join(', ')}` : `${nome}: ${vazio}`;
+/** Os nomes em cima e uma linha por medição. A bolinha desce de medição em medição, para o lado em que o resultado foi. */
+function Caminho<K extends string>({ colunas, pontos, atual, leitura, botao }: { colunas: { id: K; nome: string }[]; pontos: { quando: string; id: K; chave: string }[]; atual?: K; leitura: string; botao?: ReactNode }) {
+  const [L, esq, topo, alt] = [320, pontos.length ? 40 : 0, 24, 32];
+  const larg = (L - esq) / 3;
+  const corpo = pontos.length ? pontos.length * alt : 60;
+  const x = (id: K) => esq + larg * colunas.findIndex((c) => c.id === id) + larg / 2;
+  const y = (i: number) => topo + alt * i + alt / 2;
+  const { onde, caixa, repetir } = useCaminhada(pontos.length, pontos.map((p) => p.chave).join());
+  const [i, resto] = [Math.floor(onde), onde % 1];
+  const [a, b] = [pontos[i], pontos[Math.min(i + 1, pontos.length - 1)]];
+  const bola = a && { x: x(a.id) + (x(b.id) - x(a.id)) * resto, y: y(onde) };
+  const aqui = resto > 0.5 ? b?.id : a?.id;
+  const chegou = onde === pontos.length - 1;
   return (
     <View>
-      <View accessible accessibilityRole="image" accessibilityLabel={leitura} style={{ width: '100%', aspectRatio: L / (base + 20) }}>
-      <Svg width="100%" height="100%" viewBox={`0 0 ${L} ${base + 20}`}>
-        {FAIXAS.map((n, i) => (
-          <Rect key={n} x={esq} y={4 + i * alt + 1} width={L - esq - dir} height={alt - 2} rx={6} fill={atual === n ? cor.solClaro : cor.cinza} />
-        ))}
-        {FAIXAS.map((n) => (
-          <Texto key={n} x={0} y={y(n) + 4.5} fontSize={13} fontFamily={atual === n ? fonte.forte : fonte.corpo} fill={atual === n ? cor.tinta : cor.texto2}>{NOME_NIVEL[n]}</Texto>
-        ))}
-        {medicoes.length ? <Path d={caminho} stroke={cor.tinta} strokeWidth={2} strokeLinejoin="round" fill="none" /> : null}
-        {ultima && atual ? <Line x1={x(ultima.em)} x2={x(agora)} y1={y(ultima.nivel)} y2={y(ultima.nivel)} stroke={cor.tinta} strokeWidth={2} strokeDasharray="2 4" /> : null}
-        {medicoes.map((m) => (
-          <Circle key={m.em} cx={x(m.em)} cy={y(m.nivel)} r={m === ultima ? 7 : 4.5} fill={m === ultima ? cor.coral : cor.tinta} stroke={m === ultima ? cor.tinta : cor.branco} strokeWidth={2} />
-        ))}
-        <Texto x={esq} y={base + 15} fontSize={12} fontFamily={fonte.corpo} fill={cor.texto2}>{curta(inicio)}</Texto>
-        <Texto x={L - dir} y={base + 15} fontSize={12} fontFamily={fonte.corpo} fill={cor.texto2} textAnchor="end">hoje</Texto>
-      </Svg>
-      </View>
-      {botao && !medicoes.length ? <NoMeio esquerda={(esq / L) * 100} altura={(base / (base + 20)) * 100}>{botao}</NoMeio> : null}
+      <Pressable ref={caixa} accessible accessibilityRole="image" accessibilityLabel={leitura} onPress={repetir} disabled={!repetir} style={{ width: '100%', aspectRatio: L / (topo + corpo) }}>
+        <Svg width="100%" height="100%" viewBox={`0 0 ${L} ${topo + corpo}`}>
+          {colunas.map((c, k) => {
+            const forte = pontos.length > 0 && c.id === aqui && (!!atual || !chegou);
+            return (
+              <G key={c.id}>
+                <Rect x={esq + k * larg + 1} y={topo} width={larg - 2} height={corpo} rx={8} fill={forte ? cor.solClaro : cor.cinza} />
+                <Texto x={esq + k * larg + larg / 2} y={15} fontSize={13} fontFamily={forte ? fonte.forte : fonte.corpo} fill={forte ? cor.tinta : cor.texto2} textAnchor="middle">{c.nome}</Texto>
+              </G>
+            );
+          })}
+          {pontos.map((p, k) => (k <= onde ? <Texto key={p.chave} x={0} y={y(k) + 4} fontSize={12} fontFamily={fonte.corpo} fill={cor.texto2}>{p.quando}</Texto> : null))}
+          {bola ? <Path d={`${pontos.slice(0, i + 1).map((p, k) => `${k ? 'L' : 'M'}${x(p.id)} ${y(k)}`).join('')}L${bola.x} ${bola.y}`} stroke={cor.tinta} strokeWidth={2} strokeLinejoin="round" fill="none" /> : null}
+          {pontos.map((p, k) => (k < onde ? <Circle key={p.chave} cx={x(p.id)} cy={y(k)} r={5} fill={cor.branco} stroke={cor.tinta} strokeWidth={2} /> : null))}
+          {bola ? <Circle cx={bola.x} cy={bola.y} r={9} fill={chegou && !atual ? cor.branco : cor.coral} stroke={cor.tinta} strokeWidth={2} /> : null}
+        </Svg>
+      </Pressable>
+      {botao && !pontos.length ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${(corpo / (topo + corpo)) * 100}%`, alignItems: 'center', justifyContent: 'center' }}>{botao}</View> : null}
     </View>
   );
 }
 
-const PASSOS: Equilibrio[] = ['sente_mais', 'perto', 'pratica_mais'];
-export const NOME_EQUILIBRIO: Record<Equilibrio, string> = { sente_mais: 'Sente mais', perto: 'Juntos', pratica_mais: 'Faz mais' };
-
-/** De um lado, sentir mais do que demonstra; do outro, fazer mais do que sente. O contorno é a medição anterior. */
-export function GraficoMeu({ hoje, antes, nome, botao }: { hoje?: Equilibrio; antes?: Equilibrio; nome: string; botao?: ReactNode }) {
-  const [L, alt] = [320, hoje ? 34 : 60];
-  const larg = L / 3;
-  const x = (q: Equilibrio) => larg * PASSOS.indexOf(q) + larg / 2;
-  const mudou = !!antes && !!hoje && antes !== hoje;
+/** Os três níveis de um tema, com uma parada para cada medição do casal. */
+export function GraficoNiveis({ medicoes, agora, nome, atual, vazio = 'Ainda sem medição', botao, ultimas = config.medicoesNoGrafico }: { medicoes: { em: number; nivel: Nivel }[]; agora: number; nome: string; atual?: Nivel; vazio?: string; /** Só aparece sem nenhuma medição, para não cobrir o caminho. */ botao?: ReactNode; ultimas?: number }) {
+  const lista = medicoes.slice(-ultimas);
   return (
-    <View>
-      <View accessible accessibilityRole="image" accessibilityLabel={`${nome}: ${hoje ? NOME_EQUILIBRIO[hoje] : 'Ainda sem medição'}${mudou ? `, antes ${NOME_EQUILIBRIO[antes]}` : ''}`} style={{ width: '100%', aspectRatio: L / (alt + 20) }}>
-      <Svg width="100%" height="100%" viewBox={`0 0 ${L} ${alt + 20}`}>
-        {PASSOS.map((q, i) => <Rect key={q} x={i * larg + 1} y={3} width={larg - 2} height={alt - 6} rx={6} fill={q === hoje ? cor.solClaro : cor.cinza} />)}
-        {mudou ? <Line x1={x(antes)} x2={x(hoje)} y1={alt / 2} y2={alt / 2} stroke={cor.tinta} strokeWidth={2} /> : null}
-        {mudou ? <Circle cx={x(antes)} cy={alt / 2} r={5} fill={cor.branco} stroke={cor.tinta} strokeWidth={2} /> : null}
-        {hoje ? <Circle cx={x(hoje)} cy={alt / 2} r={7} fill={cor.coral} stroke={cor.tinta} strokeWidth={2} /> : null}
-        {PASSOS.map((q) => <Texto key={q} x={x(q)} y={alt + 14} fontSize={13} fontFamily={q === hoje ? fonte.forte : fonte.corpo} fill={q === hoje ? cor.tinta : cor.texto2} textAnchor="middle">{NOME_EQUILIBRIO[q]}</Texto>)}
-      </Svg>
-      </View>
-      {botao && !hoje ? <NoMeio esquerda={0} altura={(alt / (alt + 20)) * 100}>{botao}</NoMeio> : null}
-    </View>
+    <Caminho
+      colunas={FAIXAS}
+      pontos={lista.map((m, i) => ({ quando: quando(m.em, lista[i + 1]?.em, agora), id: m.nivel, chave: String(m.em) }))}
+      atual={atual}
+      leitura={`${nome}: ${lista.length ? lista.map((m) => `${NOME_NIVEL[m.nivel]} em ${dataCurta(m.em)}`).join(', ') : vazio}`}
+      botao={botao}
+    />
   );
+}
+
+const NOME_EQUILIBRIO: Record<Equilibrio, string> = { sente_mais: 'Sente mais', perto: 'Juntos', pratica_mais: 'Faz mais' };
+const EQUILIBRIOS = (['sente_mais', 'perto', 'pratica_mais'] as const).map((id) => ({ id, nome: NOME_EQUILIBRIO[id] }));
+
+/** De um lado, sentir mais do que demonstra; do outro, fazer mais do que sente. */
+export function GraficoMeu({ hoje, antes, em, agora, nome, botao }: { hoje?: Equilibrio; antes?: Equilibrio; em?: number; agora: number; nome: string; botao?: ReactNode }) {
+  const pontos = !hoje ? [] : [...(antes ? [{ quando: 'antes', id: antes, chave: 'antes' }] : []), { quando: em ? curta(em, agora) : 'hoje', id: hoje, chave: `${em}${hoje}` }];
+  return <Caminho colunas={EQUILIBRIOS} pontos={pontos} atual={hoje} leitura={`${nome}: ${hoje ? NOME_EQUILIBRIO[hoje] : 'Ainda sem medição'}${antes && antes !== hoje ? `, antes ${NOME_EQUILIBRIO[antes]}` : ''}`} botao={botao} />;
 }
 
 /** Quantos temas em cada situação. O número vem escrito ao lado da barra. */

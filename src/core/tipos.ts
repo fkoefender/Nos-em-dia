@@ -19,6 +19,8 @@ export type Rodada = {
   /** Cenas confirmadas na conversa separada ou corrigidas depois. A resposta original continua acima. */
   revistas: Record<number, Cena>;
   revisadoEm?: number;
+  /** Para que lado a maioria das respostas da revisão puxou. Decide quando o tema fica entre dois níveis. */
+  lado?: 'perto' | 'longe';
   /** Sinais de pressa ou repetição (0 a 2), sem tempo nem posição de cada resposta. */
   ritmo?: number;
 };
@@ -40,7 +42,7 @@ export type Gesto = 'perguntar' | 'ouvir' | 'junto' | 'agradecer';
 /** Um passo da conversa separada, como a pessoa o deixou. */
 export type Etapa = { texto: string; relato: string | null; sugerida: Cena | null; recado: string; falas?: { de: 'app' | 'pessoa'; texto: string }[] };
 /** `rodada`: fim da rodada de respostas a que a conversa se refere. */
-export type CursoConversa = { rodada: number; modo: 'ia' | 'prontas'; conversa: string; passo: number; cenas: Record<number, Cena>; etapas: Record<number, Etapa>; escreveu: boolean };
+export type CursoConversa = { rodada: number; modo: 'ia' | 'prontas'; conversa: string; passo: number; /** Só nas perguntas de marcar: as do tema, na ordem em que entram. */ fila?: number[]; cenas: Record<number, Cena>; etapas: Record<number, Etapa>; escreveu: boolean };
 export type CursoContestar = { rodada: number; passo: string; falas: { minha: boolean; texto: string }[]; texto: string; relato: string; motivo: string; daIA: string };
 export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };
 

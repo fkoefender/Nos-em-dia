@@ -495,6 +495,7 @@ export function conferirMinhas(m: Minhas): Minhas {
         pulada: r.pulada ? true : undefined,
         ritmo: r.ritmo === undefined ? undefined : num(r.ritmo, 2),
         revisadoEm: r.revisadoEm === undefined ? undefined : num(r.revisadoEm),
+        lado: r.lado === undefined ? undefined : (['perto', 'longe'] as const).find((l) => l === r.lado) ?? nao(),
         revistas: Object.fromEntries(Object.entries(r.revistas ?? {}).filter(([id]) => ids.has(+id)).map(([id, c]) => [id, cena(c)])),
         respostas: Object.fromEntries(
           Object.entries(r.respostas ?? {}).filter(([id]) => ids.has(+id)).map(([id, a]) => [id, { cena: a.cena === null ? null : cena(a.cena), tipo: (['cena', 'nao_sei', 'prefiro_nao'] as const).find((t) => t === a.tipo) ?? nao(), versao: num(a.versao, 1e6) }]),
