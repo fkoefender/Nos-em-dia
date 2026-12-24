@@ -343,7 +343,7 @@ export const LADOS = {
     meu: ['Só meu', ' usa apenas as suas respostas e compara o que você sente com o que você faz em cada tema. Seu par não vê.'],
   },
   historia: {
-    nossa: ['Nossa', ' mostra como cada tema andou desde o começo e o que vocês dividiram. Os dois podem ver.'],
+    nossa: ['Nossa', ' mostra como cada tema andou e o que vocês dividiram. Os dois podem ver.'],
     minha: ['Só minha', ' mostra o que mudou nas suas respostas e o que você guardou. Seu par não vê.'],
   },
 };
