@@ -348,6 +348,19 @@ export const LADOS = {
   },
 };
 
+/** Os números do relatório. Dizem o que aparece junto, nunca a causa. */
+export const ANALISE = {
+  casal: 'Cruzando os temas',
+  meu: 'Cruzando as suas respostas',
+  titulo: (n: number, total: number) => ` dos temas com nível estão em Alinhados: ${n} de ${total}.`,
+  antes: (total: number, dia: string, antes: string, hoje: string) => `Olhando só os ${total} temas que já tinham nível em ${dia}: eram ${antes} e agora são ${hoje}.`,
+  area: { titulo: 'Por área da relação', mais: 'Mais alinhados em ', menos: 'Menos em ' },
+  refez: { titulo: 'Quando vocês refazem um tema', sobre: (n: number) => (n === 1 ? 'Um tema foi respondido de novo pelos dois.' : `${n} temas foram respondidos de novo pelos dois. Para onde cada um foi na última vez:`), nomes: ['Mais perto', 'Igual', 'Mais longe'] },
+  emDia: { titulo: 'O que é recente neste retrato', sobre: (n: number, total: number, dias: number) => `${n} de ${total} temas foram medidos nos últimos ${dias} dias. Os outros mostram como vocês estavam na última vez que responderam.` },
+  respostas: { titulo: 'O que você respondeu de novo', sobre: (n: number) => `${n} perguntas que você já respondeu duas vezes. Veja se a resposta mais nova mostra você mais perto ou mais longe do que antes:`, nomes: ['Mais perto', 'Igual', 'Mais longe'] },
+  equilibrio: { titulo: 'Sentir e fazer, por área' },
+};
+
 /** São menos perguntas do que momentos: a frase precisa dizer que o app escolhe alguns a cada dia. */
 export const AVISOS_POR_DIA = (n: number, momentos: number) =>
   n < momentos ? `Até ${n} perguntas por dia. A cada dia, o app escolhe ${n} destes ${momentos} momentos, perto da hora marcada:` : `Até ${momentos} ${momentos === 1 ? 'pergunta' : 'perguntas'} por dia, perto da hora marcada:`;

@@ -241,7 +241,7 @@ export function TodosAndando({ temas, agora, espera, acao, quadro }: { temas: { 
 }
 
 /** Quanto mais alta a barra, mais alinhados. A cor repete a altura, e o nome da posição de agora vem escrito em cada tema. */
-const BARRA: Record<Passo, { alto: number; tom: string }> = {
+export const BARRA: Record<Passo, { alto: number; tom: string }> = {
   desalinhados: { alto: 0.25, tom: '#E8503F' },
   desalinhando: { alto: 0.5, tom: '#F59A8D' },
   alinhando: { alto: 0.75, tom: '#7CC0F1' },
@@ -397,14 +397,14 @@ export function GraficoMeu({ hoje, antes, lugar, vinha, em, agora, nome, botao }
 }
 
 /** Quantos temas em cada situação. O número vem escrito ao lado da barra. */
-export function Contagem({ linhas, total }: { linhas: { nome: string; n: number; detalhe?: string; neutra?: boolean }[]; total: number }) {
+export function Contagem({ linhas, total }: { linhas: { nome: string; n: number; /** Quando existe, vem antes do número. */ pct?: number; detalhe?: string; neutra?: boolean }[]; total: number }) {
   return (
     <View style={{ gap: 12 }}>
       {linhas.map((l) => (
-        <View key={l.nome} accessible accessibilityLabel={`${l.nome}: ${l.n} de ${total}. ${l.detalhe ?? ''}`} style={{ gap: 4 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <T tipo="forte">{l.nome}</T>
-            <T tipo="forte">{l.n}</T>
+        <View key={l.nome} accessible accessibilityLabel={`${l.nome}: ${l.n} de ${total}${l.pct === undefined ? '' : `, ${l.pct}%`}. ${l.detalhe ?? ''}`} style={{ gap: 4 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8 }}>
+            <T tipo="forte" style={{ flex: 1 }}>{l.nome}</T>
+            {l.pct === undefined ? <T tipo="forte">{l.n}</T> : <T tipo="forte">{l.pct}%<T tipo="pequeno">  {l.n} de {total}</T></T>}
           </View>
           <View style={{ height: 12, borderRadius: 4, backgroundColor: cor.branco }}>
             {l.n ? <View style={{ height: 12, borderRadius: 4, width: `${(l.n / total) * 100}%`, backgroundColor: l.neutra ? cor.neutro : cor.tinta }} /> : null}

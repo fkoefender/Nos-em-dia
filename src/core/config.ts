@@ -48,6 +48,8 @@ export const CONFIG_PADRAO = {
   /** Tempo que a bolinha leva da última posição até a atual, a cada volta. */
   /** O gráfico do tempo, na História: quantas barras por tema, no máximo, e quanto dura a entrada delas. */
   colunasDoTempo: 12,
+  /** Percentuais do relatório: abaixo destes mínimos, aparece só a contagem. */
+  analise: { minimoTemas: 3, minimoRespostas: 10 },
   graficoDoTempoMs: 1600,
   bolinhaMs: 1800,
   trio: { conviteHoras: 24, retomarDias: 7, pausaMinutos: 20 },

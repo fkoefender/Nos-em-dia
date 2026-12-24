@@ -3,8 +3,9 @@ import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { DESCOBERTAS } from '../content/descobertas';
 import { GRUPOS } from '../content/grupos';
-import { ESPERA, FALTA_CONFIRMAR, LADOS, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_COMO, SENTIR_FAZER_NOME, SIGNIFICADO } from '../content/textos';
+import { ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_COMO, SENTIR_FAZER_NOME, SIGNIFICADO } from '../content/textos';
 import * as A from '../core/acoes';
+import { analisarCasal, analisarPessoa, EQUILIBRIOS, PASSOS, percentuais } from '../core/analise';
 import { precisaAssinar } from '../core/assinatura';
 import { config } from '../core/config';
 import { abriuRelatorio, decidiuPlano } from '../core/contador';
@@ -15,6 +16,7 @@ import { planoGratis } from '../core/plano';
 import { medirCasal, medirPessoa, type Medicao, type TemaMedido } from '../core/medicao';
 import { lerCurso } from '../core/rascunhos';
 import { fotoDoCasal, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, type OQueMudou } from '../core/relatorio';
+import { AnaliseDoCasal, AnaliseMinha } from '../ui/analise';
 import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
@@ -88,13 +90,15 @@ function SoMeu() {
       </>
     );
   }
+  const a = analisarPessoa(p, m);
+  const pct = percentuais(EQUILIBRIOS.map((q) => m.contagem[q]));
   return (
     <>
       <T>Medição de hoje, com {m.temas.length} de {GRUPOS.length} temas.</T>
       <Bloco fundo={cor.ceuClaro}>
         <T tipo="titulo">O que você sente e o que você faz</T>
         <T>{SENTIR_FAZER_COMO}</T>
-        <Contagem total={m.temas.length} linhas={(['perto', 'sente_mais', 'pratica_mais'] as const).map((q) => ({ nome: SENTIR_FAZER_NOME[q][1], n: m.contagem[q] }))} />
+        <Contagem total={m.temas.length} linhas={EQUILIBRIOS.map((q, i) => ({ nome: SENTIR_FAZER_NOME[q][1], n: m.contagem[q], pct: a.percentual ? pct[i] : undefined }))} />
       </Bloco>
       {m.extremos ? <MaisEMenosPerto {...m.extremos} /> : null}
       <Bloco fundo={cor.sol}>
@@ -103,6 +107,7 @@ function SoMeu() {
         <T tipo="titulo">{m.foco.pergunta}</T>
         <Botao texto="Conversar em separado" onPress={() => nav.navigate('Separada', { g: m.foco.grupo })} />
       </Bloco>
+      <AnaliseMinha a={a} />
       <Secao t="Entre o que você sente e o que você faz" />
       <T tipo="pequeno">Ao lado de cada tema, o dia da sua última resposta. O traço mostra de onde a bolinha saiu. Toque no tema para abrir.</T>
       <MinhasPistas
@@ -143,20 +148,26 @@ function useTirarDuvida() {
   return (g: number) => (rodadaPronta(p.grupos[g])?.revisadoEm ? undefined : { texto: lerCurso(p, g) ? 'Voltar de onde parei' : 'Tirar a dúvida', ir: () => nav.navigate('Separada', { g }) });
 }
 
-/** O retrato pelos níveis: quantos temas em cada um e o que eles mostram juntos. */
-function Retrato({ m }: { m: Medicao }) {
+/** O retrato pelos níveis: quantos temas em cada um, em percentual dos que já têm nível, e como era no começo da janela do plano. */
+function Retrato({ m, a }: { m: Medicao; a: ReturnType<typeof analisarCasal> }) {
   const c = m.contagem;
+  const pct = percentuais(a.partes);
+  const parte = (n: number, total: number) => `${Math.round((n / total) * 100)}%`;
   return (
     <Bloco fundo={cor.ceuClaro}>
       <T tipo="titulo">Como vocês estão</T>
-      <Contagem
-        total={m.temas.length}
-        linhas={[
-          ...(['alinhados', 'alinhando', 'desalinhando', 'desalinhados'] as const).map((n) => ({ nome: NOME_NIVEL[n], n: c[n], detalhe: SIGNIFICADO[n] })),
-          ...(c.a_confirmar ? [{ nome: 'Falta confirmar', n: c.a_confirmar, detalhe: FALTA_CONFIRMAR.curto, neutra: true }] : []),
-          ...(c.sem ? [{ nome: 'Ainda sem medição', n: c.sem, neutra: true }] : []),
-        ]}
-      />
+      {a.percentual ? <T><T tipo="grande">{pct[3]}%</T>{ANALISE.titulo(a.partes[3], a.comNivel)}</T> : null}
+      {a.antes ? <T>{ANALISE.antes(a.antes.total, dataCurta(a.antes.em), parte(a.antes.antes, a.antes.total), parte(a.antes.hoje, a.antes.total))}</T> : null}
+      {a.comNivel ? <Contagem total={a.comNivel} linhas={([3, 2, 1, 0] as const).map((i) => ({ nome: NOME_NIVEL[PASSOS[i]], n: a.partes[i], pct: a.percentual ? pct[i] : undefined, detalhe: SIGNIFICADO[PASSOS[i]] }))} /> : null}
+      {c.a_confirmar || c.sem ? (
+        <Contagem
+          total={m.temas.length}
+          linhas={[
+            ...(c.a_confirmar ? [{ nome: 'Falta confirmar', n: c.a_confirmar, detalhe: FALTA_CONFIRMAR.curto, neutra: true }] : []),
+            ...(c.sem ? [{ nome: 'Ainda sem medição', n: c.sem, neutra: true }] : []),
+          ]}
+        />
+      ) : null}
     </Bloco>
   );
 }
@@ -259,10 +270,11 @@ function DoCasal() {
       </>
     );
   }
+  const a = analisarCasal(e, m, agora);
   if (precisaAssinar(e, agora)) {
     return (
       <>
-        <Retrato m={m} />
+        <Retrato m={m} a={a} />
         <T tipo="titulo">O que mudou desde o primeiro relatório</T>
         {r.niveis.map((n) => (
           <View key={n.grupo}>
@@ -304,7 +316,8 @@ function DoCasal() {
           }}
         />
       ) : null}
-      <Retrato m={m} />
+      <Retrato m={m} a={a} />
+      <AnaliseDoCasal a={a} />
       <Secao t="De onde cada tema veio e onde está" />
       <TodosAndando
         temas={m.temas}
