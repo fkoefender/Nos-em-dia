@@ -115,22 +115,83 @@ export const PERGUNTA_MEDICAO = {
   calma: 'O que é importante para você agora neste tema?',
 };
 
+/** Três perguntas por tema. O relatório troca de pergunta a cada semana. */
 export const PROXIMO_PASSO = [
-  'Se o momento de vocês fosse uma cena de filme, qual cada um escolheria?',
-  'Que assunto cada um gostaria que o outro perguntasse mais?',
-  'Como cada um gostaria que a próxima discordância terminasse?',
-  'O que ajuda cada um a sentir que as pazes foram de verdade?',
-  'Qual combinado pequeno faria diferença para cada um nesta semana?',
-  'Num dia difícil, o que faz cada um sentir companhia?',
-  'Que tempo só seu cada um gostaria de ter nesta semana?',
-  'Que gesto do outro cada um notou nos últimos dias?',
-  'O que faz cada um se sentir perto, sem precisar explicar mais?',
-  'O que faria a rotina pesar menos para cada um de vocês?',
-  'O que cada um gostaria que o dinheiro permitisse aos dois?',
-  'Que espaço cada um gostaria de guardar só para o casal?',
-  'Quando vocês riram juntos pela última vez, e o que havia ali?',
-  'O que cada um está carregando que o outro talvez não saiba?',
-  'Que desejo para o próximo ano cada um ainda não contou?',
+  [
+    'Se o momento de vocês fosse uma cena de filme, qual cada um escolheria?',
+    'O que cada um gostaria de repetir da última semana?',
+    'Que palavra cada um escolheria para o momento de vocês hoje?',
+  ],
+  [
+    'Que assunto cada um gostaria que o outro perguntasse mais?',
+    'O que cada um queria contar nesta semana e acabou não contando?',
+    'Em que hora do dia é mais fácil para vocês conversarem sem pressa?',
+  ],
+  [
+    'Como cada um gostaria que a próxima discordância terminasse?',
+    'O que ajuda cada um a continuar na conversa quando discordam?',
+    'Que frase do outro já fez uma discussão ficar mais leve?',
+  ],
+  [
+    'O que ajuda cada um a sentir que as pazes foram de verdade?',
+    'Existe algum assunto que ficou no ar e cada um gostaria de retomar?',
+    'Como cada um prefere que o outro chegue depois de uma briga?',
+  ],
+  [
+    'Qual combinado pequeno faria diferença para cada um nesta semana?',
+    'O que cada um gostaria de poder dizer sem precisar medir as palavras?',
+    'Que promessa cumprida cada um lembra com carinho?',
+  ],
+  [
+    'Num dia difícil, o que faz cada um sentir companhia?',
+    'Em que o outro ajudou nesta semana, talvez sem perceber?',
+    'Que tipo de ajuda cada um tem vergonha de pedir?',
+  ],
+  [
+    'Que tempo só seu cada um gostaria de ter nesta semana?',
+    'Em que escolha cada um gostaria de ser mais ouvido?',
+    'O que cada um admira no jeito do outro de fazer as próprias coisas?',
+  ],
+  [
+    'Que gesto do outro cada um notou nos últimos dias?',
+    'O que cada um gostaria de ouvir mais vezes?',
+    'Do que cada um sente falta do começo de vocês?',
+  ],
+  [
+    'O que faz cada um se sentir perto, sem precisar explicar mais?',
+    'Que carinho simples cada um gostaria de receber mais?',
+    'Em que momento da semana vocês se sentem mais perto?',
+  ],
+  [
+    'O que faria a rotina pesar menos para cada um de vocês?',
+    'Que tarefa cada um trocaria com o outro nesta semana?',
+    'O que já funciona na casa e vale continuar igual?',
+  ],
+  [
+    'O que cada um gostaria que o dinheiro permitisse aos dois?',
+    'Que gasto cada um gostaria de decidir a dois?',
+    'Que plano pequeno caberia no dinheiro deste mês?',
+  ],
+  [
+    'Que espaço cada um gostaria de guardar só para o casal?',
+    'Com quem vocês dois gostam de estar juntos?',
+    'Que visita ou encontro cada um gostaria de combinar com calma?',
+  ],
+  [
+    'Quando vocês riram juntos pela última vez, e o que havia ali?',
+    'O que vocês fariam com uma tarde livre só para os dois?',
+    'Que programa antigo de vocês merece voltar?',
+  ],
+  [
+    'O que cada um está carregando que o outro talvez não saiba?',
+    'O que cada um gostaria de fazer só por si neste mês?',
+    'Como o outro pode torcer por algo que é só seu?',
+  ],
+  [
+    'Que desejo para o próximo ano cada um ainda não contou?',
+    'O que cada um imagina para vocês daqui a um ano?',
+    'Que primeiro passo pequeno levaria a um plano de vocês?',
+  ],
 ];
 
 export type Motivo = 'pergunta' | 'mudou' | 'erro' | 'mantenho' | 'outro';

@@ -11,13 +11,14 @@ describe('história da relação', () => {
     expect(minhaLinha(e, 'A')).toEqual([{ em: T0, texto: 'Você começou a usar o app.' }]);
     expect(nossaLinha(e, T0)).toEqual([]);
   });
-  it('conta o caminho do casal, do mais novo ao mais antigo, sem revelar nível', () => {
+  it('conta o caminho do casal, do mais novo ao mais antigo, e diz para onde cada tema foi', () => {
     const e = A.casalDeExemplo(T0);
     const l = nossaLinha(e, T0);
     expect(l.map((x) => x.em)).toEqual([...l.map((x) => x.em)].sort((a, b) => b - a));
     expect(l.at(-1)!.texto).toBe('Vocês passaram a usar o app como casal.');
     expect(l.some((x) => x.texto.startsWith('Vocês combinaram'))).toBe(true);
-    expect(JSON.stringify(l)).not.toMatch(/alinhad|afastando/i);
+    expect(l.map((x) => x.texto)).toContain('Comunicação: de Se afastando para Alinhados.');
+    expect(l.some((x) => /: primeiro retrato de vocês, em /.test(x.texto))).toBe(true);
   });
   it('some por inteiro quando o resultado do casal está fora do ar', () => {
     const e = A.casalDeExemplo(T0);

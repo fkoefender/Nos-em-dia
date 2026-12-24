@@ -1,10 +1,15 @@
 import { GRUPOS, grupo } from '../content/grupos';
-import { suspenso, visaoDoGrupo } from './casal';
+import { NOME_NIVEL, suspenso, visaoDoGrupo } from './casal';
 import { combinados } from './descobertas';
-import type { Estado, Quem } from './tipos';
+import type { Estado, Nivel, Quem } from './tipos';
 
 export type Marco = { em: number; texto: string };
 const recentes = (l: Marco[]) => l.sort((a, b) => b.em - a.em);
+
+const passagem = (antes: Nivel | undefined, hoje: Nivel, revisao?: boolean) =>
+  !antes ? `primeiro retrato de vocês, em ${NOME_NIVEL[hoje]}.`
+  : antes === hoje ? `${revisao ? 'respostas revistas' : 'vocês responderam de novo'}, e continua em ${NOME_NIVEL[hoje]}.`
+  : `${revisao ? 'com as respostas revistas, ' : ''}de ${NOME_NIVEL[antes]} para ${NOME_NIVEL[hoje]}.`;
 
 /** O caminho da própria pessoa, desde o primeiro dia. Só ela vê. */
 export function minhaLinha(e: Estado, q: Quem): Marco[] {
@@ -17,21 +22,24 @@ export function minhaLinha(e: Estado, q: Quem): Marco[] {
       if (r.revisadoEm) l.push({ em: r.revisadoEm, texto: `${g.nome}: você reviu suas respostas em uma conversa.` });
     });
   }
-  for (const d of p.desejos) l.push({ em: d.em, texto: `Você guardou um sonho: “${d.texto}”` });
+  for (const d of p.desejos) {
+    l.push({ em: d.em, texto: `Você guardou um sonho: “${d.texto}”` });
+    if (d.mudouEm && d.situacao === 'realizado') l.push({ em: d.mudouEm, texto: `Sonho realizado: “${d.texto}”` });
+  }
   const inicio = p.desde ?? Math.min(...l.map((x) => x.em), ...Object.values(p.grupos).flatMap((x) => x.rodadas.map((r) => r.inicio)));
   if (Number.isFinite(inicio)) l.push({ em: inicio, texto: 'Você começou a usar o app.' });
   return recentes(l);
 }
 
-/** Só o que os dois já podem ver. O nível fica de fora: quem ainda não abriu um retrato não o descobre aqui. */
+/** Só o que os dois já podem ver, com o nível de cada retrato e para onde ele foi. */
 export function nossaLinha(e: Estado, agora: number): Marco[] {
   if (!e.casal.ativo || suspenso(e)) return [];
   const l: Marco[] = [];
-  const vistos = new Set<number>();
+  const ultimo = new Map<number, Nivel>();
   for (const h of [...e.casal.historico].sort((a, b) => a.em - b.em)) {
     if (visaoDoGrupo(e, h.grupo, agora).situacao !== 'nivel') continue;
-    l.push({ em: h.em, texto: `${grupo(h.grupo).nome}: ${vistos.has(h.grupo) ? 'o retrato de vocês foi atualizado.' : 'primeiro retrato de vocês.'}` });
-    vistos.add(h.grupo);
+    l.push({ em: h.em, texto: `${grupo(h.grupo).nome}: ${passagem(ultimo.get(h.grupo), h.nivel, h.revisao)}` });
+    ultimo.set(h.grupo, h.nivel);
   }
   for (const em of e.casal.relatorios) l.push({ em, texto: 'Vocês guardaram um relatório.' });
   for (const x of combinados(e)) l.push({ em: x.em, texto: `Vocês combinaram: “${x.proposta ?? x.texto}”` });

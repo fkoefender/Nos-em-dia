@@ -31,7 +31,7 @@ export type GrupoPessoa = { rodadas: Rodada[]; versao: number };
 export type Permissoes = { resultado: boolean; estatisticas: boolean; percurso: boolean; ia: boolean; intimidade: boolean; momentos: boolean };
 /** Só o estado e a data. As respostas da checagem são usadas na hora e descartadas. */
 export type Checagem = { em: number; risco: boolean };
-export type Desejo = { id: string; texto: string; em: number; situacao: 'aberto' | 'caminho' | 'realizado' | 'mudou' | 'passou'; doCasal: boolean };
+export type Desejo = { id: string; texto: string; em: number; situacao: 'aberto' | 'caminho' | 'realizado' | 'mudou' | 'passou'; doCasal: boolean; /** Quando a pessoa mudou a situação pela última vez. */ mudouEm?: number };
 export type Guardado = { id: string; texto: string; em: number; escondido?: boolean };
 export type Momento = { em: number; valor: 'sol' | 'nuvem' | 'pulou' | 'sem_resposta'; origem: 'notificacao' | 'widget' | 'app'; enviadoEm?: number; porque?: 'sorteio' | 'ia'; /** Momento da rotina em que o app perguntou. */ momento?: string; /** A pessoa pediu para perguntar de novo em 30 minutos. */ adiada?: boolean };
 export type RespostaAviso = 'sol' | 'nuvem' | 'pulou' | 'adiar';
@@ -73,7 +73,7 @@ export type Pessoa = {
   /** `conferido`: última vez que a pessoa disse, no app, se quer receber menos ou continuar. */
   avisos: { ligados: boolean; desde?: number; porDia: number; rotina: MomentoRotina[]; conferido?: number; /** Texto da notificação: da lista ou escrito pela pessoa. Fica no aparelho e nunca vai para IA, servidor ou estatística. */ pergunta?: string };
   /** Próximo passo que a própria pessoa escolheu no fim da sessão. */
-  proximo?: { passo: 'tema' | 'separada' | 'relatorio'; quando?: number };
+  proximo?: { passo: 'tema' | 'separada' | 'relatorio'; quando?: number; /** Quando a pessoa escolheu. */ em?: number };
   plano?: { feitas: string[]; temasNoInicio: number; semResposta: number };
   /** Conversas separadas com IA. Só a própria pessoa vê a conta. */
   uso?: Conversa[];
@@ -157,6 +157,8 @@ export type Casal = {
   conversasATres?: number;
   conversas?: Conversa[];
   relatoriosComCredito?: number[];
+  /** Guardados sozinhos no domingo: valem como o relatório da semana. */
+  relatoriosDeDomingo?: number[];
   /** Vem do servidor no lugar do motivo: pausa, segurança e espera são iguais para o app. */
   indisponivel?: boolean;
   convite?: { codigo: string; em: number; usado: boolean; de: Quem };

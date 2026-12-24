@@ -153,7 +153,7 @@ export function podeRelatorio(e: Estado, agora: number): Vez {
   let semanal = -Infinity;
   let extras = 0;
   for (const r of e.casal.relatorios.filter((x) => !e.casal.relatoriosComCredito?.includes(x))) {
-    if (r - semanal >= 7 * DIA) semanal = r;
+    if (r - semanal >= 7 * DIA || e.casal.relatoriosDeDomingo?.includes(r)) semanal = r;
     else if (r >= mes.desde) extras++;
   }
   if (agora - semanal >= 7 * DIA || extras < planos().find((x) => x.id === plano.plano)!.relatoriosExtras) return { pode: true };

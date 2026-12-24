@@ -119,7 +119,7 @@ export const CONFIG_PADRAO = {
    */
   anuncio: { ligado: false, empresa: '', texto: '', link: '' },
   /** Dias do plano do período grátis e limites dos avisos dele. */
-  plano: { segundoTema: 3, fraseBoa: 5, relatorio: 8, terceiroTema: 10, balancoAntesDoFim: 1, hora: 18, semRespostaPara: 2 },
+  plano: { segundoTema: 3, fraseBoa: 5, relatorio: 8, terceiroTema: 10, balancoAntesDoFim: 1, hora: 18, /** Hora em que o relatório da semana entra sozinho, aos domingos. */ domingoHora: 18, semRespostaPara: 2 },
   retencao: { conversaDias: 30, horarioMomentoDias: 90, percursoDias: 30, ritmoAbertoDias: 30, lembreteDias: 30, acessoDias: 183, denunciaDias: 183, aceiteAnos: 5, semUsoDias: 365, semRespostaDias: 90 },
 };
 

@@ -7,7 +7,8 @@ import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaPronta, suspe
 import { combinados, lembrancas } from '../core/descobertas';
 import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
 import { medirCasal } from '../core/medicao';
-import { antesEHoje, compararCom, datasParaComparar, semanasDeMomentos, type Mudanca } from '../core/relatorio';
+import { antesEHoje, COMECO, compararCom, datasParaComparar, semanasDeMomentos, type Mudanca } from '../core/relatorio';
+import { planoDoCasal } from '../core/assinatura';
 import type { Desejo, Nivel } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
@@ -95,20 +96,26 @@ function Comparar() {
   const { e, agora } = useLoja();
   const datas = datasParaComparar(e, agora);
   const [escolhida, setEscolhida] = useState<number | null>(null);
+  const [todas, setTodas] = useState(false);
   if (!datas.length) return null;
-  const em = escolhida ?? datas[0];
+  // Com 3 meses de uso, a pergunta mais útil é "de onde viemos?". O Essencial compara só com o último relatório.
+  const opcoes = planoDoCasal(e, agora)?.plano === 'essencial' ? datas : [COMECO, ...datas];
+  const em = escolhida ?? opcoes[0];
   const temas = compararCom(e, em, agora);
-  const mudaram = temas.filter((x) => x.antes !== x.hoje);
+  const mudaram = temas.filter((x) => x.antes && x.antes !== x.hoje);
+  const novos = temas.filter((x) => !x.antes);
   const iguais = temas.filter((x) => x.antes === x.hoje);
   return (
     <>
       <T tipo="sub" style={{ marginTop: 10 }}>Comparar com antes</T>
-      {datas.length > 1 ? (
+      {opcoes.length > 1 ? (
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {datas.slice(0, 8).map((d) => <Pilula key={d} texto={dataCurta(d)} marcada={d === em} onPress={() => setEscolhida(d)} />)}
+          {opcoes.slice(0, todas ? undefined : 5).map((d) => <Pilula key={d} texto={d === COMECO ? 'O começo de cada tema' : dataCurta(d)} marcada={d === em} onPress={() => setEscolhida(d)} />)}
         </View>
       ) : null}
-      {mudaram.map((x) => <Mudou key={x.grupo} x={x} quando={dataCurta(em)} />)}
+      {opcoes.length > 5 && !todas ? <Botao jeito="texto" texto="Ver todas as datas" onPress={() => setTodas(true)} /> : null}
+      {mudaram.map((x) => <Mudou key={x.grupo} x={x} quando={em === COMECO ? 'No começo' : dataCurta(em)} />)}
+      {novos.length ? <T><T tipo="forte">Medidos depois disso: </T>{novos.map((x) => `${x.nome}, em ${NOME_NIVEL[x.hoje]}`).join('; ')}.</T> : null}
       {iguais.length ? <T>{mudaram.length ? 'Continuam iguais' : 'Nada mudou desde então'}: {iguais.map((x) => x.nome).join(', ')}.</T> : null}
     </>
   );
@@ -187,7 +194,7 @@ export function Historia() {
               <T tipo="pequeno">Escrito em {dataCurta(d.em)}. E hoje?</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {(Object.keys(SITUACAO) as Desejo['situacao'][]).map((s) => (
-                  <Pilula key={s} texto={SITUACAO[s]} marcada={d.situacao === s} onPress={() => agir((x) => void (x.pessoas[eu].desejos.find((y) => y.id === d.id)!.situacao = s))} />
+                  <Pilula key={s} texto={SITUACAO[s]} marcada={d.situacao === s} onPress={() => agir((x, em) => void Object.assign(x.pessoas[eu].desejos.find((y) => y.id === d.id)!, { situacao: s, mudouEm: em }))} />
                 ))}
               </View>
               {e.casal.ativo ? <Escolha quadrado marcado={d.doCasal} texto="Mostrar também em Nossa história" onPress={() => agir((x) => { const y = x.pessoas[eu].desejos.find((z) => z.id === d.id)!; y.doCasal = !y.doCasal; })} /> : null}

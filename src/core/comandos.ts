@@ -3,7 +3,7 @@ import { adiarOferta } from './assinatura';
 import { suspenso } from './casal';
 import { comecarConversa, encerrarConversa, podeRelatorio, usarCredito } from './conversas';
 import { agradecer } from './descobertas';
-import { guardarRelatorio } from './plano';
+import { guardarDeDomingo, guardarRelatorio } from './plano';
 import { GRUPOS } from '../content/grupos';
 import { outra, type Estado, type Quem } from './tipos';
 
@@ -66,6 +66,8 @@ export const COMANDOS = {
     if (podeRelatorio(e, agora).pode) return void guardarRelatorio(e, agora);
     if (talvez(a, 'credito') && usarCredito(e.pessoas[q], agora)) guardarRelatorio(e, agora, true);
   }),
+  /** O horário do domingo é o do aparelho; quem decide se vale é a regra. */
+  relatorioDeDomingo: doCasal(({ e, a, agora }) => guardarDeDomingo(e, hora(a, 'em'), agora)),
   adiarOferta: ({ e }) => adiarOferta(e),
   comecarConversa: ({ e, q, a, agora }) => (e.pessoas[q].permissoes.ia ? comecarConversa(e, q, 'separada', ident(a), agora, talvez(a, 'credito')) : 'espera'),
   encerrarConversa: ({ e, q, a, agora }) => encerrarConversa(e, q, 'separada', ident(a), um(a, 'por', ['pessoa', 'completa', 'app']), agora),

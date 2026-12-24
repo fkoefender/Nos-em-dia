@@ -12,7 +12,8 @@ import { configurarWidget, descartarToques, lerToques } from '../nativo/widget';
 import { agendar, ouvirRespostas } from '../nativo/avisos';
 import { criarSinc, esperandoPar, rodarAqui, SEM_REDE, type Nome, type Sinc } from './sinc';
 
-const CHAVE = 'estado-v1';
+// A simulação guarda em outro lugar, para não apagar o que a pessoa já fez na prévia.
+const CHAVE = config.previa && (globalThis as { simulacao?: boolean }).simulacao ? 'simulacao-v1' : 'estado-v1';
 /** O percurso fica guardado à parte das respostas. */
 const CHAVE_PERCURSO = 'percurso-v1';
 

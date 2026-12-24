@@ -6,13 +6,14 @@ import { GRUPOS } from '../content/grupos';
 import { ESPERA, FALTA_CONFIRMAR, SENTIR_FAZER, SIGNIFICADO } from '../content/textos';
 import * as A from '../core/acoes';
 import { precisaAssinar } from '../core/assinatura';
+import { config } from '../core/config';
 import { diasGratis, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso } from '../core/casal';
 import { limiteDeUso, podeRelatorio, saldo } from '../core/conversas';
-import { contar, semFesta } from '../core/descobertas';
+import { combinados, contar, semFesta } from '../core/descobertas';
 import { planoGratis } from '../core/plano';
 import { medirCasal, medirPessoa, type Medicao, type TemaMedido } from '../core/medicao';
 import { lerCurso } from '../core/rascunhos';
-import { antesEHoje, fotoDoCasal, montarRelatorio, sinaisDaSemana } from '../core/relatorio';
+import { antesEHoje, fotoDoCasal, montarRelatorio, oQueMudou, sinaisDaSemana, type OQueMudou } from '../core/relatorio';
 import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Contagem, GraficoMeu, GraficoNiveis, NOME_DIRECAO } from '../ui/grafico';
@@ -21,6 +22,7 @@ import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { AntesHoje, Apagar, SolENuvem } from './historia';
+import { DIA } from '../core/seguranca';
 
 const maiuscula = (t: string) => t[0].toUpperCase() + t.slice(1);
 const Secao = ({ t }: { t: string }) => <T tipo="sub" style={{ marginTop: 10 }}>{t}</T>;
@@ -137,6 +139,29 @@ function Retrato({ m }: { m: Medicao }) {
   );
 }
 
+const FRASE_MUDOU = {
+  primeira: (x: OQueMudou['temas'][number]) => `primeiro retrato, em ${NOME_NIVEL[x.para]}.`,
+  perto: (x: OQueMudou['temas'][number]) => `de ${NOME_NIVEL[x.de!]} para ${NOME_NIVEL[x.para]}. Mais perto.`,
+  longe: (x: OQueMudou['temas'][number]) => `de ${NOME_NIVEL[x.de!]} para ${NOME_NIVEL[x.para]}. Mais longe.`,
+  igual: (x: OQueMudou['temas'][number]) => `vocês responderam de novo, e continua em ${NOME_NIVEL[x.para]}.`,
+  revista: (x: OQueMudou['temas'][number]) => (x.de === x.para ? `com as respostas revistas, continua em ${NOME_NIVEL[x.para]}.` : `com as respostas revistas, está em ${NOME_NIVEL[x.para]}.`),
+};
+const semNovidade = (m: OQueMudou) => !m.temas.length && !m.combinados.length && !m.frases.length;
+/** O que há de novo desde o relatório anterior: temas, combinados e frases, nesta ordem. */
+export function MudouNaSemana({ m, abrir }: { m: OQueMudou; abrir?: (g: number) => void }) {
+  const longe = m.temas.find((x) => x.direcao === 'longe');
+  return (
+    <Bloco fundo={cor.solClaro}>
+      <T tipo="titulo">{m.desde ? `O que mudou desde ${dataCurta(m.desde)}` : 'O que há neste primeiro relatório'}</T>
+      {m.temas.map((x) => <T key={x.grupo}><T tipo="forte">{x.nome}: </T>{FRASE_MUDOU[x.direcao](x)}</T>)}
+      {m.combinados.map((t) => <T key={t}><T tipo="forte">Combinado novo: </T>{t}</T>)}
+      {m.frases.map((f) => <T key={f.texto}><T tipo="forte">{f.de} trouxe: </T>“{f.texto}”</T>)}
+      {semNovidade(m) ? <T>Nenhum tema, combinado ou frase nova. Os níveis continuam como estavam.</T> : null}
+      {longe && abrir ? <Botao texto="Alinhar este tema" leitura={`Alinhar este tema: ${longe.nome}`} onPress={() => abrir(longe.grupo)} /> : null}
+    </Bloco>
+  );
+}
+
 /** O convite de cada tema. "Alinhar" é a conversa dos dois, e só aparece quando o nível já é conhecido: em dúvida, o resultado pode ser qualquer um. */
 const chamada = (t: TemaMedido) => (t.situacao === 'a_confirmar' ? 'Tirar a dúvida' : t.nivel === 'afastando' || t.nivel === 'desalinhados' ? 'Alinhar este tema' : 'Conversar sobre este tema');
 
@@ -161,7 +186,8 @@ function CartaoTema({ t }: { t: TemaMedido }) {
       {confirmar ? <T>{FALTA_CONFIRMAR.texto}{minha?.revisadoEm ? ' Você já reviu as suas.' : ''}</T> : null}
       {t.situacao === 'comecar' && minha && !minha.pulada ? <T>Você já respondeu. {ESPERA}</T> : null}
       {acao && !vazio ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}
-      {t.direcao ? <T tipo="pequeno">{NOME_DIRECAO[t.direcao]}{t.valeAtualizar ? '. Vale atualizar' : ''}</T> : null}
+      {t.direcao ? <T tipo="pequeno">{NOME_DIRECAO[t.direcao]}{t.valeAtualizar ? `. Medido há ${Math.floor((agora - t.medicoes.at(-1)!.em) / DIA)} dias` : ''}</T> : null}
+      {t.valeAtualizar && !acao && minha && !rodadaAberta(p.grupos[t.grupo]) && agora - minha.fim! > config.diasValeAtualizar * DIA ? <Botao texto="Atualizar este tema" leitura={`Atualizar este tema: ${t.nome}`} onPress={() => nav.navigate('Perguntas', { g: t.grupo })} /> : null}
       {acao ? null : <Botao jeito="contorno" texto={chamada(t)} leitura={`${chamada(t)}: ${t.nome}`} onPress={() => nav.navigate('Grupo', { g: t.grupo })} />}
     </Bloco>
   );
@@ -218,6 +244,7 @@ function DoCasal() {
       </>
     );
   }
+  const mudou = oQueMudou(e, agora)!;
   const foco = m.temas.find((t) => t.grupo === m.foco?.grupo);
   const indo = m.temas.filter((t) => t.direcao === 'perto' || t.direcao === 'longe');
   // Os medidos vêm antes, para a tela não começar vazia. Os outros continuam com o próprio gráfico.
@@ -225,14 +252,17 @@ function DoCasal() {
   return (
     <>
       <T>{dataCurta(agora - 6 * 86_400_000)} a {dataCurta(agora)}, com os últimos dados que vocês salvaram.</T>
-      <Descoberta
-        o="relatorio"
-        dados={{
-          combinados: contar(r.tarefas.length, 'combinado', 'combinados'),
-          temaNovo: r.niveis.find((n) => n.nivel && n.em && agora - n.em < 7 * 86_400_000)?.nome,
-          frase: r.importantes.at(-1)?.texto,
-        }}
-      />
+      <MudouNaSemana m={mudou} abrir={(g) => nav.navigate('Grupo', { g })} />
+      {semNovidade(mudou) ? (
+        <Descoberta
+          o="relatorio"
+          dados={{
+            combinados: contar(r.tarefas.length, 'combinado', 'combinados'),
+            temaNovo: r.niveis.find((n) => n.nivel && n.em && agora - n.em < 7 * 86_400_000)?.nome,
+            frase: r.importantes.at(-1)?.texto,
+          }}
+        />
+      ) : null}
       <Retrato m={m} />
       {m.cruzamento ? (
         <Bloco fundo={cor.solClaro}>
@@ -242,11 +272,11 @@ function DoCasal() {
         </Bloco>
       ) : null}
       {indo.length ? <Secao t="Para onde está indo" /> : null}
-      {indo.map((t) => <T key={t.grupo}><T tipo="forte">{t.nome}: </T>{NOME_NIVEL[t.medicoes.at(-2)!.nivel]} para {NOME_NIVEL[t.nivel!]}. {t.direcao === 'perto' ? 'Mais perto.' : 'Mais longe.'}</T>)}
+      {indo.map((t) => <T key={t.grupo}><T tipo="forte">{t.nome}: </T>{NOME_NIVEL[t.medicoes.at(-2)!.nivel]} em {dataCurta(t.medicoes.at(-2)!.em)}, {NOME_NIVEL[t.nivel!]} em {dataCurta(t.medicoes.at(-1)!.em)}. {t.direcao === 'perto' ? 'Mais perto.' : 'Mais longe.'}</T>)}
       {m.foco ? (
         <Bloco fundo={cor.sol}>
           <T tipo="forte">Olhar primeiro: {m.foco.nome}</T>
-          <T>{m.foco.porque}</T>
+          <T>{m.foco.porque}{m.foco.desde ? ` É assim desde ${dataCurta(m.foco.desde)}.` : ''}</T>
           <T tipo="titulo">{m.foco.pergunta}</T>
           <Botao texto={chamada(foco!)} leitura={`Olhar primeiro. ${chamada(foco!)}: ${foco!.nome}`} onPress={() => nav.navigate(foco!.situacao === 'a_confirmar' ? 'Separada' : 'Grupo', { g: foco!.grupo })} />
         </Bloco>
@@ -255,7 +285,8 @@ function DoCasal() {
       <T tipo="pequeno">Cada linha é uma medição, e a bolinha anda até a última resposta de vocês. Para a direita, os dois estão mais perto. Toque no gráfico para ver de novo.</T>
       {medidos.map((t) => <CartaoTema key={t.grupo} t={t} />)}
       <Secao t="Combinados" />
-      {r.tarefas.length ? null : <T>Nenhum pedido aceito ainda. Os combinados nascem de um pedido de vocês.</T>}
+      {r.tarefas.length || combinados(e).length ? null : <T>Nenhum pedido aceito ainda. Os combinados nascem de um pedido de vocês.</T>}
+      {!r.tarefas.length && combinados(e).length ? <T>Nenhum combinado valendo agora. Vocês já criaram {combinados(e).length} desde o começo.</T> : null}
       {r.tarefas.map((t) => {
         const x = minhaVez(t.id);
         const minha = x.de === par;
@@ -278,6 +309,7 @@ function DoCasal() {
           </Bloco>
         );
       })}
+      <PedirDeNovo />
       <Secao t="Importante para nós" />
       {r.importantes.length ? null : <T>Só entra aqui o que cada um liberou com Pode levar.</T>}
       {r.importantes.map((f) => (
@@ -288,7 +320,7 @@ function DoCasal() {
       ))}
       <GuardarRelatorio />
       <T tipo="pequeno">
-        {planoGratis(e, eu, agora) ? 'O próximo relatório da semana chega 7 dias depois do primeiro.' : 'Um relatório novo chega aos domingos, às 18h.'}
+        {planoGratis(e, eu, agora) ? 'O próximo relatório da semana chega 7 dias depois do primeiro.' : `O relatório da semana se guarda sozinho aos domingos, às ${config.plano.domingoHora}h, e aparece quando um de vocês abre o app.`}
       </T>
       {e.casal.relatorios.length ? (
         <>
@@ -302,6 +334,32 @@ function DoCasal() {
   );
 }
 
+/** O último combinado que terminou volta como convite. Quem recebe continua podendo dizer não. */
+function PedirDeNovo() {
+  const { e, par, agora, fazer } = useLoja();
+  const [abrir, setAbrir] = useState(false);
+  const validade = config.combinadoDias * DIA;
+  const x = combinados(e).filter((y) => agora - y.em > validade && agora - y.em < 2 * validade).at(-1);
+  if (!x) return null;
+  const texto = x.proposta ?? x.texto;
+  if (e.casal.pedidos.some((y) => y.em > x.em && (y.proposta ?? y.texto) === texto)) return null;
+  const nome = e.pessoas[par].apelido;
+  return (
+    <Bloco>
+      <T tipo="pequeno">Terminou em {dataCurta(x.em + validade)}</T>
+      <T tipo="forte">{texto}</T>
+      <T>Vocês podem combinar de novo, mudar ou deixar para trás.</T>
+      {abrir ? (
+        <>
+          <T>{nome} vai ler: “{texto}”. E pode aceitar, propor outra coisa ou dizer não.</T>
+          <Botao texto={`Enviar para ${nome}`} onPress={() => fazer('pedir', { texto, tipo: 'tarefa' })} />
+          <Botao jeito="texto" texto="Voltar" onPress={() => setAbrir(false)} />
+        </>
+      ) : <Botao jeito="contorno" texto="Combinar de novo" onPress={() => setAbrir(true)} />}
+    </Bloco>
+  );
+}
+
 /** Um relatório de outro dia, com o que valia naquele momento. */
 export function Guardado() {
   const { em } = useRoute<RouteProp<Rotas, 'Guardado'>>().params;
@@ -312,6 +370,7 @@ export function Guardado() {
     <Tela voltar titulo="Relatório guardado">
       <T tipo="grande">{dataCurta(f.em)}</T>
       <T>Como vocês estavam nesse dia. O que alguém apagou depois não aparece.</T>
+      <MudouNaSemana m={oQueMudou(e, em)!} />
       <Secao t="Como estavam os temas" />
       {f.niveis.length ? null : <T>Nenhum tema tinha nível ainda.</T>}
       {f.niveis.map((n) => (
@@ -335,7 +394,9 @@ function GuardarRelatorio() {
   const nav = useNavigation();
   const { e, eu, p, agora, fazer } = useLoja();
   const vez = podeRelatorio(e, agora);
+  const hoje = e.casal.relatorios.find((r) => agora - r < DIA / 2);
   const guardar = (credito: boolean) => { fazer('relatorio', { credito }); nav.navigate('Proximo'); };
+  if (hoje) return <Bloco fundo={cor.ceuClaro}><T tipo="sub">O relatório de hoje já está guardado</T><T>Os números acima continuam se atualizando.</T></Bloco>;
   if (vez.pode) return <Botao texto="Guardar relatório de hoje" onPress={() => guardar(false)} />;
   if (vez.motivo === 'plano') return <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />;
   const temCredito = !semFesta(e, eu, agora) && saldo(p) > 0 && !limiteDeUso(p, agora);

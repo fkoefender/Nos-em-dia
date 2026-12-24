@@ -47,7 +47,10 @@ export function padroes(momentos: Momento[], rotina: MomentoRotina[]): { momento
 export function seguidasSemResposta(momentos: Momento[], desde = 0): number {
   let n = 0;
   for (const m of [...momentos].sort((a, b) => b.em - a.em)) {
-    if (m.origem !== 'notificacao' || m.em < desde) continue;
+    if (m.em < desde) continue;
+    // Quem marca sol ou nuvem dentro do app está presente, mesmo sem tocar na notificação.
+    if (m.origem !== 'notificacao' && respondido(m)) break;
+    if (m.origem !== 'notificacao') continue;
     if (m.valor !== 'sem_resposta') break;
     n++;
   }

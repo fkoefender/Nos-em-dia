@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommonActions, type NavigationContainerRefWithCurrent } from '@react-navigation/native';
@@ -7,7 +7,7 @@ import * as A from '../core/acoes';
 import { rodadaPronta } from '../core/casal';
 import { marcarVisto } from '../core/descobertas';
 import { DIA } from '../core/seguranca';
-import type { Quem } from '../core/tipos';
+import type { Estado, Quem } from '../core/tipos';
 import { abreComPerguntas } from './abertura';
 import { Botao, T } from './base';
 import { useLoja } from './loja';
@@ -21,6 +21,21 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
   const [aberto, setAberto] = useState(false);
   const nome = (q: Quem) => e.pessoas[q].apelido || (q === 'A' ? 'Primeira pessoa' : 'Segunda pessoa');
   const ir = (...nomes: ('Casa' | 'Entrada' | 'Checagem')[]) => nav.dispatch(CommonActions.reset({ index: nomes.length - 1, routes: nomes.map((name) => ({ name })) }));
+  // A projeção da simulação troca o estado inteiro por um evento da página e escolhe a aba. Só existe na prévia.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.addEventListener) return;
+    const mostrar = (x: Event) => {
+      const { estado, aba } = (x as CustomEvent<{ estado?: Estado; aba?: string }>).detail;
+      if (estado) {
+        const novo = { ...A.estadoInicial(), ...estado };
+        A.completar(novo);
+        trocarTudo(novo);
+      }
+      nav.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'Casa', params: { aba } as never }] }));
+    };
+    window.addEventListener('nosemdia:mostrar', mostrar);
+    return () => window.removeEventListener('nosemdia:mostrar', mostrar);
+  });
   const trocar = () => {
     agir((x, em) => {
       // A segunda pessoa sempre chega por convite, como no app: sem isso, as duas ficariam se convidando.

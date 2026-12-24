@@ -1,3 +1,4 @@
+import { planoDoCasal } from './assinatura';
 import { config } from './config';
 import { diasGratis, rodadaPronta, suspenso } from './casal';
 import { inicioDoDia } from './momentos';
@@ -68,10 +69,30 @@ export function guardarRelatorio(e: Estado, agora: number, comCredito = false) {
   if (comCredito) (e.casal.relatoriosComCredito ??= []).push(agora);
 }
 
+/**
+ * O relatório da semana chega sozinho aos domingos: se ninguém guardou nada naquela semana, ele entra com a data do domingo.
+ * Só vale com plano. O primeiro de todos continua sendo um toque, porque é ele que começa os dias grátis.
+ */
+export function relatorioDeDomingo(e: Estado, agora: number): number | null {
+  if (!e.casal.ativo || suspenso(e) || !e.casal.relatorios.length || !planoDoCasal(e, agora)) return null;
+  const d = new Date(agora);
+  d.setDate(d.getDate() - d.getDay());
+  d.setHours(config.plano.domingoHora, 0, 0, 0);
+  if (d.getTime() > agora) d.setDate(d.getDate() - 7);
+  const domingo = d.getTime();
+  return Math.max(...e.casal.relatorios) < domingo - 6 * DIA ? domingo : null;
+}
+
+export function guardarDeDomingo(e: Estado, domingo: number, agora: number) {
+  if (domingo > agora || agora - domingo >= 7 * DIA || !planoDoCasal(e, agora) || !e.casal.relatorios.length || Math.max(...e.casal.relatorios) >= domingo - 6 * DIA) return;
+  e.casal.relatorios.push(domingo);
+  (e.casal.relatoriosDeDomingo ??= []).push(domingo);
+}
+
 export type Passo = 'tema' | 'separada' | 'relatorio';
-export function escolherPasso(e: Estado, q: Quem, passo: Passo, quando: number | null) {
+export function escolherPasso(e: Estado, q: Quem, passo: Passo, quando: number | null, agora = Date.now()) {
   const p = e.pessoas[q];
-  p.proximo = { passo, quando: quando ?? undefined };
+  p.proximo = { passo, quando: quando ?? undefined, em: agora };
   if (p.plano) p.plano.semResposta = 0;
   p.lembretes = p.lembretes.filter((l) => l.origem !== 'plano');
   if (quando) p.lembretes.push({ id: `plano-${quando}`, texto: NOME_PASSO[passo], quando, origem: 'plano' });

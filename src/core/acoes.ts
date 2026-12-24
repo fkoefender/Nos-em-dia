@@ -369,6 +369,8 @@ export function responderPedido(e: Estado, q: Quem, id: string, r: 'aceito' | 'r
     p.proposta = proposta?.trim();
     p.em = agora;
   }
+  // O combinado nasce no aceite: antes disso é só um pedido, e o prazo e a semana contam daqui.
+  if (r === 'aceito') p.em = agora;
   if (r === 'aceito' && p.tipo === 'lembrete' && p.quando) {
     e.pessoas[outra(p.de)].lembretes.push({ id: novoId(), texto: p.proposta ?? p.texto, quando: p.quando, origem: 'par', pedido: p.id, calendario: !!p.calendario });
   }

@@ -2,7 +2,8 @@ import { GRUPOS } from '../content/grupos';
 import { CRUZAMENTO, FALTA_CONFIRMAR, PERGUNTA_MEDICAO, PROXIMO_PASSO } from '../content/textos';
 import { NOME_NIVEL, suspenso, visaoDoGrupo, type VisaoGrupo } from './casal';
 import { pontos, sentirPraticar } from './niveis';
-import { emRisco } from './seguranca';
+import { inicioDaSemana } from './momentos';
+import { DIA, emRisco } from './seguranca';
 import type { Estado, Nivel, Pessoa, Rodada } from './tipos';
 
 const PESO: Record<Nivel, number> = { desalinhados: 0, afastando: 1, alinhados: 2 };
@@ -24,7 +25,7 @@ export type Medicao = {
   temas: TemaMedido[];
   contagem: Record<Nivel | 'a_confirmar' | 'sem', number>;
   cruzamento: { texto: string; pergunta: string } | null;
-  foco: { grupo: number; nome: string; porque: string; pergunta: string } | null;
+  foco: { grupo: number; nome: string; porque: string; /** Quando o tema chegou ao nível em que está. */ desde?: number; pergunta: string } | null;
 };
 
 /** Cada nível já publicado de um tema, do mais antigo ao mais novo. */
@@ -48,7 +49,11 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
   const quantos = (s: VisaoGrupo['situacao'][]) => temas.filter((t) => s.includes(t.situacao)).length;
   if (quantos(['comecar']) === temas.length) return null;
 
-  const proximo = de('alinhados').sort((a, b) => Number(b.direcao === 'perto') - Number(a.direcao === 'perto'))[0];
+  // A cada semana, outra pergunta e outro exemplo: o casal volta e encontra algo novo, mesmo sem responder nada.
+  const semana = Math.round(inicioDaSemana(agora) / (7 * DIA));
+  const bons = de('alinhados');
+  const melhoraram = bons.filter((t) => t.direcao === 'perto');
+  const proximo = (melhoraram.length ? melhoraram : bons)[semana % (melhoraram.length || bons.length || 1)];
   const distantes = [...de('desalinhados'), ...de('afastando')];
   const distante = distantes.find((t) => t.grupo !== 9);
   const n = distantes.length + de('alinhados').length;
@@ -71,7 +76,8 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
       nome: foco.nome,
       porque: alvo ? `Está em ${NOME_NIVEL[alvo.nivel!]}${alvo.direcao === 'longe' ? ', mais longe que na medição anterior' : alvo.direcao === 'perto' ? ', mas mais perto que na medição anterior' : ''}.`
         : foco.situacao === 'a_confirmar' ? FALTA_CONFIRMAR.texto : 'A medição tem mais de 30 dias.',
-      pergunta: PROXIMO_PASSO[foco.grupo - 1],
+      desde: alvo?.medicoes.findLast((x, i, l) => l[i - 1]?.nivel !== x.nivel)?.em,
+      pergunta: PROXIMO_PASSO[foco.grupo - 1][semana % 3],
     } : null,
   };
 }

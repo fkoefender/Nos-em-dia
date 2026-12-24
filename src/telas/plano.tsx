@@ -123,7 +123,7 @@ export function Proximo() {
   const opcoes: Passo[] = ['tema', 'separada', ...(e.casal.relatorios.length ? (['relatorio'] as Passo[]) : [])];
   const guardar = () => {
     const novo = agir((x, em) => {
-      escolherPasso(x, eu, passo, dias === null ? null : emDias(dias));
+      escolherPasso(x, eu, passo, dias === null ? null : emDias(dias), em);
       A.atualizarAgenda(x, eu, em);
       return x;
     });

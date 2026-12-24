@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,9 @@ import { conversaSobreAvisos } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
-import { NOME_PASSO } from '../core/plano';
+import { NOME_PASSO, relatorioDeDomingo } from '../core/plano';
+import { temaParaRefazer } from '../core/relatorio';
+import { DIA } from '../core/seguranca';
 import { combinados, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
 import { ATIVAR, ESPERA, SEMANA_CONVITE } from '../content/textos';
 import { Bloco, Botao, Campo, Circulos, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
@@ -37,6 +39,15 @@ export function Casa() {
   const nav = useNavigation();
   const aba = useRoute<RouteProp<Rotas, 'Casa'>>().params?.aba ?? 'inicio';
   const margem = useSafeAreaInsets();
+  const { e, agora, fazer } = useLoja();
+  const domingo = relatorioDeDomingo(e, agora);
+  const tentou = useRef(0);
+  // Uma tentativa por domingo: se o servidor discordar, a tela não insiste.
+  useEffect(() => {
+    if (!domingo || tentou.current === domingo) return;
+    tentou.current = domingo;
+    fazer('relatorioDeDomingo', { em: domingo });
+  }, [domingo, fazer]);
   return (
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
       <View style={{ flex: 1 }} key={aba}>{aba === 'inicio' ? <Inicio /> : aba === 'relatorio' ? <Relatorio /> : aba === 'historia' ? <Historia /> : <Voce />}</View>
@@ -121,7 +132,9 @@ function Inicio() {
     : ['O retrato do casal precisa dos dois', 'Convidar meu par'];
 
   const calma = semFesta(e, eu, agora);
-  const fechado = (x: (typeof visoes)[number]) => !calma && retratoFechado(p, x.g.id, x.v);
+  // Depois que um relatório é guardado, os níveis já apareceram para os dois: o retrato deixa de ser surpresa.
+  const fechado = (x: (typeof visoes)[number]) => !calma && retratoFechado(p, x.g.id, x.v) && !e.casal.relatorios.some((r) => r > (x.v.em ?? 0));
+  const refazer = parou ? null : temaParaRefazer(e, eu, agora);
   const apelidos = { apelidoA: e.pessoas.A.apelido, apelidoB: e.pessoas.B.apelido };
   const selo = fora || calma || !ativo ? undefined : seloNovo(e, eu);
   const obrigado = fora || !ativo ? undefined : combinados(e).find((x) => x.de === par && x.obrigado && !x.obrigado.visto);
@@ -193,7 +206,7 @@ function Inicio() {
       ) : null}
 
       <CartaoPlano />
-      {p.proximo ? (
+      {p.proximo && (p.proximo.quando ? agora < p.proximo.quando + DIA : agora - (p.proximo.em ?? 0) < 7 * DIA) && (p.proximo.passo !== 'tema' || proximo) ? (
         <Bloco>
           <T tipo="pequeno">Próximo passo que você escolheu</T>
           <T tipo="sub">{NOME_PASSO[p.proximo.passo]}</T>
@@ -207,6 +220,14 @@ function Inicio() {
           <T tipo="sub">{parou ? 'Continue de onde parou' : rodadaPronta(p.grupos[1]) ? 'Próximo tema sugerido' : 'Comece por aqui'}</T>
           <T>{proximo.nome}, 10 perguntas</T>
           <Botao jeito="contorno" texto={parou ? 'Continuar' : 'Responder'} onPress={() => nav.navigate('Perguntas', { g: proximo.id })} />
+        </Bloco>
+      ) : null}
+
+      {refazer && (refazer.vale || !proximo) ? (
+        <Bloco>
+          <T tipo="sub">{refazer.vale ? `Vale atualizar: ${refazer.nome}` : 'Seus temas estão em dia'}</T>
+          <T>{refazer.vale ? `Você respondeu há ${refazer.dias} dias. Quando os dois respondem de novo, a bolinha mostra para onde o tema andou.` : `O próximo a atualizar é ${refazer.nome}, a partir de ${dataCurta(refazer.em)}.`}</T>
+          {refazer.vale ? <Botao jeito="contorno" texto="Responder de novo" leitura={`Responder de novo: ${refazer.nome}`} onPress={() => nav.navigate('Perguntas', { g: refazer.grupo })} /> : null}
         </Bloco>
       ) : null}
 

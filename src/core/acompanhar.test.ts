@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import * as A from './acoes';
+import { assinar } from './assinatura';
+import { rodar } from './comandos';
+import { podeRelatorio } from './conversas';
+import { medirCasal } from './medicao';
+import { seguidasSemResposta } from './momentos';
+import { guardarDeDomingo, relatorioDeDomingo } from './plano';
+import { COMECO, compararCom, datasParaComparar, montarRelatorio, oQueMudou, temaParaRefazer } from './relatorio';
+import { DIA } from './seguranca';
+import type { Estado } from './tipos';
+
+// Segunda, 5 de janeiro de 2026, 12h no aparelho.
+const T0 = new Date(2026, 0, 5, 12).getTime();
+const domingo = (n: number, h = 18) => new Date(2026, 0, 11 + 7 * n, h).getTime();
+const casal = (): Estado => {
+  const e = A.casalDeExemplo(T0);
+  e.casal.historico = [];
+  e.casal.niveis = {};
+  e.casal.pedidos = [];
+  e.casal.frases = [];
+  e.casal.relatorios = [];
+  for (const q of ['A', 'B'] as const) e.pessoas[q].grupos = {};
+  return e;
+};
+const osDois = (e: Estado, g: number, perfil: A.Perfil, em: number) => {
+  for (const q of ['A', 'B'] as const) A.preencherExemplo(e, q, g, perfil, em);
+};
+
+describe('o que mudou de uma semana para a outra', () => {
+  it('compara com o relatório anterior, e não com o que acabou de ser guardado', () => {
+    const e = casal();
+    osDois(e, 2, 'desalinhados', T0);
+    e.casal.relatorios = [T0 + DIA];
+    osDois(e, 2, 'alinhados', T0 + 3 * DIA);
+    osDois(e, 5, 'alinhados', T0 + 4 * DIA);
+    const hoje = T0 + 8 * DIA;
+    e.casal.relatorios.push(hoje - 60_000);
+    const m = oQueMudou(e, hoje)!;
+    expect(m.desde).toBe(T0 + DIA);
+    expect(m.temas.map((x) => [x.grupo, x.direcao, x.de])).toEqual([[2, 'perto', 'desalinhados'], [5, 'primeira', undefined]]);
+    expect(oQueMudou(e, T0 + 15 * DIA)!.temas).toEqual([]);
+  });
+  it('rever respostas não vira melhora', () => {
+    const e = casal();
+    osDois(e, 2, 'desalinhados', T0);
+    e.casal.relatorios = [T0 + DIA];
+    e.casal.historico.push({ ...e.casal.historico[0], nivel: 'alinhados', em: T0 + 3 * DIA, revisao: true });
+    expect(oQueMudou(e, T0 + 8 * DIA)!.temas[0].direcao).toBe('revista');
+  });
+  it('some quando o resultado está fora do ar', () => {
+    const e = casal();
+    osDois(e, 2, 'alinhados', T0);
+    A.alternarPausa(e, 'B');
+    expect(oQueMudou(e, T0 + DIA)).toBeNull();
+  });
+  it('compara com o começo de cada tema e deixa o relatório de hoje fora das datas', () => {
+    const e = casal();
+    osDois(e, 2, 'desalinhados', T0);
+    osDois(e, 2, 'alinhados', T0 + 40 * DIA);
+    const hoje = T0 + 41 * DIA;
+    e.casal.relatorios = [T0 + DIA, hoje];
+    assinar(e, 'A', 'juntos', 'mes', T0 + 2 * DIA);
+    expect(compararCom(e, COMECO, hoje)).toEqual([expect.objectContaining({ grupo: 2, antes: 'desalinhados', hoje: 'alinhados' })]);
+    expect(datasParaComparar(e, hoje)).not.toContain(hoje);
+  });
+  it('a pergunta do relatório muda a cada semana', () => {
+    const e = casal();
+    osDois(e, 3, 'desalinhados', T0);
+    const l = [0, 1, 2, 3].map((n) => medirCasal(e, T0 + n * 7 * DIA)!.foco!.pergunta);
+    expect(new Set(l.slice(0, 3)).size).toBe(3);
+    expect(l[3]).toBe(l[0]);
+  });
+});
+
+describe('relatório de domingo', () => {
+  const comPlano = () => {
+    const e = casal();
+    osDois(e, 2, 'alinhados', T0);
+    e.casal.relatorios = [T0 + DIA];
+    assinar(e, 'A', 'juntos', 'mes', T0 + 2 * DIA);
+    return e;
+  };
+  it('entra sozinho com a data do domingo, uma vez, e só com plano', () => {
+    const e = comPlano();
+    expect(relatorioDeDomingo(e, domingo(1, 17))).toBeNull();
+    const agora = domingo(1) + 2 * DIA;
+    expect(relatorioDeDomingo(e, agora)).toBe(domingo(1));
+    rodar(e, 'B', 'relatorioDeDomingo', { em: domingo(1) }, agora);
+    rodar(e, 'A', 'relatorioDeDomingo', { em: domingo(1) }, agora);
+    expect(e.casal.relatorios).toEqual([T0 + DIA, domingo(1)]);
+    expect(relatorioDeDomingo(e, agora)).toBeNull();
+    const semPlano = casal();
+    osDois(semPlano, 2, 'alinhados', T0);
+    expect(relatorioDeDomingo(semPlano, agora)).toBeNull();
+    semPlano.casal.relatorios = [T0];
+    expect(relatorioDeDomingo(semPlano, agora)).toBeNull();
+  });
+  it('não repete a semana que alguém já guardou, nem aceita data do futuro ou antiga', () => {
+    const e = comPlano();
+    e.casal.relatorios.push(domingo(1) - 2 * DIA);
+    expect(relatorioDeDomingo(e, domingo(1) + 1)).toBeNull();
+    const antes = [...e.casal.relatorios];
+    guardarDeDomingo(e, domingo(3), domingo(2));
+    guardarDeDomingo(e, domingo(3), domingo(4) + DIA);
+    expect(e.casal.relatorios).toEqual(antes);
+  });
+  it('vale como o semanal: 11 domingos não gastam nenhum extra', () => {
+    const e = comPlano();
+    for (let n = 1; n <= 11; n++) guardarDeDomingo(e, domingo(n), domingo(n) + 60_000);
+    expect(e.casal.relatorios).toHaveLength(12);
+    for (let i = 1; i <= 4; i++) {
+      const em = domingo(11) + i * DIA;
+      expect(podeRelatorio(e, em).pode).toBe(true);
+      e.casal.relatorios.push(em);
+    }
+    expect(podeRelatorio(e, domingo(11) + 5 * DIA).pode).toBe(false);
+  });
+});
+
+describe('três meses sem beco sem saída', () => {
+  it('depois de responder tudo, sugere refazer o tema mais antigo da própria pessoa', () => {
+    const e = casal();
+    expect(temaParaRefazer(e, 'A', T0)).toBeNull();
+    A.preencherExemplo(e, 'A', 4, 'alinhados', T0);
+    A.preencherExemplo(e, 'A', 2, 'alinhados', T0 + DIA);
+    expect(temaParaRefazer(e, 'A', T0 + 10 * DIA)).toMatchObject({ grupo: 4, vale: false });
+    expect(temaParaRefazer(e, 'A', T0 + 40 * DIA)).toMatchObject({ grupo: 4, vale: true, dias: 40 });
+    A.preencherExemplo(e, 'A', 4, 'alinhados', T0 + 40 * DIA);
+    expect(temaParaRefazer(e, 'A', T0 + 41 * DIA)).toMatchObject({ grupo: 2, vale: true });
+  });
+  it('quem marca sol ou nuvem dentro do app não é tratado como ausente', () => {
+    const sem = Array.from({ length: 7 }, (_, i) => ({ em: T0 + i, valor: 'sem_resposta' as const, origem: 'notificacao' as const }));
+    expect(seguidasSemResposta(sem)).toBe(7);
+    expect(seguidasSemResposta([...sem, { em: T0 + 4.5, valor: 'sol', origem: 'app' }])).toBe(2);
+  });
+  it('o combinado sai da lista depois do prazo, mas continua contado', () => {
+    const e = casal();
+    osDois(e, 2, 'alinhados', T0);
+    A.pedir(e, 'A', 'Café juntos', 'tarefa', T0);
+    A.responderPedido(e, 'B', e.casal.pedidos[0].id, 'aceito', T0 + 3 * DIA);
+    // O combinado conta do aceite: pedido antes do relatório e aceito depois ainda é novidade da semana.
+    e.casal.relatorios = [T0 + DIA];
+    expect(oQueMudou(e, T0 + 8 * DIA)!.combinados).toEqual(['Café juntos']);
+    expect(montarRelatorio(e, T0 + 16 * DIA)!.tarefas).toHaveLength(1);
+    expect(montarRelatorio(e, T0 + 20 * DIA)!.tarefas).toHaveLength(0);
+  });
+});
