@@ -3,6 +3,9 @@ import { rodadaPronta } from './casal';
 import { lerSinais } from './seguranca';
 import type { CursoContestar, CursoConversa, Estado, Pessoa, Quem } from './tipos';
 
+/** Quem escreve só "não" no campo do texto está respondendo à pergunta, e não ditando uma frase para o par. */
+export const disseNao = (t: string) => /^(n|nao|nada|nenhum|nenhuma|agora nao|nao quero|nao,? obrigad[oa]|melhor nao)$/.test(t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.!\s]+$/, '').trim());
+
 /**
  * A conversa pela metade fica no aparelho, passo a passo, para a pessoa sair e voltar ao mesmo ponto.
  * Ela some com a conversa, em 30 dias, e só vale para a rodada em que começou.

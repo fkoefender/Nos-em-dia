@@ -12,6 +12,7 @@ import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
 import { Denunciar } from './denunciar';
+import { Apagar } from './historia';
 import { AceiteIA, EsperaConversa } from './limite';
 import { ListaContatos } from './perguntas';
 
@@ -108,7 +109,12 @@ export function TelaTrio() {
       {frases.length && t.passo === 0 ? (
         <Bloco>
           <T tipo="forte">Frases que vocês trouxeram</T>
-          {frases.map((f) => <T key={f.id}>“{f.texto}” ({nomes[f.de]})</T>)}
+          {frases.map((f) => (
+            <View key={f.id}>
+              <T>“{f.texto}” ({nomes[f.de]})</T>
+              {f.de === eu ? <Apagar tipo="frase" id={f.id} nome={f.texto} /> : null}
+            </View>
+          ))}
         </Bloco>
       ) : null}
       {t.falas.map((f, i) => {

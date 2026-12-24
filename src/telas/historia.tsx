@@ -252,7 +252,12 @@ export function Historia() {
             {[...e.casal.relatorios].reverse().map((em) => <Linha key={em} titulo={dataCurta(em)} detalhe="Como vocês estavam nesse dia" onPress={() => nav.navigate('Guardado', { em })} />)}
           </View>
           <T tipo="sub" style={{ marginTop: 10 }}>Frases que vocês trouxeram</T>
-          {e.casal.frases.length ? e.casal.frases.map((f) => <T key={f.id}>“{f.texto}” ({e.pessoas[f.de].apelido}, {dataCurta(f.em)})</T>) : <T>Só entra aqui o que cada um liberou com Pode levar.</T>}
+          {e.casal.frases.length ? e.casal.frases.map((f) => (
+            <View key={f.id}>
+              <T>“{f.texto}” ({e.pessoas[f.de].apelido}, {dataCurta(f.em)})</T>
+              {f.de === eu ? <Apagar tipo="frase" id={f.id} nome={f.texto} /> : null}
+            </View>
+          )) : <T>Só entra aqui o que cada um escolheu enviar.</T>}
           <T tipo="sub" style={{ marginTop: 10 }}>Sonhos que vocês dividiram</T>
           {doCasal.length ? doCasal.map((d) => <T key={d.id}>{d.texto} ({d.de}). {SITUACAO[d.situacao]}.</T>) : <T>Cada um escolhe o que mostrar aqui.</T>}
           <T tipo="sub" style={{ marginTop: 10 }}>Combinados que vocês criaram</T>

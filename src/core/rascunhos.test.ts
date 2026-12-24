@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as A from './acoes';
-import { guardarCurso, lerCurso } from './rascunhos';
+import { disseNao, guardarCurso, lerCurso } from './rascunhos';
 import type { CursoConversa } from './tipos';
 import { minhasParaEnviar } from './visao';
 
@@ -26,6 +26,10 @@ describe('conversa pela metade', () => {
     guardarCurso(e, 'A', 13, 'curso', curso(fim, 'O Teo riu'), T0);
     expect(lerCurso(p, 13, 'curso')!.etapas[1].texto).toBe('O meu par riu');
     expect(JSON.stringify(minhasParaEnviar(p))).not.toContain('Jantamos');
+  });
+  it('um "não" no campo da frase é resposta, e não frase', () => {
+    for (const x of ['não', 'Não.', 'nao', 'Não quero', 'Não, obrigado!', 'nada ']) expect(disseNao(x)).toBe(true);
+    for (const x of ['Não quero brigar por dinheiro', 'Não me sinto ouvida', 'Quero mais tempo']) expect(disseNao(x)).toBe(false);
   });
   it('não volta se o tema foi refeito ou apagado, e some em 30 dias', () => {
     const { e, p, fim } = comeco();

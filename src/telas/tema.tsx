@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, pergunta } from '../content/grupos';
@@ -7,7 +7,7 @@ import * as A from '../core/acoes';
 import { NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
 import { conversaAberta, podeConversar } from '../core/conversas';
-import { guardarCurso, lerCurso } from '../core/rascunhos';
+import { disseNao, guardarCurso, lerCurso } from '../core/rascunhos';
 import type { Cena, CursoConversa, Etapa } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
 import { Descoberta, Entra } from '../ui/prazer';
@@ -169,13 +169,69 @@ export function Respostas() {
   );
 }
 
+/**
+ * Algo que vai para o par: primeiro o sim ou não, depois o texto, e por fim o que ele vai ler.
+ * Nada é enviado antes do último toque.
+ */
+function ParaOPar({ pergunta: titulo, explica, sim, escreva, rotulo, dica, maximo, onde, nomePar, texto, mudar, seguro, enviar, pular, extra }: {
+  pergunta: string;
+  explica: string;
+  sim: string;
+  escreva: string;
+  rotulo: string;
+  dica: string;
+  maximo: number;
+  onde?: string;
+  nomePar: string;
+  texto: string;
+  mudar: (t: string) => void;
+  seguro: (t: string) => boolean;
+  enviar: () => void;
+  pular: () => void;
+  extra?: ReactNode;
+}) {
+  const [fase, setFase] = useState<'escolher' | 'escrever' | 'conferir'>(texto ? 'escrever' : 'escolher');
+  if (fase === 'escolher') {
+    return (
+      <>
+        <T tipo="titulo">{titulo}</T>
+        <T>{explica}</T>
+        <Botao texto={sim} onPress={() => setFase('escrever')} />
+        <Botao jeito="contorno" texto="Não, guardar só para mim" onPress={pular} />
+      </>
+    );
+  }
+  if (fase === 'escrever') {
+    return (
+      <>
+        <T tipo="titulo">{escreva}</T>
+        <T>Antes de enviar, você confere como vai aparecer.</T>
+        <Campo rotulo={rotulo} valor={texto} mudar={mudar} dica={dica} linhas={3} maximo={maximo} />
+        <Botao texto="Continuar" desligado={!texto.trim()} onPress={() => (disseNao(texto) ? pular() : seguro(texto) && setFase('conferir'))} />
+        {extra}
+        <Botao jeito="texto" texto="Desistir e não enviar nada" onPress={pular} />
+      </>
+    );
+  }
+  return (
+    <>
+      <T tipo="titulo">{nomePar} vai ler isto:</T>
+      <Bloco fundo={cor.solClaro}><T tipo="forte">“{texto.trim()}”</T></Bloco>
+      {onde ? <T>{onde}</T> : null}
+      <Botao texto={`Enviar para ${nomePar}`} onPress={enviar} />
+      <Botao jeito="contorno" texto="Mudar o texto" onPress={() => setFase('escrever')} />
+      <Botao jeito="texto" texto="Não enviar" onPress={pular} />
+    </>
+  );
+}
+
 const ETAPA: Etapa = { texto: '', relato: null, sugerida: null, recado: '' };
 
 /** Conversa separada: com a IA, que só pergunta, ou com as perguntas prontas. Os passos são os mesmos. */
 export function Separada() {
   const nav = useNavigation();
   const { g } = useRoute<RouteProp<Rotas, 'Separada'>>().params;
-  const { e, eu, p, agora, agir, fazer, perguntar, sinc } = useLoja();
+  const { e, eu, par, p, agora, agir, fazer, perguntar, sinc } = useLoja();
   const G = grupo(g);
   const r = rodadaPronta(p.grupos[g]);
   const [volta] = useState(() => lerCurso(p, g, 'curso'));
@@ -202,6 +258,8 @@ export function Separada() {
   const parou = useRef(false);
   const [tentou, setTentou] = useState(false);
   const podeCasal = e.casal.ativo && !suspenso(e);
+  const [enviados, setEnviados] = useState<{ tipo: 'pedido' | 'frase'; id: string; texto: string }[]>([]);
+  const nomePar = e.pessoas[par].apelido || 'seu par';
   const ultimo = podeCasal ? 5 : 3;
   const mexeu = passo > 0 || Object.values(etapas).some((x) => x.texto || x.relato !== null || (x.falas?.length ?? 0) > 1);
   useRascunho<CursoConversa>(
@@ -426,30 +484,64 @@ export function Separada() {
   if (passo === 4 && podeCasal) {
     return (
       <Tela titulo={`${G.nome}, em separado`}>
-        <T tipo="titulo">Você quer pedir algo ao seu par?</T>
-        <T>O pedido vai com essas palavras. Seu par pode aceitar, propor outra coisa ou recusar.</T>
-        <Campo rotulo="Seu pedido" valor={texto} mudar={setTexto} dica="Um pedido simples, para esta semana" linhas={3} maximo={160} />
-        <Botao texto="Enviar pedido" desligado={!texto.trim()} onPress={() => { if (seguro(texto)) { fazer('pedir', { texto, tipo: 'tarefa' }); avancar(); } }} />
-        {ideia ? <Bloco fundo={cor.ceuClaro}><T tipo="forte">Uma opção entre outras</T><T>{G.ideia}</T><T>Faz sentido para vocês, ou você faria de outro jeito?</T></Bloco> : <Botao jeito="texto" texto="Quero ver uma ideia" onPress={() => setIdeia(true)} />}
-        <Botao jeito="texto" texto="Agora não" onPress={avancar} />
+        <ParaOPar
+          key="pedido"
+          pergunta={`Você quer pedir algo a ${nomePar}?`}
+          explica={`${nomePar} pode aceitar, propor outra coisa ou recusar.`}
+          sim="Sim, escrever um pedido"
+          escreva={`O que você quer pedir a ${nomePar}?`}
+          rotulo="Seu pedido"
+          dica="Um pedido simples, para esta semana"
+          maximo={160}
+          nomePar={nomePar}
+          texto={texto}
+          mudar={setTexto}
+          seguro={seguro}
+          enviar={() => { const id = A.novoId(); fazer('pedir', { id, texto, tipo: 'tarefa' }); setEnviados([...enviados, { tipo: 'pedido', id, texto }]); avancar(); }}
+          pular={avancar}
+          extra={ideia ? <Bloco fundo={cor.ceuClaro}><T tipo="forte">Uma opção entre outras</T><T>{G.ideia}</T><T>Faz sentido para vocês, ou você faria de outro jeito?</T></Bloco> : <Botao jeito="texto" texto="Quero ver uma ideia" onPress={() => setIdeia(true)} />}
+        />
       </Tela>
     );
   }
   if (passo === 5 && podeCasal) {
     return (
       <Tela titulo={`${G.nome}, em separado`}>
-        <T tipo="titulo">Quer levar algo disso para o casal?</T>
-        <T>A frase aparece no relatório e na conversa a três. Leia, ajuste e toque em Pode levar. Sem esse toque, nada passa.</T>
-        <Campo rotulo="Frase para levar" valor={texto} mudar={setTexto} dica="Uma frase sua" linhas={3} maximo={200} />
-        <Botao texto="Pode levar" desligado={!texto.trim()} onPress={() => { if (seguro(texto)) { fazer('podeLevar', { texto, g }); avancar(); } }} />
-        <Botao jeito="texto" texto="Não levar nada" onPress={avancar} />
+        <ParaOPar
+          key="frase"
+          pergunta={`Quer mostrar a ${nomePar} uma frase sobre esta conversa?`}
+          explica="Se você não quiser, tudo o que escreveu continua só com você."
+          sim="Sim, escrever uma frase"
+          escreva={`Que frase ${nomePar} vai ler?`}
+          rotulo="Frase para enviar"
+          dica="Uma frase sua"
+          maximo={200}
+          onde="A frase aparece no relatório, na história de vocês e na conversa a três."
+          nomePar={nomePar}
+          texto={texto}
+          mudar={setTexto}
+          seguro={seguro}
+          enviar={() => { const id = A.novoId(); fazer('podeLevar', { id, texto, g }); setEnviados([...enviados, { tipo: 'frase', id, texto }]); avancar(); }}
+          pular={avancar}
+        />
       </Tela>
     );
   }
   return (
     <Tela fundo={cor.ceuClaro} rodape={<><Botao texto="Escolher o próximo passo" onPress={() => nav.navigate('Proximo')} /><Botao jeito="texto" texto="Voltar ao tema" onPress={() => nav.navigate('Grupo', { g })} /></>}>
       {escreveu ? <Descoberta o="guardada" fundo={cor.branco} /> : null}
-      <T tipo="grande">Conversa guardada só para você.</T>
+      <T tipo="grande">{enviados.length ? `Pronto. Só isto foi para ${nomePar}:` : 'Conversa guardada só para você.'}</T>
+      {enviados.map((x) => (
+        <Bloco key={x.id} fundo={cor.branco}>
+          <T tipo="forte">{x.tipo === 'frase' ? 'Sua frase' : 'Seu pedido'}</T>
+          <T>“{x.texto.trim()}”</T>
+          <Botao jeito="contorno" texto="Desfazer o envio" leitura={`Desfazer o envio: ${x.texto.trim()}`} onPress={() => {
+            if (x.tipo === 'frase') fazer('apagarDoCasal', { tipo: 'frase', id: x.id });
+            else fazer('cancelarPedido', { id: x.id });
+            setEnviados(enviados.filter((y) => y.id !== x.id));
+          }} />
+        </Bloco>
+      ))}
       <T>O texto some em 30 dias, menos o que você guardou na sua história.</T>
     </Tela>
   );
