@@ -203,11 +203,12 @@ describe('o meio do caminho tem dois lados', () => {
     expect(e.casal.historico.map((h) => h.rumo)).toEqual([undefined, -1, undefined, 1, undefined]);
     expect(passos(e, 1)).toEqual(['desalinhando', 'desalinhando', 'desalinhando', 'alinhando', 'alinhando']);
   });
-  it('rever respostas não faz a bolinha mudar de lado', () => {
+  it('rever respostas não conta como subida, mas quem vem de Desalinhados chega em Alinhando', () => {
     const e = casal();
     osDois(e, 2, 'desalinhados', T0);
     e.casal.historico.push({ ...e.casal.historico[0], nivel: 'afastando', em: T0 + DIA, revisao: true, rumo: 1 });
-    expect(passos(e, 2)).toEqual(['desalinhados', 'desalinhando']);
+    expect(passos(e, 2)).toEqual(['desalinhados', 'alinhando']);
+    expect(medidasDe(e, 2).map((m) => m.rumo)).toEqual([0, 0]);
   });
   it('o número do alinhamento não chega a ninguém', () => {
     const e = casal();

@@ -139,7 +139,7 @@ function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, bot
 
 /**
  * Todos os temas ao mesmo tempo, cada bolinha indo da última posição até a atual. O limite de dias do plano vale aqui também.
- * Cada tema diz desde quando está ali. Com `desde`, fica em destaque quem andou depois daquele dia.
+ * A posição já está nos nomes de cima. Cada tema só diz desde quando está ali se for depois do começo do período do título. Com `desde`, fica em destaque quem andou depois daquele dia.
  */
 export function TodosAndando({ temas, desde, agora }: { temas: { nome: string; medicoes: { em: number; passo: Passo }[] }[]; desde?: number; agora: number }) {
   const { e } = useLoja();
@@ -154,17 +154,15 @@ export function TodosAndando({ temas, desde, agora }: { temas: { nome: string; m
   });
   if (!linhas.length) return null;
   const x = (p: Passo) => (largura / FAIXAS.length) * lugarDoPasso(p);
+  const inicio = Math.max(janela, Math.min(...linhas.map((t) => t.em)));
   return (
     <View ref={caixa} accessible accessibilityRole="image" style={{ gap: 6 }}
       accessibilityLabel={`Onde cada tema está. ${linhas.map((t) => `${t.nome}: ${NOME_NIVEL[t.n]}${t.de ? `, antes ${NOME_NIVEL[t.de]}` : ''}`).join('. ')}`}>
-      <T tipo="titulo">{semanaOuMais(Math.max(janela, Math.min(...linhas.map((t) => t.em))), agora)}</T>
+      <T tipo="titulo">{semanaOuMais(inicio, agora)}</T>
       <Nomes colunas={FAIXAS} largura={largura} />
       {linhas.map((t, k) => (
         <View key={t.nome} style={{ gap: 3, paddingTop: 5 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <T tipo={t.novo ? 'forte' : 'pequeno'} style={{ flex: 1, fontSize: 14, lineHeight: 18 }}>{t.nome}{t.chegou ? <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 18 }}> desde {diaMes(t.chegou)}</T> : null}</T>
-            <T tipo="forte" style={{ fontSize: 14, lineHeight: 18 }}>{NOME_NIVEL[t.n]}</T>
-          </View>
+          <T tipo={t.novo ? 'forte' : 'pequeno'} style={{ textAlign: 'center', fontSize: 14, lineHeight: 18 }}>{t.nome}{t.chegou && diaMes(t.chegou) !== diaMes(inicio) ? <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 18 }}> desde {diaMes(t.chegou)}</T> : null}</T>
           <View onLayout={k ? undefined : (q) => setLargura(q.nativeEvent.layout.width)} style={{ height: 26, flexDirection: 'row', gap: 2 }}>
             {FAIXAS.map((c) => <View key={c.id} style={{ flex: 1, borderRadius: 8, backgroundColor: t.n === c.id ? cor.solClaro : cor.cinza }} />)}
             {largura && t.de ? <Rastro de={x(t.de)} x={x(t.n)} y={13} /> : null}

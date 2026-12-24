@@ -31,8 +31,10 @@ export function medidasDe(e: Estado, g: number, ate = Infinity): Medida[] {
     const antes = l.at(-1);
     const compara = antes && !h.revisao && antes.versao === h.versao;
     const rumo = compara ? (Math.sign(PESO[h.nivel] - PESO[antes.nivel]) || h.rumo || 0) as 1 | 0 | -1 : 0;
-    // Rever respostas corrige a mesma medição, então não conta como subida nem queda.
-    lado = rumo || (antes?.nivel === h.nivel ? lado : 0) || h.lado || -1;
+    // Rever respostas corrige a mesma medição, então não conta como subida nem queda. O nome, porém, segue o caminho da bolinha:
+    // quem vem de Desalinhados chega em Alinhando.
+    const vindo: 1 | -1 | 0 = antes ? (antes.nivel === h.nivel ? lado : PESO[h.nivel] > PESO[antes.nivel] ? 1 : -1) : 0;
+    lado = rumo || vindo || h.lado || -1;
     l.push({ em: h.em, nivel: h.nivel, versao: h.versao, revisao: h.revisao, rumo, passo: h.nivel !== 'afastando' ? h.nivel : lado > 0 ? 'alinhando' : 'desalinhando' });
   }
   return l;
