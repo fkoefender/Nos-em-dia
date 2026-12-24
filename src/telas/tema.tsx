@@ -346,11 +346,21 @@ export function Separada() {
           <>
             <T tipo="titulo">Como você quer {volta ? 'continuar' : 'conversar'}?</T>
             {volta ? <T>Você parou na pergunta {Math.min(volta.passo + 1, 3)} de 3, e o que já respondeu está guardado.</T> : null}
-            <T>{CONVERSA.sobre} {SOBRE_O_PAR}</T>
-            <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
-            <Botao texto="Conversar com a IA" desligado={!p.permissoes.ia} onPress={() => (limite.pode ? void comecar() : setTentou(true))} />
-            <Botao jeito="contorno" texto="Usar as perguntas prontas" onPress={() => setModo('prontas')} />
-            <T tipo="pequeno">{CONVERSA.prontas}{config.previa ? ` ${CONVERSA.previa}` : ''}</T>
+            <T>{CONVERSA.igual}</T>
+            {config.previa ? <T tipo="forte">{CONVERSA.previaEscolha}</T> : null}
+            <Bloco fundo={cor.ceuClaro}>
+              <T tipo="sub">{CONVERSA.comIA.nome}</T>
+              <T>{CONVERSA.comIA.texto}</T>
+              <T tipo="pequeno">{CONVERSA.sobre}</T>
+              <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
+              <Botao texto="Conversar com a IA" desligado={!p.permissoes.ia} onPress={() => (limite.pode ? void comecar() : setTentou(true))} />
+            </Bloco>
+            <Bloco fundo={cor.solClaro}>
+              <T tipo="sub">{CONVERSA.semIA.nome}</T>
+              <T>{CONVERSA.semIA.texto}</T>
+              <Botao jeito="contorno" texto="Usar as perguntas prontas" onPress={() => setModo('prontas')} />
+            </Bloco>
+            <T tipo="pequeno">{SOBRE_O_PAR}</T>
           </>
         )}
         {recado ? <T tipo="forte">{recado}</T> : null}
