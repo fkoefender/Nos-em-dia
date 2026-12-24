@@ -249,7 +249,8 @@ export function Historia() {
       ) : (
         <>
           <T tipo="sub">Como cada tema mudou</T>
-          {medidos.length ? <TodosAndando temas={medidos} agora={agora} /> : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
+          {medidos.length ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
+          <TodosAndando temas={medicao?.temas ?? GRUPOS.map((g) => ({ nome: g.nome, medicoes: [] }))} agora={agora} />
           <LinhaDoTempo key="nossa" marcos={linha} />
           <Comparar />
           <T tipo="sub" style={{ marginTop: 10 }}>Relatórios guardados</T>

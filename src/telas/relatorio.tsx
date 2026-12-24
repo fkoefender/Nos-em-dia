@@ -273,8 +273,7 @@ function DoCasal() {
       ) : null}
       <Retrato m={m} />
       <Secao t="De onde cada tema veio e onde está" />
-      {mudou.desde ? <T tipo="pequeno">Em destaque, os temas que andaram desde {dataCurta(mudou.desde)}.</T> : null}
-      <TodosAndando temas={m.temas.filter((t) => t.medicoes.length)} desde={mudou.desde} agora={agora} />
+      <TodosAndando temas={m.temas} agora={agora} />
       {m.cruzamento ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">O que os níveis mostram juntos</T>

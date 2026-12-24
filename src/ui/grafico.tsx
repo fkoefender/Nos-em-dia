@@ -139,10 +139,10 @@ function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, bot
 }
 
 /**
- * Todos os temas ao mesmo tempo, cada bolinha indo da última posição até a atual. O limite de dias do plano vale aqui também.
- * A posição já está nos nomes de cima. Cada tema só diz desde quando está ali se for depois do começo do período do título. Com `desde`, fica em destaque quem andou depois daquele dia.
+ * Os 15 temas ao mesmo tempo, os medidos antes; quem ainda não tem medição fica com a pista vazia. Cada bolinha indo da última posição até a atual. O limite de dias do plano vale aqui também.
+ * A posição já está nos nomes de cima. Cada tema só diz desde quando está ali se for depois do começo do período do título.
  */
-export function TodosAndando({ temas, desde, agora }: { temas: { nome: string; medicoes: { em: number; passo: Passo }[] }[]; desde?: number; agora: number }) {
+export function TodosAndando({ temas, agora }: { temas: { nome: string; medicoes: { em: number; passo: Passo }[] }[]; agora: number }) {
   const { e } = useLoja();
   const { caixa, vista, largura, setLargura } = useNaTela();
   const janela = agora - diasDeHistorico(e, agora) * DIA;
@@ -151,23 +151,24 @@ export function TodosAndando({ temas, desde, agora }: { temas: { nome: string; m
     const n = lista.at(-1)!.passo;
     const k = lista.findLastIndex((m) => m.passo !== n);
     const chegou = lista[k + 1].em;
-    return { nome: t.nome, n, de: lista[k]?.passo, em: lista[0].em, chegou: chegou < janela ? undefined : chegou, novo: k >= 0 && chegou > (desde ?? janela) };
+    return { nome: t.nome, n, de: lista[k]?.passo, em: lista[0].em, chegou: chegou < janela ? undefined : chegou };
   });
-  if (!linhas.length) return null;
+  const vazias = temas.filter((t) => !t.medicoes.length).map((t) => ({ nome: t.nome, n: undefined, de: undefined, chegou: undefined }));
   const x = (p: Passo) => (largura / FAIXAS.length) * lugarDoPasso(p);
   const inicio = Math.max(janela, Math.min(...linhas.map((t) => t.em)));
   return (
     <View ref={caixa} accessible accessibilityRole="image" style={{ gap: 6 }}
-      accessibilityLabel={`Onde cada tema está. ${linhas.map((t) => `${t.nome}: ${NOME_NIVEL[t.n]}${t.de ? `, antes ${NOME_NIVEL[t.de]}` : ''}`).join('. ')}`}>
-      <T tipo="titulo">{semanaOuMais(inicio, agora)}</T>
+      accessibilityLabel={`Onde cada tema está. ${linhas.map((t) => `${t.nome}: ${NOME_NIVEL[t.n]}${t.de ? `, antes ${NOME_NIVEL[t.de]}` : ''}`).concat(vazias.map((t) => `${t.nome}: ainda sem medição`)).join('. ')}`}>
+      {linhas.length ? <T tipo="titulo">{semanaOuMais(inicio, agora)}</T> : null}
+      {vazias.length ? <T tipo="pequeno">Sem bolinha, o tema ainda não tem medição.</T> : null}
       <Nomes colunas={FAIXAS} largura={largura} />
-      {linhas.map((t, k) => (
+      {[...linhas, ...vazias].map((t, k) => (
         <View key={t.nome} style={{ gap: 3, paddingTop: 5 }}>
-          <T tipo={t.novo ? 'forte' : 'pequeno'} style={{ textAlign: 'center', fontSize: 14, lineHeight: 18 }}>{t.nome}{t.chegou && diaMes(t.chegou) !== diaMes(inicio) ? <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 18 }}> desde {diaMes(t.chegou)}</T> : null}</T>
+          <T tipo="forte" style={{ textAlign: 'center', fontSize: 14, lineHeight: 18 }}>{t.nome}{t.chegou && diaMes(t.chegou) !== diaMes(inicio) ? <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 18 }}> desde {diaMes(t.chegou)}</T> : null}</T>
           <View onLayout={k ? undefined : (q) => setLargura(q.nativeEvent.layout.width)} style={{ height: 26, flexDirection: 'row', gap: 2 }}>
             {FAIXAS.map((c) => <View key={c.id} style={{ flex: 1, borderRadius: 8, backgroundColor: t.n === c.id ? cor.solClaro : cor.cinza }} />)}
-            {largura && t.de ? <Rastro de={x(t.de)} x={x(t.n)} y={13} /> : null}
-            {largura ? <Bola t={18} de={t.de && x(t.de)} x={x(t.n)} y={13} viva={vista} /> : null}
+            {largura && t.n && t.de ? <Rastro de={x(t.de)} x={x(t.n)} y={13} /> : null}
+            {largura && t.n ? <Bola t={18} de={t.de && x(t.de)} x={x(t.n)} y={13} viva={vista} /> : null}
           </View>
         </View>
       ))}
