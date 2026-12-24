@@ -35,8 +35,13 @@ App para casais, iPhone e Android, feito com Expo (React Native) e TypeScript.
 
 - Android: `modules/widget-sol-nuvem/android`. iPhone (iOS 17 ou mais novo): `targets/widget` e `modules/widget-sol-nuvem/ios`
 - O toque fica no aparelho e entra no app quando ele abre. O widget nunca mostra a resposta
-- Conferido sem aparelho: `expo prebuild` nos dois sistemas; recursos do Android ligados com aapt2; `Caderno.kt` e `SolNuvemWidget.kt` compilados contra o Android 16
-- Não conferido: `WidgetSolNuvemModule.kt` e todo o Swift nunca foram compilados, e o widget nunca rodou em aparelho nem simulador. Para o iPhone falta também `ios.appleTeamId`
+- Android: o app inteiro compila (`expo prebuild`, depois `./gradlew :app:assembleRelease` com Java 17). O widget nunca rodou em aparelho
+- iPhone: o Swift nunca foi compilado. Falta um Mac ou serviço de compilação e `ios.appleTeamId`
+
+## Planos
+
+- Preços e quantidades em `config.assinatura.planos`; regras em `src/core/assinatura.ts`. Na prévia, assinar é simulado
+- Falta: produtos nas lojas, contagem de conversas por mês, intervalo de 5 horas, créditos e os totais de cobrança. Isso precisa ser conferido no servidor
 
 ## Descobertas e celebrações
 
