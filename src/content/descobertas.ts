@@ -29,7 +29,7 @@ export const DESCOBERTAS = {
     'Quer guardar este cartão? Ele é o primeiro da sua história.',
     'Guarde suas respostas e continue de onde parou.',
     'Sua história começou hoje. Quer salvar esta página?',
-    'Com o login, suas respostas continuam aqui se você trocar de celular.',
+    'Com o login e a cópia de segurança, suas respostas continuam aqui se você trocar de celular.',
     'Um lugar só seu para voltar a estas respostas quando quiser.',
   ],
   espera: [

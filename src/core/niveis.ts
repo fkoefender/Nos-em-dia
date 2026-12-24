@@ -77,18 +77,32 @@ export function sentirPraticar(grupoId: number, p: Pontos) {
 export type Confianca = 'confiavel' | 'rever' | 'insuficiente';
 
 /** Resposta pensada, e não clique ao acaso. As perguntas de segurança ficam fora dos sinais. */
+function lerRitmo(lista: Resposta[]): number {
+  const v = config.validade;
+  const rapido = media(lista.map((x) => x.ms ?? Infinity)) < v.segundosPorPergunta * 1000;
+  const porPosicao = [0, 1, 2, 3].map((i) => lista.filter((x) => x.posicao === i).length);
+  return Number(rapido) + Number(Math.max(...porPosicao) / lista.length >= v.mesmaPosicao);
+}
+
+/** Ao fim da rodada, guarda só a contagem de sinais e apaga o tempo e a posição de cada resposta. */
+export function esquecerRitmo(grupoId: number, r: Rodada) {
+  if (!r.fim || r.ritmo !== undefined) return;
+  const lista = grupo(grupoId).perguntas.filter((q) => !q.seguranca && r.respostas[q.id]?.cena != null).map((q) => r.respostas[q.id]);
+  r.ritmo = lista.length ? lerRitmo(lista) : 0;
+  for (const x of Object.values(r.respostas)) {
+    delete x.ms;
+    delete x.posicao;
+  }
+}
+
 export function confianca(grupoId: number, r: Rodada): Confianca {
   const g = grupo(grupoId);
   const validas = Object.values(r.respostas).filter((x) => x.cena !== null).length;
   if (validas < config.minimoEmComum) return 'insuficiente';
   const lista: Resposta[] = g.perguntas.filter((q) => !q.seguranca && r.respostas[q.id]?.cena != null).map((q) => r.respostas[q.id]);
-  const v = config.validade;
-  let sinais = 0;
-  if (media(lista.map((x) => x.ms)) < v.segundosPorPergunta * 1000) sinais++;
-  const porPosicao = [0, 1, 2, 3].map((i) => lista.filter((x) => x.posicao === i).length);
-  if (Math.max(...porPosicao) / lista.length >= v.mesmaPosicao) sinais++;
+  let sinais = r.ritmo ?? lerRitmo(lista);
   const [x, y] = g.par.map((id) => r.revistas[id] ?? r.respostas[id]?.cena);
-  if (x != null && y != null && Math.abs(x - y) >= v.diferencaPar) sinais++;
+  if (x != null && y != null && Math.abs(x - y) >= config.validade.diferencaPar) sinais++;
   return sinais >= 3 ? 'insuficiente' : sinais === 2 ? 'rever' : 'confiavel';
 }
 

@@ -5,6 +5,7 @@ import { DIA, lerSinais, temRisco } from './seguranca';
 import { inicioDaSemana, inicioDoDia, planejarDia } from './momentos';
 import { limparPercurso } from './toques';
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
+import { esquecerRitmo } from './niveis';
 import { guardarRelatorio, plano14 } from './plano';
 import { roteiro } from './trio';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
@@ -103,6 +104,7 @@ export function concluirRodada(e: Estado, q: Quem, g: number, agora: number, pul
   const r = abrirRodada(e, q, g, agora);
   r.fim = agora;
   r.pulada = pulada || undefined;
+  esquecerRitmo(g, r);
   p.grupos[g].versao++;
   const alerta = grupo(g).perguntas.some((x) => x.seguranca && (r.respostas[x.id]?.cena ?? 3) <= 1);
   if (alerta) p.checagemPendente = true;
@@ -400,6 +402,7 @@ export function limparVencidos(e: Estado, agora: number) {
   for (const q of ['A', 'B'] as Quem[]) {
     const p = e.pessoas[q];
     for (const g of Object.keys(p.conversas)) if (agora - p.conversas[+g].em > config.retencao.conversaDias * DIA) delete p.conversas[+g];
+    for (const g of Object.keys(p.grupos)) for (const r of p.grupos[+g].rodadas) esquecerRitmo(+g, r);
     p.conferencias = p.conferencias?.filter((x) => agora - x.em <= config.retencao.conversaDias * DIA);
     for (const m of p.momentos) if (agora - m.em > config.retencao.horarioMomentoDias * DIA) m.em = inicioDoDia(m.em) + (new Date(m.em).getHours() < 12 ? 9 : new Date(m.em).getHours() < 18 ? 15 : 20) * 3_600_000;
   }

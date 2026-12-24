@@ -5,7 +5,6 @@ import { grupo } from '../content/grupos';
 import { AJUDA_LIMITE, CHECAGEM, CONTATOS, ESPERA, PERMISSAO_CHECAGEM } from '../content/textos';
 import * as A from '../core/acoes';
 import { rodadaAberta, rodadaPronta } from '../core/casal';
-import { pontos, sentirPraticar } from '../core/niveis';
 import type { Resposta } from '../core/tipos';
 import { Bloco, Botao, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
@@ -201,45 +200,40 @@ export function Checagem() {
   );
 }
 
-const Barra = ({ rotulo, valor, fundo }: { rotulo: string; valor: number; fundo: string }) => (
-  <View style={{ gap: 6 }}>
-    <T tipo="forte">{rotulo}</T>
-    <View style={{ height: 18, borderRadius: 9, backgroundColor: '#FFFFFF' }}>
-      <View style={{ height: 18, borderRadius: 9, width: `${Math.max(6, valor)}%`, backgroundColor: fundo }} />
-    </View>
-  </View>
-);
-
 export function Resumo() {
   const nav = useNavigation();
   const { g } = useRoute<RouteProp<Rotas, 'Resumo'>>().params;
   const { e, p } = useLoja();
   const r = rodadaPronta(p.grupos[g]);
   const [dados] = useState(() => dadosDoResumo(p, g));
-  const s = r ? sentirPraticar(g, pontos(r)) : null;
+  const G = grupo(g);
   const seguir = () => {
     if (!p.logada) nav.navigate('Login', { inicio: true });
     else if (!e.casal.ativo) nav.navigate('Convite');
     else nav.navigate('Proximo');
   };
-  const frase = {
-    sente_mais: 'Você sente mais do que demonstra.',
-    pratica_mais: 'Você demonstra mais do que sente.',
-    perto: 'O que você sente e o que você faz andam perto.',
-  };
+  const escolhas = (mede: 'sentimento' | 'pratica') =>
+    G.perguntas.flatMap((q) => {
+      const c = r?.revistas[q.id] ?? r?.respostas[q.id]?.cena;
+      return q.mede === mede && !q.seguranca && c != null ? [{ q, cena: q.cenas[c] }] : [];
+    });
+  const partes = ([['O que você sente', 'sentimento', cor.sol], ['O que você faz', 'pratica', cor.ceu]] as const).map(([nome, mede, fundo]) => ({ nome, fundo, lista: escolhas(mede) })).filter((x) => x.lista.length);
   return (
     <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Continuar" onPress={seguir} />}>
-      <T tipo="pequeno">Resumo de {grupo(g).nome}. Só você vê.</T>
-      <T tipo="grande">{s?.aviso ? frase[s.aviso] : 'Suas respostas estão guardadas.'}</T>
-      {s?.aviso ? (
-        <View style={{ gap: 18, paddingVertical: 10 }}>
-          <Barra rotulo="O que você sente" valor={s.sentir} fundo={cor.sol} />
-          <Barra rotulo="O que você faz" valor={s.praticar} fundo={cor.ceu} />
-        </View>
-      ) : (
-        <T>Você pulou várias perguntas, e tudo bem. Dá para completar quando quiser.</T>
-      )}
+      <T tipo="pequeno">Resumo de {G.nome}. Só você vê.</T>
+      <T tipo="grande">{partes.length ? 'O que você escolheu' : 'Suas respostas estão guardadas.'}</T>
       {r && !r.pulada ? <Descoberta o="resumo" dados={dados} fundo={cor.branco} /> : null}
+      {partes.map((x) => (
+        <Bloco key={x.nome} fundo={cor.branco} style={{ borderTopWidth: 8, borderTopColor: x.fundo }}>
+          <T tipo="sub">{x.nome}</T>
+          {x.lista.map(({ q, cena }) => (
+            <View key={q.id}>
+              <T tipo="pequeno">{q.tela}</T>
+              <T tipo="forte">{cena}</T>
+            </View>
+          ))}
+        </Bloco>
+      ))}
       <T>Isso parece com o que você vive? {ESPERA}</T>
     </Tela>
   );

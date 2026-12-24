@@ -6,8 +6,9 @@ export type Resposta = {
   /** null quando a pessoa tocou em "Não sei" ou "Prefiro não responder". */
   cena: Cena | null;
   tipo: 'cena' | 'nao_sei' | 'prefiro_nao';
-  posicao: number;
-  ms: number;
+  /** Só durante a rodada. Somem quando ela termina, e fica apenas `ritmo`. */
+  posicao?: number;
+  ms?: number;
   versao: number;
 };
 export type Rodada = {
@@ -18,6 +19,8 @@ export type Rodada = {
   /** Cenas confirmadas na conversa separada ou corrigidas depois. A resposta original continua acima. */
   revistas: Record<number, Cena>;
   revisadoEm?: number;
+  /** Sinais de pressa ou repetição (0 a 2), sem tempo nem posição de cada resposta. */
+  ritmo?: number;
 };
 export type GrupoPessoa = { rodadas: Rodada[]; versao: number };
 

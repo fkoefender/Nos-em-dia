@@ -49,7 +49,7 @@ export function Tema() {
         <T tipo="grande" style={{ textAlign: 'center' }}>{rotuloPara(e, eu, g, v)}</T>
         <T style={{ textAlign: 'center' }}>{explica}</T>
         {v.podeMudar ? <T tipo="forte">Ainda pode mudar</T> : null}
-        {v.nivel === 'alinhados' && temConversa ? <T tipo="forte">Alinhamento palpável: {v.palpavel ? 'sim' : 'a confirmar'}</T> : null}
+        {v.nivel === 'alinhados' && temConversa ? <T tipo="forte">{v.palpavel ? 'Revisto pelos dois' : 'Revisão dos dois: a confirmar'}</T> : null}
         {v.em ? <T tipo="pequeno">Dados de {dataCurta(v.em)}{v.valeAtualizar ? '. Vale atualizar' : ''}</T> : null}
       </View>
 

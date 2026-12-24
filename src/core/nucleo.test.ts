@@ -393,6 +393,17 @@ describe('descobertas e celebrações', () => {
   });
 });
 
+describe('ritmo das respostas', () => {
+  it('ao terminar, some o tempo e a posição, e a confiança continua a mesma', () => {
+    const e = casal();
+    responderTudo(e, 'A', 1, dez(3), AGORA, { ms: 1000, posicao: 0 });
+    const r = e.pessoas.A.grupos[1].rodadas[0];
+    expect(JSON.stringify(r)).not.toMatch(/"ms"|posicao/);
+    expect(r.ritmo).toBe(2);
+    expect(confianca(1, r)).toBe('rever');
+  });
+});
+
 describe('publicidade', () => {
   it('começa desligada, exige dados completos e some para quem assina', () => {
     expect(anuncioAtual(false)).toBeNull();

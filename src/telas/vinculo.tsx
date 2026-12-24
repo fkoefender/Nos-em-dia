@@ -37,6 +37,7 @@ export function Login() {
       <T tipo="titulo">Guardar minha história</T>
       <Descoberta o="login" />
       <T>Entre para salvar suas respostas e continuar depois. Com o login você também recebe notificações e usa outro aparelho.</T>
+      <T>Até seu par aceitar o convite, suas respostas ficam só neste aparelho. A cópia de segurança é opcional, e só você tem a chave: sem ela, ninguém recupera a cópia.</T>
       <T>Sem login, tudo funciona neste aparelho, mas se perde se o app for removido.</T>
       {config.previa ? <Bloco fundo={cor.solClaro}><T>Na prévia, a entrada é simulada e nenhum e-mail é pedido.</T></Bloco> : null}
     </Tela>
