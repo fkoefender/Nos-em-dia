@@ -100,7 +100,7 @@ function Caminhos({ medicao }: { medicao: ReturnType<typeof medirCasal> }) {
   const dia = !livre ? `Do relatório de ${diaMes(em ?? agora)}` : coluna ? `De ${diaMes(fins[coluna])}` : doComeco ? 'Do começo' : `De ${diaMes(inicio)}`;
   return (
     <>
-      <GraficoDoTempo temas={temas} agora={agora} abrir={(g) => nav.navigate('Grupo', { g })} coluna={tocada === null ? undefined : coluna} escolher={livre ? ir : undefined} />
+      <GraficoDoTempo temas={temas} agora={agora} abrir={(g) => nav.navigate('Grupo', { g })} coluna={tocada === null ? undefined : coluna} periodo={tocada === null ? undefined : `${dia} até agora`} escolher={livre ? ir : undefined} />
       {lista.length && (mudaram.length || tocada !== null) ? (
         <Bloco>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

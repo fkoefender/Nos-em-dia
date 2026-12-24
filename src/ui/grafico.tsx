@@ -207,7 +207,7 @@ type TemaNoTempo = { grupo: number; nome: string; medicoes: { em: number; passo:
 /**
  * Os 15 temas ao longo do tempo, em um gráfico só: uma linha por tema, da medição mais antiga que o plano mostra até hoje.
  * Antes da primeira medição a linha fica vazia. As barras crescem da esquerda para a direita quando o gráfico entra na tela. `escolher` liga as datas de baixo: a pessoa toca numa coluna, e as barras de antes dela ficam apagadas. */
-export function GraficoDoTempo({ temas, agora, abrir, coluna, escolher }: { temas: TemaNoTempo[]; agora: number; abrir: (g: number) => void; coluna?: number; escolher?: (k: number) => void }) {
+export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher }: { temas: TemaNoTempo[]; agora: number; abrir: (g: number) => void; coluna?: number; /** O período escolhido, escrito no lugar do convite. */ periodo?: string; escolher?: (k: number) => void }) {
   const { e } = useLoja();
   const { caixa, vista, largura, setLargura } = useNaTela();
   const mover = useMovimento();
@@ -230,17 +230,32 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, escolher }: { tema
       <T tipo="pequeno" style={{ fontSize: 12 }}>{diaMes(agora)}</T>
     </View>
   );
+  /** A mesma linha de datas fica antes do primeiro tema e depois do último, porque o gráfico é mais alto que a tela. */
+  const tocar = escolher && n > 1 ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <T tipo="pequeno" style={{ flex: 2, color: cor.tinta }}>{periodo ?? 'Toque numa data'}</T>
+      <View accessibilityRole="radiogroup" style={{ flex: 3, flexDirection: 'row', gap: 2 }}>
+        {fins.slice(0, -1).map((fim, k) => (
+          <Toque key={k} accessibilityRole="radio" aria-checked={k === coluna} accessibilityLabel={`Comparar ${dataCurta(k ? fim : inicio)} com agora`} onPress={() => escolher(k)} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: k === coluna ? 16 : 10, height: k === coluna ? 16 : 10, borderRadius: 8, borderWidth: 2, borderColor: cor.tinta, backgroundColor: k === coluna ? cor.sol : cor.branco }} />
+          </Toque>
+        ))}
+        <View style={{ flex: 1 }} />
+      </View>
+    </View>
+  ) : null;
   return (
     <View ref={caixa} onLayout={(x) => setLargura(x.nativeEvent.layout.width)} style={{ gap: 4 }}>
       <View accessible accessibilityLabel="Quanto mais alta a barra, mais alinhados." style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 6, marginBottom: 8 }}>
         {FAIXAS.map((f) => (
-          <View key={f.id} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
+          <View key={f.id} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: largura >= 335 ? 4 : 2 }}>
             <Barrinha passo={f.id} />
-            <T tipo="pequeno" style={{ color: cor.tinta, fontSize: largura >= 335 ? 13 : 11, lineHeight: 18 }}>{f.nome}</T>
+            <T tipo="pequeno" style={{ color: cor.tinta, fontSize: largura >= 335 ? 13 : 10, lineHeight: 18 }}>{f.nome}</T>
           </View>
         ))}
       </View>
       {temas.some((t) => t.medicoes.length) ? <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 2 }} /><View style={{ flex: 3 }}>{datas}</View></View> : null}
+      {tocar}
       {temas.map((t) => {
         const passos = fins.map((fim) => t.medicoes.findLast((m) => m.em <= fim)?.passo);
         const hoje = passos.at(-1);
@@ -263,19 +278,7 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, escolher }: { tema
           </Toque>
         );
       })}
-      {escolher && n > 1 ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <T tipo="pequeno" style={{ flex: 2, color: cor.tinta }}>Toque numa data</T>
-          <View accessibilityRole="radiogroup" style={{ flex: 3, flexDirection: 'row', gap: 2 }}>
-            {fins.slice(0, -1).map((fim, k) => (
-              <Toque key={k} accessibilityRole="radio" aria-checked={k === coluna} accessibilityLabel={`Comparar ${dataCurta(k ? fim : inicio)} com agora`} onPress={() => escolher(k)} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-                <View style={{ width: k === coluna ? 16 : 10, height: k === coluna ? 16 : 10, borderRadius: 8, borderWidth: 2, borderColor: cor.tinta, backgroundColor: k === coluna ? cor.sol : cor.branco }} />
-              </Toque>
-            ))}
-            <View style={{ flex: 1 }} />
-          </View>
-        </View>
-      ) : null}
+      {tocar}
     </View>
   );
 }
