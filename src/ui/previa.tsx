@@ -66,7 +66,7 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
             <T>Nada disso existe no app final. As respostas são inventadas e ficam só neste aparelho.</T>
             <T tipo="forte">Preencher o próximo tema pelos dois, com resultado:</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {([['alinhados', 'Alinhados'], ['afastando', 'Se afastando'], ['desalinhados', 'Desalinhados'], ['fronteira', 'A confirmar']] as [A.Perfil, string][]).map(([p, t]) => (
+              {([['alinhados', 'Alinhados'], ['afastando', 'Se afastando'], ['desalinhados', 'Desalinhados'], ['fronteira', 'Falta confirmar']] as [A.Perfil, string][]).map(([p, t]) => (
                 <Botao key={p} jeito="contorno" texto={t} onPress={() => preencher(p)} />
               ))}
             </View>

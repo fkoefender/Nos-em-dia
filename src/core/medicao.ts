@@ -1,5 +1,5 @@
 import { GRUPOS } from '../content/grupos';
-import { CRUZAMENTO, PERGUNTA_MEDICAO, PROXIMO_PASSO } from '../content/textos';
+import { CRUZAMENTO, FALTA_CONFIRMAR, PERGUNTA_MEDICAO, PROXIMO_PASSO } from '../content/textos';
 import { NOME_NIVEL, suspenso, visaoDoGrupo, type VisaoGrupo } from './casal';
 import { config } from './config';
 import { pontos, sentirPraticar } from './niveis';
@@ -72,7 +72,7 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
       grupo: foco.grupo,
       nome: foco.nome,
       porque: alvo ? `Está em ${NOME_NIVEL[alvo.nivel!]}${alvo.direcao === 'longe' ? ', mais longe que na medição anterior' : alvo.direcao === 'perto' ? ', mas mais perto que na medição anterior' : ''}.`
-        : foco.situacao === 'a_confirmar' ? 'Está na fronteira entre dois níveis. As 3 perguntas de revisão ajudam a definir.' : 'A medição tem mais de 30 dias.',
+        : foco.situacao === 'a_confirmar' ? FALTA_CONFIRMAR.texto : 'A medição tem mais de 30 dias.',
       pergunta: PROXIMO_PASSO[foco.grupo - 1],
     } : null,
   };

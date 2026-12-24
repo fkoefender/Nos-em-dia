@@ -93,7 +93,7 @@ export function visaoDoGrupo(e: Estado, g: number, agora: number): VisaoGrupo {
   const p = e.casal.niveis[g];
   if (!p || !checagensFeitas(e)) return { situacao: 'comecar', rotulo: 'Para começar' };
   if (p.estado === 'sem_nivel' || !p.nivel) return { situacao: 'sem_nivel', rotulo: 'Sem nível', em: p.em };
-  if (p.estado === 'a_confirmar') return { situacao: 'a_confirmar', rotulo: 'A confirmar', em: p.em };
+  if (p.estado === 'a_confirmar') return { situacao: 'a_confirmar', rotulo: 'Falta confirmar', em: p.em };
   return {
     situacao: 'nivel',
     rotulo: NOME_NIVEL[p.nivel],
@@ -105,10 +105,10 @@ export function visaoDoGrupo(e: Estado, g: number, agora: number): VisaoGrupo {
   };
 }
 
-/** Quem já respondeu vê "A confirmar" enquanto não há nível. O motivo da espera nunca aparece. */
+/** Quem já respondeu vê "Falta confirmar" enquanto não há nível. O motivo da espera nunca aparece. */
 export const rotuloPara = (e: Estado, q: Quem, g: number, v: VisaoGrupo): string => {
   const r = rodadaPronta(e.pessoas[q].grupos[g]);
-  return e.casal.ativo && v.situacao === 'comecar' && r && !r.pulada ? 'A confirmar' : v.rotulo;
+  return e.casal.ativo && v.situacao === 'comecar' && r && !r.pulada ? 'Falta confirmar' : v.rotulo;
 };
 
 export const temNivel = (e: Estado, agora: number) =>

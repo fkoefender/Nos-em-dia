@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { DESCOBERTAS } from '../content/descobertas';
 import { GRUPOS } from '../content/grupos';
-import { ESPERA, SENTIR_FAZER, SIGNIFICADO } from '../content/textos';
+import { ESPERA, FALTA_CONFIRMAR, SENTIR_FAZER, SIGNIFICADO } from '../content/textos';
 import * as A from '../core/acoes';
 import { precisaAssinar } from '../core/assinatura';
 import { diasGratis, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso } from '../core/casal';
@@ -82,20 +82,38 @@ function SoMeu() {
           <GraficoMeu hoje={t.hoje} antes={t.antes} nome={t.nome} />
           <T>{SENTIR_FAZER[t.hoje]}</T>
           <T tipo="pequeno">Medido em {dataCurta(t.em)}</T>
-          <Botao jeito="texto" texto="Ver minhas respostas" leitura={`Ver minhas respostas de ${t.nome}`} onPress={() => nav.navigate('Respostas', { g: t.grupo })} />
+          <Botao jeito="contorno" texto="Ver minhas respostas" leitura={`Ver minhas respostas de ${t.nome}`} onPress={() => nav.navigate('Respostas', { g: t.grupo })} />
         </Bloco>
       ))}
-      {m.faltam.map((t) => (
-        <Bloco key={t.grupo}>
-          <T tipo="sub">{t.nome}</T>
-          <GraficoMeu nome={t.nome} />
-          <Botao jeito="texto" texto="Abrir o tema" leitura={`Abrir ${t.nome}`} onPress={() => nav.navigate('Grupo', { g: t.grupo })} />
-        </Bloco>
-      ))}
+      {m.faltam.map((t) => <CartaoVazio key={t.grupo} {...t} />)}
       {mudou.length ? <Secao t="O que mudou nas suas respostas" /> : null}
       {mudou.slice(0, 3).map((x) => <AntesHoje key={x.pergunta} m={x} />)}
       {semana ? <><Secao t="Sua semana a dois" /><SolENuvem {...semana} /></> : null}
     </>
+  );
+}
+
+/** Botão curto, na cor do sol, para o meio do gráfico. */
+function BotaoNoGrafico({ texto, tema, onPress }: { texto: string; tema: string; onPress: () => void }) {
+  return <Botao texto={texto} leitura={`${texto}: ${tema}`} jeito="contorno" onPress={onPress} style={{ backgroundColor: cor.sol, minHeight: 46, paddingVertical: 8, paddingHorizontal: 18 }} />;
+}
+
+/** O próximo passo de quem ainda não tem medição no tema. */
+function useResponder(g: number): { texto: string; ir: () => void } {
+  const nav = useNavigation();
+  const { e, p } = useLoja();
+  if (rodadaPronta(p.grupos[g]) && !rodadaPronta(p.grupos[g])!.pulada) return { texto: 'Ver minhas respostas', ir: () => nav.navigate('Respostas', { g }) };
+  if (!A.temaLiberado(e, g)) return { texto: 'Conhecer este tema', ir: () => nav.navigate('Grupo', { g }) };
+  return { texto: rodadaAberta(p.grupos[g]) ? 'Continuar' : 'Responder agora', ir: () => nav.navigate('Perguntas', { g }) };
+}
+
+function CartaoVazio({ grupo: g, nome }: { grupo: number; nome: string }) {
+  const { texto, ir } = useResponder(g);
+  return (
+    <Bloco>
+      <T tipo="sub">{nome}</T>
+      <GraficoMeu nome={nome} botao={<BotaoNoGrafico texto={texto} tema={nome} onPress={ir} />} />
+    </Bloco>
   );
 }
 
@@ -109,7 +127,7 @@ function Retrato({ m }: { m: Medicao }) {
         total={m.temas.length}
         linhas={[
           ...(['alinhados', 'afastando', 'desalinhados'] as const).map((n) => ({ nome: NOME_NIVEL[n], n: c[n], detalhe: SIGNIFICADO[n] })),
-          ...(c.a_confirmar ? [{ nome: 'A confirmar', n: c.a_confirmar, detalhe: 'Na fronteira entre dois níveis.', neutra: true }] : []),
+          ...(c.a_confirmar ? [{ nome: 'Falta confirmar', n: c.a_confirmar, detalhe: FALTA_CONFIRMAR.curto, neutra: true }] : []),
           ...(c.sem ? [{ nome: 'Ainda sem medição', n: c.sem, neutra: true }] : []),
         ]}
       />
@@ -117,9 +135,19 @@ function Retrato({ m }: { m: Medicao }) {
   );
 }
 
+/** O convite de cada tema. "Alinhar" é a conversa dos dois, e só aparece quando o nível já é conhecido: em dúvida, o resultado pode ser qualquer um. */
+const chamada = (t: TemaMedido) => (t.situacao === 'a_confirmar' ? 'Tirar a dúvida' : t.nivel === 'afastando' || t.nivel === 'desalinhados' ? 'Alinhar este tema' : 'Conversar sobre este tema');
+
 function CartaoTema({ t, inicio }: { t: TemaMedido; inicio: number }) {
   const nav = useNavigation();
-  const { agora } = useLoja();
+  const { p, agora } = useLoja();
+  const responder = useResponder(t.grupo);
+  const confirmar = t.situacao === 'a_confirmar';
+  const minha = rodadaPronta(p.grupos[t.grupo]);
+  const acao = confirmar
+    ? minha?.revisadoEm ? null : { texto: 'Tirar a dúvida', ir: () => nav.navigate('Separada', { g: t.grupo }) }
+    : t.situacao === 'comecar' ? responder : null;
+  const vazio = !t.medicoes.length;
   return (
     <Bloco>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
@@ -127,9 +155,12 @@ function CartaoTema({ t, inicio }: { t: TemaMedido; inicio: number }) {
         <Circulos visao={{ situacao: t.situacao, nivel: t.nivel }} largura={58} />
       </View>
       <T tipo="forte">{t.rotulo}</T>
-      <GraficoNiveis medicoes={t.medicoes} inicio={inicio} agora={agora} nome={t.nome} atual={t.nivel} vazio={t.situacao === 'a_confirmar' ? 'Entre dois níveis' : undefined} />
+      <GraficoNiveis medicoes={t.medicoes} inicio={inicio} agora={agora} nome={t.nome} atual={t.nivel} vazio={t.rotulo} botao={acao ? <BotaoNoGrafico texto={acao.texto} tema={t.nome} onPress={acao.ir} /> : undefined} />
+      {confirmar ? <T>{FALTA_CONFIRMAR.texto}{minha?.revisadoEm ? ' Você já reviu as suas.' : ''}</T> : null}
+      {t.situacao === 'comecar' && minha && !minha.pulada ? <T>Você já respondeu. {ESPERA}</T> : null}
+      {acao && !vazio ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}
       {t.direcao ? <T tipo="pequeno">{NOME_DIRECAO[t.direcao]}{t.valeAtualizar ? '. Vale atualizar' : ''}</T> : null}
-      <Botao jeito="texto" texto="Abrir o tema" leitura={`Abrir ${t.nome}`} onPress={() => nav.navigate('Grupo', { g: t.grupo })} />
+      {acao ? null : <Botao jeito="contorno" texto={chamada(t)} leitura={`${chamada(t)}: ${t.nome}`} onPress={() => nav.navigate('Grupo', { g: t.grupo })} />}
     </Bloco>
   );
 }
@@ -185,6 +216,7 @@ function DoCasal() {
       </>
     );
   }
+  const foco = m.temas.find((t) => t.grupo === m.foco?.grupo);
   const indo = m.temas.filter((t) => t.direcao === 'perto' || t.direcao === 'longe');
   // Os medidos vêm antes, para a tela não começar vazia. Os outros continuam com o próprio gráfico.
   const medidos = [...m.temas.filter((t) => t.situacao !== 'comecar'), ...m.temas.filter((t) => t.situacao === 'comecar')];
@@ -214,7 +246,7 @@ function DoCasal() {
           <T tipo="forte">Olhar primeiro: {m.foco.nome}</T>
           <T>{m.foco.porque}</T>
           <T tipo="titulo">{m.foco.pergunta}</T>
-          <Botao texto="Abrir o tema" leitura={`Abrir ${m.foco.nome}`} onPress={() => nav.navigate('Grupo', { g: m.foco!.grupo })} />
+          <Botao texto={chamada(foco!)} leitura={`Olhar primeiro. ${chamada(foco!)}: ${foco!.nome}`} onPress={() => nav.navigate(foco!.situacao === 'a_confirmar' ? 'Separada' : 'Grupo', { g: foco!.grupo })} />
         </Bloco>
       ) : null}
       <Secao t="Os 15 temas, um por um" />

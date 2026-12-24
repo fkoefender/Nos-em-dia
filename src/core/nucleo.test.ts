@@ -61,7 +61,7 @@ describe('conteúdo', () => {
     const nomes = { A: 'Lua', B: 'Teo' };
     const trio = roteiro({ grupo: 1, convidou: 'A', em: 0, aceito: true, passo: 0, falas: [] }, nomes, 'Rotina').map((x) => x.pergunta);
     const { bomSaber: _limites, ...aceite } = T.ACEITE;
-    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos', 'Alinhados'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.PERGUNTA_MEDICAO, T.WIDGET, T.CONVERSA.sobre, trio]).match(/"[^"]+"/g)!;
+    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.FALTA_CONFIRMAR, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos', 'Alinhados'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.PERGUNTA_MEDICAO, T.WIDGET, T.CONVERSA.sobre, trio]).match(/"[^"]+"/g)!;
     expect(textos.filter((t) => !conferirLinha(t).ok)).toEqual([]);
   });
 });
@@ -522,12 +522,12 @@ describe('publicidade', () => {
 });
 
 describe('espera pelo resultado', () => {
-  it('quem respondeu vê só "A confirmar", e o par não descobre que o outro terminou', () => {
+  it('quem respondeu vê só "Falta confirmar", e o par não descobre que o outro terminou', () => {
     const e = casal();
     const ve = (q: Quem) => rotuloPara(e, q, 3, visaoDoGrupo(e, 3, AGORA));
     const antes = ve('B');
     responderTudo(e, 'A', 3, dez(3));
-    expect(ve('A')).toBe('A confirmar');
+    expect(ve('A')).toBe('Falta confirmar');
     expect(ve('B')).toBe(antes);
     A.alternarPausa(e, 'B');
     expect(ve('A')).toBe(NAO_DISPONIVEL);

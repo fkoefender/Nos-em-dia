@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, pergunta } from '../content/grupos';
-import { CONVERSA, ESPERA, PERMISSAO_INTIMIDADE, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
+import { CONVERSA, ESPERA, FALTA_CONFIRMAR, PERMISSAO_INTIMIDADE, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
@@ -32,7 +32,7 @@ export function Tema() {
   const liberado = A.temaLiberado(e, g);
   const explica = {
     comecar: ESPERA,
-    a_confirmar: 'Este tema está na fronteira ou ainda falta revisar. Há 3 perguntas novas para cada um. O nível sai quando os dois tiverem revisto.',
+    a_confirmar: FALTA_CONFIRMAR.texto,
     sem_nivel: 'Faltam respostas em comum para mostrar um nível. Você pode completar, se quiser.',
     indisponivel: NAO_DISPONIVEL_EXPLICA,
     nivel: v.nivel ? SIGNIFICADO[v.nivel] : '',
