@@ -206,7 +206,7 @@ export function colunasDoTempo(temas: { medicoes: { em: number }[] }[], agora: n
 type TemaNoTempo = { grupo: number; nome: string; medicoes: { em: number; passo: Passo }[] };
 /**
  * Os 15 temas ao longo do tempo, em um gráfico só: uma linha por tema, da medição mais antiga que o plano mostra até hoje.
- * Antes da primeira medição a linha fica vazia. As barras crescem da esquerda para a direita quando o gráfico entra na tela. `escolher` liga as datas de baixo: a pessoa toca numa coluna e ela fica marcada em todos os temas. */
+ * Antes da primeira medição a linha fica vazia. As barras crescem da esquerda para a direita quando o gráfico entra na tela. `escolher` liga as datas de baixo: a pessoa toca numa coluna, e as barras de antes dela ficam apagadas. */
 export function GraficoDoTempo({ temas, agora, abrir, coluna, escolher }: { temas: TemaNoTempo[]; agora: number; abrir: (g: number) => void; coluna?: number; escolher?: (k: number) => void }) {
   const { e } = useLoja();
   const { caixa, vista, largura, setLargura } = useNaTela();
@@ -255,7 +255,7 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, escolher }: { tema
             </View>
             <View style={{ flex: 3, height: ALTURA, flexDirection: 'row', alignItems: 'flex-end', gap: 2, borderBottomWidth: 1, borderBottomColor: cor.neutro }}>
               {passos.map((p, k) => (
-                <View key={k} style={{ flex: 1, height: '100%', justifyContent: 'flex-end', backgroundColor: k === coluna ? cor.solClaro : undefined }}>
+                <View key={k} style={{ flex: 1, height: '100%', justifyContent: 'flex-end', opacity: coluna !== undefined && k < coluna ? 0.3 : 1 }}>
                   {p ? <Animated.View style={{ height: ALTURA * BARRA[p].alto - 1, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: BARRA[p].tom, transformOrigin: 'bottom', transform: [{ scaleY: crescer[k] }] }} /> : null}
                 </View>
               ))}
