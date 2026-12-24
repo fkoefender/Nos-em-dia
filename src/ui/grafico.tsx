@@ -148,7 +148,7 @@ function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, bot
 
 /**
  * Os 15 temas ao mesmo tempo, os medidos antes; quem ainda não tem medição fica com a pista vazia. Cada bolinha indo da última posição até a atual. O limite de dias do plano vale aqui também.
- * A posição já está nos nomes de cima. Cada tema só diz desde quando está ali se for depois do começo do período do título.
+ * A posição já está nos nomes de cima. Todos os temas usam a mesma nota, com quantas medições e o dia da última, para a bolinha parada não parecer "sempre foi assim".
  */
 export function TodosAndando({ temas, agora }: { temas: { nome: string; medicoes: { em: number; passo: Passo; revisao?: boolean }[] }[]; agora: number }) {
   const { e } = useLoja();
@@ -158,30 +158,23 @@ export function TodosAndando({ temas, agora }: { temas: { nome: string; medicoes
   const linhas = temas.filter((t) => t.medicoes.length).map((t) => {
     const lista = naJanela(t.medicoes, janela);
     const n = lista.at(-1)!.passo;
-    const k = lista.findLastIndex((m) => m.passo !== n);
-    const chegou = lista[k + 1].em;
-    return { nome: t.nome, n, de: lista[k]?.passo, em: lista[0].em, chegou: chegou < janela ? undefined : chegou, vezes: t.medicoes.filter((m) => !m.revisao).length, primeira: t.medicoes[0].em, mudouAntes: t.medicoes.some((m) => m.passo !== n) };
+    // Rever respostas completa a mesma medição, então não conta como outra.
+    const feitas = t.medicoes.filter((m) => !m.revisao);
+    return { nome: t.nome, n, de: lista.findLast((m) => m.passo !== n)?.passo, em: lista[0].em, nota: `${feitas.length > 1 ? `${feitas.length} medições` : '1 medição'}, ${diaMes((feitas.at(-1) ?? t.medicoes[0]).em)}` };
   });
-  const vazias = temas.filter((t) => !t.medicoes.length).map((t) => ({ nome: t.nome, n: undefined, de: undefined, chegou: undefined, vezes: 0, primeira: 0, mudouAntes: false }));
+  const vazias = temas.filter((t) => !t.medicoes.length).map((t) => ({ nome: t.nome, n: undefined, de: undefined, nota: '' }));
   const x = (p: Passo) => (largura / FAIXAS.length) * lugarDoPasso(p);
   const inicio = Math.max(janela, Math.min(...linhas.map((t) => t.em)));
-  /** Sem caminho, a bolinha parada poderia parecer "sempre foi assim". Por isso, diz quantas vezes o tema foi medido. */
-  const nota = (t: { de?: Passo; chegou?: number; vezes: number; primeira: number; mudouAntes: boolean }) => {
-    const outroDia = (em?: number) => !!em && diaMes(em) !== diaMes(inicio);
-    if (t.de) return outroDia(t.chegou) ? `desde ${diaMes(t.chegou!)}` : '';
-    if (t.mudouAntes) return `há mais de ${dias} dias`;
-    if (t.vezes === 1) return outroDia(t.primeira) ? `1 medição, ${diaMes(t.primeira)}` : '1 medição';
-    return t.vezes ? `igual em ${t.vezes} medições` : '';
-  };
   return (
     <View ref={caixa} accessible accessibilityRole="image" style={{ gap: 6 }}
-      accessibilityLabel={`Onde cada tema está. ${linhas.map((t) => `${t.nome}: ${NOME_NIVEL[t.n]}${t.de ? `, antes ${NOME_NIVEL[t.de]}` : ''}${nota(t) ? `, ${nota(t)}` : ''}`).concat(vazias.map((t) => `${t.nome}: ainda sem medição`)).join('. ')}`}>
+      accessibilityLabel={`Onde cada tema está. ${linhas.map((t) => `${t.nome}: ${NOME_NIVEL[t.n]}${t.de ? `, antes ${NOME_NIVEL[t.de]}` : ''}, ${t.nota}`).concat(vazias.map((t) => `${t.nome}: ainda sem medição`)).join('. ')}`}>
       {linhas.length ? <T tipo="titulo">{semanaOuMais(inicio, agora)}</T> : null}
+      {linhas.length ? <T tipo="pequeno">Ao lado de cada tema: quantas vezes vocês mediram e o dia da última.</T> : null}
       {vazias.length ? <T tipo="pequeno">Sem bolinha, o tema ainda não tem medição.</T> : null}
       <Nomes colunas={FAIXAS} largura={largura} />
       {[...linhas, ...vazias].map((t, k) => (
         <View key={t.nome} style={{ gap: 3, paddingTop: 5 }}>
-          <T tipo="forte" style={{ textAlign: 'center', fontSize: 14, lineHeight: 18 }}>{t.nome}{nota(t) ? <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 18 }}> {nota(t)}</T> : null}</T>
+          <T tipo="forte" style={{ textAlign: 'center', fontSize: 14, lineHeight: 18 }}>{t.nome}{t.nota ? <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 18 }}> {t.nota}</T> : null}</T>
           <View onLayout={k ? undefined : (q) => setLargura(q.nativeEvent.layout.width)} style={{ height: 26, flexDirection: 'row', gap: 2 }}>
             {FAIXAS.map((c) => <View key={c.id} style={{ flex: 1, borderRadius: 8, backgroundColor: t.n === c.id ? cor.solClaro : cor.cinza }} />)}
             {largura && t.n && t.de ? <Rastro de={x(t.de)} x={x(t.n)} y={13} /> : null}
