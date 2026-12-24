@@ -96,6 +96,14 @@ describe('relatório de domingo', () => {
     semPlano.casal.relatorios = [T0];
     expect(relatorioDeDomingo(semPlano, agora)).toBeNull();
   });
+  it('com o resultado fora do ar, nada é guardado nem anunciado', () => {
+    const e = comPlano();
+    A.alternarPausa(e, 'B');
+    const agora = domingo(1) + 60_000;
+    expect(relatorioDeDomingo(e, agora)).toBeNull();
+    rodar(e, 'A', 'relatorioDeDomingo', { em: domingo(1) }, agora);
+    expect(e.casal.relatorios).toEqual([T0 + DIA]);
+  });
   it('não repete a semana que alguém já guardou, nem aceita data do futuro ou antiga', () => {
     const e = comPlano();
     e.casal.relatorios.push(domingo(1) - 2 * DIA);

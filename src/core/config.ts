@@ -35,6 +35,8 @@ export const CONFIG_PADRAO = {
   pedidoDias: 7,
   /** Por quantos dias um combinado aceito aparece no relatório. */
   combinadoDias: 14,
+  /** O casal combina para a semana: depois destes dias, o relatório pergunta como está sendo. */
+  combinadoComoFoiDias: 7,
   /** Quantas medições de um tema o relatório mostra. A história mostra todas. */
   medicoesNoGrafico: 4,
   /** Tempo que a bolinha leva de uma medição à seguinte. */

@@ -294,6 +294,7 @@ function DoCasal() {
           <Bloco key={t.id}>
             <T tipo="forte">{t.texto}</T>
             <T tipo="pequeno">{minha ? `Pedido de ${t.de}, com você` : `Seu pedido, com ${e.pessoas[par].apelido}`}. Criado em {dataCurta(t.em)}, vale até {dataCurta(t.ate)}.</T>
+            {agora - t.em >= config.combinadoComoFoiDias * DIA ? <T>Como está sendo este combinado para cada um de vocês?</T> : null}
             {minha ? (
               <>
                 <Escolha quadrado marcado={!!x.feitaEm} texto="Feito" onPress={() => fazer('marcarTarefa', { id: t.id })} />

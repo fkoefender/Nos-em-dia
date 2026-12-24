@@ -134,7 +134,7 @@ export const PROXIMO_PASSO = [
   ],
   [
     'O que ajuda cada um a sentir que as pazes foram de verdade?',
-    'Existe algum assunto que ficou no ar e cada um gostaria de retomar?',
+    'Que assunto ficou no ar e cada um gostaria de retomar?',
     'Como cada um prefere que o outro chegue depois de uma briga?',
   ],
   [
@@ -145,17 +145,17 @@ export const PROXIMO_PASSO = [
   [
     'Num dia difícil, o que faz cada um sentir companhia?',
     'Em que o outro ajudou nesta semana, talvez sem perceber?',
-    'Que tipo de ajuda cada um tem vergonha de pedir?',
+    'Que ajuda cada um gostaria de pedir mais?',
   ],
   [
     'Que tempo só seu cada um gostaria de ter nesta semana?',
-    'Em que escolha cada um gostaria de ser mais ouvido?',
+    'Em que escolha cada um gostaria que sua opinião pesasse mais?',
     'O que cada um admira no jeito do outro de fazer as próprias coisas?',
   ],
   [
     'Que gesto do outro cada um notou nos últimos dias?',
     'O que cada um gostaria de ouvir mais vezes?',
-    'Do que cada um sente falta do começo de vocês?',
+    'O que do começo de vocês cada um gostaria de viver de novo?',
   ],
   [
     'O que faz cada um se sentir perto, sem precisar explicar mais?',
@@ -165,7 +165,7 @@ export const PROXIMO_PASSO = [
   [
     'O que faria a rotina pesar menos para cada um de vocês?',
     'Que tarefa cada um trocaria com o outro nesta semana?',
-    'O que já funciona na casa e vale continuar igual?',
+    'O que já funciona na rotina e vale continuar igual?',
   ],
   [
     'O que cada um gostaria que o dinheiro permitisse aos dois?',
@@ -183,7 +183,7 @@ export const PROXIMO_PASSO = [
     'Que programa antigo de vocês merece voltar?',
   ],
   [
-    'O que cada um está carregando que o outro talvez não saiba?',
+    'O que cada um gostaria que o outro soubesse sobre a sua semana?',
     'O que cada um gostaria de fazer só por si neste mês?',
     'Como o outro pode torcer por algo que é só seu?',
   ],
