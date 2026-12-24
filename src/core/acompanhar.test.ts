@@ -179,14 +179,16 @@ describe('o meio do caminho tem dois lados', () => {
   });
   it('no mesmo nível, o lado muda quando o alinhamento sobe ou cai de verdade', () => {
     const e = casal();
-    cenas(e, 1, '2122212122', '1222212212', T0);
-    cenas(e, 1, '1212121212', '1212121212', T0 + DIA);
-    cenas(e, 1, '1212121212', '1212121212', T0 + 2 * DIA);
-    cenas(e, 1, '2122212122', '2122212122', T0 + 3 * DIA);
-    expect(e.casal.historico.map((h) => h.nivel)).toEqual(Array(4).fill('afastando'));
-    expect(e.casal.historico.map((h) => h.rumo)).toEqual([undefined, expect.anything(), undefined, 1]);
-    expect(passos(e, 1)[2]).toBe(passos(e, 1)[1]);
-    expect(passos(e, 1)[3]).toBe('alinhando');
+    // As notas ficam parecidas; muda quanto os dois respondem diferente.
+    const [a, longe, quaseLonge, quase] = ['2222211111', '1112222222', '1122222222', '2222111111'];
+    cenas(e, 1, a, a, T0);
+    cenas(e, 1, a, longe, T0 + DIA);
+    cenas(e, 1, a, quaseLonge, T0 + 2 * DIA);
+    cenas(e, 1, a, a, T0 + 3 * DIA);
+    cenas(e, 1, a, quase, T0 + 4 * DIA);
+    expect(e.casal.historico.map((h) => h.nivel)).toEqual(Array(5).fill('afastando'));
+    expect(e.casal.historico.map((h) => h.rumo)).toEqual([undefined, -1, undefined, 1, undefined]);
+    expect(passos(e, 1)).toEqual(['afastando', 'desalinhando', 'desalinhando', 'alinhando', 'alinhando']);
   });
   it('rever respostas não faz a bolinha mudar de lado', () => {
     const e = casal();

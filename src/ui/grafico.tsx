@@ -17,7 +17,7 @@ import { cor } from './tema';
 const FAIXAS: { id: Passo; nome: string }[] = (['desalinhados', 'desalinhando', 'alinhando', 'alinhados'] as const).map((id) => ({ id, nome: NOME_NIVEL[id] }));
 /** Em que ponto da pista, contado em colunas. Sem direção ainda, a bolinha fica na divisa das duas metades. */
 const lugarDoPasso = (p: Passo) => (p === 'afastando' ? 2 : FAIXAS.findIndex((c) => c.id === p) + 0.5);
-export const NOME_DIRECAO: Record<Direcao, string> = { primeira: 'Primeira medição', revista: 'Mesma medição, com as respostas novas', perto: 'Mais perto que na anterior', igual: 'Igual à anterior', longe: 'Mais longe que na anterior' };
+export const NOME_DIRECAO: Record<Direcao, string> = { primeira: 'Primeira medição', revista: 'Mesma medição, com as respostas novas', perto: 'Mais perto que na anterior', igual: 'Quase igual à anterior', longe: 'Mais longe que na anterior' };
 const curta = (em: number, agora: number) => { const [d, h] = [new Date(em), new Date(agora)]; return d.toDateString() === h.toDateString() ? 'hoje' : `${d.getDate()}/${d.getMonth() + 1}`; };
 /** Duas medições no mesmo dia: a primeira leva a hora, para as datas não ficarem iguais. */
 const quando = (em: number, proxima: number | undefined, agora: number) => {
