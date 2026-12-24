@@ -5,7 +5,7 @@ import { acompanharEtapas } from '../core/contador';
 import { config, structuredCloneSimples } from '../core/config';
 import type { Estado, Pessoa, Quem } from '../core/tipos';
 import { outra } from '../core/tipos';
-import { abrirTela, mesmaTela, podeRegistrar, registrarToque, semanaParaApagar } from '../core/toques';
+import { abrirTela, apagarSuspensos, mesmaTela, podeRegistrar, registrarToque, semanaParaApagar } from '../core/toques';
 import { ligarVibracao, ouvirTelas, ouvirToques } from './toque';
 import { perguntaDoAviso } from '../core/momentos';
 import { gravar, ler, recomecar } from '../nativo/guardar';
@@ -66,6 +66,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   const valor = useMemo(() => {
     const aplicar = (novo: Estado) => {
       acompanharEtapas(novo, novo.ativa, Date.now() + novo.relogio);
+      apagarSuspensos(novo, Date.now() + novo.relogio);
       atual.current = novo;
       setE(novo);
       const { percurso, contador, ...resto } = novo;

@@ -143,7 +143,7 @@ describe('toques das telas do casal entre dois celulares', () => {
     expect(resto).toEqual([]);
     expect(x.dados.toques.map((t) => t.tela)).toEqual(['Voce', 'Perguntas']);
     expect(x.dados.eventos.map((t) => t.etapa)).toEqual(['grupos']);
-    expect(x.dados.ultima).toBeUndefined();
+    expect(x.dados.ultima?.tela).toBe('Perguntas');
     expect(await s.ver(a.conta)).toEqual(antes);
   });
   it('com o resultado fora do ar, a semana some dos dois e nada novo entra', async () => {
@@ -154,6 +154,16 @@ describe('toques das telas do casal entre dois celulares', () => {
     expect(await usos()).toEqual([]);
     await a.fazer('percurso', envio(['Voce', 'Inicio'], ['Voce']));
     expect(await usos()).toEqual([]);
+  });
+  it('sem par, a semana sai do servidor quando o aparelho pede, e o pedido não fica guardado', async () => {
+    const a = await Celular.novo();
+    await aceita(a, true);
+    await a.fazer('percurso', envio(['Voce', 'Perguntas'], ['Perguntas']));
+    expect(await usos()).toHaveLength(1);
+    await a.fazer('percurso', { toques: [], eventos: [], telas: [], apagar: inicioDaSemana(agora) });
+    expect(await usos()).toEqual([]);
+    const docs = (await casais()).map((x) => JSON.stringify(cofre.abrir('respostas', x.dados, x.codigo)));
+    expect(docs.join()).not.toContain('apagar');
   });
   it('a cópia tem sempre a mesma frase, sem telas do casal nem falha na ordem', async () => {
     const [a, b] = await casal();

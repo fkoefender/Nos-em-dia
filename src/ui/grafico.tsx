@@ -31,15 +31,18 @@ function useNaTela() {
   const naFrente = useIsFocused();
   const caixa = useRef<ComponentRef<typeof View>>(null);
   const [vista, setVista] = useState(false);
+  const [largura, setLargura] = useState(0);
   useEffect(() => {
     if (!naFrente) return setVista(false);
-    const olhar = setInterval(() => caixa.current?.measureInWindow((_x, y, _l, h) => {
+    const olhar = setInterval(() => caixa.current?.measureInWindow((_x, y, l, h) => {
+      // O aviso de tamanho pode falhar no navegador, e sem largura nenhuma bolinha aparece.
+      if (l) setLargura(l);
       const meio = y + Math.min(h, 300) / 2;
       setVista(!!h && meio > 0 && meio < Dimensions.get('window').height - 40);
     }), 300);
     return () => clearInterval(olhar);
   }, [naFrente]);
-  return { caixa, vista };
+  return { caixa, vista, largura, setLargura };
 }
 
 /**
@@ -95,8 +98,7 @@ const Nomes = ({ colunas, aqui, largura }: { colunas: { id: string; nome: string
 
 /** Os nomes em cima e uma pista só, com a bolinha indo da última posição até a atual. */
 function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, botao, dias }: { /** Mostra as datas embaixo, com os dias que o plano alcança. */ dias?: number; /** Em que ponto da pista cada marca fica, contado em colunas. */ lugar: (id: K) => number; colunas: { id: string; nome: string }[]; pontos: Ponto<K>[]; atual?: K; leitura: string; botao?: ReactNode }) {
-  const { caixa, vista } = useNaTela();
-  const [largura, setLargura] = useState(0);
+  const { caixa, vista, largura, setLargura } = useNaTela();
   const x = (id: K) => (largura / colunas.length) * lugar(id);
   const p = pontos.at(-1);
   const antes = pontos.findLast((m) => m.id !== p?.id);
@@ -141,8 +143,7 @@ function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, bot
  */
 export function TodosAndando({ temas, desde, agora }: { temas: { nome: string; medicoes: { em: number; passo: Passo }[] }[]; desde?: number; agora: number }) {
   const { e } = useLoja();
-  const { caixa, vista } = useNaTela();
-  const [largura, setLargura] = useState(0);
+  const { caixa, vista, largura, setLargura } = useNaTela();
   const janela = agora - diasDeHistorico(e, agora) * DIA;
   const linhas = temas.filter((t) => t.medicoes.length).map((t) => {
     const lista = naJanela(t.medicoes, janela);

@@ -75,7 +75,7 @@ export function Voce() {
       <T tipo="sub" style={{ marginTop: 12 }}>Meus dados</T>
       <Botao jeito="contorno" texto={copia ? 'Esconder meus dados' : 'Ver tudo o que guardei'} onPress={() => { if (!copia) sinc.baixar().then(setNoServidor); setCopia(!copia); }} />
       <T tipo="pequeno">O app anota neste aparelho por quais etapas você passou, sem código nem data. Isso não é enviado a ninguém.</T>
-      {copia ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, sonhos: p.desejos, guardados: p.guardados, momentos: p.momentos, lembretes: p.lembretes, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])), percurso: e.percurso[eu], etapas: Object.keys(e.contador?.[eu] ?? {}), noServidor: noServidor ?? undefined }, null, 1)}</T></Bloco> : null}
+      {copia ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, sonhos: p.desejos, guardados: p.guardados, momentos: p.momentos, lembretes: p.lembretes, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])), percurso: { toques: e.percurso[eu].toques, eventos: e.percurso[eu].eventos, ultima: e.percurso[eu].ultima }, etapas: Object.keys(e.contador?.[eu] ?? {}), noServidor: noServidor ?? undefined }, null, 1)}</T></Bloco> : null}
       {copia ? <T tipo="pequeno">{COPIA_TELAS_DO_CASAL}</T> : null}
       <Confirmar
         botao="Apagar tudo"

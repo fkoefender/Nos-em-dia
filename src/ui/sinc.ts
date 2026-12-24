@@ -3,7 +3,7 @@ import { suspenso } from '../core/casal';
 import { COMANDOS, ehComando, rodar } from '../core/comandos';
 import { aplicarConfig, config, structuredCloneSimples } from '../core/config';
 import type { Cena, Estado, Quem } from '../core/tipos';
-import { apagarSemanaSuspensa, temPercurso, tirarPercurso } from '../core/toques';
+import { apagarSuspensos, foraDoAr, temPercurso, tirarPercurso } from '../core/toques';
 import { outra } from '../core/tipos';
 import type { Motivo } from '../content/textos';
 import { aplicarVisao, minhasParaEnviar, type Visao } from '../core/visao';
@@ -91,11 +91,10 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
     const e = estado();
     if (!e) return;
     const p = e.pessoas[e.ativa];
-    const fora = e.casal.ativo && suspenso(e);
-    if (!p.permissoes.percurso || fora) fila.envios = fila.envios.filter((x) => x.nome !== 'percurso');
+    if (!p.permissoes.percurso || foraDoAr(e, e.ativa)) fila.envios = fila.envios.filter((x) => x.nome !== 'percurso');
     if (!p.permissoes.percurso || !temPercurso(e.percurso[e.ativa])) return;
     const novo = structuredCloneSimples(e);
-    apagarSemanaSuspensa(novo, novo.ativa, Date.now() + novo.relogio);
+    apagarSuspensos(novo, Date.now() + novo.relogio);
     if (temPercurso(novo.percurso[novo.ativa])) fila.envios.push({ op: A.novaOp(), nome: 'percurso', args: tirarPercurso(novo.percurso[novo.ativa]) });
     trocar(novo);
   }

@@ -1,7 +1,7 @@
 import { suspenso } from './casal';
 import { config } from './config';
 import { inicioDaSemana } from './momentos';
-import { DIA } from './seguranca';
+import { DIA, emRisco } from './seguranca';
 import { type Estado, type EventoUso, type Percurso, type Quem, type RegistroToque, type TipoToque, type UltimaTela } from './tipos';
 
 export const VERSAO_APP = '0.1.0';
@@ -18,6 +18,9 @@ const ABAS: Record<string, string> = { inicio: 'Inicio', relatorio: 'Relatorio',
 export const nomeDaTela = (rota?: { name: string; params?: object }) =>
   !rota ? 'Entrada' : rota.name === 'Casa' ? ABAS[(rota.params as { aba?: string } | undefined)?.aba ?? 'inicio'] : rota.name;
 
+/** Com o par, vale a suspensão do casal. Sem o par, o cuidado é o mesmo com quem respondeu que corre risco: o caminho dela no app muda, e o registro contaria. */
+export const foraDoAr = (e: Estado, q: Quem) => (e.casal.ativo ? suspenso(e) : emRisco(e.pessoas[q]) || e.pessoas[q].checagemPendente);
+
 /**
  * Todo toque é registrado, menos onde o registro exporia alguém: segurança, contatos de ajuda,
  * resultado fora do ar e perguntas ligadas à segurança. Telas do casal exigem a permissão dos dois.
@@ -26,8 +29,8 @@ export const nomeDaTela = (rota?: { name: string; params?: object }) =>
  */
 export function podeRegistrar(e: Estado, q: Quem, tela: string, sigilosa = false, semSaberDoPar = !!config.servidor): boolean {
   if (!e.pessoas[q].permissoes.percurso || sigilosa || NUNCA.includes(tela)) return false;
+  if (foraDoAr(e, q)) return false;
   if (!e.casal.ativo) return true;
-  if (suspenso(e)) return false;
   return !DO_CASAL.includes(tela) || semSaberDoPar || (e.pessoas.A.permissoes.percurso && e.pessoas.B.permissoes.percurso);
 }
 
@@ -36,24 +39,41 @@ export function podeRegistrar(e: Estado, q: Quem, tela: string, sigilosa = false
  * o que aconteceu; sem nada, é igual a uma semana sem usar o app.
  */
 export function apagarSemanaSuspensa(e: Estado, q: Quem, agora: number): boolean {
-  if (!e.casal.ativo || !suspenso(e)) return false;
-  const semana = inicioDaSemana(agora);
+  if (!foraDoAr(e, q)) return false;
   const p = e.percurso[q];
-  p.toques = p.toques.filter((x) => x.semana !== semana);
-  p.eventos = p.eventos.filter((x) => x.semana !== semana);
-  if (p.ultima?.semana === semana) delete p.ultima;
-  delete p.ultimaMinha;
+  const semana = inicioDaSemana(agora);
+  if (pedeAoServidor(e, q)) Object.assign(p, { apagar: semana, apagouSemana: true });
+  apagarSemana(p, semana);
   return true;
 }
+function apagarSemana(p: Percurso, semana: number) {
+  p.toques = p.toques.filter((x) => x.semana !== semana);
+  p.eventos = p.eventos.filter((x) => x.semana !== semana);
+  delete p.ultimaMinha;
+  if (p.ultima?.semana === semana) voltarUltima(p);
+}
+/** Toques sem nenhuma última tela só aconteceriam com quem teve algo apagado. Vale a tela do último toque que sobrou. */
+function voltarUltima(p: Percurso) {
+  const t = p.toques.at(-1);
+  if (t) p.ultima = { tela: t.tela, semana: t.semana, versao: t.versao };
+  else delete p.ultima;
+}
+/** Com o par, o servidor já sabe que o resultado saiu do ar. Sem o par, o aparelho pede uma vez que ele apague a semana, sem dizer por quê. */
+const pedeAoServidor = (e: Estado, q: Quem) => !!config.servidor && !e.casal.ativo && e.pessoas[q].permissoes.percurso && !e.percurso[q].apagouSemana;
 
 /** Há algo desta semana para apagar? Evita gravar de novo a cada toque. */
 export const semanaParaApagar = (e: Estado, q: Quem, agora: number) =>
-  e.casal.ativo && suspenso(e) && [...e.percurso[q].toques, ...e.percurso[q].eventos, e.percurso[q].ultima].some((x) => x?.semana === inicioDaSemana(agora));
+  foraDoAr(e, q) && (pedeAoServidor(e, q) || [...e.percurso[q].toques, ...e.percurso[q].eventos, e.percurso[q].ultima].some((x) => x?.semana === inicioDaSemana(agora)));
+/** Roda a cada mudança: a semana some na hora, e não na próxima ação de cada um. */
+export function apagarSuspensos(e: Estado, agora: number) {
+  for (const q of ['A', 'B'] as Quem[]) if (semanaParaApagar(e, q, agora)) apagarSemanaSuspensa(e, q, agora);
+}
 
 /** Guarda só tela, tipo de botão, ordem, segundos na tela, semana e versão. Nunca o que foi escolhido. */
 export function registrarToque(e: Estado, q: Quem, t: { tela: string; tipo: TipoToque; segundos: number; sigilosa?: boolean }, agora: number): boolean {
   if (apagarSemanaSuspensa(e, q, agora)) return false;
   if (!podeRegistrar(e, q, t.tela, t.sigilosa)) return false;
+  delete e.percurso[q].apagouSemana;
   const lista = e.percurso[q].toques;
   lista.push({ tela: t.tela, tipo: t.tipo, ordem: (lista.at(-1)?.ordem ?? 0) + 1, segundos: Math.max(0, Math.round(t.segundos)), semana: inicioDaSemana(agora), versao: VERSAO_APP });
   return true;
@@ -66,6 +86,7 @@ export function abrirTela(e: Estado, q: Quem, tela: string, agora: number): bool
   const nova = { tela, semana: inicioDaSemana(agora), versao: VERSAO_APP };
   if (config.servidor && !DO_CASAL.includes(tela)) p.ultimaMinha = nova;
   p.ultima = nova;
+  delete p.apagouSemana;
   return true;
 }
 /** Já é esta a última tela? Evita gravar de novo. */
@@ -75,22 +96,23 @@ export const mesmaTela = (e: Estado, q: Quem, tela: string, agora: number) => e.
 export function apagarTelasDoCasal(p: Percurso) {
   p.toques = p.toques.filter((x) => !DO_CASAL.includes(x.tela)).map((x, i) => ({ ...x, ordem: i + 1 }));
   p.eventos = p.eventos.filter((x) => !ETAPAS_DO_CASAL.includes(x.etapa));
-  if (p.ultima && DO_CASAL.includes(p.ultima.tela)) delete p.ultima;
+  if (p.ultima && DO_CASAL.includes(p.ultima.tela)) voltarUltima(p);
 }
 
 // ---------- Do aparelho para o servidor ----------
 
-export type EnvioPercurso = { toques: RegistroToque[]; eventos: EventoUso[]; /** Da mais antiga para a mais nova. */ telas: UltimaTela[] };
+export type EnvioPercurso = { toques: RegistroToque[]; eventos: EventoUso[]; /** Da mais antiga para a mais nova. */ telas: UltimaTela[]; /** Uma semana que deve sair inteira do servidor. */ apagar?: number };
 export const POR_ENVIO = 500;
 
-export const temPercurso = (p: Percurso) => p.toques.length > 0 || p.eventos.length > 0 || !!p.ultima;
+export const temPercurso = (p: Percurso) => p.toques.length > 0 || p.eventos.length > 0 || !!p.ultima || !!p.apagar;
 
 /** O que sai do aparelho sai de vez: o registro fica vazio, sem esperar os 30 dias. */
 export function tirarPercurso(p: Percurso): EnvioPercurso {
-  const { ultima, ultimaMinha } = p;
+  const { ultima, ultimaMinha, apagar } = p;
+  delete p.apagar;
   delete p.ultima;
   delete p.ultimaMinha;
-  return { toques: p.toques.splice(0, POR_ENVIO), eventos: p.eventos.splice(0, POR_ENVIO), telas: [ultimaMinha, ultima].filter((x, i, t): x is UltimaTela => !!x && x.tela !== t[i + 1]?.tela) };
+  return { toques: p.toques.splice(0, POR_ENVIO), eventos: p.eventos.splice(0, POR_ENVIO), telas: [ultimaMinha, ultima].filter((x, i, t): x is UltimaTela => !!x && x.tela !== t[i + 1]?.tela), ...(apagar ? { apagar } : {}) };
 }
 
 /**
@@ -109,6 +131,8 @@ export function receberPercurso(e: Estado, q: Quem, bruto: Partial<Record<keyof 
   };
   const versao = (x: unknown) => (typeof x === 'string' && /^[\w.-]{1,20}$/.test(x) ? x : '');
   const conhecida = (x: unknown): x is string => typeof x === 'string' && (DO_CASAL.includes(x) || DA_PESSOA.includes(x));
+  const sai = semanaDe(bruto.apagar);
+  if (sai) apagarSemana(p, sai);
   for (const x of lista(bruto.toques)) {
     const semana = semanaDe(x.semana);
     const tipo = TIPOS.find((t) => t === x.tipo);

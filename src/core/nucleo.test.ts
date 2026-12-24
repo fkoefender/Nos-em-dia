@@ -17,7 +17,7 @@ import * as S from './assinatura';
 import { montarRelatorio } from './relatorio';
 import { DIA, emRisco, lerSinais } from './seguranca';
 import { escolherPasso, guardarRelatorio, planoGratis } from './plano';
-import { abrirTela, registrarToque, semanaParaApagar, temPercurso, tirarPercurso } from './toques';
+import { abrirTela, apagarSuspensos, registrarToque, semanaParaApagar, temPercurso, tirarPercurso } from './toques';
 import { roteiro } from './trio';
 import type { Cena, Estado, Quem } from './tipos';
 
@@ -641,7 +641,8 @@ describe('todo toque na tela', () => {
     abrirTela(e, 'A', 'Historia', AGORA);
     A.mudarPermissao(e, 'B', 'percurso', false, AGORA);
     expect(e.percurso.A.toques.map((x) => [x.tela, x.ordem])).toEqual([['Perguntas', 1], ['Voce', 2]]);
-    expect(e.percurso.A.ultima).toBeUndefined();
+    // Toques sem última tela contariam que algo foi apagado.
+    expect(e.percurso.A.ultima?.tela).toBe('Voce');
   });
   it('guarda só a última tela aberta, e as telas sem registro não trocam o valor', () => {
     const e = casal();
@@ -658,6 +659,51 @@ describe('todo toque na tela', () => {
     abrirTela(e, 'A', 'Voce', AGORA);
     A.limparVencidos(e, AGORA + 30 * DIA);
     expect(e.percurso.A.ultima).toBeUndefined();
+  });
+  it('semana apagada com outra antes: a última tela volta ao último toque que sobrou', () => {
+    const e = casal();
+    registrarToque(e, 'A', t('Perguntas'), AGORA - 7 * DIA);
+    abrirTela(e, 'A', 'Voce', AGORA);
+    A.alternarPausa(e, 'B');
+    apagarSuspensos(e, AGORA);
+    expect(e.percurso.A.ultima).toEqual({ tela: 'Perguntas', semana: inicioDaSemana(AGORA - 7 * DIA), versao: '0.1.0' });
+  });
+  it('sem par, risco nas cinco perguntas ou em um tema apaga a semana e para o registro', () => {
+    for (const como of ['cinco', 'tema'] as const) {
+      const e = A.estadoInicial();
+      A.entrar(e, 'A', { estatisticas: false, percurso: true }, AGORA);
+      registrarToque(e, 'A', t('Perguntas'), AGORA);
+      abrirTela(e, 'A', 'Perguntas', AGORA);
+      if (como === 'cinco') A.salvarChecagem(e, 'A', [true, false, false, false, false], AGORA);
+      else e.pessoas.A.checagemPendente = true;
+      apagarSuspensos(e, AGORA);
+      expect(temPercurso(e.percurso.A)).toBe(false);
+      expect(registrarToque(e, 'A', t('Voce'), AGORA)).toBe(false);
+      expect(abrirTela(e, 'A', 'Inicio', AGORA)).toBe(false);
+      expect(temPercurso(e.percurso.A)).toBe(false);
+    }
+  });
+  it('a semana dos dois some na hora em que o resultado sai do ar', () => {
+    const e = casal();
+    for (const q of ['A', 'B'] as const) registrarToque(e, q, t('Voce'), AGORA);
+    A.salvarChecagem(e, 'A', [true, false, false, false, false], AGORA);
+    apagarSuspensos(e, AGORA);
+    expect([e.percurso.A, e.percurso.B].some(temPercurso)).toBe(false);
+  });
+  it('sem par e com servidor, pede uma vez só que a semana já enviada seja apagada', () => {
+    const e = A.estadoInicial();
+    A.entrar(e, 'A', { estatisticas: false, percurso: true }, AGORA);
+    config.servidor = 'https://exemplo';
+    try {
+      tirarPercurso(e.percurso.A);
+      e.pessoas.A.checagemPendente = true;
+      apagarSuspensos(e, AGORA);
+      expect(tirarPercurso(e.percurso.A)).toEqual({ toques: [], eventos: [], telas: [], apagar: inicioDaSemana(AGORA) });
+      apagarSuspensos(e, AGORA);
+      expect(temPercurso(e.percurso.A)).toBe(false);
+    } finally {
+      config.servidor = '';
+    }
   });
   it('com servidor, o aparelho não depende do aceite do par, e o que sai não fica nele', () => {
     const e = casal();

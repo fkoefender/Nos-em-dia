@@ -205,6 +205,9 @@ export type Percurso = {
   ultima?: UltimaTela;
   /** Só entre um envio e outro: a última tela da própria pessoa, para quando a do casal for descartada ao chegar. */
   ultimaMinha?: UltimaTela;
+  /** Só no aparelho, sem par: semana que o servidor ainda precisa apagar, e se isso já foi pedido. */
+  apagar?: number;
+  apagouSemana?: true;
   /** Eventos que só contam uma vez por pessoa. */
   marcos?: string[];
 };
