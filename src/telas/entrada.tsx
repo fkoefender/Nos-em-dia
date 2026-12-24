@@ -76,17 +76,18 @@ export function Entrada() {
 
 export function Permissoes() {
   const nav = useNavigation();
-  const { e, eu, p, agir } = useLoja();
+  const { e, eu, p, agir, fazer } = useLoja();
   const conectada = e.casal.conectou[eu];
   const [nome, setNome] = useState(p.apelido);
   const [m, setM] = useState({ resultado: false, estatisticas: false, percurso: false });
   const comecar = () => {
     agir((x, agora) => {
       A.entrar(x, eu, { estatisticas: m.estatisticas, percurso: m.percurso }, agora);
-      if (!conectada) return;
-      x.pessoas[eu].apelido = nome.trim();
-      A.chegarNaPergunta(x, eu, agora);
     });
+    if (conectada) {
+      fazer('apelido', { texto: nome });
+      fazer('chegar');
+    }
     const perguntas = { name: 'Perguntas', params: { g: 1 } } as const;
     // Quem não veio por convite pode chamar o par já ao chegar às perguntas.
     nav.reset(conectada || e.casal.convite ? { index: 1, routes: [{ name: 'Casa' }, perguntas] } : { index: 2, routes: [{ name: 'Casa' }, perguntas, { name: 'Convite', params: { inicio: true } }] });

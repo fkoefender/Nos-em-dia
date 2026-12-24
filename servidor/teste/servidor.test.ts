@@ -1,0 +1,487 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { PGlite } from '@electric-sql/pglite';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import * as A from '../../src/core/acoes';
+import { visaoDoGrupo, suspenso } from '../../src/core/casal';
+import { saldo } from '../../src/core/conversas';
+import { DIA } from '../../src/core/seguranca';
+import type { Cena, Estado } from '../../src/core/tipos';
+import { aplicarVisao, minhasParaEnviar } from '../../src/core/visao';
+import { grupo } from '../../src/content/grupos';
+import type { Banco } from '../src/banco';
+import { criarCofre } from '../src/cofre';
+import { conferirFala, conversar, lerPedidoIA, type IA } from '../src/ia';
+import { criarServico, trocarNomes, type Conta, type Servico } from '../src/servico';
+
+let pg: PGlite;
+let banco: Banco;
+let agora = 0;
+let s: Servico;
+/** O que a IA de mentira responde, e tudo o que ela recebeu. */
+let respostas: (Record<string, unknown> | Error | string)[] = [];
+let recebido: string[] = [];
+const gasto = { chamadas: 1, entrada: 100, saida: 50, cache_lido: 0, cache_escrito: 0 };
+const padrao = { risco: 'nenhum', fala: 'O que aconteceu depois?', proximo: false, cena: null, motivo: null };
+const ia: IA = async (x) => {
+  recebido.push(JSON.stringify(x.mensagens));
+  const r = respostas.shift() ?? {};
+  if (r instanceof Error) throw r;
+  return { texto: typeof r === 'string' ? r : JSON.stringify({ ...padrao, ...r }), gasto };
+};
+const chave = () => randomBytes(32).toString('base64');
+const cofre = criarCofre({ respostas: chave(), ligacao: chave() });
+
+beforeAll(async () => {
+  pg = new PGlite();
+  banco = { query: (q, v) => pg.query(q, v) as never, transacao: (f) => pg.transaction((t) => f({ query: (q, v) => t.query(q, v) as never })) as never };
+  s = criarServico({ banco, cofre, ia, relogio: () => agora });
+  await s.preparar();
+});
+beforeEach(async () => {
+  for (const t of ['contas', 'casais', 'convites', 'aceites', 'acessos', 'totais', 'servidor', 'quedas']) await pg.query(`delete from ${t}`);
+  agora = Date.UTC(2027, 0, 10, 15);
+  respostas = [];
+  recebido = [];
+});
+
+/** Um celular de mentira: o mesmo estado do app, com o servidor do outro lado. */
+class Celular {
+  e: Estado = A.estadoInicial();
+  conta!: Conta;
+  static async novo() {
+    const c = new Celular();
+    c.conta = await s.reconhecer((await s.entrar()).chave);
+    A.entrar(c.e, 'A', { estatisticas: false, percurso: false }, agora);
+    return c;
+  }
+  get eu() { return this.e.pessoas[this.e.ativa]; }
+  get par() { return this.e.pessoas[this.e.ativa === 'A' ? 'B' : 'A']; }
+  async fazer(nome: string, args: Record<string, unknown> = {}, op: string = randomUUID()) {
+    const r = await s.fazer(this.conta, [{ op, nome, args }]);
+    aplicarVisao(this.e, r.visao);
+    return r.resultados[op] as any;
+  }
+  async ver() { aplicarVisao(this.e, await s.ver(this.conta)); }
+  responderTema(g: number, cenas: Cena[]) {
+    A.abrirRodada(this.e, this.e.ativa, g, agora);
+    grupo(g).perguntas.forEach((p, i) => A.responder(this.e, this.e.ativa, g, p.id, { cena: p.seguranca ? 3 : cenas[i % cenas.length], tipo: 'cena', posicao: i % 4, ms: 9000 }, agora));
+    A.concluirRodada(this.e, this.e.ativa, g, agora);
+  }
+  minhas() { return this.fazer('minhas', minhasParaEnviar(this.eu) as never); }
+}
+const id = () => randomUUID();
+
+async function conectados() {
+  const [a, b] = [await Celular.novo(), await Celular.novo()];
+  await a.fazer('apelido', { texto: 'Lua' });
+  await b.fazer('apelido', { texto: 'Teo' });
+  await a.fazer('convidar', { codigo: 'AAAAAA' });
+  expect(await b.fazer('conectar', { codigo: a.e.casal.convite!.codigo })).toBe('ok');
+  await a.ver();
+  await a.fazer('confirmarConexao');
+  return [a, b] as const;
+}
+async function casal(ativarIA = false) {
+  const [a, b] = await conectados();
+  await a.fazer('permitirNiveis');
+  await b.fazer('permitirNiveis');
+  await a.ver();
+  for (const c of [a, b]) {
+    A.salvarChecagem(c.e, c.e.ativa, [false, false, false, false, false], agora);
+    if (ativarIA) await c.fazer('permitirIA', { valor: true });
+  }
+  return [a, b] as const;
+}
+const total = async (nome: string) => Number((await pg.query<{ n: number }>('select sum(n) n from totais where nome = $1', [nome])).rows[0].n ?? 0);
+const casais = async () => (await pg.query<{ dados: string; codigo: string }>('select * from casais')).rows;
+
+describe('convite entre dois celulares', () => {
+  it('conecta com o sim dos dois e cada aparelho sabe de que lado está', async () => {
+    const [a, b] = await conectados();
+    expect([a.e.ativa, b.e.ativa]).toEqual(['A', 'B']);
+    expect(b.par.apelido).toBe('Lua');
+    expect(a.par.apelido).toBe('Teo');
+    expect(await casais()).toHaveLength(1);
+    expect(a.e.casal.ativo).toBe(false);
+  });
+  it('serve uma vez, vence em 7 dias e não conecta a pessoa com ela mesma', async () => {
+    const [a, b, c] = [await Celular.novo(), await Celular.novo(), await Celular.novo()];
+    await a.fazer('convidar', { codigo: 'AAAAAA' });
+    const codigo = a.e.casal.convite!.codigo;
+    expect(codigo).toMatch(/^[A-Z]{6}$/);
+    expect(await a.fazer('conectar', { codigo })).toBe('nao_vale');
+    expect(await b.fazer('conectar', { codigo: codigo.toLowerCase() })).toBe('ok');
+    expect(await c.fazer('conectar', { codigo })).toBe('nao_vale');
+    await c.fazer('convidar', { codigo: 'AAAAAA' });
+    agora += 8 * DIA;
+    expect(await (await Celular.novo()).fazer('conectar', { codigo: c.e.casal.convite!.codigo })).toBe('nao_vale');
+  });
+  it('repetir o envio não repete o efeito', async () => {
+    const [a, b] = [await Celular.novo(), await Celular.novo()];
+    await a.fazer('convidar', { codigo: 'AAAAAA' });
+    const op = id();
+    const codigo = a.e.casal.convite!.codigo;
+    expect(await b.fazer('conectar', { codigo }, op)).toBe('ok');
+    expect(await b.fazer('conectar', { codigo }, op)).toBe('ok');
+  });
+  it('link novo cancela o anterior', async () => {
+    const [a, b] = [await Celular.novo(), await Celular.novo()];
+    await a.fazer('convidar', { codigo: 'AAAAAA' });
+    const velho = a.e.casal.convite!.codigo;
+    await a.fazer('convidar', { codigo: 'AAAAAA' });
+    expect(await b.fazer('conectar', { codigo: velho })).toBe('nao_vale');
+    expect(await b.fazer('conectar', { codigo: a.e.casal.convite!.codigo })).toBe('ok');
+  });
+  it('"não é meu par" separa os dois e nada do casal aparece', async () => {
+    const [a, b] = [await Celular.novo(), await Celular.novo()];
+    await a.fazer('apelido', { texto: 'Lua' });
+    await a.fazer('convidar', { codigo: 'AAAAAA' });
+    await b.fazer('conectar', { codigo: a.e.casal.convite!.codigo });
+    await a.ver();
+    await a.fazer('cancelarConvite');
+    await b.ver();
+    expect(b.e.casal.conectou).toEqual({ A: false, B: false });
+    expect(b.par.apelido).toBe('');
+    expect(b.e.casal.desfeito).toBe(false);
+    expect(await casais()).toHaveLength(2);
+  });
+  it('o minuto é medido no servidor e dá a semana aos dois', async () => {
+    const [a, b] = [await Celular.novo(), await Celular.novo()];
+    await a.fazer('convidar', { codigo: 'AAAAAA' });
+    await a.fazer('copiarConvite');
+    agora += 50_000;
+    await b.fazer('conectar', { codigo: a.e.casal.convite!.codigo });
+    await b.fazer('apelido', { texto: 'Teo' });
+    await b.fazer('chegar');
+    await a.ver();
+    expect([a.eu.semanaExtra?.dias, b.eu.semanaExtra?.dias]).toEqual([7, 7]);
+    expect(await total('convite:no_prazo')).toBe(1);
+  });
+  it('fora do prazo não ganha, a menos que a queda tenha sido nossa', async () => {
+    const tentar = async (queda: boolean) => {
+      const [a, b] = [await Celular.novo(), await Celular.novo()];
+      await s.pulsar();
+      await a.fazer('convidar', { codigo: 'AAAAAA' });
+      await a.fazer('copiarConvite');
+      agora += 90_000;
+      if (queda) await s.pulsar();
+      await b.fazer('conectar', { codigo: a.e.casal.convite!.codigo });
+      await b.fazer('apelido', { texto: 'Teo' });
+      await b.fazer('chegar');
+      return b.eu.semanaExtra?.dias;
+    };
+    expect(await tentar(false)).toBeUndefined();
+    await pg.query('delete from servidor');
+    expect(await tentar(true)).toBe(7);
+  });
+});
+
+describe('resultado do casal', () => {
+  it('o servidor recusa respostas antes de os dois permitirem', async () => {
+    const [a] = await conectados();
+    a.responderTema(1, [3]);
+    await a.minhas();
+    const { dados, codigo } = (await casais())[0];
+    expect(cofre.abrir<{ e: Estado }>('respostas', dados, codigo).e.pessoas.A.grupos).toEqual({});
+  });
+  it('calcula o nível e nenhum celular recebe resposta, nota ou checagem do outro', async () => {
+    const [a, b] = await casal();
+    a.responderTema(1, [3]);
+    await a.minhas();
+    expect(visaoDoGrupo(a.e, 1, agora).situacao).toBe('comecar');
+    b.responderTema(1, [0]);
+    await b.minhas();
+    await a.ver();
+    for (const c of [a, b]) {
+      expect(visaoDoGrupo(c.e, 1, agora).nivel).toBe('desalinhados');
+      const v = JSON.stringify(await s.ver(c.conta));
+      for (const proibido of ['respostas', 'notas', 'checagens', 'checagemPendente', 'revistas', 'risco']) expect(v).not.toContain(`"${proibido}"`);
+      expect(Object.keys(c.par.grupos)).toHaveLength(0);
+    }
+  });
+  it('risco, pausa e checagem pendente chegam iguais ao par', async () => {
+    const [a, b] = await casal();
+    for (const c of [a, b]) { c.responderTema(1, [3]); await c.minhas(); }
+    await b.fazer('pausar', { valor: true });
+    const pausa = await s.ver(a.conta);
+    await b.fazer('pausar', { valor: false });
+    A.salvarChecagem(b.e, 'B', [true, false, false, false, false], agora);
+    await b.minhas();
+    const risco = await s.ver(a.conta);
+    expect(risco).toEqual(pausa);
+    aplicarVisao(a.e, risco);
+    expect(suspenso(a.e)).toBe(true);
+    expect(visaoDoGrupo(a.e, 1, agora).situacao).toBe('indisponivel');
+  });
+  it('não vai ao servidor o que é só do aparelho', async () => {
+    const [a] = await casal();
+    a.responderTema(1, [2]);
+    a.eu.momentos.push({ em: agora, valor: 'nuvem', origem: 'app' });
+    a.eu.avisos.pergunta = 'frase-secreta';
+    a.eu.guardados.push({ id: 'x', texto: 'trecho-secreto', em: agora });
+    a.eu.desejos.push({ id: 'd', texto: 'sonho-secreto', em: agora, situacao: 'aberto', doCasal: false });
+    a.eu.conversas[1] = { em: agora, falas: [{ de: 'pessoa', texto: 'conversa-secreta', em: agora }] };
+    const t = JSON.stringify(minhasParaEnviar(a.eu));
+    for (const x of ['nuvem', 'secret', 'posicao', '"ms"']) expect(t).not.toContain(x);
+  });
+  it('"Feito" não aparece para quem pediu', async () => {
+    const [a, b] = await casal();
+    const p = id();
+    await a.fazer('pedir', { id: p, texto: 'Louça na terça', tipo: 'tarefa' });
+    await b.fazer('responderPedido', { id: p, r: 'aceito' });
+    await b.fazer('marcarTarefa', { id: p });
+    await a.ver();
+    expect(b.e.casal.pedidos[0].feitaEm).toBe(agora);
+    expect(a.e.casal.pedidos[0]).not.toHaveProperty('feitaEm');
+  });
+  it('um lembrete aceito chega ao celular certo', async () => {
+    const [a, b] = await casal();
+    await a.fazer('marcarParaOutro', { valor: true });
+    await b.fazer('marcarParaOutro', { valor: true });
+    const p = id();
+    await a.fazer('pedir', { id: p, texto: 'Ligar para o banco', tipo: 'lembrete', quando: agora + DIA });
+    await b.fazer('responderPedido', { id: p, r: 'aceito' });
+    expect(b.eu.lembretes.map((l) => l.texto)).toEqual(['Ligar para o banco']);
+    await a.ver();
+    expect(a.eu.lembretes).toHaveLength(0);
+  });
+});
+
+describe('separar, apagar e baixar', () => {
+  it('desfazer apaga o que era dos dois e cada um volta sozinho', async () => {
+    const [a, b] = await casal();
+    for (const c of [a, b]) { c.responderTema(1, [3]); await c.minhas(); }
+    await a.fazer('desfazer');
+    await b.ver();
+    for (const c of [a, b]) {
+      expect(c.e.casal.ativo).toBe(false);
+      expect(c.e.casal.desfeito).toBe(true);
+      expect(Object.keys(c.eu.grupos)).toEqual(['1']); // continuam no aparelho
+    }
+    const docs = (await casais()).map((x) => JSON.stringify(cofre.abrir('respostas', x.dados, x.codigo)));
+    expect(docs).toHaveLength(2);
+    expect(docs.some((x) => x.includes('"cena"'))).toBe(false);
+  });
+  it('apagar a conta tira a pessoa e deixa só a prova do aceite, sem ligação', async () => {
+    const [a, b] = await casal();
+    const quem = a.conta.id;
+    await s.registrarAcesso(a.conta, '203.0.113.9', 1);
+    await s.apagar(a.conta);
+    await expect(s.ver(a.conta)).rejects.toMatchObject({ motivo: 'sem_conta' });
+    expect((await pg.query('select * from contas where id = $1', [quem])).rows).toHaveLength(0);
+    expect((await pg.query('select * from aceites where prova = $1', [a.conta.prova])).rows.length).toBeGreaterThan(0);
+    await b.ver();
+    expect(b.par.apelido).toBe('');
+  });
+  it('baixar traz o que a pessoa deu e nunca diz o que há do par', async () => {
+    const [a, b] = await casal();
+    a.responderTema(1, [3]);
+    await a.minhas();
+    b.responderTema(1, [0]);
+    await b.fazer('podeLevar', { id: id(), texto: 'frase do par', g: 1 });
+    await b.minhas();
+    const x = JSON.stringify(await s.baixar(a.conta));
+    expect(x).toContain('"cena":3');
+    expect(x).not.toContain('"cena":0');
+    expect(x).not.toContain('frase do par');
+  });
+  it('o banco sozinho não diz quem respondeu o quê', async () => {
+    const [a] = await casal();
+    await a.fazer('apelido', { texto: 'Apelidao' });
+    const tudo = JSON.stringify([(await pg.query('select * from contas')).rows, await casais(), (await pg.query('select * from convites')).rows]);
+    expect(tudo).not.toContain('Apelidao');
+    const { codigo } = (await casais())[0];
+    expect(JSON.stringify((await pg.query('select * from contas')).rows)).not.toContain(codigo);
+  });
+  it('a limpeza apaga na data, mesmo sem ninguém abrir o app', async () => {
+    const [a] = await casal(true);
+    await s.registrarAcesso(a.conta, '203.0.113.9', 1);
+    await a.fazer('trioConvidar', { g: 1 });
+    agora += 31 * DIA;
+    await s.limpar();
+    const x = (await casais())[0];
+    expect(cofre.abrir<{ e: Estado }>('respostas', x.dados, x.codigo).e.casal.trio).toBeUndefined();
+    expect((await pg.query('select * from acessos')).rows).toHaveLength(1);
+    agora += 160 * DIA;
+    await s.limpar();
+    expect((await pg.query('select * from acessos')).rows).toHaveLength(0);
+    agora += 400 * DIA;
+    await s.limpar();
+    expect((await pg.query('select * from contas')).rows).toHaveLength(0);
+    expect(await casais()).toHaveLength(0);
+  });
+});
+
+describe('limite e créditos no servidor', () => {
+  it('conta por pessoa, respeita 5 horas e o par não vê a conta', async () => {
+    const [a, b] = await casal(true);
+    const c1 = id();
+    expect(await a.fazer('comecarConversa', { id: c1 })).toBe('ok');
+    await a.fazer('encerrarConversa', { id: c1, por: 'completa' });
+    expect(await a.fazer('comecarConversa', { id: id() })).toBe('espera');
+    expect(await b.fazer('comecarConversa', { id: id() })).toBe('ok');
+    expect(JSON.stringify(await s.ver(b.conta))).not.toContain(c1);
+    agora += 5 * 3_600_000;
+    expect(await a.fazer('comecarConversa', { id: id() })).toBe('ok');
+  });
+  it('sem o aceite da IA, a conversa com IA não abre', async () => {
+    const [a] = await casal();
+    expect(await a.fazer('comecarConversa', { id: id() })).toBe('espera');
+    await expect(s.falar(a.conta, { tipo: 'separada', g: 1, passo: 0, antes: null, falas: [{ de: 'pessoa', texto: 'oi' }] }, id())).rejects.toMatchObject({ estado: 403 });
+  });
+  it('crédito abre antes da hora, volta se o app encerrar e para no limite do dia', async () => {
+    const [a] = await casal(true);
+    expect(await s.creditar(a.conta, 5, 'loja-1')).toBe(true);
+    expect(await s.creditar(a.conta, 5, 'loja-1')).toBe(true);
+    const c1 = id();
+    await a.fazer('comecarConversa', { id: c1 });
+    await a.fazer('encerrarConversa', { id: c1, por: 'completa' });
+    expect(saldo(a.eu)).toBe(5);
+    const c2 = id();
+    expect(await a.fazer('comecarConversa', { id: c2, credito: true })).toBe('ok');
+    expect(saldo(a.eu)).toBe(4);
+    await a.fazer('encerrarConversa', { id: c2, por: 'app' });
+    expect(saldo(a.eu)).toBe(5);
+    const c3 = id();
+    expect(await a.fazer('comecarConversa', { id: c3, credito: true })).toBe('ok');
+    await a.fazer('encerrarConversa', { id: c3, por: 'completa' });
+    expect(await a.fazer('comecarConversa', { id: id(), credito: true })).toBe('sem_credito');
+    expect(await total('credito:limite_dia')).toBe(1);
+    expect(await s.creditar(a.conta, 5, 'loja-2')).toBe(true);
+    expect(await s.creditar(a.conta, 1, 'loja-3')).toBe(false);
+    expect(await total('credito:compra_barrada')).toBe(1);
+  });
+  it('o app não consegue se dar créditos nem assinatura', async () => {
+    const [a] = await casal();
+    for (const nome of ['creditar', 'assinar', 'comprarCreditos', 'constructor', '__proto__']) expect(await a.fazer(nome, { quantidade: 5 })).toEqual({ invalido: 'nome' });
+    await a.fazer('minhas', { ...minhasParaEnviar(a.eu), assinatura: { plano: 'completo' }, creditos: { compras: [{ restam: 9 }] } } as never);
+    expect(a.eu.assinatura).toBeUndefined();
+    expect(saldo(a.eu)).toBe(0);
+  });
+  it('soma o mês por faixa, sem código de ninguém', async () => {
+    const [a] = await casal(true);
+    await s.creditar(a.conta, 1, 'loja-1');
+    await s.limpar();
+    agora += 25 * DIA;
+    await s.limpar();
+    expect(await total('mes:creditos_comprados:1')).toBe(1);
+    expect(await total('mes:creditos_comprados:0')).toBe(1);
+    expect(await total('mes:casais:sem_plano')).toBe(1);
+  });
+});
+
+describe('IA', () => {
+  const falas = [{ de: 'app' as const, texto: 'Qual foi o último pedido?' }, { de: 'pessoa' as const, texto: 'Pedi ao Teo ajuda com a louça.' }];
+  const abrir = async () => {
+    const [a, b] = await casal(true);
+    const conversa = id();
+    await a.fazer('comecarConversa', { id: conversa });
+    return { a, b, conversa };
+  };
+  it('pergunta, sem receber apelido nem guardar o texto', async () => {
+    const { a, conversa } = await abrir();
+    const r = await s.falar(a.conta, { tipo: 'separada', g: 1, passo: 0, antes: 2, falas }, conversa);
+    expect(r).toMatchObject({ fala: padrao.fala, proximo: false, risco: 'nenhum', restam: 19 });
+    expect(recebido[0]).toContain('Pedi ao meu par ajuda');
+    expect(recebido[0]).not.toMatch(/Teo|Lua/);
+    const { dados, codigo } = (await casais())[0];
+    expect(JSON.stringify(cofre.abrir('respostas', dados, codigo))).not.toContain('louça');
+  });
+  it('conselho, rótulo ou fala sobre a resposta do par nunca chegam à pessoa', async () => {
+    for (const ruim of ['Você deveria pedir desculpas, certo?', 'Isso parece um trauma. E depois?', 'Seu par respondeu outra coisa. Por quê?', 'Que bom.', 'a? b? c?']) expect(conferirFala(ruim, true)).toBeTruthy();
+    const { a, conversa } = await abrir();
+    respostas = [{ fala: 'Você deveria pedir desculpas, certo?' }, { fala: 'Eu recomendo conversar. Que tal?' }];
+    const r = await s.falar(a.conta, { tipo: 'separada', g: 1, passo: 0, antes: 2, falas }, conversa);
+    expect(r.fala).toBe('Como foi a última vez que isso aconteceu?');
+    expect(recebido).toHaveLength(2);
+    expect(await total('ia:separada:pergunta_pronta')).toBe(1);
+  });
+  it('falha, recusa ou resposta quebrada viram pergunta pronta', async () => {
+    const { a, conversa } = await abrir();
+    for (const x of [[new Error('fora do ar')], ['{"fala":'], ['', '']]) {
+      respostas = [...x, ...x];
+      expect((await s.falar(a.conta, { tipo: 'separada', g: 1, passo: 0, antes: 2, falas }, conversa)).fala).toMatch(/\?$/);
+    }
+  });
+  it('relato de violência não chega à IA, encerra sem contar e não deixa motivo', async () => {
+    const { a, conversa } = await abrir();
+    const r = await s.falar(a.conta, { tipo: 'separada', g: 1, passo: 0, antes: 2, falas: [falas[0], { de: 'pessoa', texto: 'Tenho medo do que ele faria.' }, falas[0], { de: 'pessoa', texto: 'Ele me bateu ontem.' }] }, conversa);
+    expect(r.risco).toBe('violencia');
+    expect(recebido).toHaveLength(0);
+    await a.ver();
+    expect(a.eu.uso![0]).toMatchObject({ por: 'app' });
+    expect(await a.fazer('comecarConversa', { id: id() })).toBe('ok');
+    expect(JSON.stringify((await pg.query('select nome from totais')).rows)).not.toMatch(/violencia|risco|seguranca/);
+  });
+  it('se só a IA percebe o risco, o efeito é o mesmo', async () => {
+    const { a, conversa } = await abrir();
+    respostas = [{ risco: 'vida', fala: '' }];
+    expect((await s.falar(a.conta, { tipo: 'separada', g: 1, passo: 0, antes: 2, falas }, conversa)).risco).toBe('vida');
+    await a.ver();
+    expect(a.eu.uso![0].por).toBe('app');
+  });
+  it('fecha no máximo de falas', async () => {
+    const { a, conversa } = await abrir();
+    let r;
+    for (let i = 0; i < 21; i++) r = await s.falar(a.conta, { tipo: 'separada', g: 1, passo: 0, antes: 2, falas }, conversa);
+    expect(r!.proximo).toBe(true);
+    await a.ver();
+    expect(a.eu.uso![0].falas).toBe(20);
+  });
+  it('contestar não tem limite de plano e fecha com o motivo', async () => {
+    const [a] = await casal(true);
+    respostas = [{ proximo: true, motivo: 'mudou', fala: 'Desde dezembro a rotina mudou.' }];
+    const r = await s.falar(a.conta, { tipo: 'contestar', g: 1, respostas: { 1: 0 }, falas: [falas[1]] });
+    expect(r).toMatchObject({ proximo: true, motivo: 'mudou' });
+    expect(a.eu.uso ?? []).toHaveLength(0);
+  });
+  it('a três: escreve a pergunta com os apelidos, que a IA não recebe', async () => {
+    const [a, b] = await casal(true);
+    for (const c of [a, b]) { c.responderTema(1, [3]); await c.minhas(); }
+    await a.fazer('trioConvidar', { g: 1 });
+    respostas = [{ fala: '{1}, o que você vive nesse tema? {2} só escuta por enquanto.' }];
+    await b.fazer('trioAceitar', { id: id() });
+    expect(b.e.casal.trio!.pergunta!.texto).toBe('Lua, o que você vive nesse tema? Teo só escuta por enquanto.');
+    await a.fazer('trioFalar', { texto: 'Teo, sinto falta de conversar.' });
+    expect(recebido[1]).toContain('{2}, sinto falta');
+    expect(recebido.join()).not.toMatch(/Teo|Lua/);
+    expect(a.e.casal.trio!.passo).toBe(1);
+    expect(a.e.casal.conversas![0].falas).toBe(2);
+    expect(await a.fazer('trioFalar', { texto: 'fora da vez' })).toBe('fora_da_vez');
+  });
+  it('a três sem o aceite dos dois usa o roteiro pronto e não conta', async () => {
+    const [a, b] = await casal();
+    await a.fazer('permitirIA', { valor: true });
+    await a.fazer('trioConvidar', { g: 1 });
+    expect(await b.fazer('trioAceitar', { id: id() })).toBe(true);
+    expect(recebido).toHaveLength(0);
+    expect(b.e.casal.conversas ?? []).toHaveLength(0);
+  });
+  it('a três: sinal de violência mostra a mesma tela aos dois e apaga as falas', async () => {
+    const [a, b] = await casal(true);
+    await a.fazer('trioConvidar', { g: 1 });
+    await b.fazer('trioAceitar', { id: id() });
+    await a.fazer('trioFalar', { texto: 'Você me bateu na semana passada.' });
+    await b.ver();
+    for (const c of [a, b]) expect(c.e.casal.trio).toMatchObject({ contatos: true, falas: [] });
+    expect(JSON.stringify(a.e.casal.trio)).toBe(JSON.stringify(b.e.casal.trio));
+    expect(b.e.casal.conversas![0].por).toBe('app');
+  });
+  it('só aceita pedido com formato certo', () => {
+    expect(lerPedidoIA({ tipo: 'separada', g: 99, passo: 0, falas })).toBeNull();
+    expect(lerPedidoIA({ tipo: 'separada', g: 1, passo: 9, falas })).toBeNull();
+    expect(lerPedidoIA({ tipo: 'separada', g: 1, passo: 0, falas: [falas[0]] })).toBeNull();
+    expect(lerPedidoIA({ tipo: 'separada', g: 1, passo: 0, falas })).toMatchObject({ antes: null });
+  });
+  it('nome com acento ou no meio de outra palavra', () => {
+    expect(trocarNomes('Zé e zelador, ZÉ! 11 98765-4321', [['Zé', 'meu par']])).toBe('meu par e zelador, meu par! [contato]');
+  });
+  it('todas as perguntas prontas passam no próprio filtro', async () => {
+    const quebrada: IA = async () => ({ texto: null, gasto });
+    for (const passo of [0, 1, 2, 3]) for (let n = 1; n < 6; n++) {
+      const f = Array.from({ length: n }, () => falas).flat();
+      const r = await conversar(quebrada, { tipo: 'separada', g: 3, passo, antes: null, falas: f }, 10);
+      if (!r.proximo) expect(conferirFala(r.fala, true)).toBeNull();
+    }
+  });
+});

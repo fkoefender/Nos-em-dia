@@ -8,12 +8,14 @@ import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } f
 import { apagarRitmo, esquecerRitmo } from './niveis';
 import { guardarRelatorio, planoGratis } from './plano';
 import { roteiro } from './trio';
+import { comecarConversa, encerrarConversa } from './conversas';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
 import { VERSAO_ACEITE } from '../content/textos';
 import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Rodada, RespostaAviso, ToqueDoWidget, Gesto, Lembrete } from './tipos';
 import { outra } from './tipos';
 
-const novoId = () => Math.random().toString(36).slice(2, 10);
+export const novaOp = () => `${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}`.padEnd(8, '0');
+export const novoId = () => Math.random().toString(36).slice(2, 10);
 
 export const novaPessoa = (): Pessoa => ({
   apelido: '',
@@ -33,7 +35,7 @@ export const novaPessoa = (): Pessoa => ({
 });
 
 const novoCodigoUso = () => `C-${1000 + Math.floor(Math.random() * 9000)}`;
-const novoCasal = (): Estado['casal'] => ({
+export const novoCasal = (): Estado['casal'] => ({
   conectou: { A: false, B: false },
   confirmou: { A: false, B: false },
   ativo: false,
@@ -185,10 +187,11 @@ export function limparTexto(e: Estado, q: Quem, texto: string): string {
 
 // ---------- Casal ----------
 
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+export const sortearCodigo = (acaso: () => number = Math.random) => Array.from({ length: config.convite.letras }, () => LETRAS[Math.floor(acaso() * LETRAS.length)]).join('');
+
 /** Um link novo cancela o anterior. */
-export function criarConvite(e: Estado, de: Quem, agora: number): string {
-  const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-  const codigo = Array.from({ length: config.convite.letras }, () => letras[Math.floor(Math.random() * letras.length)]).join('');
+export function criarConvite(e: Estado, de: Quem, agora: number, codigo = sortearCodigo()): string {
   e.casal.convite = { codigo, em: agora, usado: false, de };
   e.casal.desfeito = false;
   return codigo;
@@ -236,13 +239,14 @@ export function conectar(e: Estado, q: Quem, codigo: string, agora: number): boo
 export const confirmarConexao = (e: Estado, q: Quem) => void (e.casal.conectou[q] = true);
 
 /** Fim da contagem: o par, conectado e com nome, vai para a primeira pergunta. */
-export function chegarNaPergunta(e: Estado, q: Quem, agora: number) {
+export function chegarNaPergunta(e: Estado, q: Quem, agora: number, falhou = false) {
   const quem = e.casal.convite?.de;
   if (!quem || quem === q || !e.casal.conectou[q] || !e.pessoas[q].apelido) return;
   const p = e.pessoas[quem];
   if (!p.minuto || !config.convite.semana.ligada) return;
   e.pessoas[q].conferirUso ??= fimDoMinuto(p);
-  if (p.minuto.cumprido || agora > fimDoMinuto(p)) return;
+  // Falha nossa da página ou do servidor durante o minuto vale como cumprido.
+  if (p.minuto.cumprido || (agora > fimDoMinuto(p) && !falhou)) return;
   p.minuto.cumprido = true;
   for (const x of [p, e.pessoas[q]]) x.semanaExtra ??= { dias: config.convite.semana.dias };
 }
@@ -300,9 +304,9 @@ export function apagarTudo(e: Estado, q: Quem) {
 
 // ---------- Pedidos, frases e lembretes ----------
 
-export function pedir(e: Estado, de: Quem, texto: string, tipo: 'tarefa' | 'lembrete', agora: number, quando?: number, calendario = false) {
+export function pedir(e: Estado, de: Quem, texto: string, tipo: 'tarefa' | 'lembrete', agora: number, quando?: number, calendario = false, id = novoId()) {
   if (tipo === 'lembrete' && !podeMarcarParaOutro(e)) return;
-  e.casal.pedidos.push({ id: novoId(), de, texto: texto.trim(), em: agora, situacao: 'enviado', tipo, quando, calendario });
+  e.casal.pedidos.push({ id, de, texto: texto.trim(), em: agora, situacao: 'enviado', tipo, quando, calendario });
 }
 
 /** O padrão é cada um marcar só para si. Marcar para o outro exige o aceite dos dois. */
@@ -364,8 +368,8 @@ export function marcarTarefa(e: Estado, q: Quem, id: string, agora: number) {
   if (p?.situacao === 'aceito' && q !== p.de) p.feitaEm = p.feitaEm ? undefined : agora;
 }
 
-export function podeLevar(e: Estado, q: Quem, texto: string, g: number, agora: number) {
-  e.casal.frases.push({ id: novoId(), de: q, texto: texto.trim(), em: agora, grupo: g });
+export function podeLevar(e: Estado, q: Quem, texto: string, g: number, agora: number, id = novoId()) {
+  e.casal.frases.push({ id, de: q, texto: texto.trim(), em: agora, grupo: g });
 }
 
 export function criarLembrete(e: Estado, q: Quem, texto: string, quando: number, gesto?: Gesto, semanal = false) {
@@ -395,9 +399,44 @@ export const lembretesVisiveis = (e: Estado, q: Quem) => e.pessoas[q].lembretes.
 
 // ---------- Conversa a três ----------
 
-export function convidarTrio(e: Estado, q: Quem, g: number, agora: number) {
-  e.casal.trio = { grupo: g, convidou: q, em: agora, aceito: false, passo: 0, falas: [] };
+export function convidarTrio(e: Estado, q: Quem, g: number, agora: number, credito = false) {
+  e.casal.trio = { grupo: g, convidou: q, em: agora, aceito: false, passo: 0, falas: [], credito: credito || undefined };
 }
+
+/** A conversa a três usa IA só com o aceite dos dois. Sem ele, valem as perguntas prontas, que não entram em conta nenhuma. */
+export function aceitarTrio(e: Estado, q: Quem, agora: number, id = novoId()): boolean {
+  const t = trioAtual(e, agora);
+  if (!t || t.aceito || t.convidou === q) return false;
+  if (e.pessoas.A.permissoes.ia && e.pessoas.B.permissoes.ia) {
+    // Sem conversa disponível, a dos dois acontece com as perguntas prontas.
+    if (comecarConversa(e, t.convidou, 'aTres', id, agora, t.credito) === 'ok') t.conversa = id;
+  }
+  t.aceito = true;
+  t.em = agora;
+  e.casal.conversasATres = (e.casal.conversasATres ?? 0) + 1;
+  return true;
+}
+
+/** Qualquer um encerra, sem explicar. */
+export function encerrarTrio(e: Estado, q: Quem, agora: number, por: 'pessoa' | 'completa' = 'pessoa') {
+  const t = e.casal.trio;
+  if (!t) return;
+  if (t.conversa) encerrarConversa(e, q, 'aTres', t.conversa, por, agora);
+  e.casal.trio = undefined;
+}
+
+/** Tela de contatos igual para os dois. A conta registra só que o app encerrou. */
+export function pararTrio(e: Estado, q: Quem, agora: number) {
+  const t = e.casal.trio;
+  if (!t?.aceito || t.fim) return;
+  Object.assign(t, { fim: agora, contatos: true, falas: [], pergunta: undefined });
+  if (t.conversa) encerrarConversa(e, q, 'aTres', t.conversa, 'app', agora);
+}
+
+export const passoDoTrio = (e: Estado, t: NonNullable<Estado['casal']['trio']>) => {
+  const passo = roteiro(t, { A: e.pessoas.A.apelido, B: e.pessoas.B.apelido }, grupo(t.grupo).nome)[t.passo];
+  return t.pergunta?.passo === t.passo ? { ...passo, pergunta: t.pergunta.texto } : passo;
+};
 
 export function trioAtual(e: Estado, agora: number) {
   const t = e.casal.trio;
@@ -409,16 +448,12 @@ export function trioAtual(e: Estado, agora: number) {
 export function falarNoTrio(e: Estado, q: Quem, texto: string, agora: number): 'ok' | 'pausa' | 'contatos' | 'fora_da_vez' {
   const t = e.casal.trio;
   if (!t?.aceito || t.fim || (t.pausaAte && agora < t.pausaAte)) return 'fora_da_vez';
-  const nomes = { A: e.pessoas.A.apelido, B: e.pessoas.B.apelido };
-  const passos = roteiro(t, nomes, grupo(t.grupo).nome);
-  const passo = passos[t.passo];
+  const passo = passoDoTrio(e, t);
   if (passo.vez !== q && passo.tipo !== 'combinado') return 'fora_da_vez';
   const s = lerSinais(texto);
   if (s.violencia || s.vida) {
-    t.fim = agora;
-    t.contatos = true;
+    pararTrio(e, q, agora);
     anotarRelato(q, agora);
-    t.falas = [];
     if (s.violencia) e.pessoas[q].checagemPendente = true;
     return 'contatos';
   }
@@ -431,6 +466,7 @@ export function falarNoTrio(e: Estado, q: Quem, texto: string, agora: number): '
   if (passo.tipo === 'combinado') {
     pedir(e, q, texto, 'tarefa', agora);
     t.fim = agora;
+    if (t.conversa) encerrarConversa(e, q, 'aTres', t.conversa, 'completa', agora);
   } else t.passo++;
   return 'ok';
 }
@@ -599,6 +635,13 @@ export function limparVencidos(e: Estado, agora: number) {
   }
   // Combinado aceito faz parte da história do casal; o resto sai depois do prazo.
   e.casal.pedidos = e.casal.pedidos.filter((x) => (x.tipo === 'tarefa' && x.situacao === 'aceito') || agora - (x.quando ?? x.em) <= config.retencao.lembreteDias * DIA);
+  const recente = (c: { em: number }) => agora - c.em <= 62 * DIA; // o suficiente para o mês do plano
+  for (const q of ['A', 'B'] as Quem[]) {
+    const p = e.pessoas[q];
+    p.uso = p.uso?.filter(recente);
+    if (p.creditos) p.creditos.usos = p.creditos.usos.filter(recente);
+  }
+  e.casal.conversas = e.casal.conversas?.filter(recente);
   const t = e.casal.trio;
   if (t && agora - t.em > config.retencao.conversaDias * DIA) e.casal.trio = undefined;
 }

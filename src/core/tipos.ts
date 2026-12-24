@@ -43,6 +43,10 @@ export type PlanoId = 'essencial' | 'juntos' | 'completo';
 export type Ciclo = 'mes' | 'ano';
 export type Assinatura = { plano: PlanoId; ciclo: Ciclo; em: number; resposta?: 'mais_um_ano' | 'nao'; avisoVisto?: number };
 
+/** Conta das conversas com IA. Sem tema, sem texto e sem motivo do fim: `app` cobre falha e segurança. */
+export type Conversa = { id: string; em: number; falas: number; fim?: number; por?: 'app' | 'pessoa' | 'completa'; /** Quem usou um crédito para abrir. */ credito?: Quem };
+export type Creditos = { compras: { id: string; em: number; quantidade: number; restam: number }[]; usos: { em: number; compra: string; conversa?: string }[] };
+
 export type Pessoa = {
   apelido: string;
   entrou: boolean;
@@ -62,6 +66,9 @@ export type Pessoa = {
   /** Próximo passo que a própria pessoa escolheu no fim da sessão. */
   proximo?: { passo: 'tema' | 'separada' | 'relatorio'; quando?: number };
   plano?: { feitas: string[]; temasNoInicio: number; semResposta: number };
+  /** Conversas separadas com IA. Só a própria pessoa vê a conta. */
+  uso?: Conversa[];
+  creditos?: Creditos;
   /** De quem pagou. O par usa o mesmo plano. */
   assinatura?: Assinatura;
   /** Hora da primeira cópia do link do convite. Só quem copiou vê. Não recomeça. */
@@ -124,11 +131,21 @@ export type Trio = {
   fim?: number;
   /** Encerrada por sinal de violência: as duas pessoas veem a mesma tela com contatos. */
   contatos?: boolean;
+  /** Quem convidou quis usar um crédito. */
+  credito?: boolean;
+  /** Conversa da conta do casal, quando a IA participa. */
+  conversa?: string;
+  /** Pergunta que a IA escreveu para o passo atual. Sem ela, vale a do roteiro. */
+  pergunta?: { passo: number; texto: string };
 };
 
 export type Casal = {
   ofertaAdiada?: boolean;
   conversasATres?: number;
+  conversas?: Conversa[];
+  relatoriosComCredito?: number[];
+  /** Vem do servidor no lugar do motivo: pausa, segurança e espera são iguais para o app. */
+  indisponivel?: boolean;
   convite?: { codigo: string; em: number; usado: boolean; de: Quem };
   /** O par tocou em Conectar; quem convidou confirmou que é a pessoa certa. */
   conectou: Record<Quem, boolean>;

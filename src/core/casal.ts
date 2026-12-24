@@ -67,7 +67,7 @@ export function recalcular(e: Estado, g: number, agora: number): void {
 }
 
 export function suspenso(e: Estado): boolean {
-  return e.casal.pausas.length > 0 || QUEM.some((q) => emRisco(e.pessoas[q]) || e.pessoas[q].checagemPendente);
+  return !!e.casal.indisponivel || e.casal.pausas.length > 0 || QUEM.some((q) => emRisco(e.pessoas[q]) || e.pessoas[q].checagemPendente);
 }
 
 /** Contam do primeiro relatório do casal. */

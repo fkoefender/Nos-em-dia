@@ -5,7 +5,11 @@ import type { PlanoId } from './tipos';
  * No lançamento, o servidor envia uma cópia destes valores e `aplicarConfig` a usa por cima dos padrões.
  */
 export const CONFIG_PADRAO = {
-  previa: true,
+  previa: process.env.EXPO_PUBLIC_PREVIA !== 'nao',
+  /** Endereço do servidor. Vazio na prévia: as duas pessoas vivem no mesmo aparelho e nada sai dele. */
+  servidor: process.env.EXPO_PUBLIC_SERVIDOR ?? '',
+  /** De quanto em quanto tempo o app pergunta por novidades enquanto está aberto, em segundos. */
+  sincronizar: { segundos: 45, esperando: 6 },
   cortes: { baixo: 40, alto: 65, distanciaAlinhados: 30, distanciaDesalinhados: 45 },
   margem: { repeticoes: 200, chanceVizinha: 0.3, minimoClaro: 0.8 },
   minimoEmComum: 7,
@@ -78,6 +82,28 @@ export const CONFIG_PADRAO = {
     /** Dias antes do fim do plano anual. Ele não renova sozinho. */
     avisosAnual: [30, 7],
   },
+  /** Aprovado em 24/12/2026. Vale só para conversa com IA; perguntas prontas, segurança e contestação nunca têm limite. */
+  conversas: {
+    falasMaximo: 20,
+    /** Se a pessoa sai antes disto, a conversa não conta no total. */
+    contaAposFalas: 10,
+    /** Conversa aberta e deixada de lado termina sozinha depois deste tempo. */
+    abertaHoras: 24,
+    /** Perguntas da IA sobre cada uma das 3 revisões, antes de voltar às cenas. */
+    porRevisao: 4,
+    gratis: { separadas: 2, aTres: 2, aCadaDias: 7 },
+  },
+  /** Quem fornece a IA. O nome aparece no pedido de permissão. */
+  ia: { empresa: 'Anthropic', pais: 'Estados Unidos', guardaDias: 30 },
+  creditos: {
+    pacotes: [{ quantidade: 1, preco: 4.9 }, { quantidade: 5, preco: 19.9 }],
+    /** Uso em 24 horas, em 7 dias e em 30 dias; compra em 30 dias. */
+    porDia: 1,
+    porSemana: 3,
+    porMes: 10,
+    compraPorMes: 10,
+    devolverDias: 7,
+  },
   /**
    * Espaço de outras empresas, desligado até haver anunciante. Venda direta, sem rastreador:
    * o mesmo anúncio para todos, sem olhar respostas, nível ou uso. Só aparece na tela inicial.
@@ -85,7 +111,7 @@ export const CONFIG_PADRAO = {
   anuncio: { ligado: false, empresa: '', texto: '', link: '' },
   /** Dias do plano do período grátis e limites dos avisos dele. */
   plano: { segundoTema: 3, fraseBoa: 5, relatorio: 8, terceiroTema: 10, balancoAntesDoFim: 1, hora: 18, semRespostaPara: 2 },
-  retencao: { conversaDias: 30, horarioMomentoDias: 90, percursoDias: 30, ritmoAbertoDias: 30, lembreteDias: 30 },
+  retencao: { conversaDias: 30, horarioMomentoDias: 90, percursoDias: 30, ritmoAbertoDias: 30, lembreteDias: 30, acessoDias: 183, aceiteAnos: 5, semUsoDias: 365, semRespostaDias: 90 },
 };
 
 export type Config = typeof CONFIG_PADRAO;

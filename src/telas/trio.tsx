@@ -1,18 +1,26 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo } from '../content/grupos';
+import { CONVERSA } from '../content/textos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
-import { roteiro } from '../core/trio';
+import { podeConversar } from '../core/conversas';
+import { lerSinais } from '../core/seguranca';
 import { Bloco, Botao, Campo, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
+import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
+import { AceiteIA, EsperaConversa } from './limite';
 import { ListaContatos } from './perguntas';
+
+const IA_DOS_DOIS = 'A IA só participa se os dois aceitarem. Sem isso, a conversa acontece com as perguntas prontas, sem limite.';
 
 export function TelaTrio() {
   const nav = useNavigation();
-  const { e, eu, par, agora, agir } = useLoja();
+  const g = useRoute<RouteProp<Rotas, 'Trio'>>().params?.g;
+  const { e, eu, par, p, agora, agir, fazer, sinc } = useLoja();
+  const [tentou, setTentou] = useState(false);
   const [texto, setTexto] = useState('');
   const [acabou, setAcabou] = useState(false);
   const t = A.trioAtual(e, agora);
@@ -21,10 +29,27 @@ export function TelaTrio() {
 
   if (t?.contatos) {
     return (
-      <Tela rodape={<Botao texto="Voltar ao início" onPress={() => { agir((x) => void (x.casal.trio = undefined)); casa(); }} />}>
+      <Tela rodape={<Botao texto="Voltar ao início" onPress={() => { fazer('trioEncerrar'); casa(); }} />}>
         <T tipo="titulo">A conversa terminou por aqui.</T>
         <T>Cada um pode seguir no modo separado. Estes contatos aparecem para todas as pessoas.</T>
         <ListaContatos />
+      </Tela>
+    );
+  }
+  if (!t && g && !acabou && e.casal.ativo) {
+    const vez = podeConversar(e, eu, 'aTres', agora);
+    const convidar = (credito = false) => fazer('trioConvidar', { g, credito });
+    return (
+      <Tela voltar titulo="Conversa a três">
+        {tentou && !vez.pode ? <EsperaConversa vez={vez} usar={() => convidar(true)} prontas={() => convidar()} /> : (
+          <>
+            <T tipo="titulo">Conversar com {nomes[par]} sobre {grupo(g).nome}</T>
+            <T>Uma vez de cada, por texto, cada um no próprio aparelho. De 20 a 30 minutos.</T>
+            <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
+            <T tipo="pequeno">{IA_DOS_DOIS}{config.previa ? ` ${CONVERSA.previa}` : ''}</T>
+            <Botao texto={`Convidar ${nomes[par]}`} onPress={() => (p.permissoes.ia && !vez.pode ? setTentou(true) : convidar())} />
+          </>
+        )}
       </Tela>
     );
   }
@@ -44,32 +69,41 @@ export function TelaTrio() {
         <T tipo="titulo">{minha ? `Convite enviado para ${nomes[par]}` : `${nomes[par]} quer conversar sobre ${tema}`}</T>
         <T>Uma vez de cada, por texto. Quem ouve conta o que entendeu antes de responder. Qualquer um pode parar sem explicar.</T>
         <T>As conversas separadas de vocês não entram aqui.</T>
+        <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
+        <T tipo="pequeno">{IA_DOS_DOIS}</T>
         {minha ? (
           <>
             {config.previa ? <T tipo="pequeno">Na prévia, use Trocar, no alto, para aceitar como {nomes[par]}.</T> : null}
-            <Botao jeito="contorno" texto="Cancelar convite" onPress={() => { agir((x) => void (x.casal.trio = undefined)); casa(); }} />
+            <Botao jeito="contorno" texto="Cancelar convite" onPress={() => { fazer('trioEncerrar'); casa(); }} />
           </>
         ) : (
           <>
-            <Botao texto="Aceitar e começar" onPress={() => agir((x, em) => { x.casal.trio!.aceito = true; x.casal.trio!.em = em; x.casal.conversasATres = (x.casal.conversasATres ?? 0) + 1; })} />
-            <Botao jeito="contorno" texto="Agora não" onPress={() => { agir((x) => void (x.casal.trio = undefined)); casa(); }} />
+            <Botao texto="Aceitar e começar" onPress={() => fazer('trioAceitar')} />
+            <Botao jeito="contorno" texto="Agora não" onPress={() => { fazer('trioEncerrar'); casa(); }} />
           </>
         )}
       </Tela>
     );
   }
-  const passo = roteiro(t, nomes, tema)[t.passo];
+  const passo = A.passoDoTrio(e, t);
   const pausado = t.pausaAte !== undefined && agora < t.pausaAte;
   const minhaVez = passo.vez === eu || passo.tipo === 'combinado';
   const frases = e.casal.frases.filter((f) => f.grupo === t.grupo);
   const enviar = () => {
-    const r = agir((x, em) => A.falarNoTrio(x, eu, texto, em));
+    // O relato de violência ou de risco fica no aparelho: ao servidor vai só o aviso de que o app encerrou.
+    const s = lerSinais(texto);
+    if (s.violencia || s.vida) {
+      agir((x) => A.conferirTexto(x, eu, texto));
+      fazer('trioParar');
+      return setTexto('');
+    }
+    const r = fazer('trioFalar', { texto });
     if (r === 'ok' && passo.tipo === 'combinado') setAcabou(true);
     if (r !== 'fora_da_vez') setTexto('');
   };
   return (
     <Tela voltar={casa} titulo={`${tema}, a três`}>
-      <T tipo="pequeno">Perguntas prontas do app. Nesta versão, nenhuma IA participa.</T>
+      <T tipo="pequeno">{t.conversa && sinc.ligado ? CONVERSA.sobre : 'Perguntas prontas do app. Nenhuma IA participa.'}</T>
       {frases.length && t.passo === 0 ? (
         <Bloco>
           <T tipo="forte">Frases que vocês trouxeram</T>
@@ -99,14 +133,14 @@ export function TelaTrio() {
             <>
               <Campo rotulo="Sua fala" valor={texto} mudar={setTexto} dica={passo.tipo === 'combinado' ? 'Um pedido, com as suas palavras' : 'Escreva com calma'} linhas={3} />
               <Botao texto={passo.tipo === 'combinado' ? 'Enviar pedido' : 'Enviar'} desligado={!texto.trim()} onPress={enviar} />
-              {passo.tipo === 'combinado' ? <Botao jeito="texto" texto="Terminar sem combinar" onPress={() => { agir((x, em) => void (x.casal.trio!.fim = em)); casa(); }} /> : null}
+              {passo.tipo === 'combinado' ? <Botao jeito="texto" texto="Terminar sem combinar" onPress={() => { fazer('trioEncerrar', { completa: true }); casa(); }} /> : null}
             </>
           ) : (
             <Bloco><T>É a vez de {nomes[passo.vez]}.{config.previa ? ' Na prévia, use Trocar, no alto, para responder no lugar dessa pessoa.' : ''}</T></Bloco>
           )}
         </>
       )}
-      <Botao jeito="texto" texto="Encerrar a conversa" onPress={() => { agir((x) => void (x.casal.trio = undefined)); casa(); }} />
+      <Botao jeito="texto" texto="Encerrar a conversa" onPress={() => { fazer('trioEncerrar'); casa(); }} />
     </Tela>
   );
 }

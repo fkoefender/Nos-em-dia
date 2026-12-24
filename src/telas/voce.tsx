@@ -16,6 +16,7 @@ import { Toque } from '../ui/toque';
 import type { Rotas } from '../ui/rotas';
 import { diaHora, horaCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
+import { AceiteIA } from './limite';
 
 function Confirmar({ botao, aviso, sim, fazer }: { botao: string; aviso: string; sim: string; fazer: () => void }) {
   const [abrir, setAbrir] = useState(false);
@@ -31,7 +32,7 @@ function Confirmar({ botao, aviso, sim, fazer }: { botao: string; aviso: string;
 
 export function Voce() {
   const nav = useNavigation();
-  const { e, eu, p, agir } = useLoja();
+  const { e, eu, p, agir, fazer, sinc } = useLoja();
   const [copia, setCopia] = useState(false);
   const pausado = e.casal.pausas.includes(eu);
   const permissao = (c: 'estatisticas' | 'percurso') => agir((x, em) => A.mudarPermissao(x, eu, c, !p.permissoes[c], em));
@@ -54,18 +55,19 @@ export function Voce() {
       <Escolha quadrado marcado={p.permissoes.estatisticas} texto={PERMISSOES.estatisticas} onPress={() => permissao('estatisticas')} />
       <Escolha quadrado marcado={p.permissoes.percurso} texto={PERMISSOES.percurso} onPress={() => permissao('percurso')} />
       {e.casal.ativo ? <Escolha quadrado marcado={p.permissoes.intimidade} texto={PERMISSAO_INTIMIDADE} onPress={() => agir((x, em) => A.mudarPermissao(x, eu, 'intimidade', !p.permissoes.intimidade, em))} /> : null}
+      <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
       <T tipo="pequeno">Quem sai deixa de entrar nas próximas somas. Os totais já somados não mudam.</T>
 
       {e.casal.ativo ? (
         <>
           <T tipo="sub" style={{ marginTop: 12 }}>O casal</T>
-          <Botao jeito="contorno" texto={pausado ? 'Retomar o resultado do casal' : 'Pausar o resultado do casal'} onPress={() => agir((x) => A.alternarPausa(x, eu))} />
+          <Botao jeito="contorno" texto={pausado ? 'Retomar o resultado do casal' : 'Pausar o resultado do casal'} onPress={() => fazer('pausar', { valor: !pausado })} />
           <T tipo="pequeno">{pausado ? 'Você pausou. ' : ''}Os dois veem só “Não disponível agora”, sem saber quem pausou nem por quê.</T>
           <Confirmar
             botao="Desfazer o vínculo"
             aviso="Seu par vai perceber que o vínculo acabou. Cada um fica com o que é seu, e a história do casal deixa de aparecer para os dois. Se você tem medo da reação, ligue antes para o 180 ou o 190."
             sim="Desfazer agora"
-            fazer={() => agir((x) => A.desfazerVinculo(x))}
+            fazer={() => fazer('desfazer')}
           />
         </>
       ) : null}
@@ -79,6 +81,7 @@ export function Voce() {
         sim="Apagar tudo agora"
         fazer={() => {
           agir((x) => A.apagarTudo(x, eu));
+          sinc.apagar();
           nav.reset({ index: 0, routes: [{ name: 'Entrada' }] });
         }}
       />
@@ -325,7 +328,7 @@ function CartaoLembrete({ l, salvar }: { l: Lembrete; salvar: (f: (x: Estado, em
 }
 
 export function Lembretes() {
-  const { e, eu, par, p, agora, agir } = useLoja();
+  const { e, eu, par, p, agora, agir, fazer } = useLoja();
   const rota = useRoute<RouteProp<Rotas, 'Lembretes'>>();
   const [texto, setTexto] = useState(rota.params?.texto ?? '');
   const [dia, setDia] = useState(1);
@@ -345,7 +348,8 @@ export function Lembretes() {
     agendar(novo, eu).catch(() => {});
   };
   const criar = (paraPar: boolean) => {
-    salvar((x, em) => (paraPar ? A.pedir(x, eu, texto, 'lembrete', em, quando, autoriza) : A.criarLembrete(x, eu, texto, quando, gesto, semanal)));
+    if (paraPar) fazer('pedir', { texto, tipo: 'lembrete', quando, calendario: autoriza });
+    else salvar((x) => A.criarLembrete(x, eu, texto, quando, gesto, semanal));
     setTexto('');
     setGesto(undefined);
     setSemanal(false);
@@ -375,7 +379,7 @@ export function Lembretes() {
         <T>{NAO_DISPONIVEL}</T>
       ) : !aceitei ? (
         <>
-          <Escolha quadrado marcado={false} texto={MARCAR_PARA_OUTRO.aceite} onPress={() => salvar((x, em) => A.aceitarMarcarParaOutro(x, eu, true, em))} />
+          <Escolha quadrado marcado={false} texto={MARCAR_PARA_OUTRO.aceite} onPress={() => fazer('marcarParaOutro', { valor: true })} />
           <T tipo="pequeno">{MARCAR_PARA_OUTRO.faltaAceite} {MARCAR_PARA_OUTRO.explica}</T>
         </>
       ) : !podePedir ? (
@@ -393,10 +397,10 @@ export function Lembretes() {
         <Bloco key={x.id}>
           <T tipo="forte">{x.proposta ?? x.texto}</T>
           <T tipo="pequeno">{diaHora(x.quando!)}</T>
-          <Botao jeito="texto" texto="Cancelar pedido" onPress={() => agir((s) => A.cancelarPedido(s, eu, x.id))} />
+          <Botao jeito="texto" texto="Cancelar pedido" onPress={() => fazer('cancelarPedido', { id: x.id })} />
         </Bloco>
       ))}
-      {livre && aceitei ? <Confirmar botao="Desligar esta opção" aviso={MARCAR_PARA_OUTRO.desligar} sim="Desligar" fazer={() => salvar((x, em) => A.aceitarMarcarParaOutro(x, eu, false, em))} /> : null}
+      {livre && aceitei ? <Confirmar botao="Desligar esta opção" aviso={MARCAR_PARA_OUTRO.desligar} sim="Desligar" fazer={() => { fazer('marcarParaOutro', { valor: false }); salvar(() => {}); }} /> : null}
     </Tela>
   );
 }

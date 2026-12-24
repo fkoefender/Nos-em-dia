@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo } from '../content/grupos';
-import { CONTESTAR, type Motivo } from '../content/textos';
+import { CONTESTAR, CONVERSA, type Motivo } from '../content/textos';
 import * as A from '../core/acoes';
 import { rodadaPronta, suspenso } from '../core/casal';
 import { config } from '../core/config';
@@ -11,23 +11,28 @@ import { Bloco, Botao, Campo, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
+import { Fala } from './dialogo';
+import { AceiteIA } from './limite';
 
-type Passo = 'ouvir' | 'motivo' | 'entender' | 'confirmar' | 'responder' | 'fim' | 'aberta';
+type Passo = 'ouvir' | 'ia' | 'motivo' | 'entender' | 'confirmar' | 'responder' | 'fim' | 'aberta';
 
 /**
  * Conversa de quem não concorda: ouvir, entender, confirmar, rever, responder e fechar.
- * Quando a IA entrar, ela conduz os mesmos passos. Nada aqui muda o nível sozinho: só respostas novas ou revistas.
+ * Com a permissão da pessoa, a IA conduz ouvir e entender; sem ela, valem as perguntas prontas. Nunca há limite. Nada aqui muda o nível sozinho: só respostas novas ou revistas.
  */
 export function Contestar() {
   const nav = useNavigation();
   const { g } = useRoute<RouteProp<Rotas, 'Contestar'>>().params;
-  const { p, eu, agir, e } = useLoja();
+  const { p, eu, agir, e, fazer, sinc } = useLoja();
   const [passo, setPasso] = useState<Passo>('ouvir');
   const [falas, setFalas] = useState<{ minha: boolean; texto: string }[]>([]);
   const [texto, setTexto] = useState('');
   const [relato, setRelato] = useState('');
   const [motivo, setMotivo] = useState<Motivo>('mantenho');
   const [levou, setLevou] = useState(false);
+  const [daIA, setDaIA] = useState('');
+  const [espera, setEspera] = useState(false);
+  const comIA = sinc.ligado && p.permissoes.ia;
   const r = rodadaPronta(p.grupos[g]);
   const visao = p.visoes?.[g];
   const pesou = r
@@ -39,41 +44,70 @@ export function Contestar() {
         .slice(0, 2)
     : [];
   const M = CONTESTAR.motivos[motivo];
-  const pergunta = { ouvir: CONTESTAR.ouvir, motivo: CONTESTAR.motivo, entender: M.pergunta, confirmar: `Entendi assim: “${relato}”. É isso?`, responder: M.resposta, fim: CONTESTAR.fim, aberta: CONTESTAR.aberta(config.conferenciaDias) }[passo];
+  const pergunta = { ia: daIA, ouvir: CONTESTAR.ouvir, motivo: CONTESTAR.motivo, entender: M.pergunta, confirmar: `Entendi assim: “${relato}”. É isso?`, responder: M.resposta, fim: CONTESTAR.fim, aberta: CONTESTAR.aberta(config.conferenciaDias) }[passo];
 
   const seguir = (minha: string, proximo: Passo) => {
     setFalas([...falas, { minha: false, texto: pergunta }, { minha: true, texto: minha }]);
     setTexto('');
     setPasso(proximo);
   };
+  const sair = (violencia: boolean) => {
+    setTexto('');
+    setFalas([]);
+    setRelato('');
+    setPasso('ouvir');
+    nav.navigate(violencia ? 'Checagem' : 'Contatos', {} as never);
+  };
   /** Medo ou violência interrompe a contestação e leva à ajuda. Nada chega ao par. */
   const contar = (proximo: Passo) => {
     const t = texto.trim();
     const s = agir((x) => A.conferirTexto(x, eu, t));
     if (s.violencia || s.vida) {
-      setTexto('');
-      setFalas([]);
-      setRelato('');
-      setPasso('ouvir');
-      return nav.navigate(s.violencia ? 'Checagem' : 'Contatos', {} as never);
+      return sair(s.violencia);
     }
-    setRelato(t);
-    seguir(t, proximo);
+    if (!comIA || passo === 'entender') {
+      setRelato(t);
+      return seguir(t, proximo);
+    }
+    void perguntarIA(t, proximo);
+  };
+  const perguntarIA = async (t: string, proximo: Passo) => {
+    const novas = [...falas, { minha: false, texto: pergunta }, { minha: true, texto: t }];
+    setFalas(novas);
+    setTexto('');
+    setEspera(true);
+    const respostas = Object.fromEntries(Object.entries(r?.respostas ?? {}).map(([id, x]) => [id, r?.revistas[+id] ?? x.cena]).filter(([, c]) => c != null));
+    const x = await sinc.falar({ tipo: 'contestar', g, respostas, falas: novas.map((f) => ({ de: f.minha ? 'pessoa' : 'app', texto: f.texto })) });
+    setEspera(false);
+    if (x && x.risco !== 'nenhum') {
+      if (x.risco === 'violencia') agir((y) => void (y.pessoas[eu].checagemPendente = true));
+      return sair(x.risco === 'violencia');
+    }
+    // Sem resposta da IA, a conversa continua com as perguntas prontas, do ponto em que está.
+    setRelato(x?.proximo && x.fala ? x.fala : t);
+    if (!x) return setPasso(proximo);
+    if (x.proximo) {
+      setMotivo(x.motivo ?? 'mantenho');
+      return setPasso('confirmar');
+    }
+    setDaIA(x.fala);
+    setPasso('ia');
   };
   const guardarVisao = () => agir((x, em) => A.guardarVisao(x, eu, g, relato, em));
 
   return (
     <Tela voltar titulo="Não concordo">
-      <T tipo="pequeno">{config.previa ? 'Na prévia, as perguntas já vêm prontas. No app lançado, quem conversa aqui é um agente de IA, não uma pessoa.' : 'Quem conversa aqui é um agente de IA, não uma pessoa.'} Seu par não é avisado.</T>
+      <T tipo="pequeno">{config.previa ? 'Na prévia, as perguntas já vêm prontas. No app lançado, quem conversa aqui é um agente de IA, não uma pessoa.' : comIA ? 'Quem conversa aqui é um agente de IA, não uma pessoa.' : 'As perguntas daqui já vêm prontas.'} Seu par não é avisado.</T>
+      {sinc.ligado && passo === 'ouvir' && !falas.length ? <><AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} /><T tipo="pequeno">{CONVERSA.prontas}</T></> : null}
       {falas.map((f, i) => (
         <Fala key={i} minha={f.minha}>{f.texto}</Fala>
       ))}
-      <T tipo="titulo">{pergunta}</T>
+      {espera ? <T tipo="pequeno">A IA está lendo…</T> : <T tipo="titulo">{pergunta}</T>}
 
-      {passo === 'ouvir' || passo === 'entender' ? (
+      {!espera && (passo === 'ouvir' || passo === 'entender' || passo === 'ia') ? (
         <>
           <Campo rotulo="Sua resposta" valor={texto} mudar={setTexto} dica="Escreva com as suas palavras" linhas={3} />
-          <Botao texto="Enviar" desligado={!texto.trim()} onPress={() => contar(passo === 'ouvir' ? 'motivo' : 'confirmar')} />
+          <Botao texto="Enviar" desligado={!texto.trim()} onPress={() => contar(passo === 'entender' ? 'confirmar' : 'motivo')} />
         </>
       ) : null}
 
@@ -115,7 +149,7 @@ export function Contestar() {
                 <>
                   <T tipo="forte">Guardada. Só você vê.</T>
                   {e.casal.ativo && !suspenso(e) ? (
-                    <Botao jeito="texto" texto={levou ? 'Levada para o casal' : 'Pode levar ao meu par'} desligado={levou} onPress={() => { agir((x, em) => A.podeLevar(x, eu, relato, g, em)); setLevou(true); }} />
+                    <Botao jeito="texto" texto={levou ? 'Levada para o casal' : 'Pode levar ao meu par'} desligado={levou} onPress={() => { fazer('podeLevar', { texto: relato, g }); setLevou(true); }} />
                   ) : null}
                 </>
               ) : (
@@ -140,15 +174,5 @@ export function Contestar() {
         </>
       ) : null}
     </Tela>
-  );
-}
-
-function Fala({ minha, children }: { minha: boolean; children: string }) {
-  return minha ? (
-    <View style={{ maxWidth: '88%', alignSelf: 'flex-end', backgroundColor: cor.sol, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12 }}>
-      <T>{children}</T>
-    </View>
-  ) : (
-    <T tipo="forte" style={{ color: cor.texto2 }}>{children}</T>
   );
 }

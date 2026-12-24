@@ -1,0 +1,23 @@
+{
+  "name": "nos-em-dia-servidor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "montar": "esbuild src/principal.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/principal.js",
+    "iniciar": "node dist/principal.js",
+    "teste": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

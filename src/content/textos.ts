@@ -24,6 +24,8 @@ export const PERMISSAO_CASAL = 'Aceito que meu par veja os níveis do casal. Ent
 export const PERMISSAO_CHECAGEM = 'Aceito responder a 5 perguntas sobre a minha segurança. O app usa as respostas na hora e não as guarda.';
 export const AJUDA_LIMITE = 'Ninguém acompanha as conversas em tempo real, e o app não chama a polícia nem o socorro. Em perigo, ligue 190.';
 export const PERMISSAO_INTIMIDADE = 'Aceito responder sobre a minha vida íntima. Aceito também que meu par responda sobre a nossa relação, inclusive a vida íntima, e que o app use essas respostas para mostrar os níveis do casal. Posso retirar isso quando quiser.';
+/** Exigência da Apple (5.1.2) e da LGPD: dizer quem recebe, para quê e por quanto tempo. */
+export const permissaoIA = (x: { empresa: string; pais: string; guardaDias: number }) => `Aceito que o que eu escrever nas conversas com a IA seja enviado à ${x.empresa}, empresa dos ${x.pais} que fornece a IA, para ela me fazer perguntas. Meu apelido não vai junto. A ${x.empresa} guarda o texto por até ${x.guardaDias} dias, ou por mais tempo se suspeitar de uso proibido, e não o usa para treinar a IA. Posso retirar isso quando quiser.`;
 export const SOBRE_O_PAR = 'Fale do que você sente e vive. Não conte doenças, religião ou segredos do seu par.';
 
 export const CONVITE = {
@@ -53,6 +55,7 @@ export const PROTECAO = [
   ['Seu login fica de um lado, suas respostas do outro.', 'Entre os dois existe só um código aleatório, guardado com chave própria.'],
   ['Seu par não vê suas respostas.', 'Ele ou ela vê os níveis do casal e o que você decidir dividir.'],
   ['Suas conversas somem em 30 dias, menos o que você guardar.', 'E você pode apagar tudo o que escreveu quando quiser. Por lei, só a data, a hora e o endereço de internet de cada acesso ficam guardados por 6 meses, longe das respostas. A prova do seu aceite e dos pagamentos fica por 5 anos.'],
+  ['A IA só entra com o seu sim.', 'A conversa fica neste aparelho. Com a sua permissão, o texto passa pela empresa que fornece a IA, sem seu apelido, para ela fazer a próxima pergunta. Sem permissão, as perguntas prontas fazem o mesmo caminho.'],
   ['Usamos números, nunca histórias.', 'Somamos as respostas de muitos casais para criar estatísticas, que podem aparecer em apresentações e relatórios vendidos. Testamos cada número para que ninguém seja identificado.'],
   ['Só entregamos dados se a lei ou um juiz obrigar.', 'Quanto menos o app guarda, menos existe para entregar.'],
 ];
@@ -131,6 +134,26 @@ export const CONTESTAR = {
   regra: 'A regra é a mesma para todos: o nível junta como cada um está no tema e quanto as respostas dos dois se distanciam. Ele continua igual até os dois terem respostas novas ou revistas. As respostas de cada um são privadas.',
   fim: 'Que bom. Se algo mais não parecer certo, volte aqui quando quiser.',
   aberta: (dias: number) => `Sua conversa fica aberta. O agente confere de novo e responde em até ${dias} dias.`,
+};
+
+export const CONVERSA = {
+  sobre: 'Quem pergunta aqui é uma inteligência artificial, e ela pode errar. Ela não dá conselhos: as conclusões são suas.',
+  prontas: 'Se preferir, use as perguntas prontas da equipe do app. Elas não têm limite.',
+  /** Uma por passo de revisão, quando a IA não responde e na prévia. */
+  seguir: ['Como foi a última vez que isso aconteceu?', 'E como terminou?', 'O que você gostaria que tivesse sido diferente?'],
+  cena: 'Pelo que você contou, esta cena parece mais próxima. Faz sentido?',
+  falhou: 'A IA não respondeu agora. Seguimos com as perguntas prontas, e esta conversa não contou.',
+  previa: 'Na prévia, as perguntas já vêm prontas e nada é enviado.',
+  terminouAntes: 'Esta conversa terminou antes e não contou.',
+  semRede: 'Não deu para falar com o servidor. Confira a internet e tente de novo.',
+  jaFazParte: 'Ela já faz parte do que vocês têm.',
+  acabouGratis: 'Os dias grátis terminaram. As perguntas prontas continuam abertas.',
+};
+export const CREDITOS = {
+  oQue: '1 crédito vale 1 conversa com a IA ou 1 relatório, sem esperar.',
+  regra: (semana: number) => `Você usa até ${semana} por semana. O que sobrar não vence.`,
+  privado: 'Seu par não vê a compra nem o uso aqui no app. A fatura e o recibo da loja podem mostrar.',
+  devolver: (dias: number) => `Em até ${dias} dias da compra, devolvemos o que não foi usado.`,
 };
 
 /** Aviso aprovado (24/12/2026): aparece antes da primeira pergunta e durante a espera. */

@@ -9,7 +9,7 @@ App para casais, iPhone e Android, feito com Expo (React Native) e TypeScript.
 
 ## Onde está cada coisa
 
-- `src/core`: regras puras, sem tela. O servidor deve reutilizar esta pasta
+- `src/core`: regras puras, sem tela. O servidor usa esta mesma pasta
 - `src/core/config.ts`: cortes, prazos e quantidades, que mudam sem nova versão
 - `src/content`: as 150 perguntas e os textos. Colunas internas do documento (Base, Invertida) não entram no app
 - `src/telas` e `src/ui`: telas e componentes
@@ -17,19 +17,42 @@ App para casais, iPhone e Android, feito com Expo (React Native) e TypeScript.
 
 ## O que esta versão ainda não tem
 
-- Servidor: hoje as duas pessoas vivem no mesmo aparelho (`config.previa`). O cálculo do casal precisa ir para o servidor, porque um aparelho nunca pode receber as respostas do outro
-- IA: as conversas usam perguntas prontas. Toda resposta da IA passa por `conferirLinha` e `lerSinais`
-- Dados do par: até os dois aceitarem, respostas só no aparelho, com cópia de segurança opcional e cifrada com chave que a empresa não tem; o servidor só calcula depois do aceite dos dois. À empresa de IA nunca vão apelido, login, checagem de segurança, respostas do par nem o código do painel
-- Baixar os próprios dados em arquivo (hoje só aparecem na tela) e a pergunta depois de 12 meses sem uso
-- No servidor, a limpeza por prazo (`config.retencao`) precisa rodar na data, mesmo com o app fechado
+- Servidor no ar: o código está pronto em `servidor/` e só foi testado em máquina de desenvolvimento, com dados inventados
+- IA de verdade: os pedidos foram testados com uma API de mentira. Falta medir a qualidade e o custo das respostas reais antes de abrir
+- Compra de créditos e assinatura: a conta é do servidor (`creditar`), mas falta o recibo das lojas
+- Cópia de segurança cifrada com chave só da pessoa
+- Aviso no celular quando o par responde (push). Hoje o app pergunta ao servidor enquanto está aberto
+- Botão para baixar os dados em arquivo (a rota `/v1/baixar` existe; na tela aparecem só os do aparelho) e a pergunta depois de 12 meses sem uso
 - Relatório individual e os dias grátis de quem ainda está sem o par: hoje o plano começa só com o casal vinculado
 - Login real, assinatura, sinal de idade das lojas e trava por rosto ou digital
-- Agente de IA que responde a quem contesta (hoje a conversa usa perguntas prontas, e o pedido fica só no aparelho)
 - Pergunta "Gostei / Não gostei" por sessão, para medir as descobertas
 - Painel da equipe, contador anônimo do teste grátis e comparação de versões
 - Filtro de saúde, religião e vida sexual no texto livre: hoje saem só contatos e o apelido do par
 - Teste em aparelho real. No Android, o botão da notificação abre o app em vez de exigir desbloqueio no próprio aviso
-- Convite entre dois celulares: página do link (`config.convite.pagina`), código entregue pela Play Store (Install Referrer) e conferência do minuto no servidor. Falha da página ou do servidor durante o minuto conta como prazo cumprido. Totais por passo do convite, sem ligar a quem convidou. Nunca identificar alguém pelo aparelho ou pela internet
+- Convite: domínio próprio em `config.convite.pagina`, leitura do código entregue pela Play Store (Install Referrer) e abertura do app direto pelo link. Nunca identificar alguém pelo aparelho ou pela internet
+
+## Servidor
+
+Pasta `servidor/`, em Node 22 e Postgres. Roda os mesmos comandos do app (`src/core/comandos.ts`) e tem a última palavra. O app aplica cada comando na hora e guarda uma fila (`src/ui/sinc.ts`), que segue quando há internet.
+
+- `npm install`, `npm run teste`, `npm run montar` e `npm run iniciar`, dentro de `servidor/`
+- Os dados de cada casal ficam em um documento cifrado. Conta e respostas usam chaves diferentes. Respostas só chegam depois de os dois permitirem os níveis, e um aparelho nunca recebe as respostas do outro (`src/core/visao.ts`)
+- O servidor não guarda o texto das conversas separadas. Texto com sinal de violência ou de risco não sai do aparelho
+- Toda fala da IA passa por `conferirLinha` e pelo formato; se não passar, entra uma pergunta pronta
+
+Variáveis, sempre fora do repositório:
+
+| Nome | Para quê |
+| --- | --- |
+| `DATABASE_URL` | Postgres |
+| `CHAVE_RESPOSTAS`, `CHAVE_LIGACAO` | duas chaves diferentes de 32 bytes em base64 (`openssl rand -base64 32`). Perder uma delas é perder os dados |
+| `IA_MODELO`, `ANTHROPIC_API_KEY` | sem elas, só perguntas prontas |
+| `AJUSTES` | arquivo JSON com números de `config.ts` a trocar |
+| `LOJA_ANDROID`, `LOJA_IPHONE` | endereços da página do convite |
+| `PROXIES` | quantos intermediários confiáveis existem na frente |
+| `ORIGEM_DEMONSTRACAO` | só para testar no navegador; vazia em produção |
+
+No app: `EXPO_PUBLIC_SERVIDOR` (endereço) e `EXPO_PUBLIC_PREVIA=nao`. Sem as duas, sai a prévia, com as duas pessoas no mesmo aparelho.
 
 ## Widget de sol e nuvem
 
@@ -41,7 +64,7 @@ App para casais, iPhone e Android, feito com Expo (React Native) e TypeScript.
 ## Planos
 
 - Preços e quantidades em `config.assinatura.planos`; regras em `src/core/assinatura.ts`. Na prévia, assinar é simulado
-- Falta: produtos nas lojas, contagem de conversas por mês, intervalo de 5 horas, créditos e os totais de cobrança. Isso precisa ser conferido no servidor
+- O limite de conversas, as 5 horas e os créditos ficam em `src/core/conversas.ts`; o servidor tem a última palavra. Falta criar os produtos nas lojas
 
 ## Descobertas e celebrações
 

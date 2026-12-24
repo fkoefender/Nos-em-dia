@@ -2,17 +2,21 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, pergunta } from '../content/grupos';
-import { ESPERA, PERMISSAO_INTIMIDADE, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
+import { CONVERSA, ESPERA, PERMISSAO_INTIMIDADE, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { config } from '../core/config';
+import { conversaAberta, podeConversar } from '../core/conversas';
 import type { Cena } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
 import { Descoberta, Entra } from '../ui/prazer';
 import { abrirRetrato, retratoFechado, semFesta } from '../core/descobertas';
-import { useLoja } from '../ui/loja';
+import { SEM_REDE, useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
+import { Dialogo } from './dialogo';
+import { AceiteIA, EsperaConversa } from './limite';
 import { ListaContatos } from './perguntas';
 
 export function Tema() {
@@ -91,8 +95,7 @@ export function Tema() {
             texto="Convidar para conversar"
             onPress={() => {
               if (A.trioAtual(e, agora)) return setAviso('Já existe uma conversa aberta. Ela está na tela inicial.');
-              agir((x, em) => A.convidarTrio(x, eu, g, em));
-              nav.navigate('Trio');
+              nav.navigate('Trio', { g });
             }}
           />
           {aviso ? <T tipo="forte">{aviso}</T> : null}
@@ -162,11 +165,11 @@ export function Respostas() {
   );
 }
 
-/** Conversa separada com perguntas prontas. Quando a IA entrar, ela conduz os mesmos passos e só pergunta. */
+/** Conversa separada: com a IA, que só pergunta, ou com as perguntas prontas. Os passos são os mesmos. */
 export function Separada() {
   const nav = useNavigation();
   const { g } = useRoute<RouteProp<Rotas, 'Separada'>>().params;
-  const { e, eu, p, agir } = useLoja();
+  const { e, eu, p, agora, agir, fazer, perguntar, sinc } = useLoja();
   const G = grupo(g);
   const r = rodadaPronta(p.grupos[g]);
   const [passo, setPasso] = useState(0);
@@ -177,7 +180,38 @@ export function Separada() {
   const [guardado, setGuardado] = useState(false);
   const [escreveu, setEscreveu] = useState(false);
   const [ideia, setIdeia] = useState(false);
+  const temIA = config.previa || sinc.ligado;
+  const [modo, setModo] = useState<'ia' | 'prontas' | null>(temIA ? null : 'prontas');
+  const [conversa, setConversa] = useState('');
+  const [sugerida, setSugerida] = useState<Cena | null>(null);
+  const [tentou, setTentou] = useState(false);
+  const [recado, setRecado] = useState('');
   const podeCasal = e.casal.ativo && !suspenso(e);
+  const encerrar = (por: 'app' | 'completa') => {
+    if (modo === 'ia') fazer('encerrarConversa', { id: conversa, por });
+  };
+  const comecar = async (credito = false) => {
+    setRecado('');
+    const aberta = conversaAberta(e, eu, 'separada', agora);
+    const id = aberta?.id ?? A.novoId();
+    const x = aberta ? 'ok' : await perguntar('comecarConversa', { id, credito });
+    if (x === SEM_REDE) return setRecado(CONVERSA.semRede);
+    if (x !== 'ok') return setTentou(true);
+    setConversa(id);
+    setModo('ia');
+  };
+  const risco = (qual: 'violencia' | 'vida') => {
+    encerrar('app');
+    setTexto('');
+    if (qual === 'vida') return setAjuda(true);
+    agir((x) => void (x.pessoas[eu].checagemPendente = true));
+    nav.navigate('Checagem', { g });
+  };
+  const semIA = () => {
+    encerrar('app');
+    setModo('prontas');
+    setRecado(CONVERSA.falhou);
+  };
 
   const anotar = (t: string) =>
     agir((x, em) => {
@@ -187,20 +221,14 @@ export function Separada() {
     });
   const seguro = (t: string) => {
     const s = agir((x) => A.conferirTexto(x, eu, t));
-    if (s.vida) {
-      setAjuda(true);
-      return false;
-    }
-    if (s.violencia) {
-      setTexto('');
-      nav.navigate('Checagem', { g });
-      return false;
-    }
-    return true;
+    if (s.vida || s.violencia) risco(s.vida ? 'vida' : 'violencia');
+    return !s.vida && !s.violencia;
   };
   const avancar = () => {
     setTexto('');
     setRelato(null);
+    setSugerida(null);
+    setRecado('');
     setGuardado(false);
     setPasso(passo + 1);
   };
@@ -211,6 +239,28 @@ export function Separada() {
         <T tipo="titulo">Vamos parar as perguntas por aqui.</T>
         <T>O que você escreveu parece pesado, e você não precisa carregar isso só. O CVV conversa com você agora, pelo 188, em ligação gratuita.</T>
         <ListaContatos />
+        {modo === 'ia' ? <T tipo="pequeno">{CONVERSA.terminouAntes}</T> : null}
+      </Tela>
+    );
+  }
+
+  if (modo === null) {
+    const vez = podeConversar(e, eu, 'separada', agora);
+    return (
+      <Tela voltar titulo={`${G.nome}, em separado`}>
+        {tentou && !vez.pode ? (
+          <EsperaConversa vez={vez} usar={() => void comecar(true)} prontas={() => setModo('prontas')} />
+        ) : (
+          <>
+            <T tipo="titulo">Como você quer conversar?</T>
+            <T>{CONVERSA.sobre} {SOBRE_O_PAR}</T>
+            <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
+            <Botao texto="Conversar com a IA" desligado={!p.permissoes.ia} onPress={() => (vez.pode ? void comecar() : setTentou(true))} />
+            <Botao jeito="contorno" texto="Usar as perguntas prontas" onPress={() => setModo('prontas')} />
+            <T tipo="pequeno">{CONVERSA.prontas}{config.previa ? ` ${CONVERSA.previa}` : ''}</T>
+          </>
+        )}
+        {recado ? <T tipo="forte">{recado}</T> : null}
       </Tela>
     );
   }
@@ -227,14 +277,32 @@ export function Separada() {
     };
     return (
       <Tela voltar titulo={`${G.nome}, em separado`}>
-        {passo === 0 && relato === null ? (
+        {passo === 0 && relato === null && modo === 'prontas' ? (
           <Bloco fundo={cor.ceuClaro}>
-            <T>Estas perguntas foram escritas pela equipe do app. Nesta versão, nenhuma IA participa da conversa. {SOBRE_O_PAR}</T>
+            <T>Estas perguntas foram escritas pela equipe do app. Nenhuma IA participa. {SOBRE_O_PAR}</T>
           </Bloco>
         ) : null}
         <T tipo="pequeno">Pergunta {passo + 1} de 3</T>
-        <T tipo="titulo">{rev.texto}</T>
-        {relato === null ? (
+        {recado ? <T tipo="pequeno">{recado}</T> : null}
+        {modo === 'ia' && relato === null ? null : <T tipo="titulo">{rev.texto}</T>}
+        {relato === null && modo === 'ia' ? (
+          <>
+            <Dialogo
+              key={passo}
+              g={g}
+              passo={passo}
+              inicio={rev.texto}
+              antes={antes ?? null}
+              conversa={conversa}
+              dica="Conte com as suas palavras"
+              seguro={(t) => { const ok = seguro(t); if (ok) anotar(t); return ok; }}
+              risco={risco}
+              falhou={(textos) => { semIA(); setRelato(textos.join('\n')); }}
+              fim={(f) => { setRelato(f.textos.join('\n')); setSugerida(f.cena); setRecado(f.fala); }}
+            />
+            <Botao jeito="texto" texto="Pular esta" onPress={() => escolher(null)} />
+          </>
+        ) : relato === null ? (
           <>
             <Campo rotulo="Seu relato" valor={texto} mudar={setTexto} dica="Conte com as suas palavras" linhas={4} />
             <Botao texto="Continuar" desligado={!texto.trim()} onPress={() => { if (seguro(texto)) { anotar(texto); setRelato(texto.trim()); } }} />
@@ -248,8 +316,15 @@ export function Separada() {
               setGuardado(true);
             }} />}
             <T tipo="sub">{q.tela}</T>
-            {antes != null ? <T>Você tinha escolhido “{q.cenas[antes]}”. Pelo que contou agora, qual cena parece mais próxima?</T> : <T>Pelo que contou agora, qual cena parece mais próxima?</T>}
-            {A.ordemDasCenas(eu, q.id, 50).map((c) => (
+            {antes != null ? <T>Você tinha escolhido “{q.cenas[antes]}”.</T> : null}
+            {sugerida === null ? <T>Pelo que contou agora, qual cena parece mais próxima?</T> : (
+              <>
+                <T>{CONVERSA.cena}</T>
+                <Escolha marcado={false} texto={q.cenas[sugerida]} onPress={() => escolher(sugerida)} />
+                <T tipo="pequeno">Se não fizer, escolha a sua:</T>
+              </>
+            )}
+            {A.ordemDasCenas(eu, q.id, 50).filter((c) => c !== sugerida).map((c) => (
               <Escolha key={c} marcado={false} texto={q.cenas[c]} onPress={() => escolher(c)} />
             ))}
           </>
@@ -259,6 +334,31 @@ export function Separada() {
   }
 
   if (passo === 3) {
+    const guardarConclusao = (t: string) => {
+      agir((x, em) => void x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, t), em }));
+      setEscreveu(true);
+    };
+    const concluir = () => { encerrar('completa'); avancar(); };
+    if (modo === 'ia') {
+      return (
+        <Tela titulo={`${G.nome}, em separado`}>
+          <T>Suas respostas foram atualizadas. O nível do casal muda quando os dois tiverem revisto.</T>
+          <Dialogo
+            g={g}
+            passo={3}
+            inicio="Depois de olhar de novo, o que você conclui?"
+            antes={null}
+            conversa={conversa}
+            dica="Só você vê"
+            seguro={seguro}
+            risco={risco}
+            falhou={(textos) => { semIA(); guardarConclusao(textos.at(-1)!); avancar(); }}
+            fim={(f) => { guardarConclusao(f.textos.at(-1)!); concluir(); }}
+          />
+          <Botao jeito="texto" texto="Continuar sem escrever" onPress={concluir} />
+        </Tela>
+      );
+    }
     return (
       <Tela titulo={`${G.nome}, em separado`}>
         <T tipo="titulo">Depois de olhar de novo, o que você conclui?</T>
@@ -266,8 +366,7 @@ export function Separada() {
         <Campo rotulo="Sua conclusão" valor={texto} mudar={setTexto} dica="Só você vê" linhas={4} />
         <Botao texto="Guardar e continuar" desligado={!texto.trim()} onPress={() => {
           if (!seguro(texto)) return;
-          agir((x, em) => void x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, texto), em }));
-          setEscreveu(true);
+          guardarConclusao(texto);
           avancar();
         }} />
         <Botao jeito="texto" texto="Continuar sem escrever" onPress={avancar} />
@@ -280,7 +379,7 @@ export function Separada() {
         <T tipo="titulo">Você quer pedir algo ao seu par?</T>
         <T>O pedido vai com essas palavras. Seu par pode aceitar, propor outra coisa ou recusar.</T>
         <Campo rotulo="Seu pedido" valor={texto} mudar={setTexto} dica="Um pedido simples, para esta semana" linhas={3} maximo={160} />
-        <Botao texto="Enviar pedido" desligado={!texto.trim()} onPress={() => { if (seguro(texto)) { agir((x, em) => A.pedir(x, eu, texto, 'tarefa', em)); avancar(); } }} />
+        <Botao texto="Enviar pedido" desligado={!texto.trim()} onPress={() => { if (seguro(texto)) { fazer('pedir', { texto, tipo: 'tarefa' }); avancar(); } }} />
         {ideia ? <Bloco fundo={cor.ceuClaro}><T tipo="forte">Uma opção entre outras</T><T>{G.ideia}</T><T>Faz sentido para vocês, ou você faria de outro jeito?</T></Bloco> : <Botao jeito="texto" texto="Quero ver uma ideia" onPress={() => setIdeia(true)} />}
         <Botao jeito="texto" texto="Agora não" onPress={avancar} />
       </Tela>
@@ -292,7 +391,7 @@ export function Separada() {
         <T tipo="titulo">Quer levar algo disso para o casal?</T>
         <T>A frase aparece no relatório e na conversa a três. Leia, ajuste e toque em Pode levar. Sem esse toque, nada passa.</T>
         <Campo rotulo="Frase para levar" valor={texto} mudar={setTexto} dica="Uma frase sua" linhas={3} maximo={200} />
-        <Botao texto="Pode levar" desligado={!texto.trim()} onPress={() => { if (seguro(texto)) { agir((x, em) => A.podeLevar(x, eu, texto, g, em)); avancar(); } }} />
+        <Botao texto="Pode levar" desligado={!texto.trim()} onPress={() => { if (seguro(texto)) { fazer('podeLevar', { texto, g }); avancar(); } }} />
         <Botao jeito="texto" texto="Não levar nada" onPress={avancar} />
       </Tela>
     );

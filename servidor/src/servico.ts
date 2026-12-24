@@ -1,0 +1,516 @@
+import { randomUUID } from 'node:crypto';
+import * as A from '../../src/core/acoes';
+import { recalcular } from '../../src/core/casal';
+import { COMANDOS, PedidoInvalido, ehComando, rodar } from '../../src/core/comandos';
+import { config } from '../../src/core/config';
+import { compradosNoMes, comprarCreditos, conversaAberta, limiteDeUso } from '../../src/core/conversas';
+import { planoDoCasal } from '../../src/core/assinatura';
+import { DIA } from '../../src/core/seguranca';
+import { outra, type Estado, type GrupoPessoa, type Pessoa, type Quem } from '../../src/core/tipos';
+import { visaoPara, type Minhas, type Visao } from '../../src/core/visao';
+import { GRUPOS } from '../../src/content/grupos';
+import { TABELAS, diaDe, somar, type Banco, type Consulta } from './banco';
+import { acasoSeguro, novaChave, novoCodigo, resumo, type Cofre } from './cofre';
+import { abreTrio, conversar, type IA, type PedidoIA, type RespostaIA } from './ia';
+
+export type Conta = { id: string; prova: string };
+type Ligacao = { casal: string; quem: Quem };
+type Doc = { e: Estado; /** Últimos pedidos já feitos: o app pode repetir o envio sem repetir o efeito. */ feitos: string[]; falasHoje?: Partial<Record<Quem, { dia: string; n: number }>>; /** Contas ligadas a este casal, cifradas com a chave da ligação: sozinho, o documento não diz quem é. */ contas: Partial<Record<Quem, string>> };
+export type Pedido = { op: string; nome: string; args?: Record<string, unknown> };
+export class Recusado extends Error {
+  constructor(
+    public estado: number,
+    public motivo: string,
+  ) {
+    super(motivo);
+  }
+}
+
+/** Estado vazio, sem o que é só do aparelho. */
+function docNovo(): Doc {
+  const e = A.estadoInicial();
+  e.percurso = { A: { codigo: '', eventos: [], toques: [] }, B: { codigo: '', eventos: [], toques: [] } };
+  return { e, feitos: [], contas: {} };
+}
+
+export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: Banco; cofre: Cofre; ia: IA | null; relogio?: () => number }) {
+  const abrirLigacao = (texto: string, id: string) => cofre.abrir<Ligacao>('ligacao', texto, id);
+
+  async function lerDoc(c: Consulta, codigo: string): Promise<Doc> {
+    const { rows } = await c.query<{ dados: string }>('select dados from casais where codigo = $1 for update', [codigo]);
+    if (!rows[0]) throw new Recusado(409, 'mudou'); // o par desfez o vínculo neste instante: o app tenta de novo
+    const d = cofre.abrir<Doc>('respostas', rows[0].dados, codigo);
+    A.completar(d.e);
+    return d;
+  }
+  async function gravarDoc(c: Consulta, codigo: string, d: Doc) {
+    await guardarAceites(c, d.e);
+    d.feitos = d.feitos.slice(-80);
+    await c.query('insert into casais (codigo, dados, mudou) values ($1, $2, $3) on conflict (codigo) do update set dados = excluded.dados, mudou = excluded.mudou', [codigo, cofre.fechar('respostas', d, codigo), relogio()]);
+  }
+  /** A prova do aceite sai do documento do casal e vai para a tabela que fica 5 anos. */
+  async function guardarAceites(c: Consulta, e: Estado) {
+    for (const a of e.aceites.filter((x) => x.codigo)) await gravarAceite(c, a.codigo, a);
+    e.aceites = [];
+  }
+  const gravarAceite = (c: Consulta, prova: string, a: { texto: string; aceito: boolean; versao: string; em: number }) =>
+    c.query('insert into aceites (prova, texto, aceito, versao, em) values ($1, $2, $3, $4, $5) on conflict do nothing', [prova, a.texto, a.aceito, a.versao, a.em]);
+
+  async function ligacaoDe(c: Consulta, conta: Conta): Promise<Ligacao> {
+    const { rows } = await c.query<{ ligacao: string }>('select ligacao from contas where id = $1 for update', [conta.id]);
+    if (!rows[0]) throw new Recusado(401, 'sem_conta');
+    return abrirLigacao(rows[0].ligacao, conta.id);
+  }
+  const religar = (c: Consulta, id: string, l: Ligacao) => c.query('update contas set ligacao = $2 where id = $1', [id, cofre.fechar('ligacao', l, id)]);
+
+  /** Abre, muda e grava os dados de um casal, um pedido por vez. */
+  const mexer = <T>(conta: Conta, f: (x: { c: Consulta; d: Doc; e: Estado; q: Quem; codigo: string; agora: number }) => Promise<T> | T): Promise<T> =>
+    banco.transacao(async (c) => {
+      const l = await ligacaoDe(c, conta);
+      const d = await lerDoc(c, l.casal);
+      const saida = await f({ c, d, e: d.e, q: l.quem, codigo: l.casal, agora: relogio() });
+      await gravarDoc(c, l.casal, d);
+      return saida;
+    });
+
+  async function entrar(): Promise<{ chave: string }> {
+    const chave = novaChave();
+    const id = randomUUID();
+    const codigo = novoCodigo();
+    const agora = relogio();
+    const prova = cofre.marca(id);
+    const d = docNovo();
+    d.e.percurso.A.codigo = prova;
+    d.contas.A = cofre.fechar('ligacao', id, codigo);
+    await banco.transacao(async (c) => {
+      await gravarDoc(c, codigo, d);
+      await c.query('insert into contas (id, chave, ligacao, prova, criada, uso) values ($1, $2, $3, $4, $5, $5)', [id, resumo(chave), cofre.fechar('ligacao', { casal: codigo, quem: 'A' }, id), prova, agora]);
+    });
+    return { chave };
+  }
+
+  async function reconhecer(chave: string): Promise<Conta> {
+    const { rows } = await banco.query<Conta>('update contas set uso = $2 where chave = $1 returning id, prova', [resumo(chave), relogio()]);
+    if (!rows[0]) throw new Recusado(401, 'sem_conta');
+    return rows[0];
+  }
+
+  const registrarAcesso = (conta: Conta, ip: string, porta: number | undefined) => banco.query('insert into acessos (conta, em, ip, porta) values ($1, $2, $3, $4)', [conta.id, relogio(), ip, porta ?? null]);
+
+  const ver = (conta: Conta): Promise<Visao> =>
+    banco.transacao(async (c) => {
+      const l = await ligacaoDe(c, conta);
+      return visaoPara((await lerDoc(c, l.casal)).e, l.quem, relogio());
+    });
+
+  // ---------- Pedidos do app ----------
+
+  async function fazer(conta: Conta, pedidos: Pedido[]): Promise<{ visao: Visao; resultados: Record<string, unknown> }> {
+    const resultados: Record<string, unknown> = {};
+    for (const p of pedidos) {
+      try {
+        if (p.nome === 'conectar') resultados[p.op] = await conectar(conta, p.op, String(p.args?.codigo ?? ''));
+        else if (p.nome === 'chegar') await chegar(conta);
+        else if (p.nome === 'desfazer') await desfazer(conta);
+        else if (p.nome === 'cancelarConvite') await cancelarConvite(conta);
+        else if (p.nome === 'retirarUso') await retirarUso(conta);
+        else if (p.nome === 'manterUso') await mexer(conta, ({ e, q, agora }) => A.decidirUso(e, q, true, agora));
+        else if (p.nome === 'minhas') await receberMinhas(conta, p.args as unknown as Minhas);
+        else if (p.nome === 'aceite') await receberAceite(conta, p.args ?? {});
+        else if (ehComando(p.nome)) resultados[p.op] = await comando(conta, p);
+        else throw new PedidoInvalido('nome');
+      } catch (x) {
+        // Um pedido malformado não prende a fila do aparelho.
+        if (!(x instanceof PedidoInvalido)) throw x;
+        resultados[p.op] = { invalido: x.message };
+      }
+    }
+    return { visao: await ver(conta), resultados };
+  }
+
+  async function comando(conta: Conta, p: Pedido) {
+    const nome = p.nome as keyof typeof COMANDOS;
+    const args = { ...p.args };
+    const saida = await mexer(conta, async ({ c, d, e, q, agora, codigo }) => {
+      if (d.feitos.includes(p.op)) return undefined;
+      d.feitos.push(p.op);
+      // O código do convite nasce aqui, com sorteio seguro e sem repetir outro que ainda vale.
+      if (nome === 'convidar') {
+        if (e.casal.conectou[outra(q)]) return undefined;
+        await apagarConvite(c, e);
+        args.codigo = await codigoLivre(c);
+        await c.query('insert into convites (codigo, ligacao, ate) values ($1, $2, $3)', [cofre.marca(String(args.codigo)), cofre.fechar('ligacao', { casal: codigo, quem: q }, String(args.codigo)), agora + config.convite.dias * DIA]);
+      }
+      const antes = { minuto: e.pessoas[q].minuto, relatorios: e.casal.relatorios.length };
+      const r = rodar(e, q, nome, args, agora);
+      if (nome === 'copiarConvite' && !antes.minuto && e.pessoas[q].minuto) await somar(c, agora, 'convite:copiado');
+      if (nome === 'confirmarConexao') await somar(c, agora, 'convite:confirmado');
+      if (nome === 'comecarConversa' && r !== 'ok') {
+        const qual = r === 'sem_credito' ? limiteDeUso(e.pessoas[q], agora)?.qual : undefined;
+        await somar(c, agora, qual ? `credito:limite_${qual}` : 'conversa:espera');
+      }
+      if (e.casal.relatorios.length > antes.relatorios) await somar(c, agora, 'relatorio');
+      return r;
+    });
+    if (nome === 'trioAceitar' || nome === 'trioFalar') await perguntarNoTrio(conta);
+    return saida;
+  }
+
+  async function codigoLivre(c: Consulta): Promise<string> {
+    for (;;) {
+      const codigo = A.sortearCodigo(acasoSeguro);
+      const { rows } = await c.query('select 1 from convites where codigo = $1', [cofre.marca(codigo)]);
+      if (!rows.length) return codigo;
+    }
+  }
+
+  /** O sim do par: a conta dele passa para os dados de quem convidou e leva junto o que já era dele. */
+  async function conectar(conta: Conta, op: string, digitado: string): Promise<'ok' | 'nao_vale'> {
+    const codigo = digitado.trim().toUpperCase();
+    return banco.transacao(async (c) => {
+      const minha = await ligacaoDe(c, conta);
+      const { rows } = await c.query<{ ligacao: string }>('select ligacao from convites where codigo = $1 for update', [cofre.marca(codigo)]);
+      const agora = relogio();
+      if (!rows[0]) {
+        // Repetição de um envio que já deu certo: o convite foi usado e os dois estão no mesmo casal.
+        return (await lerDoc(c, minha.casal)).feitos.includes(op) ? 'ok' : 'nao_vale';
+      }
+      const dele = cofre.abrir<Ligacao>('ligacao', rows[0].ligacao, codigo);
+      if (dele.casal === minha.casal) return 'nao_vale';
+      const meu = await lerDoc(c, minha.casal);
+      const { rows: existe } = await c.query('select 1 from casais where codigo = $1', [dele.casal]);
+      if (!existe.length) return 'nao_vale';
+      const d = await lerDoc(c, dele.casal);
+      const q = outra(dele.quem);
+      // Quem já tem par precisa desfazer o vínculo antes, com o aviso próprio dessa tela.
+      if (meu.e.casal.ativo || meu.e.casal.conectou[outra(minha.quem)] || d.e.casal.convite?.de !== dele.quem || !A.conectar(d.e, q, codigo, agora)) return 'nao_vale';
+      d.e.pessoas[q] = meu.e.pessoas[minha.quem];
+      d.e.percurso[q].codigo = conta.prova;
+      d.contas[q] = cofre.fechar('ligacao', conta.id, dele.casal);
+      for (const a of d.e.aceites) a.codigo ||= conta.prova;
+      if (meu.falasHoje?.[minha.quem]) d.falasHoje = { ...d.falasHoje, [q]: meu.falasHoje[minha.quem] };
+      d.feitos.push(op);
+      await gravarDoc(c, dele.casal, d);
+      await c.query('delete from casais where codigo = $1', [minha.casal]);
+      await c.query('delete from convites where codigo = $1', [cofre.marca(codigo)]);
+      await religar(c, conta.id, { casal: dele.casal, quem: q });
+      await somar(c, agora, 'convite:conectado');
+      return 'ok';
+    });
+  }
+
+  /** Se a página ou o servidor caíram durante o minuto, a semana é dada do mesmo jeito. */
+  const chegar = (conta: Conta) =>
+    mexer(conta, async ({ c, e, q, agora }) => {
+      const m = e.pessoas[outra(q)].minuto;
+      if (!m || m.cumprido) return A.chegarNaPergunta(e, q, agora);
+      const { rows } = await c.query('select 1 from quedas where de < $2 and ate > $1 limit 1', [m.em, m.em + config.convite.semana.segundos * 1000]);
+      A.chegarNaPergunta(e, q, agora, rows.length > 0);
+      await somar(c, agora, m.cumprido ? 'convite:no_prazo' : 'convite:fora_do_prazo');
+    });
+
+  /** "Não é meu par" devolve a outra conta para os dados dela, sem dizer nada além de que não há conexão. */
+  async function cancelarConvite(conta: Conta) {
+    const sair = await mexer(conta, async ({ c, e, q }) => {
+      if (e.casal.ativo) return false;
+      if (e.casal.conectou[outra(q)]) return true;
+      await apagarConvite(c, e);
+      A.cancelarConvite(e);
+      return false;
+    });
+    if (sair) await desfazer(conta);
+  }
+
+  const retirarUso = (conta: Conta) =>
+    mexer(conta, async ({ c, e, q, agora }) => {
+      A.decidirUso(e, q, false, agora);
+      await somar(c, agora, 'convite:retirou');
+    });
+
+  /** Cada pessoa sai com o que é dela, em dados novos. Os da relação que acabou são apagados. */
+  async function desfazer(conta: Conta, apagar = false) {
+    await banco.transacao(async (c) => {
+      const l = await ligacaoDe(c, conta);
+      const d = await lerDoc(c, l.casal);
+      await guardarAceites(c, d.e);
+      const par = outra(l.quem);
+      const contaDoPar = contaDe(d, l.casal, par);
+      await apagarConvite(c, d.e);
+      for (const [id, quem] of [[conta.id, l.quem], [contaDoPar, par]] as [string | null, Quem][]) {
+        if (!id || (apagar && id === conta.id)) continue;
+        const novo = docNovo();
+        novo.e.pessoas.A = soDaPessoa(d.e.pessoas[quem]);
+        novo.e.percurso.A.codigo = d.e.percurso[quem].codigo;
+        novo.e.casal.desfeito = d.e.casal.ativo || d.e.casal.desfeito;
+        novo.feitos = d.feitos;
+        const codigo = novoCodigo();
+        novo.contas.A = cofre.fechar('ligacao', id, codigo);
+        await gravarDoc(c, codigo, novo);
+        await religar(c, id, { casal: codigo, quem: 'A' });
+      }
+      await c.query('delete from casais where codigo = $1', [l.casal]);
+      if (apagar) await c.query('delete from contas where id = $1', [conta.id]);
+    });
+  }
+  /** Respostas voltam a existir só no aparelho de cada um até haver outro vínculo. */
+  const soDaPessoa = (p: Pessoa): Pessoa => ({ ...A.novaPessoa(), apelido: p.apelido, minuto: p.minuto, semanaExtra: p.semanaExtra, uso: p.uso, creditos: p.creditos, assinatura: p.assinatura, permissoes: { ...A.novaPessoa().permissoes, ia: p.permissoes.ia } });
+
+  const contaDe = (d: Doc, codigo: string, quem: Quem) => (d.contas[quem] ? cofre.abrir<string>('ligacao', d.contas[quem], codigo) : null);
+  const apagarConvite = async (c: Consulta, e: Estado) => {
+    if (e.casal.convite) await c.query('delete from convites where codigo = $1', [cofre.marca(e.casal.convite.codigo)]);
+  };
+
+  // ---------- Respostas ----------
+
+  /** Só entra depois de os dois permitirem os níveis. Antes disso, o servidor recusa mesmo que o app mande. */
+  const receberMinhas = (conta: Conta, bruto: Minhas) =>
+    mexer(conta, ({ e, q, agora }) => {
+      if (!e.casal.ativo) return;
+      const m = conferirMinhas(bruto);
+      const p = e.pessoas[q];
+      const antes = p.grupos;
+      p.grupos = m.grupos;
+      p.checagens = m.checagens;
+      p.checagemPendente = m.checagemPendente;
+      p.permissoes.intimidade = m.intimidade;
+      p.desejos = m.sonhos;
+      for (const g of GRUPOS) if (m.grupos[g.id]?.versao !== antes[g.id]?.versao) recalcular(e, g.id, agora);
+    });
+
+  const receberAceite = (conta: Conta, a: Record<string, unknown>) => {
+    if (typeof a.texto !== 'string' || !/^[a-z_]{2,40}$/.test(a.texto) || typeof a.aceito !== 'boolean' || typeof a.versao !== 'string' || a.versao.length > 20) throw new PedidoInvalido('aceite');
+    return gravarAceite(banco, conta.prova, { texto: a.texto, aceito: a.aceito, versao: a.versao, em: relogio() });
+  };
+
+  // ---------- IA ----------
+
+  const falasPorDia = config.conversas.falasMaximo * 4;
+  /** Freio de custo por conta, bem acima do uso normal. Não aparece como limite de plano. */
+  function gastarFala(d: Doc, q: Quem, agora: number): boolean {
+    const dia = diaDe(agora);
+    const x = d.falasHoje?.[q]?.dia === dia ? d.falasHoje[q]! : { dia, n: 0 };
+    if (x.n >= falasPorDia) return false;
+    d.falasHoje = { ...d.falasHoje, [q]: { dia, n: x.n + 1 } };
+    return true;
+  }
+  const somarCusto = async (tipo: string, r: RespostaIA) => {
+    const agora = relogio();
+    for (const [k, n] of Object.entries(r.gasto)) if (n) await somar(banco, agora, `ia:${tipo}:${k}`, n);
+    if (r.pronta) await somar(banco, agora, `ia:${tipo}:pergunta_pronta`);
+  };
+
+  /** Nem o texto nem o motivo do fim são guardados: a conversa mora no aparelho e volta inteira a cada fala. */
+  async function falar(conta: Conta, pedido: PedidoIA, id?: string) {
+    if (!ia) throw new Recusado(503, 'sem_ia');
+    const vez = await mexer(conta, ({ d, e, q, agora }) => {
+      const [meu, dele] = [e.pessoas[q].apelido, e.pessoas[outra(q)].apelido];
+      const falas = pedido.falas.map((f) => ({ ...f, texto: trocarNomes(f.texto, [[dele, 'meu par'], [meu, 'eu']]) }));
+      if (!e.pessoas[q].permissoes.ia) throw new Recusado(403, 'sem_permissao');
+      if (pedido.tipo === 'separada') {
+        const c = conversaAberta(e, q, 'separada', agora);
+        if (!c || c.id !== id) throw new Recusado(409, 'sem_conversa');
+        if (c.falas >= config.conversas.falasMaximo) return { restam: 0, falas };
+        if (!gastarFala(d, q, agora)) throw new Recusado(429, 'muitas_falas');
+        c.falas++;
+        return { restam: config.conversas.falasMaximo - c.falas, falas };
+      }
+      if (!gastarFala(d, q, agora)) throw new Recusado(429, 'muitas_falas');
+      return { restam: config.conversas.falasMaximo, falas };
+    });
+    const r = await conversar(ia, { ...pedido, falas: vez.falas }, vez.restam);
+    await somarCusto(pedido.tipo, r);
+    if (r.risco !== 'nenhum' && pedido.tipo === 'separada') await mexer(conta, ({ e, q, agora }) => rodar(e, q, 'encerrarConversa', { id, por: 'app' }, agora));
+    return { fala: r.fala, proximo: r.proximo || vez.restam <= 0, cena: r.cena, motivo: r.motivo, risco: r.risco, restam: vez.restam };
+  }
+
+  /** Escreve a pergunta do próximo passo. Se a IA falhar, o roteiro pronto já está na tela. */
+  async function perguntarNoTrio(conta: Conta) {
+    if (!ia) return;
+    const t = await mexer(conta, ({ d, e, q, agora }) => {
+      const x = A.trioAtual(e, agora);
+      if (!x?.aceito || !x.conversa || x.fim || x.pergunta?.passo === x.passo || x.pausaAte) return null;
+      const c = e.casal.conversas?.find((y) => y.id === x.conversa);
+      if (c) c.falas = x.passo + 1;
+      if (!gastarFala(d, q, agora)) return null;
+      const nomes: [string, string][] = [[e.pessoas.A.apelido, '{1}'], [e.pessoas.B.apelido, '{2}']];
+      return { trio: { ...x, falas: x.falas.map((f) => ({ ...f, texto: trocarNomes(f.texto, nomes) })) }, passo: A.passoDoTrio(e, x), conversa: x.conversa };
+    });
+    if (!t) return;
+    const r = await abreTrio(ia, t.trio, t.passo.tipo, t.passo.vez);
+    await somarCusto('a_tres', r);
+    if (r.pronta && r.risco === 'nenhum') return;
+    await mexer(conta, ({ e, q, agora }) => {
+      const x = e.casal.trio;
+      if (!x || x.conversa !== t.conversa || x.passo !== t.trio.passo) return;
+      if (r.risco !== 'nenhum') return A.pararTrio(e, q, agora);
+      x.pergunta = { passo: x.passo, texto: r.fala.replaceAll('{1}', e.pessoas.A.apelido).replaceAll('{2}', e.pessoas.B.apelido) };
+    });
+  }
+
+  // ---------- Compras ----------
+
+  /** Chamado só depois de a loja confirmar a compra. O app não chega até aqui sozinho. */
+  const creditar = (conta: Conta, quantidade: number, compra: string) =>
+    mexer(conta, async ({ c, e, q, agora }) => {
+      const ok = comprarCreditos(e.pessoas[q], quantidade, compra, agora);
+      await somar(c, agora, ok ? `credito:pacote_${quantidade}` : 'credito:compra_barrada');
+      return ok;
+    });
+  const comprasBarradas = () => somar(banco, relogio(), 'credito:compra_barrada');
+
+  // ---------- Direitos da pessoa ----------
+
+  /** Só o que a pessoa forneceu e os níveis do casal. O texto é igual para todos e não diz se há registro do par. */
+  const baixar = (conta: Conta) =>
+    banco.transacao(async (c) => {
+      const l = await ligacaoDe(c, conta);
+      const { e } = await lerDoc(c, l.casal);
+      const v = visaoPara(e, l.quem, relogio());
+      const { rows: aceites } = await c.query('select texto, aceito, versao, em from aceites where prova = $1 order by em', [conta.prova]);
+      const { rows: acessos } = await c.query('select em, ip, porta from acessos where conta = $1 order by em', [conta.id]);
+      const p = e.pessoas[l.quem];
+      return {
+        aviso: 'Enviamos os dados que você forneceu e os níveis do casal. Não informamos se existe registro feito por outra pessoa nem o que ele contém. Esta resposta é igual para todos.',
+        apelido: p.apelido,
+        respostas: p.grupos,
+        sonhosDoCasal: p.desejos,
+        niveis: v.casal.niveis,
+        pedidos: v.casal.pedidos.filter((x) => x.de === l.quem),
+        frases: v.casal.frases.filter((x) => x.de === l.quem),
+        conversas: p.uso ?? [],
+        creditos: p.creditos ?? null,
+        assinatura: p.assinatura ?? null,
+        aceites,
+        acessos,
+      };
+    });
+
+  // ---------- Rotina ----------
+
+  /** Roda todo dia. O que venceu sai mesmo que ninguém abra o app. */
+  async function limpar() {
+    const agora = relogio();
+    const r = config.retencao;
+    await banco.query('delete from acessos where em < $1', [agora - r.acessoDias * DIA]);
+    await banco.query('delete from aceites where em < $1', [agora - r.aceiteAnos * 365.25 * DIA]);
+    await banco.query('delete from convites where ate < $1', [agora]);
+    await banco.query('delete from quedas where ate < $1', [agora - DIA]);
+    const { rows: paradas } = await banco.query<Conta>('select id, prova from contas where uso < $1', [agora - (r.semUsoDias + r.semRespostaDias) * DIA]);
+    for (const p of paradas) await desfazer(p, true);
+    const { rows } = await banco.query<{ codigo: string }>('select codigo from casais');
+    for (const { codigo } of rows) {
+      await banco.transacao(async (c) => {
+        const { rows: ainda } = await c.query('select 1 from casais where codigo = $1', [codigo]);
+        if (!ainda.length) return;
+        const d = await lerDoc(c, codigo);
+        A.limparVencidos(d.e, agora);
+        await gravarDoc(c, codigo, d);
+      });
+    }
+    await fecharMes(agora, rows.map((x) => x.codigo));
+    await pulsar();
+  }
+
+  /** Uma vez por mês, em totais: quantas pessoas compraram e usaram cada quantidade de créditos, por plano. */
+  async function fecharMes(agora: number, codigos: string[]) {
+    const mes = diaDe(agora).slice(0, 7);
+    const { rows } = await banco.query<{ valor: string }>("select valor from servidor where nome = 'mes'");
+    if (rows[0]?.valor === mes) return;
+    await banco.query("insert into servidor (nome, valor) values ('mes', $1) on conflict (nome) do update set valor = excluded.valor", [mes]);
+    if (!rows[0]) return;
+    const faixa = (n: number) => (n === 0 ? '0' : n === 1 ? '1' : n < 10 ? '2a9' : '10');
+    const soma = new Map<string, number>();
+    const mais = (k: string) => soma.set(k, (soma.get(k) ?? 0) + 1);
+    for (const codigo of codigos) {
+      const { rows: x } = await banco.query<{ dados: string }>('select dados from casais where codigo = $1', [codigo]);
+      if (!x[0]) continue;
+      const { e } = cofre.abrir<Doc>('respostas', x[0].dados, codigo);
+      const plano = planoDoCasal(e, agora);
+      mais(`mes:casais:${plano?.plano ?? 'sem_plano'}`);
+      for (const q of ['A', 'B'] as Quem[]) {
+        if (!e.percurso[q].codigo) continue;
+        const p = e.pessoas[q];
+        mais(`mes:creditos_comprados:${faixa(compradosNoMes(p, agora))}`);
+        mais(`mes:creditos_usados:${faixa((p.creditos?.usos ?? []).filter((u) => agora - u.em < 30 * DIA).length)}`);
+        if (p.assinatura?.resposta) mais(`mes:anual:${p.assinatura.resposta}`);
+      }
+    }
+    for (const [k, n] of soma) await somar(banco, agora, k, n);
+  }
+
+  /** Um sinal de vida a cada poucos segundos. Um buraco entre dois sinais é uma queda nossa. */
+  async function pulsar() {
+    const agora = relogio();
+    const { rows } = await banco.query<{ valor: string }>("select valor from servidor where nome = 'pulso'");
+    const antes = Number(rows[0]?.valor ?? agora);
+    if (agora - antes > 30_000) await banco.query('insert into quedas (de, ate) values ($1, $2)', [antes, agora]);
+    await banco.query("insert into servidor (nome, valor) values ('pulso', $1) on conflict (nome) do update set valor = excluded.valor", [String(agora)]);
+  }
+
+  /** Página do convite: não diz de quem é e só soma que foi aberta. */
+  async function conviteVale(codigo: string): Promise<boolean> {
+    const { rows } = await banco.query('select 1 from convites where codigo = $1 and ate > $2', [cofre.marca(codigo.toUpperCase()), relogio()]);
+    return rows.length > 0;
+  }
+
+  return {
+    preparar: async () => void (await banco.transacao(async (c) => { for (const t of TABELAS.split(';\n')) if (t.trim()) await c.query(t); })),
+    entrar, reconhecer, registrarAcesso, ver, fazer, falar, creditar, comprasBarradas, baixar, limpar, pulsar, conviteVale,
+    apagar: (conta: Conta) => desfazer(conta, true),
+    somar: (nome: string) => somar(banco, relogio(), nome),
+  };
+}
+export type Servico = ReturnType<typeof criarServico>;
+
+/** O aparelho pode ser velho ou ter sido mexido: só passa o que tem o formato e o tamanho certos. */
+export function conferirMinhas(m: Minhas): Minhas {
+  const nao = (): never => { throw new PedidoInvalido('minhas'); };
+  const num = (x: unknown, max = 1e15) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= max ? x : nao());
+  const cena = (x: unknown) => ([0, 1, 2, 3].includes(x as number) ? (x as 0 | 1 | 2 | 3) : nao());
+  if (!m || typeof m !== 'object' || typeof m.grupos !== 'object') nao();
+  const grupos: Record<number, GrupoPessoa> = {};
+  for (const g of GRUPOS) {
+    const x = m.grupos[g.id];
+    if (!x) continue;
+    if (!Array.isArray(x.rodadas) || x.rodadas.length > 200) nao();
+    const ids = new Set(g.perguntas.map((p) => p.id));
+    grupos[g.id] = {
+      versao: num(x.versao, 1e6),
+      rodadas: x.rodadas.map((r) => ({
+        inicio: num(r.inicio),
+        fim: num(r.fim),
+        pulada: r.pulada ? true : undefined,
+        ritmo: r.ritmo === undefined ? undefined : num(r.ritmo, 2),
+        revisadoEm: r.revisadoEm === undefined ? undefined : num(r.revisadoEm),
+        revistas: Object.fromEntries(Object.entries(r.revistas ?? {}).filter(([id]) => ids.has(+id)).map(([id, c]) => [id, cena(c)])),
+        respostas: Object.fromEntries(
+          Object.entries(r.respostas ?? {}).filter(([id]) => ids.has(+id)).map(([id, a]) => [id, { cena: a.cena === null ? null : cena(a.cena), tipo: (['cena', 'nao_sei', 'prefiro_nao'] as const).find((t) => t === a.tipo) ?? nao(), versao: num(a.versao, 1e6) }]),
+        ),
+      })),
+    };
+  }
+  if (!Array.isArray(m.checagens) || !Array.isArray(m.sonhos) || m.sonhos.length > 300) nao();
+  return {
+    grupos,
+    checagens: m.checagens.slice(-50).map((c) => ({ em: num(c.em), risco: c.risco === true })),
+    checagemPendente: m.checagemPendente === true,
+    intimidade: m.intimidade === true,
+    sonhos: m.sonhos.map((d) => ({
+      id: String(d.id).slice(0, 40),
+      texto: String(d.texto).slice(0, 600),
+      em: num(d.em),
+      situacao: (['aberto', 'caminho', 'realizado', 'mudou'] as const).find((s) => s === d.situacao) ?? nao(),
+      doCasal: true,
+    })),
+  };
+}
+
+/** Apelidos e contatos não vão para a IA. */
+export function trocarNomes(texto: string, nomes: [string, string][]): string {
+  let t = texto.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[contato]').replace(/(\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b/g, '[contato]');
+  for (const [nome, por] of nomes) {
+    if (nome.trim().length < 2) continue;
+    t = t.replace(new RegExp(`(?<![\\p{L}{])${nome.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}}])`, 'giu'), por);
+  }
+  return t;
+}

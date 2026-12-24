@@ -1,0 +1,226 @@
+import * as A from '../core/acoes';
+import { suspenso } from '../core/casal';
+import { COMANDOS, ehComando, rodar } from '../core/comandos';
+import { aplicarConfig, config, structuredCloneSimples } from '../core/config';
+import type { Cena, Estado, Quem } from '../core/tipos';
+import { outra } from '../core/tipos';
+import type { Motivo } from '../content/textos';
+import { aplicarVisao, minhasParaEnviar, type Visao } from '../core/visao';
+import { gravar, ler } from '../nativo/guardar';
+import { apagarConta, gravarConta, lerConta } from '../nativo/segredo';
+
+type Bruto = Record<string, unknown>;
+const ESPECIAIS = {
+  conectar: (e: Estado, q: Quem, a: Bruto, em: number) => (A.conectar(e, q, String(a.codigo), em) ? 'ok' : 'nao_vale'),
+  chegar: (e: Estado, q: Quem, _a: Bruto, em: number) => A.chegarNaPergunta(e, q, em),
+  desfazer: (e: Estado) => A.desfazerVinculo(e),
+  manterUso: (e: Estado, q: Quem, _a: Bruto, em: number) => A.decidirUso(e, q, true, em),
+  retirarUso: (e: Estado, q: Quem, _a: Bruto, em: number) => A.decidirUso(e, q, false, em),
+};
+export type Nome = keyof typeof COMANDOS | keyof typeof ESPECIAIS;
+
+export const rodarAqui = (e: Estado, q: Quem, nome: Nome, args: Bruto, em: number): unknown =>
+  ehComando(nome) ? rodar(e, q, nome, args, em) : ESPECIAIS[nome](e, q, args, em);
+
+type Envio = { op: string; nome: string; args: Bruto };
+type Fila = { envios: Envio[]; aceites: number; minhas: string; apagar?: boolean };
+const CHAVE = 'fila-v1';
+const vazia = (): Fila => ({ envios: [], aceites: 0, minhas: '' });
+
+export type FalaDoServidor = { fala: string; proximo: boolean; cena: Cena | null; motivo: Motivo | null; risco: 'nenhum' | 'violencia' | 'vida'; restam: number };
+export const SEM_REDE = Symbol('sem rede');
+class Erro extends Error {
+  constructor(
+    public estado: number,
+    public motivo: string,
+  ) {
+    super(motivo);
+  }
+}
+
+/** Aceites que o servidor não registra sozinho ao rodar um comando. */
+const ACEITES_DAQUI = ['entrada', 'resultado', 'estatisticas', 'percurso', 'intimidade', 'momentos', 'checagem'];
+
+/**
+ * O aparelho roda o comando na hora e guarda uma cópia na fila. A fila vai em ordem, sobrevive sem internet
+ * e só some quando o servidor confirma. A visão do servidor entra quando não há nada na frente dela.
+ */
+export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | null; trocar: (e: Estado) => void; avisar: (semRede: boolean) => void }) {
+  let fila = vazia();
+  let conta: string | null = null;
+  /** Quem espera a palavra do servidor. A resposta pode vir num envio que já estava em curso. */
+  const esperados = new Map<string, (x: unknown) => void>();
+  let correndo: Promise<void> | null = null;
+  const ligado = !!config.servidor;
+  const guardarFila = () => gravar(CHAVE, JSON.stringify(fila)).catch(() => {});
+
+  async function chamar<T>(metodo: string, rota: string, dados?: unknown, segundos = 15): Promise<T> {
+    const corta = new AbortController();
+    const t = setTimeout(() => corta.abort(), segundos * 1000);
+    try {
+      const r = await fetch(config.servidor + rota, {
+        method: metodo,
+        signal: corta.signal,
+        headers: { ...(dados ? { 'content-type': 'application/json' } : {}), ...(conta ? { authorization: `Bearer ${conta}` } : {}) },
+        body: dados ? JSON.stringify(dados) : undefined,
+      });
+      const corpo = await r.json().catch(() => {});
+      if (!r.ok) throw new Erro(r.status, corpo.erro ?? 'falha');
+      return corpo as T;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  function receber(v: Visao) {
+    const e = estado();
+    if (!e || fila.envios.length) return;
+    const novo = structuredCloneSimples(e);
+    aplicarVisao(novo, v);
+    if (JSON.stringify(novo) !== JSON.stringify(e)) trocar(novo);
+  }
+
+  /** Respostas e aceites entram na fila sozinhos, e só depois de os dois permitirem os níveis. */
+  function juntarMeus() {
+    const e = estado();
+    if (!e || !conta) return;
+    const novos = e.aceites.slice(fila.aceites).filter((a) => ACEITES_DAQUI.includes(a.texto));
+    fila.aceites = e.aceites.length;
+    for (const a of novos) fila.envios.push({ op: A.novaOp(), nome: 'aceite', args: { texto: a.texto, aceito: a.aceito, versao: a.versao } });
+    if (!e.casal.ativo) return void (fila.minhas = '');
+    const meus = minhasParaEnviar(e.pessoas[e.ativa]);
+    const marca = JSON.stringify(meus);
+    if (marca === fila.minhas) return;
+    fila.minhas = marca;
+    fila.envios = fila.envios.filter((x) => x.nome !== 'minhas');
+    fila.envios.push({ op: A.novaOp(), nome: 'minhas', args: meus as unknown as Bruto });
+  }
+
+  async function enviarTudo(): Promise<void> {
+    if (fila.apagar) {
+      if (conta) await chamar('POST', '/v1/apagar').catch((x) => { if (!(x instanceof Erro && x.estado === 401)) throw x; });
+      conta = null;
+      await apagarConta();
+      fila = { ...vazia(), envios: fila.envios, aceites: fila.aceites };
+    }
+    if (!conta) {
+      if (!fila.envios.length) return;
+      conta = (await chamar<{ chave: string }>('POST', '/v1/entrar')).chave;
+      await gravarConta(conta);
+      fila.aceites = 0;
+    }
+    juntarMeus();
+    let tamanho = 50;
+    do {
+      const lote = fila.envios.slice(0, tamanho);
+      let r: { visao: Visao; resultados: Bruto };
+      try {
+        r = lote.length ? await chamar('POST', '/v1/fazer', { pedidos: lote }, 60) : { ...(await chamar<{ visao: Visao }>('GET', '/v1/ver')), resultados: {} };
+      } catch (x) {
+        // Um pedido que o servidor não entende não pode prender os outros: manda um por vez e larga só o defeituoso.
+        if (!(x instanceof Erro) || !lote.length || ![400, 413].includes(x.estado)) throw x;
+        if (tamanho === 1) fila.envios.shift();
+        tamanho = 1;
+        continue;
+      }
+      for (const [op, x] of Object.entries(r.resultados)) esperados.get(op)?.(x);
+      const feitos = new Set(lote.map((x) => x.op));
+      fila.envios = fila.envios.filter((x) => !feitos.has(x.op));
+      receber(r.visao);
+      juntarMeus();
+      guardarFila();
+    } while (fila.envios.length);
+  }
+
+  /** A conta não existe mais, por prazo ou por exclusão. O que é da pessoa continua no aparelho, e o vínculo acabou. */
+  async function semConta(x: unknown): Promise<void> {
+    if (x instanceof Erro && x.estado === 401 && conta) {
+      conta = null;
+      await apagarConta();
+      const e = estado();
+      if (e) {
+        const novo = structuredCloneSimples(e);
+        if (novo.casal.ativo || novo.casal.convite) A.desfazerVinculo(novo);
+        trocar(novo);
+      }
+    }
+    throw x;
+  }
+
+  function sincronizar(): Promise<void> {
+    if (!ligado) return Promise.resolve();
+    // Quem chega no meio de um envio espera por ele e manda o que faltou.
+    correndo = (correndo ?? Promise.resolve()).catch(() => {}).then(enviarTudo).catch(semConta);
+    const este = correndo;
+    este.then(() => avisar(false), () => avisar(true)).finally(() => { if (correndo === este) correndo = null; });
+    return este;
+  }
+
+  const entrarNaFila = (nome: string, args: Bruto) => {
+    const op = A.novaOp();
+    fila.envios.push({ op, nome, args });
+    guardarFila();
+    return op;
+  };
+
+  return {
+    ligado,
+    async abrir() {
+      if (!ligado) return;
+      const salva = await ler(CHAVE).catch(() => null);
+      if (salva) fila = { ...vazia(), ...JSON.parse(salva) };
+      conta = await lerConta().catch(() => null);
+      await chamar<{ ajustes: Parameters<typeof aplicarConfig>[0] }>('GET', '/v1/config').then((r) => aplicarConfig(r.ajustes)).catch(() => {});
+      if (!conta) return;
+      await chamar('POST', '/v1/abrir').catch(() => {});
+      await sincronizar().catch(() => {});
+    },
+    mandar(nome: Nome, args: Bruto) {
+      if (!ligado) return;
+      entrarNaFila(nome, args);
+      sincronizar().catch(() => {});
+    },
+    /** Para o que só o servidor pode responder. Sem internet, o pedido sai da fila e nada acontece depois. */
+    async perguntar(nome: Nome, args: Bruto): Promise<unknown> {
+      const op = entrarNaFila(nome, args);
+      let resposta: unknown;
+      esperados.set(op, (x) => (resposta = x));
+      try {
+        await sincronizar();
+        return resposta;
+      } catch {
+        fila.envios = fila.envios.filter((x) => x.op !== op);
+        guardarFila();
+        return SEM_REDE;
+      } finally {
+        esperados.delete(op);
+      }
+    },
+    /** Depois de qualquer mudança no aparelho: manda respostas novas, se for a hora delas. */
+    mudou() {
+      if (!ligado || !conta) return;
+      const antes = fila.envios.length;
+      juntarMeus();
+      if (fila.envios.length === antes) return;
+      guardarFila();
+      sincronizar().catch(() => {});
+    },
+    olhar() {
+      if (ligado && (conta || fila.envios.length || fila.apagar) && !correndo) sincronizar().catch(() => {});
+    },
+    apagar() {
+      if (!ligado) return;
+      fila = { ...vazia(), apagar: true };
+      guardarFila();
+      sincronizar().catch(() => {});
+    },
+    async falar(pedido: Bruto): Promise<FalaDoServidor | null> {
+      if (!ligado) return null;
+      return chamar<FalaDoServidor>('POST', '/v1/ia', pedido, 90).catch(() => null);
+    },
+    baixar: () => (ligado && conta ? chamar<unknown>('GET', '/v1/baixar').catch(() => null) : Promise.resolve(null)),
+  };
+}
+export type Sinc = ReturnType<typeof criarSinc>;
+/** Está esperando algo do outro celular: pergunta mais vezes. */
+export const esperandoPar = (e: Estado) => (e.casal.ativo && !Object.keys(e.casal.niveis).length && !suspenso(e)) || (!!e.casal.convite && !e.casal.ativo) || !!(e.casal.trio && !e.casal.trio.fim) || (e.casal.conectou[outra(e.ativa)] && !e.casal.ativo);

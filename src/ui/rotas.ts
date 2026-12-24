@@ -11,7 +11,8 @@ export type Rotas = {
   Casa: { aba?: 'inicio' | 'relatorio' | 'historia' | 'voce' } | undefined;
   Grupo: { g: number };
   Separada: { g: number };
-  Trio: undefined;
+  Trio: { g?: number } | undefined;
+  Creditos: undefined;
   Contestar: { g: number };
   Respostas: { g: number };
   Momentos: undefined;

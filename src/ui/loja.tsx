@@ -10,6 +10,7 @@ import { perguntaDoAviso } from '../core/momentos';
 import { gravar, ler } from '../nativo/guardar';
 import { configurarWidget, descartarToques, lerToques } from '../nativo/widget';
 import { agendar, ouvirRespostas } from '../nativo/avisos';
+import { criarSinc, esperandoPar, rodarAqui, SEM_REDE, type Nome, type Sinc } from './sinc';
 
 const CHAVE = 'estado-v1';
 /** O percurso fica guardado à parte das respostas. */
@@ -23,6 +24,12 @@ type Loja = {
   agora: number;
   /** Aplica uma ação sobre uma cópia do estado, grava no aparelho e redesenha. Devolve o que a ação devolver. */
   agir: <T>(acao: (e: Estado, agora: number) => T) => T;
+  /** Mexe no que é do casal ou da conta: roda aqui na hora e segue para o servidor, quando há um. */
+  fazer: (nome: Nome, args?: Record<string, unknown>) => unknown;
+  /** Igual, mas espera a palavra do servidor. `SEM_REDE` quando não deu para falar com ele. */
+  perguntar: (nome: Nome, args?: Record<string, unknown>) => Promise<unknown>;
+  sinc: Sinc;
+  semRede: boolean;
   trocarTudo: (e: Estado) => void;
 };
 const Contexto = createContext<Loja | null>(null);
@@ -30,6 +37,13 @@ const Contexto = createContext<Loja | null>(null);
 export function ProvedorLoja({ children }: { children: ReactNode }) {
   const [e, setE] = useState<Estado | null>(null);
   const atual = useRef<Estado | null>(null);
+  const [semRede, setSemRede] = useState(false);
+  // As telas mostram horários: sem isto, um app parado aberto ficaria com a hora de quando foi tocado.
+  const [, bater] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => bater((n) => n + 1), 30_000);
+    return () => clearInterval(t);
+  }, []);
 
   const valor = useMemo(() => {
     const aplicar = (novo: Estado) => {
@@ -41,12 +55,31 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       gravar(CHAVE_PERCURSO, JSON.stringify(percurso)).catch(() => {});
       return gravou;
     };
+    const sinc = criarSinc({ estado: () => atual.current, trocar: (x) => void aplicar(x), avisar: setSemRede });
+    const aqui = <T,>(acao: (e: Estado, agora: number) => T): T => {
+      const copia = structuredCloneSimples(atual.current!);
+      const saida = acao(copia, Date.now() + copia.relogio);
+      aplicar(copia);
+      return saida;
+    };
     return {
       aplicar,
+      sinc,
+      fazer(nome: Nome, args: Record<string, unknown> = {}) {
+        const completo = { id: A.novoId(), ...args };
+        const saida = aqui((x, em) => rodarAqui(x, x.ativa, nome, completo, em));
+        sinc.mandar(nome, completo);
+        return saida;
+      },
+      async perguntar(nome: Nome, args: Record<string, unknown> = {}) {
+        const completo = { id: A.novoId(), ...args };
+        return sinc.ligado ? sinc.perguntar(nome, completo) : aqui((x, em) => rodarAqui(x, x.ativa, nome, completo, em));
+      },
       agir<T>(acao: (e: Estado, agora: number) => T): T {
         const copia = structuredCloneSimples(atual.current!);
         const saida = acao(copia, Date.now() + copia.relogio);
         aplicar(copia);
+        sinc.mudou();
         return saida;
       },
       /** Os toques só saem do widget depois de gravados no banco do app. */
@@ -79,6 +112,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       valor.aplicar(inicial);
       valor.colherWidget().catch(() => {});
       agendar(inicial, inicial.ativa).catch(() => {});
+      valor.sinc.abrir().catch(() => {});
     })();
     return () => {
       vivo = false;
@@ -106,28 +140,40 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') valor.colherWidget().catch(() => {});
+      if (s !== 'active') return;
+      valor.colherWidget().catch(() => {});
+      valor.sinc.olhar();
     });
     return () => sub.remove();
   }, [valor]);
 
-  const dono = e && (config.previa ? e.ativa : 'A');
+  const espera = !!e && esperandoPar(e);
+  useEffect(() => {
+    if (!valor.sinc.ligado) return;
+    const t = setInterval(() => {
+      if (AppState.currentState === 'active') valor.sinc.olhar();
+    }, (espera ? config.sincronizar.esperando : config.sincronizar.segundos) * 1000);
+    return () => clearInterval(t);
+  }, [valor, espera]);
+
+  const dono = e?.ativa;
   const comWidget = !!dono && e.pessoas[dono].permissoes.momentos;
   const pergunta = dono ? perguntaDoAviso(e.pessoas[dono], e.pessoas[outra(dono)].apelido) : '';
   useEffect(() => {
     if (dono) configurarWidget(comWidget, pergunta).catch(() => {});
   }, [dono, comWidget, pergunta]);
 
-  const efeitos = !e || e.pessoas[config.previa ? e.ativa : 'A'].efeitos !== false;
+  const efeitos = !e || e.pessoas[e.ativa].efeitos !== false;
   useEffect(() => ligarVibracao(efeitos), [efeitos]);
 
   if (!e) return null;
-  const eu = config.previa ? e.ativa : 'A';
+  const eu = e.ativa;
   return (
-    <Contexto value={{ e, eu, par: outra(eu), p: e.pessoas[eu], agora: Date.now() + e.relogio, agir: valor.agir, trocarTudo: (x) => void valor.aplicar(x) }}>{children}</Contexto>
+    <Contexto value={{ e, eu, par: outra(eu), p: e.pessoas[eu], agora: Date.now() + e.relogio, agir: valor.agir, fazer: valor.fazer, perguntar: valor.perguntar, sinc: valor.sinc, semRede, trocarTudo: (x) => void valor.aplicar(x) }}>{children}</Contexto>
   );
 }
 
+export { SEM_REDE };
 export function useLoja(): Loja {
   const l = use(Contexto);
   if (!l) throw new Error('useLoja fora do ProvedorLoja');

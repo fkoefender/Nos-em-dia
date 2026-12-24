@@ -9,7 +9,8 @@ import { conversaSobreAvisos } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
-import { adiarOferta, precisaAssinar } from '../core/assinatura';
+import { precisaAssinar } from '../core/assinatura';
+import { limiteDeUso, podeRelatorio, saldo } from '../core/conversas';
 import { montarRelatorio } from '../core/relatorio';
 import { NOME_PASSO, guardarRelatorio, planoGratis } from '../core/plano';
 import { agradecer, combinados, contar, lembrancas, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
@@ -57,7 +58,7 @@ export function Casa() {
 }
 
 function CartaoMomento() {
-  const { p, eu, agora, agir } = useLoja();
+  const { p, eu, agora, agir, fazer } = useLoja();
   const nav = useNavigation();
   const ultimo = p.momentos.at(-1);
   const recente = ultimo && agora - ultimo.em < 60_000 && ultimo.valor !== 'sem_resposta';
@@ -99,7 +100,7 @@ function CartaoMomento() {
 
 function Inicio() {
   const nav = useNavigation();
-  const { e, eu, par, p, agora, agir } = useLoja();
+  const { e, eu, par, p, agora, agir, fazer } = useLoja();
   const [ver, setVer] = useState<number | null>(null);
   const ativo = e.casal.ativo;
   const visoes = GRUPOS.map((g) => ({ g, v: visaoDoGrupo(e, g.id, agora) }));
@@ -193,7 +194,7 @@ function Inicio() {
         <Bloco fundo={cor.solClaro}>
           <T tipo="pequeno">{e.pessoas[par].apelido}, sobre “{obrigado.proposta ?? obrigado.texto}”</T>
           <T tipo="sub">{obrigado.obrigado!.texto}</T>
-          <Botao jeito="contorno" texto="Fechar" onPress={() => agir((x) => void (x.casal.pedidos.find((y) => y.id === obrigado.id)!.obrigado!.visto = true))} />
+          <Botao jeito="contorno" texto="Fechar" onPress={() => fazer('viObrigado', { id: obrigado.id })} />
         </Bloco>
       ) : null}
       {!ativo && (conv?.de === eu || e.casal.conectou[eu]) ? (
@@ -260,7 +261,7 @@ function Inicio() {
 
 /** Depois de notificações sem resposta, o app pergunta. Ele nunca reduz sozinho. */
 function SobreAvisos() {
-  const { p, eu, agir } = useLoja();
+  const { p, eu, agir, fazer } = useLoja();
   const caso = conversaSobreAvisos(p);
   if (!caso) return null;
   const menos = config.avisos.minimoPorDia;
@@ -296,11 +297,11 @@ function Anuncio() {
 }
 
 function CartaoPedido({ id }: { id: string }) {
-  const { e, eu, agir } = useLoja();
+  const { e, eu, agir, fazer } = useLoja();
   const [outra, setOutra] = useState<string | null>(null);
   const x = e.casal.pedidos.find((y) => y.id === id)!;
   const nome = e.pessoas[eu === 'A' ? 'B' : 'A'].apelido;
-  const r = (v: 'aceito' | 'recusado' | 'outra_proposta', t?: string) => agir((s, em) => A.responderPedido(s, eu, id, v, em, t));
+  const r = (v: 'aceito' | 'recusado' | 'outra_proposta', t?: string) => fazer('responderPedido', { id, r: v, proposta: t });
   return (
     <Bloco>
       <T tipo="pequeno">{x.situacao === 'enviado' ? (x.tipo === 'lembrete' ? `Algo importante para ${nome}` : `${nome} pediu`) : `${nome} propôs outra coisa`}</T>
@@ -326,7 +327,7 @@ function CartaoPedido({ id }: { id: string }) {
 
 function Relatorio() {
   const nav = useNavigation();
-  const { e, eu, par, agora, agir } = useLoja();
+  const { e, eu, par, agora, agir, fazer } = useLoja();
   const r = montarRelatorio(e, agora);
   const minhaVez = (id: string) => e.casal.pedidos.find((x) => x.id === id)!;
   if (!r || !r.niveis.length) {
@@ -357,7 +358,7 @@ function Relatorio() {
             <T tipo="sub">Querem continuar com os relatórios e as conversas?</T>
             <T>Os primeiros {diasGratis(e)} dias foram grátis. Nada é cobrado sem você escolher assinar.</T>
             <Botao texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
-            <Botao jeito="contorno" texto="Agora não" onPress={() => agir((x) => adiarOferta(x))} />
+            <Botao jeito="contorno" texto="Agora não" onPress={() => fazer('adiarOferta')} />
           </Bloco>
         )}
         <T tipo="pequeno">O que já foi salvo continua visível, com ou sem assinatura.</T>
@@ -402,7 +403,7 @@ function Relatorio() {
             <T tipo="pequeno">{minha ? `Pedido de ${t.de}, com você` : `Seu pedido, com ${e.pessoas[par].apelido}`}</T>
             {minha ? (
               <>
-                <Escolha quadrado marcado={!!x.feitaEm} texto="Feito" onPress={() => agir((s, em) => A.marcarTarefa(s, eu, t.id, em))} />
+                <Escolha quadrado marcado={!!x.feitaEm} texto="Feito" onPress={() => fazer('marcarTarefa', { id: t.id })} />
                 <T tipo="pequeno">Só você vê esta marca.</T>
               </>
             ) : x.obrigado ? (
@@ -424,29 +425,46 @@ function Relatorio() {
         <T tipo="forte">Próximo passo</T>
         <T tipo="titulo">{r.proximoPasso}</T>
       </Bloco>
-      <Botao texto="Guardar relatório de hoje" onPress={() => { agir((s, em) => guardarRelatorio(s, em)); nav.navigate('Proximo'); }} />
+      <GuardarRelatorio />
       <T tipo="pequeno">
-        {e.casal.relatorios.length ? `Guardados: ${e.casal.relatorios.slice(-4).map(dataCurta).join(', ')}. ` : ''}{planoGratis(e, eu, agora) ? 'O próximo relatório da semana chega 7 dias depois do primeiro.' : 'Um relatório novo chega aos domingos, às 18h.'} Você pode gerar outro quando quiser.
+        {e.casal.relatorios.length ? `Guardados: ${e.casal.relatorios.slice(-4).map(dataCurta).join(', ')}. ` : ''}{planoGratis(e, eu, agora) ? 'O próximo relatório da semana chega 7 dias depois do primeiro.' : 'Um relatório novo chega aos domingos, às 18h.'}
       </T>
     </Tela>
   );
 }
 
+function GuardarRelatorio() {
+  const nav = useNavigation();
+  const { e, eu, p, agora, fazer } = useLoja();
+  const vez = podeRelatorio(e, agora);
+  const guardar = (credito: boolean) => { fazer('relatorio', { credito }); nav.navigate('Proximo'); };
+  if (vez.pode) return <Botao texto="Guardar relatório de hoje" onPress={() => guardar(false)} />;
+  if (vez.motivo === 'plano') return <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />;
+  const temCredito = !semFesta(e, eu, agora) && saldo(p) > 0 && !limiteDeUso(p, agora);
+  return (
+    <Bloco fundo={cor.ceuClaro}>
+      <T tipo="sub">O próximo relatório para guardar abre em {dataCurta(vez.quando)}</T>
+      <T>Ele já faz parte do plano. Os números acima continuam se atualizando.</T>
+      {temCredito ? <Botao jeito="contorno" texto="Usar 1 crédito agora" onPress={() => guardar(true)} /> : null}
+    </Bloco>
+  );
+}
+
 function Apagar({ tipo, id, nome }: { tipo: Parameters<typeof A.apagarItem>[2]; id: string; nome: string }) {
-  const { eu, agir } = useLoja();
+  const { eu, agir, fazer } = useLoja();
   const [certeza, setCerteza] = useState(false);
   if (!certeza) return <Botao jeito="texto" texto="Apagar" leitura={`Apagar ${nome}`} onPress={() => setCerteza(true)} />;
   return (
     <Bloco fundo={cor.solClaro}>
       <T>{tipo === 'combinado' ? 'Este combinado e o agradecimento somem do app para vocês dois. Não dá para desfazer.' : tipo === 'guardado' ? 'Este trecho some do app. Não dá para desfazer.' : 'Some do app, também do que aparece para o seu par. Não dá para desfazer.'}</T>
-      <Botao texto="Apagar agora" onPress={() => agir((x) => A.apagarItem(x, eu, tipo, id))} />
+      <Botao texto="Apagar agora" onPress={() => (tipo === 'combinado' || tipo === 'frase' ? fazer('apagarDoCasal', { tipo, id }) : agir((x) => A.apagarItem(x, eu, tipo, id)))} />
       <Botao jeito="texto" texto="Voltar" onPress={() => setCerteza(false)} />
     </Bloco>
   );
 }
 
 function Agradecer({ id }: { id: string }) {
-  const { eu, agir } = useLoja();
+  const { eu, agir, fazer } = useLoja();
   const [abrir, setAbrir] = useState(false);
   const [palavra, setPalavra] = useState('Obrigado');
   if (!abrir) return <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Agradecer" onPress={() => setAbrir(true)} />;
@@ -462,14 +480,14 @@ function Agradecer({ id }: { id: string }) {
       <T tipo="pequeno">Toque em uma frase para enviar.</T>
       {DESCOBERTAS.agradecer.map((t) => {
         const texto = t.replace('{obrigado}', palavra);
-        return <Botao key={t} jeito="contorno" texto={texto} onPress={() => agir((x, em) => agradecer(x, eu, id, texto, em))} />;
+        return <Botao key={t} jeito="contorno" texto={texto} onPress={() => fazer('agradecer', { id, texto })} />;
       })}
     </>
   );
 }
 
 function Lembranca() {
-  const { eu, p, agora, agir } = useLoja();
+  const { eu, p, agora, agir, fazer } = useLoja();
   const [g] = useState(() => {
     const l = lembrancas(p, agora);
     return l[Math.floor(Math.random() * l.length)];
@@ -493,7 +511,7 @@ function Lembranca() {
 const SITUACAO: Record<Desejo['situacao'], string> = { aberto: 'Em aberto', caminho: 'A caminho', realizado: 'Realizado', mudou: 'Mudou' };
 
 function Historia() {
-  const { e, eu, p, agir, agora } = useLoja();
+  const { e, eu, p, agir, fazer, agora } = useLoja();
   const nav = useNavigation();
   const [lado, setLado] = useState<'minha' | 'nossa'>('minha');
   const [texto, setTexto] = useState('');

@@ -29,7 +29,7 @@ const RITMOS: [string, PlanoId][] = [['A cada 15 dias', 'essencial'], ['Toda sem
 
 export function Planos() {
   const nav = useNavigation();
-  const { e, eu, agora, agir } = useLoja();
+  const { e, eu, agora, agir, fazer } = useLoja();
   // Mensal aberto e nenhum plano marcado: a escolha é sempre da pessoa.
   const [ciclo, setCiclo] = useState<Ciclo>('mes');
   const [plano, setPlano] = useState<PlanoId | null>(null);
@@ -88,7 +88,7 @@ export function Planos() {
             desligado={!plano || !config.previa}
             onPress={() => { agir((x, em) => S.assinar(x, eu, plano!, ciclo, em)); setPlano(null); }}
           />
-          <Botao jeito="contorno" texto="Agora não" onPress={() => { if (oferta) agir((x) => S.adiarOferta(x)); nav.goBack(); }} />
+          <Botao jeito="contorno" texto="Agora não" onPress={() => { if (oferta) fazer('adiarOferta'); nav.goBack(); }} />
           {config.previa ? <T tipo="pequeno">Na prévia, a assinatura é simulada e nada é cobrado.</T> : null}
         </>
       ) : null}

@@ -1,0 +1,64 @@
+export type Linhas<T> = { rows: T[] };
+export type Consulta = { query<T = Record<string, unknown>>(sql: string, valores?: unknown[]): Promise<Linhas<T>> };
+export type Banco = Consulta & { transacao<T>(f: (c: Consulta) => Promise<T>): Promise<T> };
+
+/**
+ * Três cantos separados: quem entra (`contas`), o que foi respondido (`casais`, só por código aleatório)
+ * e os registros que a lei manda guardar (`acessos` e `aceites`). A ligação entre os dois primeiros é cifrada com chave própria.
+ */
+export const TABELAS = `
+create table if not exists contas (
+  id uuid primary key,
+  chave text not null unique,
+  ligacao text not null,
+  prova text not null,
+  criada bigint not null,
+  uso bigint not null
+);
+create table if not exists casais (
+  codigo text primary key,
+  dados text not null,
+  mudou bigint not null
+);
+create table if not exists convites (
+  codigo text primary key,
+  ligacao text not null,
+  ate bigint not null
+);
+create table if not exists aceites (
+  prova text not null,
+  texto text not null,
+  aceito boolean not null,
+  versao text not null,
+  em bigint not null,
+  primary key (prova, texto, em)
+);
+create table if not exists acessos (
+  conta uuid not null,
+  em bigint not null,
+  ip text not null,
+  porta integer
+);
+create index if not exists acessos_em on acessos (em);
+create table if not exists totais (
+  dia date not null,
+  nome text not null,
+  n double precision not null default 0,
+  primary key (dia, nome)
+);
+create table if not exists servidor (
+  nome text primary key,
+  valor text not null
+);
+create table if not exists quedas (
+  de bigint not null,
+  ate bigint not null
+);
+`;
+
+/** Só soma. Não há como voltar de um total para uma pessoa. */
+export async function somar(b: Consulta, agora: number, nome: string, n = 1) {
+  await b.query('insert into totais (dia, nome, n) values ($1, $2, $3) on conflict (dia, nome) do update set n = totais.n + excluded.n', [diaDe(agora), nome, n]);
+}
+/** Dia no horário de Brasília. */
+export const diaDe = (agora: number) => new Date(agora - 3 * 3_600_000).toISOString().slice(0, 10);

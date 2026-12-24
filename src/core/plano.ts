@@ -57,7 +57,7 @@ export function marcarEtapa(e: Estado, q: Quem, id: EtapaPlano) {
 }
 
 /** No primeiro relatório, guarda quantos temas cada pessoa já tinha, para o plano contar só os novos. */
-export function guardarRelatorio(e: Estado, agora: number) {
+export function guardarRelatorio(e: Estado, agora: number, comCredito = false) {
   if (!e.casal.relatorios.length) {
     for (const q of ['A', 'B'] as Quem[]) {
       const p = e.pessoas[q];
@@ -65,6 +65,7 @@ export function guardarRelatorio(e: Estado, agora: number) {
     }
   }
   e.casal.relatorios.push(agora);
+  if (comCredito) (e.casal.relatoriosComCredito ??= []).push(agora);
 }
 
 export type Passo = 'tema' | 'separada' | 'relatorio';

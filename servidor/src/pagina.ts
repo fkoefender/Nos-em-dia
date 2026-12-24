@@ -1,0 +1,41 @@
+import { CONVITE, NOME_APP, PAGINA_CONVITE } from '../../src/content/textos';
+import { config } from '../../src/core/config';
+import { porExtenso } from '../../src/ui/tempo';
+
+export type Lojas = { android: string; iphone: string };
+
+/** Sem o apelido de quem convidou, sem script, sem rastreador. O código aparece para quem precisar digitar. */
+export function paginaDoConvite(codigo: string, vale: boolean): string {
+  const { ligada, segundos, dias } = config.convite.semana;
+  const meio = vale
+    ? `<h1>Você recebeu um convite para o ${NOME_APP}</h1>
+<p>${PAGINA_CONVITE.texto(config.assinatura.diasGratis)}</p>
+${ligada ? `<p class="aviso">${PAGINA_CONVITE.extra(porExtenso(segundos), dias)}</p>` : ''}
+<a class="botao" href="/c/${codigo}/baixar">Baixar o app</a>
+<p>Se o app pedir o convite, digite este código:</p>
+<p class="codigo">${codigo}</p>
+${CONVITE.oQueE.map((t) => `<p>${t}</p>`).join('\n')}`
+    : `<h1>Este convite não vale mais</h1>
+<p>Um convite vale ${config.convite.dias} dias e serve uma vez. Se quiser, peça outro a quem enviou.</p>`;
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${NOME_APP}</title>
+<style>
+body{margin:0;background:#E3F1FB;color:#12263F;font:18px/1.55 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:2.5rem 1.25rem}
+h1{font-size:1.9rem;line-height:1.15;text-wrap:balance}
+.aviso{background:#FFF3CF;border-radius:1rem;padding:1rem}
+.botao{display:block;background:#12263F;color:#fff;text-align:center;text-decoration:none;font-weight:700;border-radius:2rem;padding:1rem;margin:1.5rem 0}
+.botao:focus-visible{outline:3px solid #FF6B5B;outline-offset:3px}
+.codigo{font-size:2rem;font-weight:700;letter-spacing:.3em}
+</style>
+</head>
+<body><main>
+${meio}
+</main></body>
+</html>
+`;
+}
