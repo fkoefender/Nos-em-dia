@@ -1,0 +1,2342 @@
+[
+ {
+  "id": 1,
+  "nome": "Momento do casal",
+  "par": [
+   8,
+   10
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 1,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando pensou em vocês dois nesta semana, o que veio primeiro?",
+    "cenas": [
+     "Um peso",
+     "Nada em especial",
+     "Carinho misturado com preocupação",
+     "Vontade de sorrir"
+    ]
+   },
+   {
+    "id": 2,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Se a relação fosse uma casa, onde vocês estariam hoje?",
+    "cenas": [
+     "Em casas diferentes",
+     "Na mesma casa, em cômodos separados",
+     "No mesmo cômodo, cada um na sua",
+     "Lado a lado, conversando"
+    ]
+   },
+   {
+    "id": 3,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Como você se sentiu no último momento a sós com seu par?",
+    "cenas": [
+     "Só, como se não houvesse ninguém ali",
+     "Distante na maior parte do tempo",
+     "Perto em alguns momentos",
+     "Em boa companhia"
+    ]
+   },
+   {
+    "id": 4,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "O que vem à mente quando pensa no que seu par traz para sua vida?",
+    "cenas": [
+     "Mais perdas do que ganhos",
+     "Pouca coisa",
+     "Algumas coisas boas",
+     "Muita coisa que me faria falta"
+    ]
+   },
+   {
+    "id": 5,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Se você escolhesse de novo hoje, o que faria?",
+    "cenas": [
+     "Seguiria outro caminho",
+     "Ficaria em dúvida",
+     "Escolheria esta relação, com mudanças",
+     "Escolheria esta relação sem hesitar"
+    ]
+   },
+   {
+    "id": 6,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando você fez algo só para cuidar da relação?",
+    "cenas": [
+     "Não me lembro",
+     "Há mais de um mês",
+     "Neste mês",
+     "Nesta semana"
+    ]
+   },
+   {
+    "id": 7,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Como seu par soube da sua última notícia boa?",
+    "cenas": [
+     "Não soube",
+     "Por acaso ou bem depois",
+     "Contei no mesmo dia, depois de outras pessoas",
+     "Foi a primeira pessoa a quem contei"
+    ]
+   },
+   {
+    "id": 8,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "O que você fez com o último incômodo sobre vocês dois?",
+    "cenas": [
+     "Guardei para mim",
+     "Dei sinais, mas não falei",
+     "Falei depois de adiar",
+     "Falei assim que deu"
+    ]
+   },
+   {
+    "id": 9,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Na sua última semana cheia, o que sobrou para a relação?",
+    "cenas": [
+     "Nada",
+     "Só assuntos práticos",
+     "Um momento rápido juntos",
+     "Um tempo que eu protegi"
+    ]
+   },
+   {
+    "id": 10,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando você disse ao seu par o que sente sobre vocês?",
+    "cenas": [
+     "Não me lembro",
+     "Há mais de um mês",
+     "Neste mês",
+     "Nesta semana"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 1,
+    "texto": "Qual foi a última vez que pensar em vocês dois fez você sorrir?"
+   },
+   {
+    "pergunta": 2,
+    "texto": "Se alguém perguntasse hoje como vocês estão, o que você diria sem pensar muito?"
+   },
+   {
+    "pergunta": 7,
+    "texto": "Qual foi a última coisa boa que aconteceu com você, e como seu par reagiu quando soube?"
+   }
+  ],
+  "ideia": "Contem um ao outro, em um minuto cada, um momento bom que viveram juntos neste mês."
+ },
+ {
+  "id": 2,
+  "nome": "Comunicação",
+  "par": [
+   12,
+   13
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 11,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Na última vez que você contou algo importante, o que seu par fez?",
+    "cenas": [
+     "Mudou de assunto ou nem reagiu",
+     "Ouviu pela metade",
+     "Ouviu, mas falou pouco sobre aquilo",
+     "Parou o que fazia e quis saber mais"
+    ]
+   },
+   {
+    "id": 12,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Na última vez que pensou diferente do seu par, o que você fez?",
+    "cenas": [
+     "Não falei, para evitar problema",
+     "Falei só uma parte",
+     "Falei, com algum receio",
+     "Falei com tranquilidade"
+    ]
+   },
+   {
+    "id": 13,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Antes do último assunto delicado, o que passou pela sua cabeça?",
+    "cenas": [
+     "Melhor nem falar",
+     "Preciso ensaiar cada palavra",
+     "Vou esperar um bom momento",
+     "Posso falar do meu jeito"
+    ]
+   },
+   {
+    "id": 14,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando seu par contou algo do próprio dia, como você estava?",
+    "cenas": [
+     "Querendo que acabasse logo",
+     "Com a cabeça em outro lugar",
+     "Ouvindo, sem muita curiosidade",
+     "Com vontade de saber mais"
+    ]
+   },
+   {
+    "id": 15,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Depois da última conversa séria, o que seu par entendeu do que você disse?",
+    "cenas": [
+     "O contrário do que eu quis dizer",
+     "Só uma parte pequena",
+     "Quase tudo, depois que expliquei de novo",
+     "O que eu queria dizer"
+    ]
+   },
+   {
+    "id": 16,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Como você soube do último dia do seu par?",
+    "cenas": [
+     "Não soube",
+     "Soube por acaso",
+     "Perguntei e ouvi um pouco",
+     "Perguntei e ouvi até o fim"
+    ]
+   },
+   {
+    "id": 17,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Como foi o último pedido que você fez ao seu par?",
+    "cenas": [
+     "Não pedi e esperei que percebesse",
+     "Reclamei, mas não disse o que queria",
+     "Pedi por alto",
+     "Disse exatamente o que eu queria"
+    ]
+   },
+   {
+    "id": 18,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Enquanto seu par falava na última conversa difícil, o que você fez?",
+    "cenas": [
+     "Interrompi várias vezes",
+     "Preparei a resposta sem ouvir direito",
+     "Ouvi, mas cortei uma vez",
+     "Ouvi até o fim antes de responder"
+    ]
+   },
+   {
+    "id": 19,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Na última conversa importante, como você soube que tinha entendido seu par?",
+    "cenas": [
+     "Não pensei nisso",
+     "Achei que sabia e respondi",
+     "Fiquei em dúvida e perguntei depois",
+     "Perguntei antes de responder"
+    ]
+   },
+   {
+    "id": 20,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando seu par puxou assunto pela última vez, o que você fez?",
+    "cenas": [
+     "Nem respondi",
+     "Respondi sem olhar",
+     "Respondi e voltei ao que fazia",
+     "Parei e conversei"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 11,
+    "texto": "Na última conversa importante, o que seu par fez que mostrou que estava ouvindo, ou que não estava?"
+   },
+   {
+    "pergunta": 17,
+    "texto": "Qual foi o último pedido que você fez, e com que palavras?"
+   },
+   {
+    "pergunta": 20,
+    "texto": "Ontem, quando seu par puxou assunto, o que você estava fazendo e o que fez em seguida?"
+   }
+  ],
+  "ideia": "Dez minutos por dia sem telas, em que um fala e o outro só pergunta."
+ },
+ {
+  "id": 3,
+  "nome": "Conflitos",
+  "par": [
+   29,
+   30
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 21,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Depois da última discordância, o que você pensou sobre vocês?",
+    "cenas": [
+     "Que a relação podia acabar",
+     "Que aquilo ia pesar por um bom tempo",
+     "Que passaria, com algum desgaste",
+     "Que discordar faz parte e seguimos bem"
+    ]
+   },
+   {
+    "id": 22,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quanto tempo durou a sua última raiva do seu par?",
+    "cenas": [
+     "Ainda não passou",
+     "Vários dias",
+     "Até o dia seguinte",
+     "Algumas horas ou menos"
+    ]
+   },
+   {
+    "id": 23,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando surgiu o último problema entre vocês, como você estava para conversar?",
+    "cenas": [
+     "Sem a menor condição",
+     "Com os nervos à flor da pele",
+     "Com tensão, mas consegui",
+     "Com calma"
+    ]
+   },
+   {
+    "id": 24,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Na última briga, como vocês estavam?",
+    "cenas": [
+     "Um contra o outro",
+     "Cada um por si",
+     "Às vezes juntos, às vezes em lados opostos",
+     "Juntos contra o problema"
+    ]
+   },
+   {
+    "id": 25,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Na última briga, você pensou que seu par poderia ir embora?",
+    "cenas": [
+     "Tive certeza de que iria",
+     "Pensei nisso o tempo todo",
+     "Pensei por um instante",
+     "Nem pensei nisso"
+    ]
+   },
+   {
+    "id": 26,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Como começou a última conversa difícil que você puxou?",
+    "cenas": [
+     "Com uma acusação",
+     "Com “você sempre” ou “você nunca”",
+     "Com o fato, mas em tom de cobrança",
+     "Com o que aconteceu e como me senti"
+    ]
+   },
+   {
+    "id": 27,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Na última discussão, o que você disse?",
+    "cenas": [
+     "Xingamento ou algo para humilhar",
+     "Ironia ou deboche",
+     "Uma palavra dura, e voltei atrás",
+     "Nada de que eu me arrependa"
+    ]
+   },
+   {
+    "id": 28,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "No último problema entre vocês, o que você disse sobre a sua parte?",
+    "cenas": [
+     "Que a culpa era toda do meu par",
+     "Nada, só pensei nela",
+     "Assumi, seguido de um “mas”",
+     "Assumi sem rodeios"
+    ]
+   },
+   {
+    "id": 29,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando a última conversa esquentou, o que você fez?",
+    "cenas": [
+     "Saí ou me calei, sem avisar",
+     "Fiquei ali, mas parei de responder",
+     "Disse que estava difícil continuar",
+     "Segui na conversa ou pedi uma pausa"
+    ]
+   },
+   {
+    "id": 30,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Depois da última discussão interrompida, o que você fez?",
+    "cenas": [
+     "Deixei o assunto morrer",
+     "Só voltei a ele em outra briga",
+     "Voltei depois de vários dias",
+     "Voltei assim que me acalmei"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 26,
+    "texto": "Pense na última discussão: qual foi a sua primeira frase?"
+   },
+   {
+    "pergunta": 27,
+    "texto": "O que você disse ou fez de que não gostou depois?"
+   },
+   {
+    "pergunta": 30,
+    "texto": "Como a conversa terminou, e quem voltou ao assunto?"
+   }
+  ],
+  "ideia": "Combinem uma palavra de pausa e o horário em que a conversa será retomada."
+ },
+ {
+  "id": 4,
+  "nome": "Reparação e perdão",
+  "par": [
+   32,
+   35
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 31,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Depois das últimas pazes, o que ficou em você?",
+    "cenas": [
+     "O mesmo peso de antes",
+     "Um clima estranho por dias",
+     "Alívio, com um resto de mágoa",
+     "Alívio de verdade"
+    ]
+   },
+   {
+    "id": 32,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Na última briga, o que você sentiu sobre coisas antigas?",
+    "cenas": [
+     "Todas voltaram",
+     "Uma delas doeu de novo",
+     "Lembrei de algo, mas passou",
+     "Só pensei no assunto do momento"
+    ]
+   },
+   {
+    "id": 33,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Como seu par recebeu o seu último pedido de desculpas?",
+    "cenas": [
+     "Usou contra mim",
+     "Fez pouco caso",
+     "Aceitou, mas continuou distante",
+     "Aceitou e se aproximou"
+    ]
+   },
+   {
+    "id": 34,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Na última vez que seu par magoou você, o que fez ao saber?",
+    "cenas": [
+     "Disse que não era nada",
+     "Só se justificou",
+     "Reconheceu depois de um tempo",
+     "Quis entender e cuidar"
+    ]
+   },
+   {
+    "id": 35,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Como está hoje a última coisa que você perdoou?",
+    "cenas": [
+     "Viva, como se fosse hoje",
+     "Guardada, para lembrar se precisar",
+     "Quase resolvida em mim",
+     "Resolvida em mim"
+    ]
+   },
+   {
+    "id": 36,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Como foi o seu último pedido de desculpas?",
+    "cenas": [
+     "Não pedi",
+     "“Desculpa se você se ofendeu”",
+     "“Desculpa por tudo”",
+     "“Desculpa por isso”, dizendo o que fiz"
+    ]
+   },
+   {
+    "id": 37,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Depois da última briga, o que você fez para se aproximar?",
+    "cenas": [
+     "Nada, esperei meu par",
+     "Dei sinais, mas não falei",
+     "Fui depois que meu par deu sinais",
+     "Dei o primeiro passo"
+    ]
+   },
+   {
+    "id": 38,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Na última discussão, você citou algo já resolvido?",
+    "cenas": [
+     "Citei mais de uma coisa",
+     "Citei uma, para provar que tinha razão",
+     "Quase citei, mas parei",
+     "Fiquei só no assunto do dia"
+    ]
+   },
+   {
+    "id": 39,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "O que aconteceu com a última mudança que você prometeu?",
+    "cenas": [
+     "Ficou na promessa",
+     "Durou poucos dias",
+     "Mudei em parte",
+     "Mudei, e dá para notar"
+    ]
+   },
+   {
+    "id": 40,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando seu par tentou fazer as pazes com um gesto simples, o que você fez?",
+    "cenas": [
+     "Recusei",
+     "Ignorei",
+     "Aceitei depois de um tempo",
+     "Aceitei na hora"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 32,
+    "texto": "Existe algum assunto antigo que ainda dói quando vocês brigam? Quando apareceu pela última vez?"
+   },
+   {
+    "pergunta": 36,
+    "texto": "Como foi o seu último pedido de desculpas? Tente repetir as palavras."
+   },
+   {
+    "pergunta": 39,
+    "texto": "O que você prometeu mudar e o que já mudou?"
+   }
+  ],
+  "ideia": "Cada um pede desculpas por uma coisa pequena e específica, sem usar “mas”."
+ },
+ {
+  "id": 5,
+  "nome": "Confiança e honestidade",
+  "par": [
+   41,
+   42
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 41,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Na última vez que seu par explicou onde estava ou o que fez, o que você pensou?",
+    "cenas": [
+     "Que era mentira",
+     "Que faltava alguma coisa",
+     "Que devia ser verdade",
+     "Que era verdade, sem precisar conferir"
+    ]
+   },
+   {
+    "id": 42,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Na última vez que seu par demorou a responder, qual foi o seu primeiro pensamento?",
+    "cenas": [
+     "Que estava me enganando",
+     "Que havia algo errado entre nós",
+     "Estranhei, mas logo passou",
+     "Que devia ter outra coisa para fazer"
+    ]
+   },
+   {
+    "id": 43,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Na última decisão do seu par que afetou vocês, em quem ele ou ela pensou?",
+    "cenas": [
+     "Só em si",
+     "Mais em si do que em nós",
+     "Em nós, mas sem me perguntar",
+     "Em nós, e me perguntou"
+    ]
+   },
+   {
+    "id": 44,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Como estão os limites de vocês com amizades e redes sociais?",
+    "cenas": [
+     "São motivo de briga",
+     "Algo me incomoda, e não falei",
+     "Estão bons, com uma dúvida ou outra",
+     "Estão claros, e me sinto em paz"
+    ]
+   },
+   {
+    "id": 45,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Se seu par soubesse hoje de tudo o que você não contou, como você ficaria?",
+    "cenas": [
+     "Em pânico",
+     "Com vergonha ou preocupação",
+     "Com um leve desconforto",
+     "Em paz"
+    ]
+   },
+   {
+    "id": 46,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "O que aconteceu com o último combinado que dependia de você?",
+    "cenas": [
+     "Não cumpri nem falei nada",
+     "Cumpri só depois da cobrança",
+     "Cumpri em parte ou com atraso",
+     "Cumpri como combinamos"
+    ]
+   },
+   {
+    "id": 47,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Neste mês, você deixou de contar algo que faria diferença para seu par?",
+    "cenas": [
+     "Sim, e escondi de propósito",
+     "Sim, e mudei de assunto quando surgiu",
+     "Sim, mas pretendo contar",
+     "Não, contei o que importava"
+    ]
+   },
+   {
+    "id": 48,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Na última vez que a verdade deixaria você em desvantagem, o que você disse?",
+    "cenas": [
+     "Uma mentira",
+     "Uma versão que me favorecia",
+     "A verdade, depois de insistência",
+     "A verdade, desde o início"
+    ]
+   },
+   {
+    "id": 49,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando percebeu que não cumpriria um combinado, o que você fez?",
+    "cenas": [
+     "Esperei que ninguém notasse",
+     "Expliquei só depois da cobrança",
+     "Avisei em cima da hora",
+     "Avisei assim que soube"
+    ]
+   },
+   {
+    "id": 50,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando alguém convidou você a passar de um limite do casal, o que você fez?",
+    "cenas": [
+     "Fui adiante",
+     "Deixei a conversa continuar",
+     "Cortei, sem dizer o motivo",
+     "Deixei o limite claro"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 42,
+    "texto": "Quando seu par avisou que ia se atrasar pela última vez, qual foi o seu primeiro pensamento?"
+   },
+   {
+    "pergunta": 46,
+    "texto": "Qual foi o último combinado entre vocês, e o que aconteceu com ele?"
+   },
+   {
+    "pergunta": 47,
+    "texto": "Há algo que você preferiria que seu par não descobrisse? Não precisa dizer o quê."
+   }
+  ],
+  "ideia": "Façam um combinado pequeno, com dia e hora, e cumpram."
+ },
+ {
+  "id": 6,
+  "nome": "Segurança emocional",
+  "par": [
+   51,
+   53
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 51,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "No seu último momento difícil, onde estava seu par?",
+    "cenas": [
+     "Longe, e não quis saber",
+     "Soube, mas seguiu a vida",
+     "Ajudou do jeito que deu",
+     "Ao meu lado"
+    ]
+   },
+   {
+    "id": 52,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando você mostrou fragilidade pela última vez, o que recebeu?",
+    "cenas": [
+     "Crítica ou piada",
+     "Um “deixa disso”",
+     "Um conselho rápido",
+     "Cuidado, sem julgamento"
+    ]
+   },
+   {
+    "id": 53,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "No último problema que apareceu, com quem você sentiu que contava?",
+    "cenas": [
+     "Só comigo, como sempre",
+     "Comigo, porque pedir daria trabalho",
+     "Com meu par, em uma parte",
+     "Com meu par, do começo ao fim"
+    ]
+   },
+   {
+    "id": 54,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Que lugar você sentiu que teve na semana do seu par?",
+    "cenas": [
+     "Nenhum",
+     "O que sobrou depois de tudo",
+     "Um bom lugar, em alguns momentos",
+     "Um lugar importante"
+    ]
+   },
+   {
+    "id": 55,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando você procurou apoio no seu par, o que encontrou?",
+    "cenas": [
+     "Uma porta fechada",
+     "Pressa ou impaciência",
+     "Atenção por um momento",
+     "Acolhimento"
+    ]
+   },
+   {
+    "id": 56,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "No último dia de medo ou tristeza, o que você fez?",
+    "cenas": [
+     "Escondi do meu par",
+     "Esperei que percebesse",
+     "Contei depois que passou",
+     "Procurei meu par na hora"
+    ]
+   },
+   {
+    "id": 57,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Na última vez que seu par precisou de você, o que você fez?",
+    "cenas": [
+     "Não percebi ou evitei",
+     "Disse que veria depois",
+     "Ajudei, com a cabeça em outro lugar",
+     "Parei e dei atenção"
+    ]
+   },
+   {
+    "id": 58,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando seu par contou o que sentia, qual foi a sua primeira resposta?",
+    "cenas": [
+     "“Lá vem você de novo”",
+     "“Não é para tanto”",
+     "“Entendo, mas...”",
+     "“Me conta mais”"
+    ]
+   },
+   {
+    "id": 59,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "No último desabafo do seu par, o que você fez primeiro?",
+    "cenas": [
+     "Mudei de assunto",
+     "Disse o que deveria fazer",
+     "Ouvi e depois dei minha opinião",
+     "Perguntei do que precisava"
+    ]
+   },
+   {
+    "id": 60,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando percebeu que seu par não estava bem, o que você fez?",
+    "cenas": [
+     "Preferi me afastar",
+     "Notei, mas não falei nada",
+     "Perguntei se estava tudo bem",
+     "Fiquei por perto e ofereci carinho"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 51,
+    "texto": "No seu último dia ruim, o que seu par fez quando soube?"
+   },
+   {
+    "pergunta": 56,
+    "texto": "Qual foi a última preocupação que você guardou só para você, e por quê?"
+   },
+   {
+    "pergunta": 58,
+    "texto": "Na última vez que seu par se queixou de algo, qual foi a sua primeira resposta?"
+   }
+  ],
+  "ideia": "Quando um desabafar, o outro pergunta: “Você quer ajuda, companhia ou só que eu escute?”"
+ },
+ {
+  "id": 7,
+  "nome": "Respeito e liberdade",
+  "par": [
+   61,
+   62
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 61,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando você foi do seu jeito nesta semana, como seu par reagiu?",
+    "cenas": [
+     "Tentou me mudar",
+     "Fez um comentário que incomodou",
+     "Aceitou, sem entender muito",
+     "Respeitou"
+    ]
+   },
+   {
+    "id": 62,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "O que aconteceu com o último plano seu que não incluía seu par?",
+    "cenas": [
+     "Desisti para evitar problema",
+     "Fui, e ouvi cobranças depois",
+     "Fui, depois de negociar bastante",
+     "Fui com tranquilidade"
+    ]
+   },
+   {
+    "id": 63,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": true,
+    "tela": "Antes de contar algo de que seu par não ia gostar, o que você sentiu?",
+    "cenas": [
+     "Medo do que poderia fazer comigo",
+     "Medo de uma explosão",
+     "Receio de uma discussão",
+     "Tranquilidade para contar"
+    ]
+   },
+   {
+    "id": 64,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Na última decisão do casal, quanto pesou a sua opinião?",
+    "cenas": [
+     "Ninguém me perguntou",
+     "Falei, e nada mudou",
+     "Pesou em parte",
+     "Pesou tanto quanto a do meu par"
+    ]
+   },
+   {
+    "id": 65,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando seu par defendeu uma ideia diferente da sua, o que você pensou?",
+    "cenas": [
+     "Que era bobagem",
+     "Que não valia a pena ouvir",
+     "Que fazia algum sentido",
+     "Que valia a pena entender"
+    ]
+   },
+   {
+    "id": 66,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Depois do último “não” do seu par, o que você fez?",
+    "cenas": [
+     "Insisti até conseguir",
+     "Fechei a cara ou cobrei depois",
+     "Insisti uma vez e parei",
+     "Aceitei"
+    ]
+   },
+   {
+    "id": 67,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Antes da sua última decisão que afetava os dois, o que você fez?",
+    "cenas": [
+     "Decidi e não contei",
+     "Decidi e avisei",
+     "Perguntei, com a decisão quase pronta",
+     "Perguntei antes de decidir"
+    ]
+   },
+   {
+    "id": 68,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Neste mês, como você lidou com o celular do seu par?",
+    "cenas": [
+     "Olhei escondido ou rastreei",
+     "Pedi para ver, por desconfiança",
+     "Tive vontade de olhar, mas não olhei",
+     "Nem pensei em olhar"
+    ]
+   },
+   {
+    "id": 69,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Na última vez que seu par saiu sem você, o que você fez?",
+    "cenas": [
+     "Tentei impedir",
+     "Reclamei ou mandei várias mensagens",
+     "Aceitei, com algum incômodo",
+     "Incentivei"
+    ]
+   },
+   {
+    "id": 70,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Na última vez que falou do seu par diante de outras pessoas, como foi?",
+    "cenas": [
+     "Fiz uma piada que diminuiu meu par",
+     "Reclamei ou corrigi ali mesmo",
+     "Falei pouco, sem elogiar nem criticar",
+     "Falei com respeito e carinho"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 64,
+    "texto": "Conte uma decisão recente do casal: quem deu a palavra final?"
+   },
+   {
+    "pergunta": 66,
+    "texto": "Qual foi o último “não” que você ouviu do seu par, e o que você fez depois?"
+   },
+   {
+    "pergunta": 69,
+    "texto": "Na última vez que seu par saiu sem você, como você reagiu?"
+   }
+  ],
+  "ideia": "Cada um escolhe um tempo só seu, e o outro ajuda a fazer acontecer."
+ },
+ {
+  "id": 8,
+  "nome": "Afeto e admiração",
+  "par": [
+   72,
+   74
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 71,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "O que seu par fez neste mês que você admirou?",
+    "cenas": [
+     "Nada me ocorre",
+     "Preciso pensar bastante",
+     "Lembro de uma coisa",
+     "Lembro de várias"
+    ]
+   },
+   {
+    "id": 72,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando você teve o último sinal de que seu par valoriza você?",
+    "cenas": [
+     "Não me lembro",
+     "Há mais de um mês",
+     "Neste mês",
+     "Nesta semana"
+    ]
+   },
+   {
+    "id": 73,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando seu par fez um gesto pequeno de carinho, o que você sentiu?",
+    "cenas": [
+     "Incômodo",
+     "Nada",
+     "Algo bom, que logo passou",
+     "Carinho que durou"
+    ]
+   },
+   {
+    "id": 74,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "O que aconteceu com a última coisa que você fez pelos dois?",
+    "cenas": [
+     "Só recebi crítica",
+     "Passou em branco",
+     "Meu par notou quando mostrei",
+     "Meu par notou por conta própria"
+    ]
+   },
+   {
+    "id": 75,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Na última vez que esteve com seu par entre outras pessoas, o que você sentiu?",
+    "cenas": [
+     "Vergonha",
+     "Vontade de estar em outro lugar",
+     "Tranquilidade",
+     "Orgulho"
+    ]
+   },
+   {
+    "id": 76,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Como foi o seu último agradecimento ao seu par?",
+    "cenas": [
+     "Não me lembro",
+     "Foi em uma data especial",
+     "Foi rápido, no automático",
+     "Foi por algo comum, e eu disse o quê"
+    ]
+   },
+   {
+    "id": 77,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando você fez o último elogio sincero ao seu par?",
+    "cenas": [
+     "Não me lembro",
+     "Há mais de um mês",
+     "Neste mês",
+     "Nesta semana"
+    ]
+   },
+   {
+    "id": 78,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Como foi o último carinho que você fez no seu par?",
+    "cenas": [
+     "Não me lembro",
+     "Meu par pediu",
+     "Foi costume, na chegada ou na saída",
+     "Foi por vontade minha, sem motivo especial"
+    ]
+   },
+   {
+    "id": 79,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Nesta semana, o que você mais comentou sobre seu par?",
+    "cenas": [
+     "Só defeitos",
+     "Mais defeitos do que qualidades",
+     "Um pouco de cada",
+     "Mais qualidades"
+    ]
+   },
+   {
+    "id": 80,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "O que você fez nesta semana só para alegrar ou facilitar o dia do seu par?",
+    "cenas": [
+     "Nada",
+     "Pensei em algo, mas não fiz",
+     "Fiz algo porque pediu",
+     "Fiz algo por minha conta"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 71,
+    "texto": "O que seu par fez nesta semana que você admirou?"
+   },
+   {
+    "pergunta": 72,
+    "texto": "Qual foi o último elogio que você recebeu do seu par?"
+   },
+   {
+    "pergunta": 76,
+    "texto": "Pelo que você agradeceu nos últimos três dias?"
+   }
+  ],
+  "ideia": "Um agradecimento por dia, dizendo exatamente o que o outro fez."
+ },
+ {
+  "id": 9,
+  "nome": "Intimidade e sexualidade",
+  "par": [
+   86,
+   89
+  ],
+  "opcional": true,
+  "perguntas": [
+   {
+    "id": 81,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando pensou em intimidade com seu par neste mês, o que veio?",
+    "cenas": [
+     "Vontade de evitar",
+     "Indiferença",
+     "Desejo em alguns momentos",
+     "Desejo de estar perto"
+    ]
+   },
+   {
+    "id": 82,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Como você percebeu o desejo do seu par por você neste mês?",
+    "cenas": [
+     "Percebi que me evitou",
+     "Não percebi nenhum sinal",
+     "Percebi um ou outro sinal",
+     "Percebi com clareza"
+    ]
+   },
+   {
+    "id": 83,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Se vocês fossem falar de sexo hoje, como você ficaria?",
+    "cenas": [
+     "Eu fugiria da conversa",
+     "Com muita vergonha ou tensão",
+     "Com timidez, mas falaria",
+     "À vontade"
+    ]
+   },
+   {
+    "id": 84,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": true,
+    "tela": "Na última vez que você não queria algo íntimo, o que aconteceu?",
+    "cenas": [
+     "Aconteceu mesmo assim",
+     "Cedi à insistência",
+     "Meu par insistiu, mas parou",
+     "Meu par respeitou na hora"
+    ]
+   },
+   {
+    "id": 85,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Como foi a vida íntima de vocês neste mês, para você?",
+    "cenas": [
+     "Algo que me fez mal",
+     "Deixou a desejar",
+     "Boa, com pontos a conversar",
+     "Boa"
+    ]
+   },
+   {
+    "id": 86,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "O que você já disse ao seu par sobre o que gosta e não gosta?",
+    "cenas": [
+     "Nada",
+     "Dei sinais, mas não falei",
+     "Falei de uma parte",
+     "Falei com clareza"
+    ]
+   },
+   {
+    "id": 87,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "No último momento íntimo, como você soube se seu par estava à vontade?",
+    "cenas": [
+     "Não pensei nisso",
+     "Supus que sim",
+     "Observei os sinais",
+     "Perguntei"
+    ]
+   },
+   {
+    "id": 88,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando você fez o último carinho sem pensar em sexo?",
+    "cenas": [
+     "Não me lembro",
+     "Há mais de um mês",
+     "Neste mês",
+     "Nesta semana"
+    ]
+   },
+   {
+    "id": 89,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando algo incomodou você na intimidade, o que você fez?",
+    "cenas": [
+     "Passei a evitar o contato",
+     "Continuei, sem dizer nada",
+     "Falei por alto",
+     "Falei com meu par"
+    ]
+   },
+   {
+    "id": 90,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Na última vez que não estava com vontade, como você disse?",
+    "cenas": [
+     "Não disse nada",
+     "Inventei uma desculpa",
+     "Disse que não, com irritação",
+     "Disse com clareza e gentileza"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 83,
+    "texto": "Quando vocês falaram sobre intimidade pela última vez, como você se sentiu?"
+   },
+   {
+    "pergunta": 86,
+    "texto": "Há algo de que você gostaria e ainda não disse? Não precisa contar o quê."
+   },
+   {
+    "pergunta": 88,
+    "texto": "Qual foi o último carinho entre vocês que não tinha outra intenção?"
+   }
+  ],
+  "ideia": "Cada um completa a frase “eu me sinto perto de você quando...”. Ninguém precisa fazer nada além de ouvir."
+ },
+ {
+  "id": 10,
+  "nome": "Rotina e tarefas",
+  "par": [
+   91,
+   92
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 91,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Na última semana, como ficou a divisão das tarefas?",
+    "cenas": [
+     "Quase tudo para uma pessoa",
+     "Bem desigual",
+     "Um pouco desigual",
+     "Justa para os dois"
+    ]
+   },
+   {
+    "id": 92,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Nesta semana, quanto pesou para você lembrar do que havia para fazer?",
+    "cenas": [
+     "Pesou tudo sobre mim",
+     "Pesou bastante",
+     "Pesou um pouco",
+     "Não pesou"
+    ]
+   },
+   {
+    "id": 93,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "No último dia corrido, como vocês funcionaram?",
+    "cenas": [
+     "Um atrapalhou o outro",
+     "Cada um por si",
+     "Com ajuda em alguns momentos",
+     "Como um time"
+    ]
+   },
+   {
+    "id": 94,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "O que seu par disse por último sobre o que você faz pela rotina?",
+    "cenas": [
+     "Só reclamou",
+     "Nada",
+     "Reconheceu quando perguntei",
+     "Reconheceu por conta própria"
+    ]
+   },
+   {
+    "id": 95,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Como foi a rotina de vocês nesta semana?",
+    "cenas": [
+     "Difícil de carregar",
+     "Cansativa na maior parte dos dias",
+     "Normal, com alguns apertos",
+     "Leve"
+    ]
+   },
+   {
+    "id": 96,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "O que aconteceu com a sua última tarefa?",
+    "cenas": [
+     "Não fiz",
+     "Fiz depois de várias cobranças",
+     "Fiz depois de um lembrete",
+     "Fiz sem ninguém lembrar"
+    ]
+   },
+   {
+    "id": 97,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando surgiu a última tarefa nova, o que você fez?",
+    "cenas": [
+     "Deixei de lado e reclamei depois",
+     "Supus que meu par faria",
+     "Fiz sem combinar",
+     "Combinei quem faria"
+    ]
+   },
+   {
+    "id": 98,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando seu par fez uma tarefa de um jeito diferente do seu, o que você fez?",
+    "cenas": [
+     "Critiquei",
+     "Refiz sem falar nada",
+     "Expliquei o meu jeito",
+     "Deixei como estava"
+    ]
+   },
+   {
+    "id": 99,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando notou cansaço no seu par, o que você fez com as tarefas?",
+    "cenas": [
+     "Nada",
+     "Comentei, mas não ajudei",
+     "Ajudei quando pediu",
+     "Assumi uma sem esperar o pedido"
+    ]
+   },
+   {
+    "id": 100,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Como seu par soube da sua última mudança de planos?",
+    "cenas": [
+     "Depois que já tinha acontecido",
+     "Em cima da hora",
+     "Avisei com alguma antecedência",
+     "Avisei cedo, e vimos juntos o que mudava"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 92,
+    "texto": "O que precisou ser lembrado nesta semana, e quem lembrou?"
+   },
+   {
+    "pergunta": 96,
+    "texto": "Qual tarefa você fez sem ninguém pedir?"
+   },
+   {
+    "pergunta": 98,
+    "texto": "Quando seu par fez algo de um jeito diferente do seu, o que você disse?"
+   }
+  ],
+  "ideia": "Passem uma tarefa inteira de uma pessoa para a outra, inclusive a parte de lembrar."
+ },
+ {
+  "id": 11,
+  "nome": "Dinheiro",
+  "par": [
+   106,
+   109
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 101,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando o assunto foi dinheiro pela última vez, como você ficou?",
+    "cenas": [
+     "Fugi da conversa",
+     "Com tensão do começo ao fim",
+     "Com certo incômodo",
+     "Com tranquilidade"
+    ]
+   },
+   {
+    "id": 102,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Se sobrasse dinheiro neste mês, como vocês escolheriam o destino?",
+    "cenas": [
+     "Daria briga",
+     "Cada um iria para um lado",
+     "Chegaríamos a um meio-termo",
+     "Escolheríamos coisas parecidas"
+    ]
+   },
+   {
+    "id": 103,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Depois da sua última compra só para você, o que você sentiu?",
+    "cenas": [
+     "Vergonha, e escondi",
+     "Culpa por alguns dias",
+     "Uma dúvida rápida",
+     "Tranquilidade"
+    ]
+   },
+   {
+    "id": 104,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Somando dinheiro e trabalho em casa, como está a parte de cada um?",
+    "cenas": [
+     "Muito injusta",
+     "Pesa mais para um lado",
+     "Quase equilibrada",
+     "Justa para os dois"
+    ]
+   },
+   {
+    "id": 105,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": true,
+    "tela": "Se você precisasse hoje do dinheiro que é dos dois, o que aconteceria?",
+    "cenas": [
+     "Meu par não deixaria",
+     "Eu teria de pedir permissão",
+     "Eu conversaria, com algum receio",
+     "Eu usaria ou conversaria com liberdade"
+    ]
+   },
+   {
+    "id": 106,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Como seu par soube da sua última dívida ou compra grande?",
+    "cenas": [
+     "Ainda não sabe",
+     "Descobriu sem eu contar",
+     "Contei depois",
+     "Contei antes"
+    ]
+   },
+   {
+    "id": 107,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "O que aconteceu com o último limite de gastos que vocês combinaram?",
+    "cenas": [
+     "Passei dele e escondi",
+     "Passei dele e contei depois",
+     "Passei um pouco e avisei antes",
+     "Cumpri"
+    ]
+   },
+   {
+    "id": 108,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Na última discussão sobre dinheiro, você usou quem ganha ou quem paga como argumento?",
+    "cenas": [
+     "Sim, para mandar na decisão",
+     "Sim, para cobrar",
+     "Pensei em usar, mas não usei",
+     "Nem pensei nisso"
+    ]
+   },
+   {
+    "id": 109,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando você falou com seu par sobre as contas pela última vez?",
+    "cenas": [
+     "Não falei",
+     "Quando já tinham virado problema",
+     "Perto do vencimento",
+     "Antes de qualquer aperto"
+    ]
+   },
+   {
+    "id": 110,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Neste mês, o que você fez por um plano de dinheiro dos dois?",
+    "cenas": [
+     "Gastei o que era do plano",
+     "Nada",
+     "Conversei sobre ele",
+     "Guardei ou organizei algo"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 101,
+    "texto": "Como foi a última conversa de vocês sobre dinheiro?"
+   },
+   {
+    "pergunta": 106,
+    "texto": "Qual foi a última compra importante, e quando seu par ficou sabendo?"
+   },
+   {
+    "pergunta": 109,
+    "texto": "Quem sabe hoje quanto vocês devem e quanto têm guardado?"
+   }
+  ],
+  "ideia": "Vinte minutos para olhar as contas juntos, sem decidir nada, só para ver o mesmo número."
+ },
+ {
+  "id": 12,
+  "nome": "Família, filhos e amizades",
+  "par": [
+   112,
+   115
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 111,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "No último atrito com a família, de que lado você sentiu seu par?",
+    "cenas": [
+     "Contra mim",
+     "Em cima do muro",
+     "Comigo, mas só em particular",
+     "Comigo, na frente de todos"
+    ]
+   },
+   {
+    "id": 112,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quanto a família pesou na última decisão de vocês?",
+    "cenas": [
+     "Decidiu por nós",
+     "Pesou mais do que eu gostaria",
+     "Opinou, e nós decidimos",
+     "Respeitou o nosso espaço"
+    ]
+   },
+   {
+    "id": 113,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Sobre ter filhos ou criar os que vocês têm, onde vocês estão?",
+    "cenas": [
+     "Em lados opostos",
+     "Evitando o assunto",
+     "Perto, com pontos a resolver",
+     "De acordo no principal"
+    ]
+   },
+   {
+    "id": 114,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "No último encontro com pessoas próximas do seu par, como você se sentiu?",
+    "cenas": [
+     "Como quem não deveria estar ali",
+     "Com vontade de ir embora",
+     "Bem com algumas pessoas",
+     "Em casa"
+    ]
+   },
+   {
+    "id": 115,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Neste mês, quanto espaço sobrou só para o casal?",
+    "cenas": [
+     "Nenhum",
+     "Só quando algo foi cancelado",
+     "Um pouco",
+     "O suficiente, e foi respeitado"
+    ]
+   },
+   {
+    "id": 116,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "No último pedido da família que envolvia os dois, o que você fez?",
+    "cenas": [
+     "Respondi e não contei",
+     "Respondi e avisei depois",
+     "Dei a entender a resposta antes de conversar",
+     "Conversei com meu par antes de responder"
+    ]
+   },
+   {
+    "id": 117,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "No último encontro com alguém importante para seu par, como você agiu?",
+    "cenas": [
+     "Com grosseria",
+     "Com frieza",
+     "Com educação",
+     "Com atenção e gentileza"
+    ]
+   },
+   {
+    "id": 118,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "O que você fez com a última queixa sobre seu par?",
+    "cenas": [
+     "Contei a outras pessoas, e não a ele ou ela",
+     "Contei primeiro a outras pessoas",
+     "Guardei até conseguir falar com meu par",
+     "Falei logo com meu par"
+    ]
+   },
+   {
+    "id": 119,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Na última conversa sobre filhos, ou sobre a ideia de ter, o que você fez?",
+    "cenas": [
+     "Impus a minha vontade",
+     "Insisti até a conversa acabar",
+     "Expliquei meu lado e ouvi um pouco",
+     "Ouvi tanto quanto falei"
+    ]
+   },
+   {
+    "id": 120,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Como seu par soube por último de um compromisso da sua família?",
+    "cenas": [
+     "No próprio dia",
+     "Por outra pessoa",
+     "Por mim, já confirmado",
+     "Por mim, antes de confirmar"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 111,
+    "texto": "Na última situação difícil com a família, o que seu par fez?"
+   },
+   {
+    "pergunta": 112,
+    "texto": "Qual foi a última decisão de vocês em que outra pessoa opinou, e quanto isso pesou?"
+   },
+   {
+    "pergunta": 120,
+    "texto": "O último compromisso de família foi combinado ou avisado?"
+   }
+  ],
+  "ideia": "Escolham um limite com a família ou as amizades e decidam juntos quem vai comunicá-lo."
+ },
+ {
+  "id": 13,
+  "nome": "Tempo juntos e lazer",
+  "par": [
+   121,
+   123
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 121,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Como foi a última hora que vocês passaram juntos?",
+    "cenas": [
+     "Eu queria que acabasse",
+     "Foi indiferente",
+     "Foi agradável",
+     "Eu queria que durasse mais"
+    ]
+   },
+   {
+    "id": 122,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Como foi o tempo só de vocês nesta semana?",
+    "cenas": [
+     "Não existiu",
+     "Foi só tarefa e tela",
+     "Foi bom, mas pouco",
+     "Foi bom e suficiente"
+    ]
+   },
+   {
+    "id": 123,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "No último tempo livre juntos, sem nada marcado, o que você sentiu?",
+    "cenas": [
+     "Vontade de estar em outro lugar",
+     "Tédio na maior parte do tempo",
+     "Um pouco de tédio, que passou",
+     "Gosto de estar ali"
+    ]
+   },
+   {
+    "id": 124,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando você descobriu algo novo sobre seu par?",
+    "cenas": [
+     "Acho que já sei tudo",
+     "Faz muito tempo",
+     "Neste ano",
+     "Neste mês"
+    ]
+   },
+   {
+    "id": 125,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "No último momento juntos, onde estava a atenção do seu par?",
+    "cenas": [
+     "Longe dali",
+     "No celular ou na TV, quase sempre",
+     "Em mim, com interrupções",
+     "Em mim"
+    ]
+   },
+   {
+    "id": 126,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando você propôs o último programa a dois?",
+    "cenas": [
+     "Não me lembro",
+     "Há mais de um mês",
+     "Neste mês",
+     "Nesta semana"
+    ]
+   },
+   {
+    "id": 127,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando seu par quis a sua companhia, onde estava o seu celular?",
+    "cenas": [
+     "Na minha mão, o tempo todo",
+     "Na mão, e eu respondia pouco",
+     "Por perto, e olhei algumas vezes",
+     "Guardado ou esquecido"
+    ]
+   },
+   {
+    "id": 128,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "No último dia de cansaço com algo marcado a dois, o que você fez?",
+    "cenas": [
+     "Cancelei e não remarquei",
+     "Fui, reclamando",
+     "Remarquei na hora",
+     "Fui de boa vontade"
+    ]
+   },
+   {
+    "id": 129,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando seu par convidou você para algo de que só ele ou ela gosta, o que você fez?",
+    "cenas": [
+     "Recusei na hora",
+     "Fui e deixei claro que não queria",
+     "Fui por educação",
+     "Fui e procurei aproveitar"
+    ]
+   },
+   {
+    "id": 130,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Quando você riu junto com seu par pela última vez?",
+    "cenas": [
+     "Não me lembro",
+     "Há mais de um mês",
+     "Neste mês",
+     "Nesta semana"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 122,
+    "texto": "Quando vocês passaram uma hora juntos, sem telas e sem tarefas, pela última vez?"
+   },
+   {
+    "pergunta": 126,
+    "texto": "Quem propôs o último programa de vocês?"
+   },
+   {
+    "pergunta": 130,
+    "texto": "O que fez vocês rirem juntos nesta semana?"
+   }
+  ],
+  "ideia": "Marquem uma hora só de vocês. Um escolhe o programa desta semana, e o outro o da próxima."
+ },
+ {
+  "id": 14,
+  "nome": "Vida pessoal e apoio",
+  "par": [
+   133,
+   137
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 131,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Fora a relação, como está a sua vida hoje?",
+    "cenas": [
+     "Pesada em quase tudo",
+     "Mais difícil do que boa",
+     "Boa em várias partes",
+     "Boa, e gosto dela"
+    ]
+   },
+   {
+    "id": 132,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando você contou seu último plano pessoal, o que seu par fez?",
+    "cenas": [
+     "Desanimou ou foi contra",
+     "Não deu importância",
+     "Ouviu e desejou sorte",
+     "Quis saber como ajudar"
+    ]
+   },
+   {
+    "id": 133,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "No último dia de estresse fora da relação, como ficou o clima entre vocês?",
+    "cenas": [
+     "Virou briga",
+     "Ficou pesado por dias",
+     "Ficou tenso por algumas horas",
+     "Continuou bem"
+    ]
+   },
+   {
+    "id": 134,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "No último tempo que você tirou para si, o que sentiu?",
+    "cenas": [
+     "Não tirei tempo nenhum",
+     "Culpa o tempo todo",
+     "Um pouco de culpa",
+     "Descanso"
+    ]
+   },
+   {
+    "id": 135,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Na última conquista do seu par, o que você sentiu primeiro?",
+    "cenas": [
+     "Incômodo ou inveja",
+     "Indiferença",
+     "Alegria, com alguma comparação",
+     "Alegria"
+    ]
+   },
+   {
+    "id": 136,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Nesta semana, como você cuidou do seu sono e do seu descanso?",
+    "cenas": [
+     "Não cuidei",
+     "Só quando o corpo reclamou",
+     "Em alguns dias",
+     "Na maior parte dos dias"
+    ]
+   },
+   {
+    "id": 137,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "No último dia pesado, como você tratou seu par?",
+    "cenas": [
+     "Descontei nele ou nela",
+     "Respondi com impaciência",
+     "Fiquei na minha, sem explicar",
+     "Contei que o dia foi pesado"
+    ]
+   },
+   {
+    "id": 138,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Como seu par soube da sua última fase difícil?",
+    "cenas": [
+     "Não soube",
+     "Percebeu por conta própria",
+     "Contei depois que passou",
+     "Contei enquanto acontecia"
+    ]
+   },
+   {
+    "id": 139,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "O que você sabe sobre a maior preocupação do seu par hoje?",
+    "cenas": [
+     "Não faço ideia",
+     "Imagino, mas não perguntei",
+     "Sei, porque me contou",
+     "Sei, porque perguntei"
+    ]
+   },
+   {
+    "id": 140,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Na última vez que você não deu conta de tudo, o que fez?",
+    "cenas": [
+     "Aguentei até o limite",
+     "Dei sinais e esperei",
+     "Pedi ajuda tarde",
+     "Pedi ajuda logo"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 134,
+    "texto": "O que você fez só por você nesta semana, e como se sentiu?"
+   },
+   {
+    "pergunta": 137,
+    "texto": "No último dia pesado, como você chegou em casa ou falou com seu par?"
+   },
+   {
+    "pergunta": 139,
+    "texto": "Qual é a maior preocupação do seu par hoje? Como você sabe?"
+   }
+  ],
+  "ideia": "Perguntem um ao outro: “O que eu posso fazer para sua semana ficar mais leve?”"
+ },
+ {
+  "id": 15,
+  "nome": "Futuro e compromisso",
+  "par": [
+   141,
+   143
+  ],
+  "opcional": false,
+  "perguntas": [
+   {
+    "id": 141,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Quando você imagina vocês daqui a dois anos, o que aparece?",
+    "cenas": [
+     "Vidas separadas",
+     "Uma incógnita",
+     "Nós juntos, com coisas a resolver",
+     "Nós juntos e bem"
+    ]
+   },
+   {
+    "id": 142,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Comparando o que cada um quer para os próximos anos, como vocês estão?",
+    "cenas": [
+     "Em direções opostas",
+     "Sem saber, nunca conversamos",
+     "Parecidos em parte",
+     "Na mesma direção"
+    ]
+   },
+   {
+    "id": 143,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Neste mês, quanto você pensou em terminar?",
+    "cenas": [
+     "Quase todos os dias",
+     "Algumas vezes",
+     "Uma vez, e passou",
+     "Não pensei"
+    ]
+   },
+   {
+    "id": 144,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "O que esta relação fez por você neste ano?",
+    "cenas": [
+     "Me diminuiu",
+     "Não mudou nada em mim",
+     "Ajudou em algumas coisas",
+     "Me ajudou a crescer"
+    ]
+   },
+   {
+    "id": 145,
+    "versao": 1,
+    "mede": "sentimento",
+    "seguranca": false,
+    "tela": "Olhando o que vocês construíram, o que você sente?",
+    "cenas": [
+     "Que foi tempo perdido",
+     "Que perdeu o sentido",
+     "Que tem valor, apesar de tudo",
+     "Que vale muito para mim"
+    ]
+   },
+   {
+    "id": 146,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Qual foi o último plano a dois sobre o qual você conversou?",
+    "cenas": [
+     "Nenhum",
+     "Uma ideia solta",
+     "Um plano sem data",
+     "Um plano com data ou primeiro passo"
+    ]
+   },
+   {
+    "id": 147,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Onde seu par entrou no seu último plano importante?",
+    "cenas": [
+     "Não entrou",
+     "Soube depois de pronto",
+     "Opinou em uma parte",
+     "Participou desde o começo"
+    ]
+   },
+   {
+    "id": 148,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "O que você fez com a última conversa sobre o futuro?",
+    "cenas": [
+     "Fugi dela",
+     "Disse “depois a gente vê”",
+     "Comecei, mas não terminei",
+     "Fui até o fim"
+    ]
+   },
+   {
+    "id": 149,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "O que você fez neste mês por um plano dos dois?",
+    "cenas": [
+     "Nada",
+     "Falei sobre ele",
+     "Dei um passo pequeno",
+     "Dei um passo que dá para ver"
+    ]
+   },
+   {
+    "id": 150,
+    "versao": 1,
+    "mede": "pratica",
+    "seguranca": false,
+    "tela": "Nesta semana, como seu par soube que você quer cuidar da relação?",
+    "cenas": [
+     "Não teve como saber",
+     "Talvez tenha imaginado",
+     "Eu disse ou fiz algo uma vez",
+     "Eu disse ou fiz algo mais de uma vez"
+    ]
+   }
+  ],
+  "revisao": [
+   {
+    "pergunta": 141,
+    "texto": "Quando você imagina sua vida daqui a dois anos, o que aparece primeiro?"
+   },
+   {
+    "pergunta": 146,
+    "texto": "Qual plano de vocês já tem data ou primeiro passo?"
+   },
+   {
+    "pergunta": 148,
+    "texto": "Que conversa sobre o futuro você tem deixado para depois?"
+   }
+  ],
+  "ideia": "Cada um escreve três desejos para o próximo ano. Comparem e escolham um para começar."
+ }
+]

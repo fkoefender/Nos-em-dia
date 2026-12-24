@@ -1,0 +1,17 @@
+/** Prévia no navegador: fica só neste aparelho e funciona mesmo quando o armazenamento está bloqueado. */
+const memoria = new Map<string, string>();
+export async function ler(chave: string): Promise<string | null> {
+  try {
+    return localStorage.getItem(chave) ?? memoria.get(chave) ?? null;
+  } catch {
+    return memoria.get(chave) ?? null;
+  }
+}
+export async function gravar(chave: string, valor: string) {
+  memoria.set(chave, valor);
+  try {
+    localStorage.setItem(chave, valor);
+  } catch {
+    // Sem armazenamento, a prévia continua só na memória.
+  }
+}

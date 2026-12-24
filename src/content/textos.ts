@@ -1,0 +1,73 @@
+export const NOME_APP = 'Nós em Dia';
+export const VERSAO_ACEITE = '2026-12-24';
+
+export const ACEITE = {
+  titulo: 'O retrato é de vocês. A última palavra também.',
+  itens: [
+    'Nós trazemos as perguntas. Vocês trazem a história e tiram as conclusões.',
+    'Cada resposta nova muda o retrato, porque vocês também mudam.',
+    'Não concorda com o resultado? Conteste. A gente revê junto com você e usa isso para melhorar.',
+  ],
+  bomSaber:
+    'O app usa inteligência artificial, que pode errar. Ele não foi revisado por psicólogos e não faz terapia nem diagnóstico. Nós respondemos pelo serviço, e seus direitos de consumidor continuam valendo.',
+  botao: 'Entendi, vamos começar',
+};
+
+export const PERMISSOES = {
+  resultado: 'Aceito que o app guarde e use minhas respostas sobre a relação, inclusive sentimentos, para gerar meu resultado e minha história.',
+  estatisticas: 'Aceito que minhas respostas entrem, sem identificação, em estatísticas que podem ser publicadas ou vendidas.',
+  percurso: 'Aceito que a equipe do app veja meu percurso de uso, inclusive cada toque na tela, por um código, sem meu nome e sem minhas respostas, para melhorar o app.',
+};
+export const PERMISSAO_CASAL = 'Aceito que meu par veja os níveis do casal. Entendo que, por sermos só dois, ele ou ela pode supor algo sobre mim.';
+
+export const PERMISSAO_CHECAGEM = 'Aceito responder a 5 perguntas sobre a minha segurança. O app usa as respostas na hora e não as guarda.';
+export const AJUDA_LIMITE = 'Ninguém acompanha as conversas em tempo real, e o app não chama a polícia nem o socorro. Em perigo, ligue 190.';
+export const PERMISSAO_INTIMIDADE = 'Aceito responder sobre a minha vida íntima. Aceito também que meu par responda sobre a nossa relação, inclusive a vida íntima, e que o app use essas respostas para mostrar os níveis do casal. Posso retirar isso quando quiser.';
+export const SOBRE_O_PAR = 'Fale do que você sente e vive. Não conte doenças, religião ou segredos do seu par.';
+
+export const PROTECAO = [
+  ['Seu login fica de um lado, suas respostas do outro.', 'Entre os dois existe só um código aleatório, guardado com chave própria.'],
+  ['Seu par não vê suas respostas.', 'Ele ou ela vê os níveis do casal e o que você decidir dividir.'],
+  ['Suas conversas somem em 30 dias, menos o que você guardar.', 'E você pode apagar tudo o que escreveu quando quiser. Por lei, só a data, a hora e o endereço de internet de cada acesso ficam guardados por 6 meses, longe das respostas. A prova do seu aceite e dos pagamentos fica por 5 anos.'],
+  ['Usamos números, nunca histórias.', 'Somamos as respostas de muitos casais para criar estatísticas, que podem aparecer em apresentações e relatórios vendidos. Testamos cada número para que ninguém seja identificado.'],
+  ['Só entregamos dados se a lei ou um juiz obrigar.', 'Quanto menos o app guarda, menos existe para entregar.'],
+];
+
+export const CHECAGEM = [
+  'Nos últimos 12 meses, meu par me bateu, empurrou, segurou à força ou ameaçou me machucar.',
+  'Tenho medo do que meu par faria se soubesse das minhas respostas.',
+  'Meu par já me forçou ou pressionou a fazer algo sexual que eu não queria.',
+  'Meu par controla meu dinheiro, meu celular ou com quem eu falo.',
+  'Tenho pensado em me machucar ou em morrer.',
+];
+
+export const CONTATOS = [
+  { nome: 'Perigo imediato', servico: 'Polícia Militar', numero: '190', detalhe: '' },
+  { nome: 'Violência contra a mulher', servico: 'Ligue 180', numero: '180', detalhe: 'Gratuito, 24 horas' },
+  { nome: 'Outras violações, para qualquer pessoa', servico: 'Disque 100', numero: '100', detalhe: 'Gratuito, 24 horas' },
+  { nome: 'Sofrimento intenso ou pensamentos de morte', servico: 'CVV', numero: '188', detalhe: 'Ligação gratuita' },
+];
+
+export const SIGNIFICADO = {
+  alinhados: 'Os dois estão bem e contam a mesma história.',
+  afastando: 'Ainda há base, mas algo está perdendo força.',
+  desalinhados: 'Pelo menos uma pessoa está mal, ou os dois vivem relações diferentes.',
+};
+
+export const PROXIMO_PASSO = [
+  'Se o momento de vocês fosse uma cena de filme, qual cada um escolheria?',
+  'Que assunto cada um gostaria que o outro perguntasse mais?',
+  'Como cada um gostaria que a próxima discordância terminasse?',
+  'O que ajuda cada um a sentir que as pazes foram de verdade?',
+  'Qual combinado pequeno faria diferença para cada um nesta semana?',
+  'Num dia difícil, o que faz cada um sentir companhia?',
+  'Que tempo só seu cada um gostaria de ter nesta semana?',
+  'Que gesto do outro cada um notou nos últimos dias?',
+  'O que faz cada um se sentir perto, sem precisar explicar mais?',
+  'O que faria a rotina pesar menos para cada um de vocês?',
+  'O que cada um gostaria que o dinheiro permitisse aos dois?',
+  'Que espaço cada um gostaria de guardar só para o casal?',
+  'Quando vocês riram juntos pela última vez, e o que havia ali?',
+  'O que cada um está carregando que o outro talvez não saiba?',
+  'Que desejo para o próximo ano cada um ainda não contou?',
+];

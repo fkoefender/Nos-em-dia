@@ -1,0 +1,37 @@
+import { suspenso } from './casal';
+import { config } from './config';
+import { inicioDaSemana } from './momentos';
+import { DIA } from './seguranca';
+import type { Estado, Quem, TipoToque } from './tipos';
+
+export const VERSAO_APP = '0.1.0';
+
+const NUNCA = ['Checagem', 'Contatos', 'Entrada', 'Permissoes'];
+const DO_CASAL = ['Casa', 'Grupo', 'Trio', 'Contestar'];
+
+/**
+ * Todo toque é registrado, menos onde o registro exporia alguém: segurança, contatos de ajuda,
+ * resultado fora do ar e perguntas ligadas à segurança. Telas do casal exigem a permissão dos dois.
+ */
+export function podeRegistrar(e: Estado, q: Quem, tela: string, sigilosa = false): boolean {
+  if (!e.pessoas[q].permissoes.percurso || sigilosa || NUNCA.includes(tela)) return false;
+  if (!e.casal.ativo || !DO_CASAL.includes(tela)) return true;
+  return !suspenso(e) && e.pessoas.A.permissoes.percurso && e.pessoas.B.permissoes.percurso;
+}
+
+/** Guarda só tela, tipo de botão, ordem, segundos na tela, semana e versão. Nunca o que foi escolhido. */
+export function registrarToque(e: Estado, q: Quem, t: { tela: string; tipo: TipoToque; segundos: number; sigilosa?: boolean }, agora: number): boolean {
+  if (!podeRegistrar(e, q, t.tela, t.sigilosa)) return false;
+  const lista = e.percurso[q].toques;
+  lista.push({ tela: t.tela, tipo: t.tipo, ordem: (lista.at(-1)?.ordem ?? 0) + 1, segundos: Math.max(0, Math.round(t.segundos)), semana: inicioDaSemana(agora), versao: VERSAO_APP });
+  return true;
+}
+
+/** Só a semana é guardada, então o corte usa o fim dela para nunca passar de 30 dias. */
+export function limparPercurso(e: Estado, agora: number) {
+  const vale = (x: { semana: number }) => agora - x.semana <= (config.retencao.percursoDias - 1) * DIA;
+  for (const q of ['A', 'B'] as Quem[]) {
+    e.percurso[q].toques = e.percurso[q].toques.filter(vale);
+    e.percurso[q].eventos = e.percurso[q].eventos.filter(vale);
+  }
+}

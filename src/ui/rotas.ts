@@ -1,0 +1,24 @@
+export type Rotas = {
+  Entrada: undefined;
+  Permissoes: undefined;
+  Protecao: undefined;
+  Perguntas: { g: number };
+  Checagem: { g?: number };
+  Resumo: { g: number };
+  Login: { inicio?: boolean };
+  Convite: undefined;
+  Casa: { aba?: 'inicio' | 'relatorio' | 'historia' | 'voce' } | undefined;
+  Grupo: { g: number };
+  Separada: { g: number };
+  Trio: undefined;
+  Contestar: { g: number };
+  Respostas: { g: number };
+  Momentos: undefined;
+  Lembretes: undefined;
+  Contatos: undefined;
+};
+declare global {
+  namespace ReactNavigation {
+    interface RootParamList extends Rotas {}
+  }
+}

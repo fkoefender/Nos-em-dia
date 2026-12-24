@@ -1,0 +1,10 @@
+const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+export const dataCurta = (em: number) => {
+  const d = new Date(em);
+  return `${d.getDate() === 1 ? '1º' : d.getDate()} de ${MESES[d.getMonth()]}`;
+};
+export const diaHora = (em: number) => {
+  const d = new Date(em);
+  return `${DIAS[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1} às ${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}`;
+};

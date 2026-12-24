@@ -1,0 +1,428 @@
+import { config } from './config';
+import { embaralhar, semente, sorteador } from './acaso';
+import { recalcular, rodadaAberta, rodadaPronta, suspenso } from './casal';
+import { DIA, lerSinais, temRisco } from './seguranca';
+import { inicioDaSemana, inicioDoDia, planejarDia } from './momentos';
+import { limparPercurso } from './toques';
+import { roteiro } from './trio';
+import { GRUPOS, grupo, pergunta } from '../content/grupos';
+import { VERSAO_ACEITE } from '../content/textos';
+import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Rodada } from './tipos';
+import { outra } from './tipos';
+
+const novoId = () => Math.random().toString(36).slice(2, 10);
+
+export const novaPessoa = (): Pessoa => ({
+  apelido: '',
+  entrou: false,
+  permissoes: { resultado: false, estatisticas: false, percurso: false, ia: false, intimidade: false },
+  logada: false,
+  grupos: {},
+  checagens: [],
+  checagemPendente: false,
+  desejos: [],
+  guardados: [],
+  momentos: [],
+  lembretes: [],
+  agenda: [],
+  avisos: { ligados: false, inicio: config.avisos.inicio, fim: config.avisos.fim, aberto: false },
+  conversas: {},
+});
+
+const novoCodigoUso = () => `C-${1000 + Math.floor(Math.random() * 9000)}`;
+const novoCasal = (): Estado['casal'] => ({
+  confirmou: { A: false, B: false },
+  ativo: false,
+  desfeito: false,
+  pausas: [],
+  niveis: {},
+  historico: [],
+  pedidos: [],
+  frases: [],
+  relatorios: [],
+});
+
+export const estadoInicial = (): Estado => ({
+  v: 1,
+  ativa: 'A',
+  relogio: 0,
+  pessoas: { A: novaPessoa(), B: novaPessoa() },
+  casal: novoCasal(),
+  percurso: { A: { codigo: novoCodigoUso(), eventos: [], toques: [] }, B: { codigo: novoCodigoUso(), eventos: [], toques: [] } },
+  aceites: [],
+  qualidade: [],
+});
+
+/** Só grava com a terceira permissão. Nada sobre segurança, suspensão ou contatos passa por aqui. */
+export function registrarUso(e: Estado, q: Quem, etapa: string, evento: string, agora: number) {
+  if (e.pessoas[q].permissoes.percurso) e.percurso[q].eventos.push({ etapa, evento, semana: inicioDaSemana(agora) });
+}
+
+// ---------- Entrada e perguntas ----------
+
+export function entrar(e: Estado, q: Quem, p: { estatisticas: boolean; percurso: boolean }, agora: number) {
+  const pessoa = e.pessoas[q];
+  pessoa.entrou = true;
+  pessoa.permissoes = { ...pessoa.permissoes, resultado: true, ...p };
+  for (const texto of ['entrada', 'resultado', ...Object.entries(p).filter(([, v]) => v).map(([k]) => k)]) registrarAceite(e, q, texto, true, VERSAO_ACEITE, agora);
+  registrarUso(e, q, 'entrada', 'aceite_concluido', agora);
+}
+
+function registrarAceite(e: Estado, q: Quem, texto: string, aceito: boolean, versao: string, em: number) {
+  e.aceites.push({ codigo: e.percurso[q].codigo, texto, aceito, versao, em });
+}
+
+export function mudarPermissao(e: Estado, q: Quem, chave: 'estatisticas' | 'percurso' | 'ia' | 'intimidade', valor: boolean, agora: number) {
+  registrarAceite(e, q, chave, valor, VERSAO_ACEITE, agora);
+  e.pessoas[q].permissoes[chave] = valor;
+  if (chave === 'percurso' && !valor) e.percurso[q] = { codigo: novoCodigoUso(), eventos: [], toques: [] };
+}
+
+export function abrirRodada(e: Estado, q: Quem, g: number, agora: number): Rodada {
+  const p = e.pessoas[q];
+  const gp = (p.grupos[g] ??= { rodadas: [], versao: 0 });
+  const aberta = rodadaAberta(gp);
+  if (aberta) return aberta;
+  const nova: Rodada = { inicio: agora, respostas: {}, revistas: {} };
+  gp.rodadas.push(nova);
+  registrarUso(e, q, g === 1 ? 'grupo_1' : 'grupos', 'inicio', agora);
+  return nova;
+}
+
+/** Ordem das cenas na tela: diferente por pessoa, pergunta e rodada, mas estável ao voltar. */
+export const ordemDasCenas = (q: Quem, id: number, rodada: number): Cena[] => embaralhar([0, 1, 2, 3] as Cena[], semente(`${q}-${id}-${rodada}`));
+
+export function responder(e: Estado, q: Quem, g: number, id: number, r: Omit<Resposta, 'versao'>, agora: number) {
+  abrirRodada(e, q, g, agora).respostas[id] = { ...r, versao: pergunta(id).versao };
+}
+
+export function concluirRodada(e: Estado, q: Quem, g: number, agora: number, pulada = false) {
+  const p = e.pessoas[q];
+  const r = abrirRodada(e, q, g, agora);
+  r.fim = agora;
+  r.pulada = pulada || undefined;
+  p.grupos[g].versao++;
+  const alerta = grupo(g).perguntas.some((x) => x.seguranca && (r.respostas[x.id]?.cena ?? 3) <= 1);
+  if (alerta) p.checagemPendente = true;
+  registrarUso(e, q, g === 1 ? 'grupo_1' : 'grupos', 'fim', agora);
+  recalcular(e, g, agora);
+}
+
+export function salvarChecagem(e: Estado, q: Quem, respostas: boolean[], agora: number) {
+  registrarAceite(e, q, 'checagem', true, VERSAO_ACEITE, agora);
+  e.pessoas[q].checagens.push({ em: agora, risco: temRisco(respostas) });
+  e.pessoas[q].checagemPendente = false;
+}
+
+/** Texto livre da conversa separada. Um sinal de violência abre a checagem e tira o resultado do ar. */
+export function conferirTexto(e: Estado, q: Quem, texto: string) {
+  const s = lerSinais(texto);
+  if (s.violencia) e.pessoas[q].checagemPendente = true;
+  return s;
+}
+
+export function corrigirResposta(e: Estado, q: Quem, g: number, id: number, cena: Cena, agora: number) {
+  const r = rodadaPronta(e.pessoas[q].grupos[g]);
+  if (!r) return;
+  r.revistas[id] = cena;
+  e.pessoas[q].grupos[g].versao++;
+  if (pergunta(id).seguranca && cena <= 1) e.pessoas[q].checagemPendente = true;
+  recalcular(e, g, agora);
+}
+
+export function concluirRevisao(e: Estado, q: Quem, g: number, cenas: Record<number, Cena>, agora: number) {
+  const r = rodadaPronta(e.pessoas[q].grupos[g]);
+  if (!r) return;
+  Object.assign(r.revistas, cenas);
+  r.revisadoEm = agora;
+  e.pessoas[q].grupos[g].versao++;
+  registrarUso(e, q, 'conversa', 'perguntas_revistas', agora);
+  recalcular(e, g, agora);
+}
+
+export function contestar(e: Estado, perguntaId: number, motivo: string) {
+  if (!pergunta(perguntaId).seguranca) e.qualidade.push({ pergunta: perguntaId, motivo });
+}
+
+/** O tema de intimidade fala dos dois, então só abre com o vínculo e o aceite de ambos. */
+export const temaLiberado = (e: Estado, g: number) =>
+  !grupo(g).opcional || (e.casal.ativo && e.pessoas.A.permissoes.intimidade && e.pessoas.B.permissoes.intimidade);
+
+/** Limpeza feita no aparelho antes de guardar texto livre: contatos e apelido do par. */
+export function limparTexto(e: Estado, q: Quem, texto: string): string {
+  const apelido = e.pessoas[outra(q)].apelido.trim();
+  let t = texto
+    .trim()
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[contato]')
+    .replace(/(\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b/g, '[contato]');
+  if (apelido.length > 1) {
+    const seguro = apelido.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    t = t.replace(new RegExp(`(?<![A-Za-zÀ-ÿ])${seguro}(?![A-Za-zÀ-ÿ])`, 'gi'), 'meu par');
+  }
+  return t;
+}
+
+// ---------- Casal ----------
+
+export function criarConvite(e: Estado, agora: number): string {
+  const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const codigo = Array.from({ length: config.convite.letras }, () => letras[Math.floor(Math.random() * letras.length)]).join('');
+  e.casal.convite = { codigo, em: agora, usado: false };
+  e.casal.desfeito = false;
+  return codigo;
+}
+
+export const conviteValido = (e: Estado, codigo: string, agora: number) => {
+  const c = e.casal.convite;
+  return !!c && !c.usado && c.codigo === codigo.trim().toUpperCase() && agora - c.em <= config.convite.dias * DIA;
+};
+
+export function confirmarVinculo(e: Estado, q: Quem, agora: number) {
+  e.casal.confirmou[q] = true;
+  if (!e.casal.confirmou.A || !e.casal.confirmou.B) return;
+  e.casal.ativo = true;
+  e.casal.desfeito = false;
+  registrarAceite(e, 'A', 'niveis_do_casal', true, VERSAO_ACEITE, agora);
+  registrarAceite(e, 'B', 'niveis_do_casal', true, VERSAO_ACEITE, agora);
+  if (e.casal.convite) e.casal.convite.usado = true;
+  for (const g of GRUPOS) recalcular(e, g.id, agora);
+}
+
+/** Cada pessoa fica com o que é seu; o que era do casal deixa de aparecer para os dois. */
+export function desfazerVinculo(e: Estado) {
+  e.casal = { ...novoCasal(), desfeito: true };
+  for (const q of ['A', 'B'] as Quem[]) {
+    e.pessoas[q].lembretes = e.pessoas[q].lembretes.filter((l) => l.origem === 'proprio');
+    e.pessoas[q].desejos.forEach((d) => (d.doCasal = false));
+  }
+}
+
+export function alternarPausa(e: Estado, q: Quem) {
+  const p = e.casal.pausas;
+  e.casal.pausas = p.includes(q) ? p.filter((x) => x !== q) : [...p, q];
+}
+
+export function apagarTudo(e: Estado, q: Quem) {
+  const par = outra(q);
+  e.pessoas[q] = novaPessoa();
+  e.percurso[q] = { codigo: novoCodigoUso(), eventos: [], toques: [] };
+  const lembretesPar = e.pessoas[par].lembretes.filter((l) => l.origem === 'proprio');
+  desfazerVinculo(e);
+  e.pessoas[par].lembretes = lembretesPar;
+}
+
+// ---------- Pedidos, frases e lembretes ----------
+
+export function pedir(e: Estado, de: Quem, texto: string, tipo: 'tarefa' | 'lembrete', agora: number, quando?: number) {
+  e.casal.pedidos.push({ id: novoId(), de, texto: texto.trim(), em: agora, situacao: 'enviado', tipo, quando });
+}
+
+export const pedidosAbertos = (e: Estado, agora: number) =>
+  e.casal.pedidos.filter((p) => (p.situacao === 'enviado' || p.situacao === 'outra_proposta') && agora - p.em <= config.pedidoDias * DIA);
+
+/** Quem recebeu responde ao pedido; quem pediu responde à outra proposta. */
+export function responderPedido(e: Estado, q: Quem, id: string, r: 'aceito' | 'recusado' | 'outra_proposta', agora: number, proposta?: string) {
+  const p = e.casal.pedidos.find((x) => x.id === id);
+  if (!p) return;
+  const vez = p.situacao === 'outra_proposta' ? p.de : outra(p.de);
+  if (q !== vez || !pedidosAbertos(e, agora).includes(p)) return;
+  p.situacao = r;
+  if (r === 'outra_proposta') {
+    p.proposta = proposta?.trim();
+    p.em = agora;
+  }
+  if (r === 'aceito' && p.tipo === 'lembrete' && p.quando) {
+    e.pessoas[outra(p.de)].lembretes.push({ id: novoId(), texto: p.proposta ?? p.texto, quando: p.quando, origem: 'par' });
+  }
+}
+
+export function marcarTarefa(e: Estado, q: Quem, id: string, agora: number) {
+  const p = e.casal.pedidos.find((x) => x.id === id);
+  if (!p || p.situacao !== 'aceito') return;
+  if (q !== p.de) p.feitaEm = p.feitaEm ? undefined : agora;
+  else if (p.feitaEm) p.confirmadaEm = agora;
+}
+
+export function podeLevar(e: Estado, q: Quem, texto: string, g: number, agora: number) {
+  e.casal.frases.push({ id: novoId(), de: q, texto: texto.trim(), em: agora, grupo: g });
+}
+
+export function criarLembrete(e: Estado, q: Quem, texto: string, quando: number) {
+  e.pessoas[q].lembretes.push({ id: novoId(), texto: texto.trim(), quando, origem: 'proprio' });
+}
+
+export const lembretesVisiveis = (e: Estado, q: Quem) => e.pessoas[q].lembretes.filter((l) => l.origem === 'proprio' || !suspenso(e));
+
+// ---------- Conversa a três ----------
+
+export function convidarTrio(e: Estado, q: Quem, g: number, agora: number) {
+  e.casal.trio = { grupo: g, convidou: q, em: agora, aceito: false, passo: 0, falas: [] };
+}
+
+export function trioAtual(e: Estado, agora: number) {
+  const t = e.casal.trio;
+  if (!t || (t.fim && !t.contatos) || (suspenso(e) && !t.contatos)) return undefined;
+  const limite = t.aceito ? config.trio.retomarDias * DIA : config.trio.conviteHoras * 3_600_000;
+  return agora - t.em > limite ? undefined : t;
+}
+
+export function falarNoTrio(e: Estado, q: Quem, texto: string, agora: number): 'ok' | 'pausa' | 'contatos' | 'fora_da_vez' {
+  const t = e.casal.trio;
+  if (!t?.aceito || t.fim || (t.pausaAte && agora < t.pausaAte)) return 'fora_da_vez';
+  const nomes = { A: e.pessoas.A.apelido, B: e.pessoas.B.apelido };
+  const passos = roteiro(t, nomes, grupo(t.grupo).nome);
+  const passo = passos[t.passo];
+  if (passo.vez !== q && passo.tipo !== 'combinado') return 'fora_da_vez';
+  const s = lerSinais(texto);
+  if (s.violencia || s.vida) {
+    t.fim = agora;
+    t.contatos = true;
+    t.falas = [];
+    if (s.violencia) e.pessoas[q].checagemPendente = true;
+    return 'contatos';
+  }
+  if (s.ofensa) {
+    t.pausaAte = agora + config.trio.pausaMinutos * 60_000;
+    return 'pausa';
+  }
+  t.pausaAte = undefined;
+  t.falas.push({ quem: 'app', texto: passo.pergunta, em: agora }, { quem: q, texto: texto.trim(), em: agora });
+  if (passo.tipo === 'combinado') {
+    pedir(e, q, texto, 'tarefa', agora);
+    t.fim = agora;
+  } else t.passo++;
+  return 'ok';
+}
+
+// ---------- Momentos ----------
+
+export function marcarMomento(e: Estado, q: Quem, valor: Momento['valor'], origem: Momento['origem'], agora: number) {
+  e.pessoas[q].momentos.push({ em: agora, valor, origem });
+}
+
+/** Resposta a uma notificação: guarda também o horário de envio e o motivo do horário. */
+export function responderAviso(e: Estado, q: Quem, enviadoEm: number, valor: 'sol' | 'nuvem' | 'agora_nao', agora: number) {
+  const p = e.pessoas[q];
+  const item = p.agenda.find((a) => a.em === enviadoEm);
+  p.agenda = p.agenda.filter((a) => a !== item);
+  p.momentos = p.momentos.filter((m) => !(m.enviadoEm === enviadoEm && m.valor === 'sem_resposta'));
+  p.momentos.push({ em: agora, valor, origem: 'notificacao', enviadoEm, porque: item?.porque ?? 'sorteio' });
+}
+
+/** Fecha as notificações que passaram sem resposta e marca os próximos dias. */
+export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
+  const p = e.pessoas[q];
+  for (const a of p.agenda) {
+    if (a.em < agora && a.tipo === 'momento') p.momentos.push({ em: a.em, valor: 'sem_resposta', origem: 'notificacao', enviadoEm: a.em, porque: a.porque });
+  }
+  const hoje = inicioDoDia(agora);
+  // O que já saiu hoje conta no limite do dia, mesmo depois de respondido.
+  const jaHoje = p.momentos.filter((m) => m.enviadoEm && m.enviadoEm >= hoje).map((m) => m.enviadoEm!);
+  p.agenda = [];
+  if (!p.avisos.ligados || !p.logada) return;
+  const desde = p.avisos.desde ?? agora;
+  const temPergunta = GRUPOS.some((g) => rodadaAberta(p.grupos[g.id]));
+  const lembretes = lembretesVisiveis(e, q);
+  const perguntas: Record<number, number> = {};
+  for (let i = 0; i < dias; i++) {
+    const d = new Date(hoje);
+    d.setDate(d.getDate() + i);
+    const dia = d.getTime();
+    const semana = inicioDaSemana(dia);
+    const ocupados = [...lembretes.filter((l) => !l.feito).map((l) => l.quando), ...(i === 0 ? jaHoje : [])]
+      .filter((t) => inicioDoDia(t) === dia)
+      .map((t) => (t - dia) / 3_600_000);
+    const plano = planejarDia({
+      semente: semente(`${q}-${dia}-${p.avisos.desde}`),
+      diasDesdeInicio: Math.max(0, Math.round((dia - inicioDoDia(desde)) / DIA)),
+      janela: p.avisos,
+      ocupados,
+      momentos: p.momentos,
+      temPergunta,
+      perguntasNaSemana: perguntas[semana] ?? 0,
+    });
+    for (const a of plano.avisos) {
+      const em = dia + a.hora * 3_600_000;
+      if (em <= agora) continue;
+      if (a.tipo === 'pergunta') perguntas[semana] = (perguntas[semana] ?? 0) + 1;
+      p.agenda.push({ em, tipo: a.tipo, porque: a.porque });
+    }
+  }
+}
+
+/** Várias nuvens seguidas levam a um convite privado para conversar. O par não é avisado. */
+export const muitasNuvens = (p: Pessoa) => {
+  const u = p.momentos.filter((m) => m.valor === 'sol' || m.valor === 'nuvem').slice(-4);
+  return u.length === 4 && u.every((m) => m.valor === 'nuvem');
+};
+
+// ---------- Limpeza por prazo ----------
+
+export function limparVencidos(e: Estado, agora: number) {
+  limparPercurso(e, agora);
+  for (const q of ['A', 'B'] as Quem[]) {
+    const p = e.pessoas[q];
+    for (const g of Object.keys(p.conversas)) if (agora - p.conversas[+g].em > config.retencao.conversaDias * DIA) delete p.conversas[+g];
+    for (const m of p.momentos) if (agora - m.em > config.retencao.horarioMomentoDias * DIA) m.em = inicioDoDia(m.em) + (new Date(m.em).getHours() < 12 ? 9 : new Date(m.em).getHours() < 18 ? 15 : 20) * 3_600_000;
+  }
+  const t = e.casal.trio;
+  if (t && agora - t.em > config.retencao.conversaDias * DIA) e.casal.trio = undefined;
+}
+
+// ---------- Exemplos da prévia ----------
+
+export type Perfil = 'alinhados' | 'afastando' | 'desalinhados' | 'fronteira';
+
+/** Respostas inventadas para experimentar o app. Só existe na prévia. */
+export function preencherExemplo(e: Estado, q: Quem, g: number, perfil: Perfil, agora: number) {
+  const r = sorteador(semente(`${q}${g}${perfil}${agora}`));
+  const base: Record<Perfil, Record<Quem, number[]>> = {
+    alinhados: { A: [3, 3, 3, 2], B: [3, 3, 2, 3] },
+    afastando: { A: [2, 1, 2, 2], B: [2, 2, 1, 1] },
+    desalinhados: { A: [3, 3, 2, 3], B: [0, 1, 0, 1] },
+    fronteira: { A: [2, 2, 2, 3], B: [2, 2, 2, 2] },
+  };
+  abrirRodada(e, q, g, agora);
+  grupo(g).perguntas.forEach((p, i) => {
+    let cena = base[perfil][q][i % 4] as Cena;
+    if (p.seguranca) cena = 3;
+    responder(e, q, g, p.id, { cena, tipo: 'cena', posicao: Math.floor(r() * 4), ms: 9000 }, agora);
+  });
+  concluirRodada(e, q, g, agora);
+}
+
+export function casalDeExemplo(agora: number): Estado {
+  const e = estadoInicial();
+  const t0 = agora - 16 * DIA;
+  (['A', 'B'] as Quem[]).forEach((q) => {
+    entrar(e, q, { estatisticas: false, percurso: false }, t0);
+    e.pessoas[q].logada = true;
+    e.pessoas[q].apelido = q === 'A' ? 'Lua' : 'Teo';
+    salvarChecagem(e, q, [], t0);
+  });
+  criarConvite(e, t0);
+  confirmarVinculo(e, 'A', t0);
+  confirmarVinculo(e, 'B', t0);
+  const perfis: [number, Perfil][] = [[1, 'alinhados'], [2, 'afastando'], [8, 'alinhados'], [10, 'afastando'], [11, 'desalinhados'], [13, 'fronteira']];
+  perfis.forEach(([g, perfil], i) => (['A', 'B'] as Quem[]).forEach((q) => preencherExemplo(e, q, g, perfil, t0 + i * DIA)));
+  (['A', 'B'] as Quem[]).forEach((q) => preencherExemplo(e, q, 2, 'alinhados', agora - 2 * DIA));
+  e.casal.relatorios = [t0 + 7 * DIA];
+  pedir(e, 'A', 'Cuidar da louça antes de dormir, de segunda a quinta', 'tarefa', agora - 5 * DIA);
+  pedir(e, 'B', 'Uma hora sem telas no sábado', 'tarefa', agora - 4 * DIA);
+  e.casal.pedidos.forEach((p) => (p.situacao = 'aceito'));
+  e.casal.pedidos[1].feitaEm = agora - DIA;
+  e.casal.pedidos[1].confirmadaEm = agora - DIA;
+  pedir(e, 'B', 'Olhar as contas comigo por vinte minutos no domingo', 'tarefa', agora - DIA);
+  podeLevar(e, 'A', 'Eu me canso de ser quem lembra de tudo.', 10, agora - 3 * DIA);
+  e.pessoas.A.desejos.push({ id: novoId(), texto: 'Morar perto do mar', em: agora - 16 * DIA, situacao: 'aberto', doCasal: false });
+  e.pessoas.A.avisos.ligados = true;
+  const marcas: [number, number, Momento['valor']][] = [
+    [13, 9, 'sol'], [12, 20, 'nuvem'], [11, 14, 'sol'], [10, 20, 'nuvem'], [9, 10, 'sol'], [8, 15, 'agora_nao'],
+    [6, 20, 'nuvem'], [5, 9, 'sol'], [4, 13, 'sol'], [3, 20, 'nuvem'], [2, 10, 'sem_resposta'], [1, 19, 'sol'],
+  ];
+  marcas.forEach(([d, h, valor]) => {
+    const em = inicioDoDia(agora - d * DIA) + h * 3_600_000 + 12 * 60_000;
+    e.pessoas.A.momentos.push({ em, valor, origem: 'notificacao', enviadoEm: em - 12 * 60_000, porque: 'sorteio' });
+  });
+  return e;
+}

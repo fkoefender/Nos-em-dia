@@ -1,0 +1,76 @@
+import { useState } from 'react';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CommonActions, type NavigationContainerRefWithCurrent } from '@react-navigation/native';
+import { GRUPOS } from '../content/grupos';
+import * as A from '../core/acoes';
+import { rodadaPronta } from '../core/casal';
+import { DIA } from '../core/seguranca';
+import type { Quem } from '../core/tipos';
+import { Botao, T } from './base';
+import { useLoja } from './loja';
+import type { Rotas } from './rotas';
+import { cor, LARGURA } from './tema';
+
+/** Barra que só existe na prévia: troca de pessoa, passa o tempo e preenche respostas inventadas. */
+export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Rotas> }) {
+  const { e, eu, par, agir, trocarTudo } = useLoja();
+  const margem = useSafeAreaInsets();
+  const [aberto, setAberto] = useState(false);
+  const nome = (q: Quem) => e.pessoas[q].apelido || (q === 'A' ? 'Primeira pessoa' : 'Segunda pessoa');
+  const ir = (name: 'Casa' | 'Entrada') => nav.dispatch(CommonActions.reset({ index: 0, routes: [{ name }] }));
+  const trocar = () => {
+    agir((x) => void (x.ativa = par));
+    ir(e.pessoas[par].entrou ? 'Casa' : 'Entrada');
+  };
+  const preencher = (perfil: A.Perfil) => {
+    agir((x, em) => {
+      for (const q of ['A', 'B'] as Quem[]) {
+        if (!x.pessoas[q].entrou) A.entrar(x, q, { estatisticas: false, percurso: false }, em);
+        if (!x.pessoas[q].checagens.length) A.salvarChecagem(x, q, [], em);
+        x.pessoas[q].apelido ||= q === 'A' ? 'Lua' : 'Teo';
+        if (!x.casal.confirmou[q]) A.confirmarVinculo(x, q, em);
+      }
+      const g = GRUPOS.find((y) => !y.opcional && !(rodadaPronta(x.pessoas.A.grupos[y.id]) && rodadaPronta(x.pessoas.B.grupos[y.id])))?.id ?? 1;
+      for (const q of ['A', 'B'] as Quem[]) A.preencherExemplo(x, q, g, perfil, em);
+    });
+    setAberto(false);
+    ir('Casa');
+  };
+  return (
+    <View style={{ backgroundColor: cor.tinta, paddingTop: margem.top }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%', maxWidth: LARGURA, alignSelf: 'center', paddingLeft: 20, paddingRight: 8, minHeight: 46 }}>
+        <T tipo="pequeno" style={{ color: cor.branco, flex: 1 }}>Prévia: {nome(eu)}</T>
+        {[['Trocar', trocar], ['Atalhos', () => setAberto(true)]].map(([t, f]) => (
+          <Pressable key={t as string} accessibilityRole="button" onPress={f as () => void} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
+            <T tipo="forte" style={{ color: cor.sol, fontSize: 15 }}>{t as string}</T>
+          </Pressable>
+        ))}
+      </View>
+      <Modal visible={aberto} transparent animationType="fade" onRequestClose={() => setAberto(false)}>
+        <Pressable accessibilityLabel="Fechar" onPress={() => setAberto(false)} style={{ flex: 1, backgroundColor: 'rgba(18,38,63,0.55)' }} />
+        <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, maxHeight: '88%', backgroundColor: cor.fundo, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
+          <ScrollView contentContainerStyle={{ width: '100%', maxWidth: LARGURA, alignSelf: 'center', padding: 20, paddingBottom: 24 + margem.bottom, gap: 10 }}>
+            <T tipo="titulo">Atalhos da prévia</T>
+            <T>Nada disso existe no app final. As respostas são inventadas e ficam só neste aparelho.</T>
+            <T tipo="forte">Preencher o próximo tema pelos dois, com resultado:</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {([['alinhados', 'Alinhados'], ['afastando', 'Se afastando'], ['desalinhados', 'Desalinhados'], ['fronteira', 'A confirmar']] as [A.Perfil, string][]).map(([p, t]) => (
+                <Botao key={p} jeito="contorno" texto={t} onPress={() => preencher(p)} />
+              ))}
+            </View>
+            <T tipo="forte">Passar o tempo:</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {[['20 minutos', 20 / 1440], ['7 dias', 7], ['31 dias', 31]].map(([t, d]) => (
+                <Botao key={t} jeito="contorno" texto={t as string} onPress={() => { agir((x) => { x.relogio += (d as number) * DIA; A.limparVencidos(x, Date.now() + x.relogio); }); setAberto(false); }} />
+              ))}
+            </View>
+            <Botao texto="Abrir o casal de exemplo" onPress={() => { trocarTudo(A.casalDeExemplo(Date.now())); setAberto(false); ir('Casa'); }} />
+            <Botao jeito="contorno" texto="Recomeçar do zero" onPress={() => { trocarTudo(A.estadoInicial()); setAberto(false); ir('Entrada'); }} />
+            <Botao jeito="texto" texto="Fechar" onPress={() => setAberto(false)} />
+          </ScrollView>
+        </View>
+      </Modal>
+    </View>
+  );
+}

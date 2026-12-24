@@ -1,0 +1,104 @@
+import { config } from './config';
+import { semente, sorteador } from './acaso';
+import type { Cena, Nivel, Resposta, Rodada } from './tipos';
+import { grupo } from '../content/grupos';
+
+export type Pontos = Record<number, Cena>;
+
+/** Cenas que valem no cálculo: a revista, quando existe, no lugar da original. */
+export function pontos(r: Rodada): Pontos {
+  const saida: Pontos = {};
+  for (const [id, resp] of Object.entries(r.respostas)) {
+    const cena = r.revistas[+id] ?? resp.cena;
+    if (cena !== null) saida[+id] = cena;
+  }
+  return saida;
+}
+
+const media = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0);
+
+export const nota = (p: Pontos): number => (media(Object.values(p)) / 3) * 100;
+
+export const emComum = (a: Pontos, b: Pontos): number[] => Object.keys(a).map(Number).filter((id) => id in b);
+
+export const distancia = (a: Pontos, b: Pontos): number =>
+  (media(emComum(a, b).map((id) => Math.abs(a[id] - b[id]))) / 3) * 100;
+
+/** A ordem importa: Desalinhados é conferido antes de Alinhados. */
+export function classificar(notaA: number, notaB: number, dist: number): Nivel {
+  const c = config.cortes;
+  // Evita que 66,666… ou 29,999… troquem de lado por arredondamento da máquina.
+  const [a, b, d] = [notaA, notaB, dist].map((x) => Math.round(x * 1e6) / 1e6);
+  if (Math.min(a, b) < c.baixo || d >= c.distanciaDesalinhados) return 'desalinhados';
+  if (a >= c.alto && b >= c.alto && d <= c.distanciaAlinhados) return 'alinhados';
+  return 'afastando';
+}
+
+function balancar(p: Pontos, r: () => number): Pontos {
+  const saida: Pontos = {};
+  for (const id in p) {
+    let c: number = p[id];
+    if (r() < config.margem.chanceVizinha) {
+      c = c === 0 ? 1 : c === 3 ? 2 : c + (r() < 0.5 ? -1 : 1);
+    }
+    saida[id] = c as Cena;
+  }
+  return saida;
+}
+
+/** Nível do grupo e em que parte das repetições ele se mantém. */
+export function calcular(a: Pontos, b: Pontos) {
+  const nivel = classificar(nota(a), nota(b), distancia(a, b));
+  const r = sorteador(semente(JSON.stringify([a, b])));
+  const n = config.margem.repeticoes;
+  let iguais = 0;
+  for (let i = 0; i < n; i++) {
+    const [x, y] = [balancar(a, r), balancar(b, r)];
+    if (classificar(nota(x), nota(y), distancia(x, y)) === nivel) iguais++;
+  }
+  const firmeza = iguais / n;
+  return { nivel, firmeza, claro: firmeza >= config.margem.minimoClaro, notas: { A: nota(a), B: nota(b) } };
+}
+
+/** Diferença entre sentir e praticar. Vai só para a própria pessoa. */
+export function sentirPraticar(grupoId: number, p: Pontos) {
+  const parte = (mede: string): Pontos =>
+    Object.fromEntries(grupo(grupoId).perguntas.filter((q) => q.mede === mede && q.id in p).map((q) => [q.id, p[q.id]]));
+  const s = parte('sentimento');
+  const pr = parte('pratica');
+  const sentir = nota(s);
+  const praticar = nota(pr);
+  const suficiente = Object.keys(s).length >= 3 && Object.keys(pr).length >= 3;
+  const dif = Math.round((sentir - praticar) * 1e6) / 1e6;
+  const aviso = !suficiente ? null : dif >= config.avisoSentirPraticar ? 'sente_mais' : dif <= -config.avisoSentirPraticar ? 'pratica_mais' : 'perto';
+  return { sentir, praticar, aviso } as const;
+}
+
+export type Confianca = 'confiavel' | 'rever' | 'insuficiente';
+
+/** Resposta pensada, e não clique ao acaso. As perguntas de segurança ficam fora dos sinais. */
+export function confianca(grupoId: number, r: Rodada): Confianca {
+  const g = grupo(grupoId);
+  const validas = Object.values(r.respostas).filter((x) => x.cena !== null).length;
+  if (validas < config.minimoEmComum) return 'insuficiente';
+  const lista: Resposta[] = g.perguntas.filter((q) => !q.seguranca && r.respostas[q.id]?.cena != null).map((q) => r.respostas[q.id]);
+  const v = config.validade;
+  let sinais = 0;
+  if (media(lista.map((x) => x.ms)) < v.segundosPorPergunta * 1000) sinais++;
+  const porPosicao = [0, 1, 2, 3].map((i) => lista.filter((x) => x.posicao === i).length);
+  if (Math.max(...porPosicao) / lista.length >= v.mesmaPosicao) sinais++;
+  const [x, y] = g.par.map((id) => r.revistas[id] ?? r.respostas[id]?.cena);
+  if (x != null && y != null && Math.abs(x - y) >= v.diferencaPar) sinais++;
+  return sinais >= 3 ? 'insuficiente' : sinais === 2 ? 'rever' : 'confiavel';
+}
+
+export type Revisao = 'firme' | 'oscila' | 'nao_sustenta';
+export function lerRevisao(grupoId: number, r: Rodada): Revisao {
+  const mudancas = grupo(grupoId).revisao.map(({ pergunta }) => {
+    const antes = r.respostas[pergunta]?.cena;
+    const depois = r.revistas[pergunta];
+    return antes == null || depois == null ? 0 : Math.abs(antes - depois);
+  });
+  if (mudancas.filter((m) => m >= 2).length >= 2) return 'nao_sustenta';
+  return mudancas.filter((m) => m > 0).length <= 1 && Math.max(...mudancas) <= 1 ? 'firme' : 'oscila';
+}

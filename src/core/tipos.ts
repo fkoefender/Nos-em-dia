@@ -1,0 +1,121 @@
+export type Quem = 'A' | 'B';
+export const outra = (q: Quem): Quem => (q === 'A' ? 'B' : 'A');
+
+export type Cena = 0 | 1 | 2 | 3;
+export type Resposta = {
+  /** null quando a pessoa tocou em "Não sei" ou "Prefiro não responder". */
+  cena: Cena | null;
+  tipo: 'cena' | 'nao_sei' | 'prefiro_nao';
+  posicao: number;
+  ms: number;
+  versao: number;
+};
+export type Rodada = {
+  inicio: number;
+  fim?: number;
+  pulada?: boolean;
+  respostas: Record<number, Resposta>;
+  /** Cenas confirmadas na conversa separada ou corrigidas depois. A resposta original continua acima. */
+  revistas: Record<number, Cena>;
+  revisadoEm?: number;
+};
+export type GrupoPessoa = { rodadas: Rodada[]; versao: number };
+
+export type Permissoes = { resultado: boolean; estatisticas: boolean; percurso: boolean; ia: boolean; intimidade: boolean };
+/** Só o estado e a data. As respostas da checagem são usadas na hora e descartadas. */
+export type Checagem = { em: number; risco: boolean };
+export type Desejo = { id: string; texto: string; em: number; situacao: 'aberto' | 'caminho' | 'realizado' | 'mudou'; doCasal: boolean };
+export type Guardado = { id: string; texto: string; em: number };
+export type Momento = { em: number; valor: 'sol' | 'nuvem' | 'agora_nao' | 'sem_resposta'; origem: 'notificacao' | 'widget' | 'app'; enviadoEm?: number; porque?: 'sorteio' | 'ia' };
+export type Lembrete = { id: string; texto: string; quando: number; origem: 'proprio' | 'par' | 'tarefa'; feito?: boolean; adiado?: boolean };
+export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };
+
+export type Pessoa = {
+  apelido: string;
+  entrou: boolean;
+  permissoes: Permissoes;
+  logada: boolean;
+  grupos: Record<number, GrupoPessoa>;
+  checagens: Checagem[];
+  checagemPendente: boolean;
+  desejos: Desejo[];
+  guardados: Guardado[];
+  momentos: Momento[];
+  lembretes: Lembrete[];
+  /** Notificações já marcadas no aparelho e ainda sem resposta. */
+  agenda: { em: number; tipo: 'momento' | 'pergunta'; porque: 'sorteio' | 'ia' }[];
+  avisos: { ligados: boolean; desde?: number; inicio: number; fim: number; aberto: boolean };
+  conversas: Record<number, { em: number; falas: Fala[] }>;
+};
+
+export type Nivel = 'alinhados' | 'afastando' | 'desalinhados';
+export type Publicado = {
+  nivel: Nivel | null;
+  estado: 'nivel' | 'a_confirmar' | 'pode_mudar' | 'sem_nivel';
+  palpavel: boolean;
+  em: number;
+  base: Record<Quem, number>;
+  /** Quantas rodadas cada pessoa tinha quando este nível saiu. */
+  rodadas: Record<Quem, number>;
+  /** Uso interno do cálculo. Nunca sai para a tela; veja `visaoDoCasal`. */
+  notas: Record<Quem, number>;
+};
+
+export type Pedido = {
+  id: string;
+  de: Quem;
+  texto: string;
+  em: number;
+  situacao: 'enviado' | 'aceito' | 'recusado' | 'outra_proposta';
+  proposta?: string;
+  tipo: 'tarefa' | 'lembrete';
+  quando?: number;
+  feitaEm?: number;
+  confirmadaEm?: number;
+};
+export type Frase = { id: string; de: Quem; texto: string; em: number; grupo: number };
+
+export type FalaTrio = { quem: Quem | 'app'; texto: string; em: number };
+export type Trio = {
+  grupo: number;
+  convidou: Quem;
+  em: number;
+  aceito: boolean;
+  passo: number;
+  falas: FalaTrio[];
+  pausaAte?: number;
+  fim?: number;
+  /** Encerrada por sinal de violência: as duas pessoas veem a mesma tela com contatos. */
+  contatos?: boolean;
+};
+
+export type Casal = {
+  convite?: { codigo: string; em: number; usado: boolean };
+  confirmou: Record<Quem, boolean>;
+  ativo: boolean;
+  desfeito: boolean;
+  pausas: Quem[];
+  niveis: Record<number, Publicado>;
+  historico: { grupo: number; nivel: Nivel; em: number }[];
+  pedidos: Pedido[];
+  frases: Frase[];
+  trio?: Trio;
+  relatorios: number[];
+};
+
+export type EventoUso = { etapa: string; evento: string; semana: number };
+export type TipoToque = 'botao' | 'escolha' | 'link' | 'voltar' | 'aba';
+export type RegistroToque = { tela: string; tipo: TipoToque; ordem: number; segundos: number; semana: number; versao: string };
+export type Estado = {
+  v: 1;
+  ativa: Quem;
+  relogio: number;
+  pessoas: Record<Quem, Pessoa>;
+  casal: Casal;
+  /** Percurso, com código próprio e fora das respostas. */
+  percurso: Record<Quem, { codigo: string; eventos: EventoUso[]; toques: RegistroToque[] }>;
+  /** Prova dos aceites, sem apelido nem resposta. Fica por 5 anos, mesmo depois da exclusão. */
+  aceites: { codigo: string; texto: string; aceito: boolean; versao: string; em: number }[];
+  /** Sinais para o agente de qualidade: só pergunta e motivo. */
+  qualidade: { pergunta: number; motivo: string }[];
+};

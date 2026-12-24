@@ -1,0 +1,222 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { ACEITE, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
+import * as A from '../core/acoes';
+import { config } from '../core/config';
+import { NOME_PERIODO, inicioDoDia, mapaDaSemana, padroes } from '../core/momentos';
+import { agendar, pedirPermissao } from '../nativo/avisos';
+import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { useLoja } from '../ui/loja';
+import { Toque } from '../ui/toque';
+import { diaHora } from '../ui/tempo';
+import { cor } from '../ui/tema';
+
+function Confirmar({ botao, aviso, sim, fazer }: { botao: string; aviso: string; sim: string; fazer: () => void }) {
+  const [abrir, setAbrir] = useState(false);
+  if (!abrir) return <Botao jeito="contorno" texto={botao} onPress={() => setAbrir(true)} />;
+  return (
+    <Bloco fundo={cor.solClaro}>
+      <T>{aviso}</T>
+      <Botao texto={sim} onPress={fazer} />
+      <Botao jeito="texto" texto="Voltar" onPress={() => setAbrir(false)} />
+    </Bloco>
+  );
+}
+
+export function Voce() {
+  const nav = useNavigation();
+  const { e, eu, p, agir } = useLoja();
+  const [copia, setCopia] = useState(false);
+  const pausado = e.casal.pausas.includes(eu);
+  const permissao = (c: 'estatisticas' | 'percurso') => agir((x, em) => A.mudarPermissao(x, eu, c, !p.permissoes[c], em));
+  return (
+    <Tela>
+      <T tipo="grande">{p.apelido || 'Você'}</T>
+      <View>
+        <Linha titulo="Minha semana e notificações" detalhe={p.avisos.ligados ? 'Notificações ligadas' : 'Notificações desligadas'} onPress={() => nav.navigate('Momentos')} />
+        <Linha titulo="Lembretes" detalhe="O que importa para o par" onPress={() => nav.navigate('Lembretes')} />
+        {p.logada ? null : <Linha titulo="Salvar meu caminho" detalhe="Entrar para usar em outro aparelho" onPress={() => nav.navigate('Login', {})} />}
+        <Linha titulo="Cinco perguntas só suas" detalhe="Responder de novo, em privado" onPress={() => nav.navigate('Checagem', {})} />
+        <Linha titulo="Contatos de ajuda" detalhe="190, 180, 100 e 188" onPress={() => nav.navigate('Contatos')} />
+        <Linha titulo="Como protegemos você" onPress={() => nav.navigate('Protecao')} />
+      </View>
+
+      <T tipo="sub" style={{ marginTop: 12 }}>Permissões</T>
+      <Escolha quadrado marcado={p.permissoes.estatisticas} texto={PERMISSOES.estatisticas} onPress={() => permissao('estatisticas')} />
+      <Escolha quadrado marcado={p.permissoes.percurso} texto={PERMISSOES.percurso} onPress={() => permissao('percurso')} />
+      {e.casal.ativo ? <Escolha quadrado marcado={p.permissoes.intimidade} texto={PERMISSAO_INTIMIDADE} onPress={() => agir((x, em) => A.mudarPermissao(x, eu, 'intimidade', !p.permissoes.intimidade, em))} /> : null}
+      <T tipo="pequeno">Quem sai deixa de entrar nas próximas somas. Os totais já somados não mudam.</T>
+
+      {e.casal.ativo ? (
+        <>
+          <T tipo="sub" style={{ marginTop: 12 }}>O casal</T>
+          <Botao jeito="contorno" texto={pausado ? 'Retomar o resultado do casal' : 'Pausar o resultado do casal'} onPress={() => agir((x) => A.alternarPausa(x, eu))} />
+          <T tipo="pequeno">{pausado ? 'Você pausou. ' : ''}Os dois veem só “Não disponível agora”, sem saber quem pausou nem por quê.</T>
+          <Confirmar
+            botao="Desfazer o vínculo"
+            aviso="Seu par vai perceber que o vínculo acabou. Cada um fica com o que é seu, e a história do casal deixa de aparecer para os dois. Se você tem medo da reação, ligue antes para o 180 ou o 190."
+            sim="Desfazer agora"
+            fazer={() => agir((x) => A.desfazerVinculo(x))}
+          />
+        </>
+      ) : null}
+
+      <T tipo="sub" style={{ marginTop: 12 }}>Meus dados</T>
+      <Botao jeito="contorno" texto={copia ? 'Esconder meus dados' : 'Ver tudo o que guardei'} onPress={() => setCopia(!copia)} />
+      {copia ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, sonhos: p.desejos, guardados: p.guardados, momentos: p.momentos, lembretes: p.lembretes, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])) }, null, 1)}</T></Bloco> : null}
+      <Confirmar
+        botao="Apagar tudo"
+        aviso="Suas respostas, frases e conversas somem deste app, inclusive do relatório do casal, e o vínculo é desfeito. A prova dos seus aceites fica guardada por 5 anos, sem respostas. Não dá para voltar atrás."
+        sim="Apagar tudo agora"
+        fazer={() => {
+          agir((x) => A.apagarTudo(x, eu));
+          nav.reset({ index: 0, routes: [{ name: 'Entrada' }] });
+        }}
+      />
+
+      <T tipo="sub" style={{ marginTop: 12 }}>Sobre o app</T>
+      <T>{ACEITE.bomSaber}</T>
+      {['Empresa', 'CNPJ', 'Endereço', 'Atendimento, com resposta em até 5 dias', 'Encarregado de dados'].map((x) => (
+        <T key={x} tipo="pequeno">{x}: ainda não definido</T>
+      ))}
+      <T tipo="pequeno">Assinatura: desligada nesta versão. Nada é cobrado.</T>
+    </Tela>
+  );
+}
+
+export function Momentos() {
+  const { p, eu, agora, agir, e } = useLoja();
+  const nav = useNavigation();
+  const [semana, setSemana] = useState(0);
+  const [texto, setTexto] = useState('');
+  const mapa = mapaDaSemana(p.momentos, agora - semana * 7 * 86_400_000);
+  const pad = padroes(p.momentos);
+  const mudar = async (campo: Partial<typeof p.avisos>) => {
+    if (campo.ligados && !(await pedirPermissao())) return;
+    const novo = agir((x, em) => {
+      const a = x.pessoas[eu].avisos;
+      Object.assign(a, campo);
+      if (campo.ligados) a.desde = em;
+      A.atualizarAgenda(x, eu, em);
+      return x;
+    });
+    agendar(novo, eu).catch(() => {});
+  };
+  return (
+    <Tela voltar titulo="Minha semana">
+      <T tipo="titulo">Só você vê este mapa</T>
+      <T>Sol quer dizer “estou me sentindo amado(a)”. Nuvem quer dizer “não estou me sentindo amado(a)”.</T>
+      <View accessibilityLabel="Mapa da semana" style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row' }}>
+          <View style={{ width: 56 }} />
+          {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((d, i) => <T key={i} tipo="pequeno" style={{ flex: 1, textAlign: 'center' }}>{d}</T>)}
+        </View>
+        {mapa.map((l) => (
+          <View key={l.periodo} style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <T tipo="pequeno" style={{ width: 56 }}>{NOME_PERIODO[l.periodo]}</T>
+            {l.dias.map((v, i) => (
+              <View key={i} accessibilityLabel={v ? { sol: 'Sol', nuvem: 'Nuvem', agora_nao: 'Agora não', sem_resposta: 'Sem resposta' }[v] : 'Sem pergunta'} style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                {v === 'sol' ? <Sol t={34} /> : v === 'nuvem' ? <Nuvem t={34} /> : <View style={{ width: v ? 14 : 5, height: v ? 14 : 5, borderRadius: 7, borderWidth: v ? 2 : 0, borderColor: cor.texto2, backgroundColor: v ? 'transparent' : cor.linha }} />}
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+      <T tipo="pequeno">Ponto: o app não perguntou. Círculo vazio: sem resposta ou “agora não”, e isso não conta como nuvem.</T>
+      <Botao jeito="texto" texto={semana ? 'Voltar para esta semana' : 'Ver a semana passada'} onPress={() => setSemana(semana ? 0 : 1)} />
+      {pad.map((x) => (
+        <Bloco key={x.periodo + x.valor} fundo={x.valor === 'sol' ? cor.solClaro : cor.ceuClaro}>
+          <T>Você marcou {x.valor} em {x.vezes} das {x.de} respostas do período da {NOME_PERIODO[x.periodo].toLowerCase()}. O que costuma acontecer nesse horário?</T>
+        </Bloco>
+      ))}
+      <Campo rotulo="Anotação privada" valor={texto} mudar={setTexto} dica="Escrever só para mim" />
+      <Botao jeito="contorno" texto="Guardar na minha história" desligado={!texto.trim()} onPress={() => {
+        const s = agir((x, em) => {
+          const lido = A.conferirTexto(x, eu, texto);
+          x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, texto), em });
+          return lido;
+        });
+        setTexto('');
+        if (s.vida) nav.navigate('Contatos');
+        else if (s.violencia) nav.navigate('Checagem', {});
+      }} />
+
+      <T tipo="sub" style={{ marginTop: 12 }}>Notificações</T>
+      {p.logada ? (
+        <>
+          <Escolha quadrado marcado={p.avisos.ligados} texto="Aceito receber até 2 notificações por dia, em horário discreto" onPress={() => mudar({ ligados: !p.avisos.ligados })} />
+          {p.avisos.ligados ? (
+            <>
+              <T tipo="forte">Horário permitido: das {p.avisos.inicio}h às {p.avisos.fim}h</T>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Botao style={{ flex: 1 }} jeito="contorno" texto={p.avisos.inicio >= 12 ? 'Começar às 7h' : `Começar às ${p.avisos.inicio + 1}h`} onPress={() => mudar({ inicio: p.avisos.inicio >= 12 ? 7 : p.avisos.inicio + 1 })} />
+                <Botao style={{ flex: 1 }} jeito="contorno" texto={p.avisos.fim <= 18 ? 'Terminar às 23h' : `Terminar às ${p.avisos.fim - 1}h`} onPress={() => mudar({ fim: p.avisos.fim <= 18 ? 23 : p.avisos.fim - 1 })} />
+              </View>
+              <T tipo="pequeno">Assim ela aparece na tela do celular:</T>
+              <Bloco fundo={cor.tinta}>
+                <T tipo="forte" style={{ color: cor.branco }}>{p.avisos.aberto ? 'Está se sentindo amado(a) agora?' : 'Como está agora?'}</T>
+                <T style={{ color: cor.branco }}>{p.avisos.aberto ? 'Sim      Não      Agora não' : 'Sol      Nuvem      Agora não'}</T>
+              </Bloco>
+              <Escolha quadrado marcado={!p.avisos.aberto} texto="Modo discreto: quem olhar a tela não entende o assunto" onPress={() => mudar({ aberto: !p.avisos.aberto })} />
+              {config.previa && p.agenda.length ? <T tipo="pequeno">Próximas, visíveis só na prévia: {p.agenda.slice(0, 3).map((a) => diaHora(a.em)).join('; ')}.</T> : null}
+            </>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <T>Para receber notificações, entre primeiro.</T>
+          <Botao jeito="contorno" texto="Entrar" onPress={() => nav.navigate('Login', {})} />
+        </>
+      )}
+    </Tela>
+  );
+}
+
+export function Lembretes() {
+  const { e, eu, par, p, agora, agir } = useLoja();
+  const [texto, setTexto] = useState('');
+  const [dia, setDia] = useState(1);
+  const [hora, setHora] = useState(18);
+  const lista = A.lembretesVisiveis(e, eu).filter((l) => !l.feito);
+  const quando = inicioDoDia(agora) + dia * 86_400_000 + hora * 3_600_000;
+  const criar = (paraPar: boolean) => {
+    const novo = agir((x, em) => {
+      if (paraPar) A.pedir(x, eu, texto, 'lembrete', em, quando);
+      else A.criarLembrete(x, eu, texto, quando);
+      A.atualizarAgenda(x, eu, em);
+      return x;
+    });
+    agendar(novo, eu).catch(() => {});
+    setTexto('');
+  };
+  const Opcao = ({ marcado, t, f }: { marcado: boolean; t: string; f: () => void }) => (
+    <Toque accessibilityRole="radio" aria-checked={marcado} onPress={f} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: marcado ? cor.tinta : cor.linha, backgroundColor: marcado ? cor.solClaro : cor.branco }}>
+      <T tipo="forte" style={{ fontSize: 15 }}>{t}</T>
+    </Toque>
+  );
+  const podePedir = e.casal.ativo && A.lembretesVisiveis(e, eu).length === p.lembretes.length && e.casal.pausas.length === 0;
+  return (
+    <Tela voltar titulo="Lembretes">
+      <T tipo="titulo">Lembrar do que importa para o outro</T>
+      {lista.length ? null : <T>Nenhum lembrete marcado.</T>}
+      {lista.map((l) => (
+        <Bloco key={l.id}>
+          <T tipo="forte">{l.texto}</T>
+          <T tipo="pequeno">{diaHora(l.quando)}{l.origem === 'par' ? `, pedido de ${e.pessoas[par].apelido}` : ''}</T>
+          <Botao jeito="contorno" texto="Feito" onPress={() => agir((x) => void (x.pessoas[eu].lembretes.find((y) => y.id === l.id)!.feito = true))} />
+        </Bloco>
+      ))}
+      <Campo rotulo="Novo lembrete" valor={texto} mudar={setTexto} dica="Perguntar como foi a entrevista" linhas={2} maximo={160} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {[1, 2, 3, 4, 5, 6, 7].map((d) => <Opcao key={d} marcado={dia === d} t={d === 1 ? 'Amanhã' : diaHora(inicioDoDia(agora) + d * 86_400_000).split(' às')[0]} f={() => setDia(d)} />)}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {[8, 12, 18, 20].map((h) => <Opcao key={h} marcado={hora === h} t={`${h}h`} f={() => setHora(h)} />)}
+      </View>
+      <Botao texto="Lembrar só a mim" desligado={!texto.trim()} onPress={() => criar(false)} />
+      {podePedir ? <Botao jeito="contorno" texto={`Pedir que ${e.pessoas[par].apelido} lembre`} desligado={!texto.trim()} onPress={() => criar(true)} /> : null}
+      <T tipo="pequeno">O pedido só vira lembrete se seu par aceitar. Ninguém vê se o outro marcou como feito.</T>
+    </Tela>
+  );
+}

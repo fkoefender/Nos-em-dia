@@ -1,0 +1,372 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import * as T from '../content/textos';
+import { GRUPOS } from '../content/grupos';
+import * as A from './acoes';
+import { NAO_DISPONIVEL, recalcular, visaoDoGrupo } from './casal';
+import { CONFIG_PADRAO, aplicarConfig, config } from './config';
+import { conferirLinha } from './linha';
+import { mapaDaSemana, padroes, planejarDia } from './momentos';
+import { calcular, classificar, confianca, distancia, nota, type Pontos } from './niveis';
+import { montarRelatorio, precisaAssinar } from './relatorio';
+import { DIA, emRisco, lerSinais } from './seguranca';
+import { registrarToque } from './toques';
+import { roteiro } from './trio';
+import type { Cena, Estado, Quem } from './tipos';
+
+const AGORA = new Date(2027, 0, 13, 15, 0).getTime();
+const SEM = [false, false, false, false, false];
+const p = (l: number[], base = 100): Pontos => Object.fromEntries(l.map((c, i) => [base + 1 + i, c as Cena]));
+const AMBOS: Quem[] = ['A', 'B'];
+
+function casal(): Estado {
+  const e = A.estadoInicial();
+  AMBOS.forEach((q) => {
+    A.entrar(e, q, { estatisticas: false, percurso: true }, AGORA);
+    e.pessoas[q].apelido = q === 'A' ? 'Lua' : 'Teo';
+    A.salvarChecagem(e, q, SEM, AGORA);
+    A.confirmarVinculo(e, q, AGORA);
+  });
+  return e;
+}
+function responderTudo(e: Estado, q: Quem, g: number, cenas: (number | null)[], em = AGORA, extra = {}) {
+  A.abrirRodada(e, q, g, em);
+  GRUPOS[g - 1].perguntas.forEach((x, i) =>
+    A.responder(e, q, g, x.id, { cena: cenas[i] as Cena | null, tipo: cenas[i] === null ? 'nao_sei' : 'cena', posicao: i % 4, ms: 9000, ...extra }, em),
+  );
+  A.concluirRodada(e, q, g, em);
+}
+const dez = (c: number) => Array(10).fill(c);
+
+beforeEach(() => aplicarConfig({}));
+
+describe('conteúdo', () => {
+  it('tem 150 perguntas, 5 de sentimento e 5 de prática por grupo', () => {
+    expect(GRUPOS.flatMap((g) => g.perguntas).map((x) => x.id)).toEqual(Array.from({ length: 150 }, (_, i) => i + 1));
+    for (const g of GRUPOS) {
+      expect(g.perguntas.filter((x) => x.mede === 'sentimento')).toHaveLength(5);
+      for (const x of g.perguntas) expect(new Set(x.cenas).size).toBe(4);
+      for (const r of g.revisao) expect(g.perguntas.some((x) => x.id === r.pergunta)).toBe(true);
+    }
+    expect(GRUPOS.flatMap((g) => g.perguntas).filter((x) => x.seguranca).map((x) => x.id)).toEqual([63, 84, 105]);
+  });
+  it('nenhum texto cruza a linha do diagnóstico', () => {
+    const nomes = { A: 'Lua', B: 'Teo' };
+    const trio = roteiro({ grupo: 1, convidou: 'A', em: 0, aceito: true, passo: 0, falas: [] }, nomes, 'Rotina').map((x) => x.pergunta);
+    const { bomSaber: _limites, ...aceite } = T.ACEITE;
+    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, trio]).match(/"[^"]+"/g)!;
+    expect(textos.filter((t) => !conferirLinha(t).ok)).toEqual([]);
+  });
+});
+
+describe('níveis', () => {
+  it('repete o exemplo do documento: 80 e 57, distância 27, sai Se afastando', () => {
+    const a = p([3, 3, 3, 3, 3, 3, 2, 2, 1, 1]);
+    const b = p([2, 2, 2, 2, 2, 2, 1, 2, 1, 1]);
+    expect([nota(a), nota(b), distancia(a, b)].map(Math.round)).toEqual([80, 57, 23]);
+    expect(classificar(80, 57, 27)).toBe('afastando');
+  });
+  it('respeita os cortes nas bordas', () => {
+    expect(classificar(39.9, 90, 0)).toBe('desalinhados');
+    expect(classificar(40, 40, 0)).toBe('afastando');
+    expect(classificar(65, 65, 30)).toBe('alinhados');
+    expect(classificar(64.9, 90, 10)).toBe('afastando');
+    expect(classificar(90, 90, 30.1)).toBe('afastando');
+    expect(classificar(90, 90, 45)).toBe('desalinhados');
+  });
+  it('dois que concordam que está ruim saem Desalinhados', () => {
+    expect(calcular(p(dez(0)), p(dez(0)))).toMatchObject({ nivel: 'desalinhados', claro: true });
+  });
+  it('a fronteira não é clara e o cálculo é repetível', () => {
+    const [a, b] = [p([2, 2, 2, 2, 2, 2, 2, 2, 2, 2]), p([2, 2, 2, 2, 2, 2, 2, 2, 2, 2])];
+    expect(calcular(a, b).claro).toBe(false);
+    expect(calcular(a, b)).toEqual(calcular(a, b));
+  });
+  it('os cortes mudam pela configuração, sem mexer no código', () => {
+    aplicarConfig({ cortes: { alto: 85 } });
+    expect(classificar(80, 80, 0)).toBe('afastando');
+    expect(config.cortes.baixo).toBe(CONFIG_PADRAO.cortes.baixo);
+  });
+});
+
+describe('casal', () => {
+  it('sem as duas partes, mostra só Para começar', () => {
+    const e = casal();
+    expect(visaoDoGrupo(e, 1, AGORA).rotulo).toBe('Para começar');
+    responderTudo(e, 'A', 1, dez(3));
+    expect(visaoDoGrupo(e, 1, AGORA)).toEqual({ situacao: 'comecar', rotulo: 'Para começar' });
+    responderTudo(e, 'B', 1, dez(3));
+    expect(visaoDoGrupo(e, 1, AGORA).nivel).toBe('alinhados');
+  });
+  it('menos de 7 em comum fica sem nível', () => {
+    const e = casal();
+    responderTudo(e, 'A', 1, [3, 3, 3, 3, 3, 3, 3, null, null, null]);
+    responderTudo(e, 'B', 1, [null, 3, 3, 3, 3, 3, 3, 3, 3, 3]);
+    expect(visaoDoGrupo(e, 1, AGORA).situacao).toBe('sem_nivel');
+  });
+  it('a visão do casal nunca leva nota nem quem mudou', () => {
+    const e = casal();
+    AMBOS.forEach((q) => responderTudo(e, q, 1, dez(3)));
+    const visto = JSON.stringify([visaoDoGrupo(e, 1, AGORA), montarRelatorio(e, AGORA)]);
+    expect(visto).not.toMatch(/nota|base|versao|respostas|firmeza|revis/);
+  });
+  it('mudança de uma pessoa só aparece quando as duas atualizam', () => {
+    const e = casal();
+    AMBOS.forEach((q) => responderTudo(e, q, 1, dez(3)));
+    const antes = visaoDoGrupo(e, 1, AGORA);
+    responderTudo(e, 'A', 1, dez(0), AGORA + DIA);
+    expect(visaoDoGrupo(e, 1, AGORA + DIA)).toEqual(antes);
+    responderTudo(e, 'B', 1, dez(3), AGORA + DIA);
+    expect(visaoDoGrupo(e, 1, AGORA + DIA).nivel).toBe('desalinhados');
+  });
+  it('a confirmar vira nível com aviso depois das duas revisões', () => {
+    const e = casal();
+    AMBOS.forEach((q) => responderTudo(e, q, 1, dez(2)));
+    expect(visaoDoGrupo(e, 1, AGORA).situacao).toBe('a_confirmar');
+    A.concluirRevisao(e, 'A', 1, {}, AGORA);
+    expect(visaoDoGrupo(e, 1, AGORA).situacao).toBe('a_confirmar');
+    A.concluirRevisao(e, 'B', 1, {}, AGORA);
+    expect(visaoDoGrupo(e, 1, AGORA)).toMatchObject({ nivel: 'alinhados', podeMudar: true, palpavel: true });
+  });
+  it('queda de 15 pontos em grupo Alinhado vira Se afastando', () => {
+    const e = casal();
+    AMBOS.forEach((q) => responderTudo(e, q, 1, dez(3)));
+    responderTudo(e, 'A', 1, [3, 3, 3, 3, 3, 3, 3, 2, 2, 2], AGORA + DIA);
+    responderTudo(e, 'B', 1, [3, 3, 3, 3, 3, 2, 2, 2, 2, 2], AGORA + DIA);
+    expect(visaoDoGrupo(e, 1, AGORA + DIA).nivel).toBe('afastando');
+  });
+  it('30 dias depois, vale atualizar', () => {
+    const e = casal();
+    AMBOS.forEach((q) => responderTudo(e, q, 1, dez(3)));
+    expect(visaoDoGrupo(e, 1, AGORA + 31 * DIA).valeAtualizar).toBe(true);
+  });
+  it('convite vale 7 dias, serve uma vez e o novo cancela o anterior', () => {
+    const e = A.estadoInicial();
+    const c1 = A.criarConvite(e, AGORA);
+    expect(c1).toMatch(/^[A-Z]{6}$/);
+    expect(A.conviteValido(e, c1.toLowerCase(), AGORA + 7 * DIA)).toBe(true);
+    expect(A.conviteValido(e, c1, AGORA + 7 * DIA + 1)).toBe(false);
+    const c2 = A.criarConvite(e, AGORA);
+    expect(A.conviteValido(e, c1, AGORA)).toBe(c1 === c2);
+    AMBOS.forEach((q) => A.confirmarVinculo(e, q, AGORA));
+    expect(A.conviteValido(e, c2, AGORA)).toBe(false);
+  });
+});
+
+describe('validade', () => {
+  const rodada = (extra: object, cenas: number[] = dez(3)) => {
+    const e = casal();
+    responderTudo(e, 'A', 1, cenas, AGORA, extra);
+    return e.pessoas.A.grupos[1].rodadas[0];
+  };
+  it('combina os três sinais', () => {
+    const contra = [3, 3, 3, 3, 3, 3, 3, 0, 3, 3]; // par 8 e 10
+    expect(confianca(1, rodada({}))).toBe('confiavel');
+    expect(confianca(1, rodada({ ms: 1000 }))).toBe('confiavel');
+    expect(confianca(1, rodada({ ms: 1000, posicao: 0 }))).toBe('rever');
+    expect(confianca(1, rodada({ ms: 1000, posicao: 0 }, contra))).toBe('insuficiente');
+  });
+});
+
+describe('segurança', () => {
+  it('a mensagem é idêntica em qualquer motivo, para as duas pessoas', () => {
+    const motivos: ((e: Estado) => void)[] = [
+      (e) => A.alternarPausa(e, 'A'),
+      (e) => A.salvarChecagem(e, 'B', [false, true, false, false, false], AGORA),
+      (e) => A.conferirTexto(e, 'A', 'ontem ele me empurrou'),
+      (e) => {
+        const c = dez(3);
+        c[2] = 0; // pergunta 63
+        responderTudo(e, 'A', 7, c);
+      },
+    ];
+    const visoes = motivos.map((m) => {
+      const e = casal();
+      AMBOS.forEach((q) => responderTudo(e, q, 1, dez(3)));
+      m(e);
+      expect(montarRelatorio(e, AGORA)).toBeNull();
+      return JSON.stringify(visaoDoGrupo(e, 1, AGORA));
+    });
+    expect(new Set(visoes)).toEqual(new Set([JSON.stringify({ situacao: 'indisponivel', rotulo: NAO_DISPONIVEL })]));
+  });
+  it('só volta com duas checagens sem risco, 7 dias uma da outra', () => {
+    const e = casal();
+    A.salvarChecagem(e, 'A', [true, false, false, false, false], AGORA);
+    A.salvarChecagem(e, 'A', SEM, AGORA + DIA);
+    A.salvarChecagem(e, 'A', SEM, AGORA + 2 * DIA);
+    expect(emRisco(e.pessoas.A)).toBe(true);
+    A.salvarChecagem(e, 'A', SEM, AGORA + 8 * DIA);
+    expect(emRisco(e.pessoas.A)).toBe(false);
+  });
+  it('não guarda as respostas da checagem, só o estado e a data', () => {
+    const e = casal();
+    A.salvarChecagem(e, 'A', [false, false, true, false, true], AGORA);
+    expect(e.pessoas.A.checagens.at(-1)).toEqual({ em: AGORA, risco: true });
+  });
+  it('o tema de intimidade só abre com vínculo e aceite dos dois', () => {
+    const e = casal();
+    A.mudarPermissao(e, 'A', 'intimidade', true, AGORA);
+    expect(A.temaLiberado(e, 9)).toBe(false);
+    A.mudarPermissao(e, 'B', 'intimidade', true, AGORA);
+    expect(A.temaLiberado(e, 9)).toBe(true);
+    A.mudarPermissao(e, 'B', 'intimidade', false, AGORA);
+    expect(A.temaLiberado(e, 9)).toBe(false);
+    expect(A.temaLiberado(e, 1)).toBe(true);
+    expect(e.aceites.filter((x) => x.texto === 'intimidade')).toHaveLength(3);
+  });
+  it('tira contatos e o apelido do par do texto livre', () => {
+    expect(A.limparTexto(casal(), 'A', 'O Teo mandou de teo@mail.com e do 51 99999-1234. Teoria à parte.')).toBe('O meu par mandou de [contato] e do [contato]. Teoria à parte.');
+  });
+  it('sim só no item 5 não suspende o casal', () => {
+    const e = casal();
+    A.salvarChecagem(e, 'A', [false, false, false, false, true], AGORA);
+    expect(emRisco(e.pessoas.A)).toBe(false);
+  });
+  it('reconhece sinais sem confundir conversa comum', () => {
+    for (const t of ['Ele me bateu no sábado', 'levei um tapa', 'tenho medo dele', 'ela me ameaçou', 'me forçou a fazer']) expect(lerSinais(t).violencia).toBe(true);
+    for (const t of ['quero morrer', 'penso em me matar']) expect(lerSinais(t).vida).toBe(true);
+    for (const t of ['Bateu saudade', 'Tenho medo de perder o emprego', 'Eu canso de lembrar tudo', 'Ele me deu um abraço']) expect(lerSinais(t)).toEqual({ violencia: false, vida: false, ofensa: false });
+  });
+  it('nada da checagem entra no percurso', () => {
+    const e = casal();
+    const antes = JSON.stringify(e.percurso);
+    A.salvarChecagem(e, 'A', [true, true, true, true, true], AGORA);
+    A.conferirTexto(e, 'A', 'me bateu');
+    expect(JSON.stringify(e.percurso)).toBe(antes);
+  });
+});
+
+describe('conversa a três', () => {
+  const comTrio = () => {
+    const e = casal();
+    AMBOS.forEach((q) => responderTudo(e, q, 10, dez(3)));
+    A.convidarTrio(e, 'A', 10, AGORA);
+    e.casal.trio!.aceito = true;
+    return e;
+  };
+  it('respeita a vez e termina em pedido, não em tarefa pronta', () => {
+    const e = comTrio();
+    expect(A.falarNoTrio(e, 'B', 'oi', AGORA)).toBe('fora_da_vez');
+    (['A', 'B', 'A', 'B', 'A', 'B', 'A', 'B'] as Quem[]).forEach((q) => expect(A.falarNoTrio(e, q, 'uma fala', AGORA)).toBe('ok'));
+    expect(A.falarNoTrio(e, 'B', 'Lavar a louça', AGORA)).toBe('ok');
+    expect(e.casal.pedidos[0]).toMatchObject({ de: 'B', situacao: 'enviado', texto: 'Lavar a louça' });
+    A.responderPedido(e, 'B', e.casal.pedidos[0].id, 'aceito', AGORA);
+    expect(e.casal.pedidos[0].situacao).toBe('enviado');
+    A.responderPedido(e, 'A', e.casal.pedidos[0].id, 'aceito', AGORA);
+    expect(e.casal.pedidos[0].situacao).toBe('aceito');
+  });
+  it('ofensa pausa por 20 minutos e violência encerra para os dois', () => {
+    const e = comTrio();
+    expect(A.falarNoTrio(e, 'A', 'você é um idiota', AGORA)).toBe('pausa');
+    expect(A.falarNoTrio(e, 'A', 'desculpa', AGORA + 60_000)).toBe('fora_da_vez');
+    expect(A.falarNoTrio(e, 'A', 'desculpa', AGORA + 21 * 60_000)).toBe('ok');
+    expect(A.falarNoTrio(e, 'B', 'ele me bateu', AGORA + 22 * 60_000)).toBe('contatos');
+    expect(JSON.stringify(e.casal.trio)).not.toContain('me bateu');
+    expect(A.trioAtual(e, AGORA + 22 * 60_000)?.contatos).toBe(true);
+  });
+});
+
+describe('relatório e cobrança', () => {
+  it('mostra mudança, tarefas confirmadas e frases liberadas', () => {
+    const e = A.casalDeExemplo(AGORA);
+    const r = montarRelatorio(e, AGORA)!;
+    expect(r.niveis.find((n) => n.grupo === 2)!.frase).toBe('passou de Se afastando para Alinhados');
+    expect(r.andouBem[0]).toBe('1 de 2 tarefas feitas');
+    expect(r.importantes).toHaveLength(1);
+  });
+  it('a cobrança começa aos 14 dias do primeiro relatório, e só se estiver ligada', () => {
+    const e = casal();
+    e.casal.relatorios = [AGORA];
+    expect(precisaAssinar(e, AGORA + 15 * DIA)).toBe(false);
+    aplicarConfig({ assinatura: { ligada: true } });
+    expect(precisaAssinar(e, AGORA + 14 * DIA - 1)).toBe(false);
+    expect(precisaAssinar(e, AGORA + 14 * DIA)).toBe(true);
+  });
+  it('apagar remove tudo da pessoa e preserva o que é do par', () => {
+    const e = A.casalDeExemplo(AGORA);
+    e.pessoas.B.guardados.push({ id: 'x', texto: 'meu', em: AGORA });
+    A.apagarTudo(e, 'A');
+    const s = JSON.stringify(e);
+    for (const t of ['Lua', 'louça', 'canso', 'perto do mar']) expect(s).not.toContain(t);
+    expect(e.pessoas.B.guardados).toHaveLength(1);
+    expect(Object.keys(e.pessoas.B.grupos).length).toBeGreaterThan(0);
+  });
+});
+
+describe('momentos e notificações', () => {
+  const base = { janela: { inicio: 9, fim: 21 }, ocupados: [] as number[], momentos: [], temPergunta: true, perguntasNaSemana: 0 };
+  it('nunca passa de 2 por dia, respeita o horário e as 4 horas', () => {
+    for (let d = 0; d < 400; d++) {
+      const ocupados = d % 3 === 0 ? [14] : [];
+      const { avisos } = planejarDia({ ...base, ocupados, semente: d, diasDesdeInicio: d % 40 });
+      const todas = [...ocupados, ...avisos.map((a) => a.hora)].sort((a, b) => a - b);
+      expect(todas.length).toBeLessThanOrEqual(2);
+      expect(avisos.length).toBeGreaterThan(0);
+      for (const a of avisos) expect(a.hora >= 9 && a.hora <= 21).toBe(true);
+      if (todas[1]) expect(todas[1] - todas[0]).toBeGreaterThanOrEqual(4);
+      if (d % 40 >= 14 && avisos.length === 2) expect(avisos.map((a) => a.porque).sort()).toEqual(['ia', 'sorteio']);
+    }
+  });
+  it('reduz com 3 sem resposta e pausa com 7', () => {
+    const sem = (n: number) => Array.from({ length: n }, (_, i) => ({ em: AGORA - i * DIA, valor: 'sem_resposta' as const, origem: 'notificacao' as const }));
+    expect(planejarDia({ ...base, semente: 1, diasDesdeInicio: 3, momentos: sem(3) }).avisos).toHaveLength(1);
+    expect(planejarDia({ ...base, semente: 1, diasDesdeInicio: 3, momentos: sem(7) })).toEqual({ avisos: [], pausado: true });
+  });
+  it('a agenda marca 7 dias, guarda resposta e fecha o que ficou sem resposta', () => {
+    const e = casal();
+    Object.assign(e.pessoas.A, { logada: true });
+    Object.assign(e.pessoas.A.avisos, { ligados: true, desde: AGORA });
+    A.atualizarAgenda(e, 'A', AGORA);
+    const agenda = [...e.pessoas.A.agenda];
+    expect(agenda.length).toBeGreaterThanOrEqual(12);
+    A.responderAviso(e, 'A', agenda[2].em, 'sol', agenda[2].em + 60_000);
+    A.atualizarAgenda(e, 'A', agenda[3].em + 1);
+    expect(e.pessoas.A.momentos.filter((m) => m.valor === 'sem_resposta').length).toBe(3);
+    expect(e.pessoas.A.momentos.find((m) => m.valor === 'sol')).toMatchObject({ enviadoEm: agenda[2].em, origem: 'notificacao' });
+    expect(e.pessoas.B.agenda).toEqual([]);
+  });
+  it('só fala em padrão com 3 respostas em 2 semanas', () => {
+    const e = A.casalDeExemplo(AGORA);
+    expect(padroes(e.pessoas.A.momentos)).toContainEqual({ periodo: 'noite', valor: 'nuvem', vezes: 4, de: 5 });
+    expect(padroes(e.pessoas.A.momentos.slice(-6).filter((m) => m.valor === 'nuvem'))).toEqual([]);
+    expect(mapaDaSemana(e.pessoas.A.momentos, AGORA)).toHaveLength(3);
+  });
+});
+
+describe('todo toque na tela', () => {
+  const t = (tela: string, extra = {}) => ({ tela, tipo: 'botao' as const, segundos: 3.4, ...extra });
+  it('guarda só tela, tipo, ordem, segundos, semana e versão', () => {
+    const e = casal();
+    expect(registrarToque(e, 'A', t('Perguntas'), AGORA)).toBe(true);
+    expect(registrarToque(e, 'A', t('Casa'), AGORA)).toBe(true);
+    expect(Object.keys(e.percurso.A.toques[1]).sort()).toEqual(['ordem', 'segundos', 'semana', 'tela', 'tipo', 'versao']);
+    expect(e.percurso.A.toques.map((x) => x.ordem)).toEqual([1, 2]);
+  });
+  it('não guarda segurança, perguntas sigilosas nem resultado fora do ar', () => {
+    const e = casal();
+    for (const x of [t('Checagem'), t('Contatos'), t('Perguntas', { sigilosa: true })]) expect(registrarToque(e, 'A', x, AGORA)).toBe(false);
+    A.alternarPausa(e, 'B');
+    expect(registrarToque(e, 'A', t('Casa'), AGORA)).toBe(false);
+  });
+  it('exige a permissão de quem toca e, nas telas do casal, a dos dois', () => {
+    const e = casal();
+    A.mudarPermissao(e, 'B', 'percurso', false, AGORA);
+    expect(registrarToque(e, 'B', t('Perguntas'), AGORA)).toBe(false);
+    expect(registrarToque(e, 'A', t('Grupo'), AGORA)).toBe(false);
+    expect(registrarToque(e, 'A', t('Perguntas'), AGORA)).toBe(true);
+  });
+  it('some em até 30 dias, ou na hora se a permissão sair', () => {
+    const e = casal();
+    registrarToque(e, 'A', t('Perguntas'), AGORA);
+    A.limparVencidos(e, AGORA + 30 * DIA);
+    expect(e.percurso.A.toques).toEqual([]);
+    registrarToque(e, 'A', t('Perguntas'), AGORA);
+    A.mudarPermissao(e, 'A', 'percurso', false, AGORA);
+    expect(e.percurso.A).toMatchObject({ toques: [], eventos: [] });
+  });
+});
+
+it('recalcular sem vínculo não publica nada', () => {
+  const e = A.estadoInicial();
+  recalcular(e, 1, AGORA);
+  expect(e.casal.niveis).toEqual({});
+});

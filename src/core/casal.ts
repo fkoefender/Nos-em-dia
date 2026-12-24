@@ -1,0 +1,105 @@
+import { config } from './config';
+import { calcular, confianca, emComum, lerRevisao, nota, pontos } from './niveis';
+import { DIA, emRisco } from './seguranca';
+import type { Estado, GrupoPessoa, Nivel, Publicado, Quem, Rodada } from './tipos';
+
+export const QUEM: Quem[] = ['A', 'B'];
+/** Um texto só para todos os motivos: segurança, pausa ou vínculo em espera. */
+export const NAO_DISPONIVEL = 'Não disponível agora';
+export const NAO_DISPONIVEL_EXPLICA = 'O resultado do casal não está disponível agora. Cada um pode seguir no modo separado.';
+
+export const NOME_NIVEL: Record<Nivel, string> = {
+  alinhados: 'Alinhados',
+  afastando: 'Se afastando',
+  desalinhados: 'Desalinhados',
+};
+
+export const rodadaPronta = (g?: GrupoPessoa): Rodada | undefined => g?.rodadas.filter((r) => r.fim).at(-1);
+export const rodadaAberta = (g?: GrupoPessoa): Rodada | undefined => {
+  const r = g?.rodadas.at(-1);
+  return r && !r.fim ? r : undefined;
+};
+
+function caiuDesdeAnterior(e: Estado, g: number, anterior: Publicado, atuais: Record<Quem, number>): boolean {
+  if (anterior.nivel !== 'alinhados') return false;
+  return QUEM.some((q) => {
+    const prontas = e.pessoas[q].grupos[g].rodadas.filter((r) => r.fim);
+    if (prontas.length <= anterior.rodadas[q]) return false;
+    const [antes, agora] = prontas.slice(-2);
+    const iguais = Object.keys(agora.respostas).filter((id) => antes.respostas[+id]?.versao === agora.respostas[+id].versao);
+    return iguais.length >= config.minimoEmComum && anterior.notas[q] - atuais[q] >= config.quedaTendencia;
+  });
+}
+
+/**
+ * Publica o nível do grupo só quando os dois têm algo novo desde a última vez.
+ * Assim, ninguém percebe que o par acabou de mudar uma resposta.
+ */
+export function recalcular(e: Estado, g: number, agora: number): void {
+  if (!e.casal.ativo) return;
+  const [ga, gb] = QUEM.map((q) => e.pessoas[q].grupos[g]);
+  const [ra, rb] = [rodadaPronta(ga), rodadaPronta(gb)];
+  if (!ga || !gb || !ra || !rb) return;
+  const anterior = e.casal.niveis[g];
+  if (anterior && !(ga.versao > anterior.base.A && gb.versao > anterior.base.B)) return;
+
+  const comum = { base: { A: ga.versao, B: gb.versao }, rodadas: { A: ga.rodadas.filter((r) => r.fim).length, B: gb.rodadas.filter((r) => r.fim).length }, em: agora };
+  const [pa, pb] = [pontos(ra), pontos(rb)];
+  const conf = [confianca(g, ra), confianca(g, rb)];
+  if (ra.pulada || rb.pulada || emComum(pa, pb).length < config.minimoEmComum || conf.includes('insuficiente')) {
+    e.casal.niveis[g] = { ...comum, nivel: null, estado: 'sem_nivel', palpavel: false, notas: { A: nota(pa), B: nota(pb) } };
+    return;
+  }
+  const c = calcular(pa, pb);
+  const revistos = !!ra.revisadoEm && !!rb.revisadoEm;
+  let nivel = c.nivel;
+  if (anterior && nivel === 'alinhados' && caiuDesdeAnterior(e, g, anterior, c.notas)) nivel = 'afastando';
+  const confirmar = !revistos && (!c.claro || conf.includes('rever'));
+  const publicado: Publicado = {
+    ...comum,
+    nivel,
+    estado: confirmar ? 'a_confirmar' : c.claro ? 'nivel' : 'pode_mudar',
+    palpavel: revistos && nivel === 'alinhados' && lerRevisao(g, ra) === 'firme' && lerRevisao(g, rb) === 'firme',
+    notas: c.notas,
+  };
+  e.casal.niveis[g] = publicado;
+  if (!confirmar) e.casal.historico.push({ grupo: g, nivel, em: agora });
+}
+
+export function suspenso(e: Estado): boolean {
+  return e.casal.pausas.length > 0 || QUEM.some((q) => emRisco(e.pessoas[q]) || e.pessoas[q].checagemPendente);
+}
+
+export const checagensFeitas = (e: Estado) => QUEM.every((q) => e.pessoas[q].checagens.length > 0);
+
+export type VisaoGrupo = {
+  situacao: 'comecar' | 'a_confirmar' | 'nivel' | 'sem_nivel' | 'indisponivel';
+  rotulo: string;
+  nivel?: Nivel;
+  podeMudar?: boolean;
+  valeAtualizar?: boolean;
+  palpavel?: boolean;
+  em?: number;
+};
+
+/** Tudo o que a tela do casal pode saber sobre um grupo. É igual para as duas pessoas. */
+export function visaoDoGrupo(e: Estado, g: number, agora: number): VisaoGrupo {
+  if (!e.casal.ativo) return { situacao: 'comecar', rotulo: 'Para começar' };
+  if (suspenso(e)) return { situacao: 'indisponivel', rotulo: NAO_DISPONIVEL };
+  const p = e.casal.niveis[g];
+  if (!p || !checagensFeitas(e)) return { situacao: 'comecar', rotulo: 'Para começar' };
+  if (p.estado === 'sem_nivel' || !p.nivel) return { situacao: 'sem_nivel', rotulo: 'Sem nível', em: p.em };
+  if (p.estado === 'a_confirmar') return { situacao: 'a_confirmar', rotulo: 'A confirmar', em: p.em };
+  return {
+    situacao: 'nivel',
+    rotulo: NOME_NIVEL[p.nivel],
+    nivel: p.nivel,
+    podeMudar: p.estado === 'pode_mudar',
+    valeAtualizar: agora - p.em > config.diasValeAtualizar * DIA,
+    palpavel: p.palpavel,
+    em: p.em,
+  };
+}
+
+export const temNivel = (e: Estado, agora: number) =>
+  Object.keys(e.casal.niveis).some((g) => visaoDoGrupo(e, +g, agora).situacao === 'nivel');
