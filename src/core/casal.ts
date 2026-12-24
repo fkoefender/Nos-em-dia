@@ -1,19 +1,43 @@
 import { grupo } from '../content/grupos';
 import { config } from './config';
-import { calcular, confianca, emComum, lerRevisao, nota, pontos, destravar } from './niveis';
+import { alinhamento, calcular, confianca, emComum, lerRevisao, nota, pontos, destravar } from './niveis';
 import { DIA, emRisco } from './seguranca';
-import type { Estado, GrupoPessoa, Nivel, Publicado, Quem, Rodada } from './tipos';
+import type { Estado, GrupoPessoa, Nivel, Passo, Publicado, Quem, Rodada } from './tipos';
 
 export const QUEM: Quem[] = ['A', 'B'];
 /** Um texto só para todos os motivos: segurança, pausa ou vínculo em espera. */
 export const NAO_DISPONIVEL = 'Não disponível agora';
 export const NAO_DISPONIVEL_EXPLICA = 'O resultado do casal não está disponível agora. Cada um pode seguir no modo separado.';
 
-export const NOME_NIVEL: Record<Nivel, string> = {
+export const NOME_NIVEL: Record<Passo, string> = {
   alinhados: 'Alinhados',
+  alinhando: 'Alinhando',
   afastando: 'Se afastando',
+  desalinhando: 'Desalinhando',
   desalinhados: 'Desalinhados',
 };
+
+/** Do mais distante ao mais próximo. */
+const PESO: Record<Nivel, number> = { desalinhados: 0, afastando: 1, alinhados: 2 };
+export type Medida = { em: number; nivel: Nivel; passo: Passo; versao?: number; revisao?: boolean; /** Para onde o alinhamento foi desde a medida anterior: 1 subiu, -1 caiu, 0 ficou. */ rumo: 1 | 0 | -1 };
+
+/**
+ * Cada nível já publicado de um tema, do mais antigo ao mais novo. No meio do caminho, o tema está Alinhando se subiu e
+ * Desalinhando se caiu; sem mudança, segue para onde ia. A primeira medição e a revista não têm direção.
+ */
+export function medidasDe(e: Estado, g: number, ate = Infinity): Medida[] {
+  const l: Medida[] = [];
+  let lado: 1 | 0 | -1 = 0;
+  for (const h of e.casal.historico.filter((x) => x.grupo === g && x.em <= ate).sort((a, b) => a.em - b.em)) {
+    const antes = l.at(-1);
+    const compara = antes && !h.revisao && antes.versao === h.versao;
+    const rumo = compara ? (Math.sign(PESO[h.nivel] - PESO[antes.nivel]) || h.rumo || 0) as 1 | 0 | -1 : 0;
+    // Rever respostas corrige a mesma medição, então não conta como subida nem queda.
+    lado = rumo || (antes?.nivel === h.nivel ? lado : 0);
+    l.push({ em: h.em, nivel: h.nivel, versao: h.versao, revisao: h.revisao, rumo, passo: h.nivel === 'afastando' && lado ? (lado > 0 ? 'alinhando' : 'desalinhando') : h.nivel });
+  }
+  return l;
+}
 
 export const rodadaPronta = (g?: GrupoPessoa): Rodada | undefined => g?.rodadas.filter((r) => r.fim).at(-1);
 export const rodadaAberta = (g?: GrupoPessoa): Rodada | undefined => {
@@ -47,7 +71,7 @@ export function recalcular(e: Estado, g: number, agora: number): void {
   const prometido = anterior?.estado === 'a_confirmar' && revistos;
   if (anterior && !prometido && !(ga.versao > anterior.base.A && gb.versao > anterior.base.B)) return;
 
-  const comum = { base: { A: ga.versao, B: gb.versao }, rodadas: { A: ga.rodadas.filter((r) => r.fim).length, B: gb.rodadas.filter((r) => r.fim).length }, em: agora };
+  const comum = { base: { A: ga.versao, B: gb.versao }, rodadas: { A: ga.rodadas.filter((r) => r.fim).length, B: gb.rodadas.filter((r) => r.fim).length }, em: agora, alinhamento: anterior?.alinhamento };
   const marco = anterior?.marco ?? (anterior?.estado === 'nivel' || anterior?.estado === 'pode_mudar' ? anterior.rodadas : undefined);
   const [pa, pb] = [pontos(ra), pontos(rb)];
   const conf = [confianca(g, ra), confianca(g, rb)];
@@ -61,6 +85,8 @@ export function recalcular(e: Estado, g: number, agora: number): void {
   let nivel = decidido ? destravar(c, ra.lado, rb.lado) : c.nivel;
   if (anterior && nivel === 'alinhados' && caiuDesdeAnterior(e, g, anterior, c.notas)) nivel = 'afastando';
   const confirmar = !revistos && (!c.claro || conf.includes('rever'));
+  const forca = alinhamento(pa, pb);
+  const mudou = anterior?.alinhamento === undefined ? 0 : forca - anterior.alinhamento;
   const publicado: Publicado = {
     ...comum,
     marco: confirmar ? marco : comum.rodadas,
@@ -68,9 +94,10 @@ export function recalcular(e: Estado, g: number, agora: number): void {
     estado: confirmar ? 'a_confirmar' : c.claro || decidido ? 'nivel' : 'pode_mudar',
     palpavel: revistos && nivel === 'alinhados' && lerRevisao(ra) === 'firme' && lerRevisao(rb) === 'firme',
     notas: c.notas,
+    alinhamento: confirmar ? anterior?.alinhamento : forca,
   };
   e.casal.niveis[g] = publicado;
-  if (!confirmar) e.casal.historico.push({ grupo: g, nivel, em: agora, versao: grupo(g).perguntas.reduce((s, q) => s + q.versao, 0), ...(marco && QUEM.some((q) => comum.rodadas[q] <= marco[q]) ? { revisao: true } : {}) });
+  if (!confirmar) e.casal.historico.push({ grupo: g, nivel, em: agora, versao: grupo(g).perguntas.reduce((s, q) => s + q.versao, 0), ...(marco && QUEM.some((q) => comum.rodadas[q] <= marco[q]) ? { revisao: true } : {}), ...(Math.abs(mudou) >= config.rumoPontos ? { rumo: mudou > 0 ? 1 : -1 } : {}) });
 }
 
 export function suspenso(e: Estado): boolean {
@@ -86,6 +113,7 @@ export type VisaoGrupo = {
   situacao: 'comecar' | 'a_confirmar' | 'nivel' | 'sem_nivel' | 'indisponivel';
   rotulo: string;
   nivel?: Nivel;
+  passo?: Passo;
   podeMudar?: boolean;
   valeAtualizar?: boolean;
   palpavel?: boolean;
@@ -100,10 +128,13 @@ export function visaoDoGrupo(e: Estado, g: number, agora: number): VisaoGrupo {
   if (!p || !checagensFeitas(e)) return { situacao: 'comecar', rotulo: 'Para começar' };
   if (p.estado === 'sem_nivel' || !p.nivel) return { situacao: 'sem_nivel', rotulo: 'Sem nível', em: p.em };
   if (p.estado === 'a_confirmar') return { situacao: 'a_confirmar', rotulo: 'Falta confirmar', em: p.em };
+  const ultima = medidasDe(e, g).at(-1);
+  const passo = ultima?.nivel === p.nivel ? ultima.passo : p.nivel;
   return {
     situacao: 'nivel',
-    rotulo: NOME_NIVEL[p.nivel],
+    rotulo: NOME_NIVEL[passo],
     nivel: p.nivel,
+    passo,
     podeMudar: p.estado === 'pode_mudar',
     valeAtualizar: agora - p.em > config.diasValeAtualizar * DIA,
     palpavel: p.palpavel,

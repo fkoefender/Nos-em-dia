@@ -30,6 +30,22 @@ export function precisaAssinar(e: Estado, agora: number): boolean {
   return agora - primeiro >= diasGratis(e) * DIA && !planoDoCasal(e, agora);
 }
 
+/** Quantos dias os gráficos e a comparação mostram. O plano muda só o que aparece: nenhuma medição é apagada. */
+export function diasDeHistorico(e: Estado, agora: number): number {
+  const a = planoDoCasal(e, agora);
+  if (a) return planos().find((x) => x.id === a.plano)!.historicoDias;
+  return precisaAssinar(e, agora) ? Math.min(...planos().map((x) => x.historicoDias)) : config.assinatura.historicoGratisDias;
+}
+
+/**
+ * As medições da janela. A primeira delas traz também o ponto de onde a bolinha saiu, mesmo que ele seja mais antigo;
+ * sem nenhuma na janela, fica a atual, para o nível nunca sumir.
+ */
+export function naJanela<M extends { em: number }>(medidas: M[], desde: number): M[] {
+  const k = medidas.findIndex((m) => m.em >= desde);
+  return k < 0 ? medidas.slice(-1) : medidas.slice(Math.max(0, k - 1));
+}
+
 export function assinar(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agora: number) {
   // Quem renova antes do fim não perde os dias que já pagou.
   const antes = e.pessoas[q].assinatura;

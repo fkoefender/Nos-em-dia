@@ -16,7 +16,7 @@ import { lerCurso } from '../core/rascunhos';
 import { antesEHoje, fotoDoCasal, montarRelatorio, oQueMudou, sinaisDaSemana, type OQueMudou } from '../core/relatorio';
 import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
-import { Contagem, GraficoMeu, GraficoNiveis, NOME_DIRECAO } from '../ui/grafico';
+import { Contagem, Filme, GraficoMeu, GraficoNiveis, NOME_DIRECAO } from '../ui/grafico';
 import { Descoberta } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
@@ -121,7 +121,7 @@ function CartaoVazio({ grupo: g, nome }: { grupo: number; nome: string }) {
   );
 }
 
-/** O retrato pelos três níveis: quantos temas em cada um e o que eles mostram juntos. */
+/** O retrato pelos níveis: quantos temas em cada um e o que eles mostram juntos. */
 function Retrato({ m }: { m: Medicao }) {
   const c = m.contagem;
   return (
@@ -130,7 +130,8 @@ function Retrato({ m }: { m: Medicao }) {
       <Contagem
         total={m.temas.length}
         linhas={[
-          ...(['alinhados', 'afastando', 'desalinhados'] as const).map((n) => ({ nome: NOME_NIVEL[n], n: c[n], detalhe: SIGNIFICADO[n] })),
+          ...(['alinhados', 'alinhando', 'desalinhando', 'desalinhados'] as const).map((n) => ({ nome: NOME_NIVEL[n], n: c[n], detalhe: SIGNIFICADO[n] })),
+          ...(c.afastando ? [{ nome: NOME_NIVEL.afastando, n: c.afastando, detalhe: SIGNIFICADO.afastando }] : []),
           ...(c.a_confirmar ? [{ nome: 'Falta confirmar', n: c.a_confirmar, detalhe: FALTA_CONFIRMAR.curto, neutra: true }] : []),
           ...(c.sem ? [{ nome: 'Ainda sem medição', n: c.sem, neutra: true }] : []),
         ]}
@@ -139,10 +140,11 @@ function Retrato({ m }: { m: Medicao }) {
   );
 }
 
+const caminho = (x: OQueMudou['temas'][number]) => (x.de === x.para ? `continua em ${NOME_NIVEL[x.para]}` : `de ${NOME_NIVEL[x.de!]} para ${NOME_NIVEL[x.para]}`);
 const FRASE_MUDOU = {
   primeira: (x: OQueMudou['temas'][number]) => `primeiro retrato, em ${NOME_NIVEL[x.para]}.`,
-  perto: (x: OQueMudou['temas'][number]) => `de ${NOME_NIVEL[x.de!]} para ${NOME_NIVEL[x.para]}. Mais perto.`,
-  longe: (x: OQueMudou['temas'][number]) => `de ${NOME_NIVEL[x.de!]} para ${NOME_NIVEL[x.para]}. Mais longe.`,
+  perto: (x: OQueMudou['temas'][number]) => `${caminho(x)}. Mais perto.`,
+  longe: (x: OQueMudou['temas'][number]) => `${caminho(x)}. Mais longe.`,
   igual: (x: OQueMudou['temas'][number]) => `vocês responderam de novo, e continua em ${NOME_NIVEL[x.para]}.`,
   revista: (x: OQueMudou['temas'][number]) => (x.de === x.para ? `com as respostas revistas, continua em ${NOME_NIVEL[x.para]}.` : `com as respostas revistas, está em ${NOME_NIVEL[x.para]}.`),
 };
@@ -179,10 +181,10 @@ function CartaoTema({ t }: { t: TemaMedido }) {
     <Bloco>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         <T tipo="sub" style={{ flex: 1 }}>{t.nome}</T>
-        <Circulos visao={{ situacao: t.situacao, nivel: t.nivel }} largura={58} />
+        <Circulos visao={{ situacao: t.situacao, passo: t.passo }} largura={58} />
       </View>
       <T tipo="forte">{t.rotulo}</T>
-      <GraficoNiveis medicoes={t.medicoes} agora={agora} nome={t.nome} atual={t.nivel} vazio={t.rotulo} botao={acao ? <BotaoNoGrafico texto={acao.texto} tema={t.nome} onPress={acao.ir} /> : undefined} />
+      <GraficoNiveis medicoes={t.medicoes} agora={agora} nome={t.nome} atual={t.passo} vazio={t.rotulo} botao={acao ? <BotaoNoGrafico texto={acao.texto} tema={t.nome} onPress={acao.ir} /> : undefined} />
       {confirmar ? <T>{FALTA_CONFIRMAR.texto}{minha?.revisadoEm ? ' Você já reviu as suas.' : ''}</T> : null}
       {t.situacao === 'comecar' && minha && !minha.pulada ? <T>Você já respondeu. {ESPERA}</T> : null}
       {acao && !vazio ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}
@@ -206,7 +208,7 @@ function DoCasal() {
       <>
         <Circulos visao={{ situacao: 'comecar' }} largura={220} />
         <T tipo="titulo">{fora ? NAO_DISPONIVEL : 'O relatório do casal chega com o primeiro nível'}</T>
-        <T>{fora ? NAO_DISPONIVEL_EXPLICA : 'Ele mede cada um dos 15 temas em três níveis, Alinhados, Se afastando ou Desalinhados, e mostra para onde cada um está indo. O primeiro é grátis.'}</T>
+        <T>{fora ? NAO_DISPONIVEL_EXPLICA : 'Ele mede cada um dos 15 temas, de Desalinhados a Alinhados, e mostra quais estão alinhando e quais estão desalinhando. O primeiro é grátis.'}</T>
         {fora ? null : A.faltaNaConexao(e, eu) ? (
           <Botao texto="Ver o que falta" onPress={() => nav.navigate('Convite')} />
         ) : !e.casal.ativo && !e.casal.conectou[eu] ? (
@@ -246,7 +248,6 @@ function DoCasal() {
   }
   const mudou = oQueMudou(e, agora)!;
   const foco = m.temas.find((t) => t.grupo === m.foco?.grupo);
-  const indo = m.temas.filter((t) => t.direcao === 'perto' || t.direcao === 'longe');
   // Os medidos vêm antes, para a tela não começar vazia. Os outros continuam com o próprio gráfico.
   const medidos = [...m.temas.filter((t) => t.situacao !== 'comecar'), ...m.temas.filter((t) => t.situacao === 'comecar')];
   return (
@@ -264,6 +265,8 @@ function DoCasal() {
         />
       ) : null}
       <Retrato m={m} />
+      <Secao t={mudou.desde ? `Para onde os temas andaram desde ${dataCurta(mudou.desde)}` : 'Onde os temas estão'} />
+      <Filme temas={m.temas.filter((t) => t.medicoes.length)} desde={mudou.desde} agora={agora} />
       {m.cruzamento ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">O que os níveis mostram juntos</T>
@@ -271,8 +274,6 @@ function DoCasal() {
           <T tipo="forte">{m.cruzamento.pergunta}</T>
         </Bloco>
       ) : null}
-      {indo.length ? <Secao t="Para onde está indo" /> : null}
-      {indo.map((t) => <T key={t.grupo}><T tipo="forte">{t.nome}: </T>{NOME_NIVEL[t.medicoes.at(-2)!.nivel]} em {dataCurta(t.medicoes.at(-2)!.em)}, {NOME_NIVEL[t.nivel!]} em {dataCurta(t.medicoes.at(-1)!.em)}. {t.direcao === 'perto' ? 'Mais perto.' : 'Mais longe.'}</T>)}
       {m.foco ? (
         <Bloco fundo={cor.sol}>
           <T tipo="forte">Olhar primeiro: {m.foco.nome}</T>
@@ -282,7 +283,7 @@ function DoCasal() {
         </Bloco>
       ) : null}
       <Secao t="Os 15 temas, um por um" />
-      <T tipo="pequeno">Cada linha é uma medição, e a bolinha anda até a última resposta de vocês. Para a direita, os dois estão mais perto. Toque no gráfico para ver de novo.</T>
+      <T tipo="pequeno">A bolinha anda a cada medição até a última resposta de vocês. Para a direita, os dois estão mais perto. Toque no gráfico para ver de novo.</T>
       {medidos.map((t) => <CartaoTema key={t.grupo} t={t} />)}
       <Secao t="Combinados" />
       {r.tarefas.length || combinados(e).length ? null : <T>Nenhum pedido aceito ainda. Os combinados nascem de um pedido de vocês.</T>}
@@ -376,10 +377,10 @@ export function Guardado() {
       {f.niveis.length ? null : <T>Nenhum tema tinha nível ainda.</T>}
       {f.niveis.map((n) => (
         <View key={n.grupo} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-          <Circulos visao={{ situacao: 'nivel', nivel: n.nivel }} largura={76} />
+          <Circulos visao={{ situacao: 'nivel', passo: n.passo }} largura={76} />
           <View style={{ flex: 1 }}>
             <T tipo="forte">{n.nome}</T>
-            <T tipo="pequeno">{NOME_NIVEL[n.nivel]}</T>
+            <T tipo="pequeno">{NOME_NIVEL[n.passo]}</T>
           </View>
         </View>
       ))}

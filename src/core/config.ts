@@ -17,6 +17,8 @@ export const CONFIG_PADRAO = {
   retomada: { perguntas: 5 },
   avisoSentirPraticar: 25,
   quedaTendencia: 15,
+  /** Quanto o alinhamento precisa subir ou cair, dentro do nível do meio, para a bolinha mudar de lado. */
+  rumoPontos: 5,
   diasValeAtualizar: 30,
   validade: { segundosPorPergunta: 5, mesmaPosicao: 0.8, diferencaPar: 2 },
   convite: {
@@ -37,10 +39,10 @@ export const CONFIG_PADRAO = {
   combinadoDias: 14,
   /** O casal combina para a semana: depois destes dias, o relatório pergunta como está sendo. */
   combinadoComoFoiDias: 7,
-  /** Quantas medições de um tema o relatório mostra. A história mostra todas. */
-  medicoesNoGrafico: 4,
   /** Tempo que a bolinha leva de uma medição à seguinte. */
   bolinhaMs: 900,
+  /** Quanto dura, no máximo, o caminho de todos os temas na História. */
+  filmeMs: 14_000,
   trio: { conviteHoras: 24, retomarDias: 7, pausaMinutos: 20 },
   /** `voltaMinutos`: depois desse tempo fora, voltar ao app conta como abrir de novo. */
   seguranca: { respostasSemRisco: 2, diasEntre: 7, voltaMinutos: 30 },
@@ -83,10 +85,12 @@ export const CONFIG_PADRAO = {
     diasGratis: 7,
     /** Valores e quantidades por casal; `separadas` vale para cada pessoa. */
     planos: [
-      { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 190.9, separadas: 2, aTres: 2, relatoriosExtras: 0 },
-      { id: 'juntos', nome: 'Juntos', mes: 34.9, ano: 334.9, separadas: 4, aTres: 4, relatoriosExtras: 4 },
-      { id: 'completo', nome: 'Completo', mes: 69.9, ano: 670.9, separadas: 8, aTres: 8, relatoriosExtras: 8 },
-    ] as { id: PlanoId; nome: string; mes: number; ano: number; separadas: number; aTres: number; relatoriosExtras: number }[],
+      { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 190.9, separadas: 2, aTres: 2, relatoriosExtras: 0, historicoDias: 10 },
+      { id: 'juntos', nome: 'Juntos', mes: 34.9, ano: 334.9, separadas: 4, aTres: 4, relatoriosExtras: 4, historicoDias: 30 },
+      { id: 'completo', nome: 'Completo', mes: 69.9, ano: 670.9, separadas: 8, aTres: 8, relatoriosExtras: 8, historicoDias: 60 },
+    ] as { id: PlanoId; nome: string; mes: number; ano: number; separadas: number; aTres: number; relatoriosExtras: number; historicoDias: number }[],
+    /** No período grátis, os gráficos mostram o mesmo que no maior plano. */
+    historicoGratisDias: 60,
     intervaloHoras: 5,
     /** Dias antes do fim do plano anual. Ele não renova sozinho. */
     avisosAnual: [30, 7],

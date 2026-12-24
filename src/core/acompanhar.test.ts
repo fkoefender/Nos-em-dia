@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { grupo } from '../content/grupos';
 import * as A from './acoes';
+import { medidasDe, visaoDoGrupo } from './casal';
+import { visaoPara } from './visao';
 import { assinar } from './assinatura';
 import { rodar } from './comandos';
 import { podeRelatorio } from './conversas';
@@ -8,7 +11,7 @@ import { seguidasSemResposta } from './momentos';
 import { guardarDeDomingo, relatorioDeDomingo } from './plano';
 import { COMECO, compararCom, datasParaComparar, montarRelatorio, oQueMudou, temaParaRefazer } from './relatorio';
 import { DIA } from './seguranca';
-import type { Estado } from './tipos';
+import type { Cena, Estado } from './tipos';
 
 // Segunda, 5 de janeiro de 2026, 12h no aparelho.
 const T0 = new Date(2026, 0, 5, 12).getTime();
@@ -152,5 +155,49 @@ describe('três meses sem beco sem saída', () => {
     expect(oQueMudou(e, T0 + 8 * DIA)!.combinados).toEqual(['Café juntos']);
     expect(montarRelatorio(e, T0 + 16 * DIA)!.tarefas).toHaveLength(1);
     expect(montarRelatorio(e, T0 + 20 * DIA)!.tarefas).toHaveLength(0);
+  });
+});
+
+describe('o meio do caminho tem dois lados', () => {
+  const cenas = (e: Estado, g: number, a: string, b: string, em: number) => {
+    for (const [q, l] of [['A', a], ['B', b]] as const) {
+      grupo(g).perguntas.forEach((x, i) => A.responder(e, q, g, x.id, { cena: +l[i] as Cena, tipo: 'cena', posicao: 0, ms: 5000 }, em));
+      A.concluirRodada(e, q, g, em);
+    }
+  };
+  const passos = (e: Estado, g: number) => medidasDe(e, g).map((m) => m.passo);
+  it('quem vem de baixo está Alinhando, e quem vem de cima, Desalinhando', () => {
+    const e = casal();
+    (['desalinhados', 'afastando', 'alinhados', 'afastando', 'desalinhados'] as const).forEach((n, i) => osDois(e, 2, n, T0 + i * DIA));
+    expect(passos(e, 2)).toEqual(['desalinhados', 'alinhando', 'alinhados', 'desalinhando', 'desalinhados']);
+    expect(visaoDoGrupo(e, 2, T0 + 9 * DIA).rotulo).toBe('Desalinhados');
+  });
+  it('a primeira medição não tem direção', () => {
+    const e = casal();
+    osDois(e, 2, 'afastando', T0);
+    expect(visaoDoGrupo(e, 2, T0).rotulo).toBe('Se afastando');
+  });
+  it('no mesmo nível, o lado muda quando o alinhamento sobe ou cai de verdade', () => {
+    const e = casal();
+    cenas(e, 1, '2122212122', '1222212212', T0);
+    cenas(e, 1, '1212121212', '1212121212', T0 + DIA);
+    cenas(e, 1, '1212121212', '1212121212', T0 + 2 * DIA);
+    cenas(e, 1, '2122212122', '2122212122', T0 + 3 * DIA);
+    expect(e.casal.historico.map((h) => h.nivel)).toEqual(Array(4).fill('afastando'));
+    expect(e.casal.historico.map((h) => h.rumo)).toEqual([undefined, expect.anything(), undefined, 1]);
+    expect(passos(e, 1)[2]).toBe(passos(e, 1)[1]);
+    expect(passos(e, 1)[3]).toBe('alinhando');
+  });
+  it('rever respostas não faz a bolinha mudar de lado', () => {
+    const e = casal();
+    osDois(e, 2, 'desalinhados', T0);
+    e.casal.historico.push({ ...e.casal.historico[0], nivel: 'afastando', em: T0 + DIA, revisao: true, rumo: 1 });
+    expect(passos(e, 2)).toEqual(['desalinhados', 'afastando']);
+  });
+  it('o número do alinhamento não chega a ninguém', () => {
+    const e = casal();
+    osDois(e, 2, 'afastando', T0);
+    expect(e.casal.niveis[2].alinhamento).toBeTypeOf('number');
+    expect(JSON.stringify(visaoPara(e, 'A', T0))).not.toMatch(/alinhamento/);
   });
 });

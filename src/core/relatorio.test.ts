@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { grupo } from '../content/grupos';
 import * as A from './acoes';
-import { assinar } from './assinatura';
+import { assinar, diasDeHistorico, naJanela } from './assinatura';
 import { antesEHoje, compararCom, datasParaComparar, fotoDoCasal, montarRelatorio, semanasDeMomentos } from './relatorio';
 import { DIA } from './seguranca';
 
@@ -18,7 +18,7 @@ describe('relatório do casal', () => {
   it('um relatório guardado mostra o nível daquele dia, não o de hoje, e some com a suspensão', () => {
     const e = casal();
     const em = e.casal.relatorios[0];
-    expect(fotoDoCasal(e, em)!.niveis.find((n) => n.grupo === 2)!.nivel).toBe('afastando');
+    expect(fotoDoCasal(e, em)!.niveis.find((n) => n.grupo === 2)!.passo).toBe('afastando');
     expect(compararCom(e, em, T0).find((x) => x.grupo === 2)).toMatchObject({ antes: 'afastando', hoje: 'alinhados' });
     e.casal.frases = [];
     expect(fotoDoCasal(e, em)!.frases).toEqual([]);
@@ -36,6 +36,27 @@ describe('relatório do casal', () => {
     expect(datasParaComparar(e, depois)).toEqual([T0 - 5 * DIA]);
     assinar(e, 'A', 'juntos', 'mes', depois);
     expect(datasParaComparar(e, depois).length).toBeGreaterThan(1);
+  });
+  it('o plano decide quantos dias o gráfico mostra, sem apagar nada', () => {
+    const e = casal();
+    e.casal.relatorios = [T0];
+    const depois = T0 + 90 * DIA;
+    const guardado = JSON.stringify(e.casal.historico);
+    expect(diasDeHistorico(e, T0)).toBe(60);
+    expect(diasDeHistorico(e, depois)).toBe(10);
+    for (const [plano, dias] of [['essencial', 10], ['juntos', 30], ['completo', 60]] as const) {
+      assinar(e, 'A', plano, 'mes', depois);
+      expect(diasDeHistorico(e, depois)).toBe(dias);
+      expect(datasParaComparar(e, depois).every((d) => plano === 'essencial' || d >= depois - dias * DIA)).toBe(true);
+    }
+    expect(JSON.stringify(e.casal.historico)).toBe(guardado);
+  });
+  it('a janela traz o ponto de onde a bolinha saiu, e o nível atual nunca some', () => {
+    const l = [1, 40, 50, 80].map((d) => ({ em: d * DIA }));
+    expect(naJanela(l, 45 * DIA)).toEqual(l.slice(1));
+    expect(naJanela(l, 0)).toEqual(l);
+    expect(naJanela(l, 85 * DIA)).toEqual(l.slice(3));
+    expect(naJanela([], 0)).toEqual([]);
   });
 });
 

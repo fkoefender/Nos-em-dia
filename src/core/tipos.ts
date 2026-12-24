@@ -102,6 +102,8 @@ export type Pessoa = {
 };
 
 export type Nivel = 'alinhados' | 'afastando' | 'desalinhados';
+/** O nível como o casal lê. O do meio ganha o nome do lado para onde o tema está indo. */
+export type Passo = Nivel | 'alinhando' | 'desalinhando';
 export type Publicado = {
   nivel: Nivel | null;
   estado: 'nivel' | 'a_confirmar' | 'pode_mudar' | 'sem_nivel';
@@ -112,6 +114,8 @@ export type Publicado = {
   rodadas: Record<Quem, number>;
   /** As rodadas do último nível que entrou no histórico. */
   marco?: Record<Quem, number>;
+  /** O alinhamento na última medição que entrou no histórico, para saber se subiu ou caiu. Uso interno, como as notas. */
+  alinhamento?: number;
   /** Uso interno do cálculo. Nunca sai para a tela; veja `visaoDoCasal`. */
   notas: Record<Quem, number>;
 };
@@ -173,7 +177,7 @@ export type Casal = {
   pausas: Quem[];
   niveis: Record<number, Publicado>;
   /** `versao`: soma das versões das perguntas, para só comparar medições das mesmas perguntas. */
-  historico: { grupo: number; nivel: Nivel; em: number; versao?: number; /** Mesma medição da linha anterior: só houve respostas revistas, e não os dois refazendo o tema. */ revisao?: boolean }[];
+  historico: { grupo: number; nivel: Nivel; em: number; versao?: number; /** Mesma medição da linha anterior: só houve respostas revistas, e não os dois refazendo o tema. */ revisao?: boolean; /** O alinhamento subiu (1) ou caiu (-1) desde a medição anterior, mesmo sem trocar de nível. */ rumo?: 1 | -1 }[];
   pedidos: Pedido[];
   /** Quem aceitou a opção de marcar lembretes para o outro. Só funciona com os dois. */
   marcarParaOutro: Quem[];

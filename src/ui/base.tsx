@@ -122,12 +122,12 @@ export function Linha({ titulo, detalhe, onPress, esquerda }: { titulo: string; 
 
 let proximoId = 0;
 /** Duas pessoas, dois círculos: a distância entre eles é o nível. */
-export function Circulos({ visao, largura = 220 }: { visao: Pick<VisaoGrupo, 'situacao' | 'nivel'>; largura?: number }) {
+export function Circulos({ visao, largura = 220 }: { visao: Pick<VisaoGrupo, 'situacao' | 'passo'>; largura?: number }) {
   const [id] = useState(() => `c${proximoId++}`);
   const cheio = visao.situacao === 'nivel';
-  const meio = cheio ? { alinhados: 17, afastando: 32, desalinhados: 47 }[visao.nivel!] : 27;
+  const meio = cheio ? { alinhados: 17, alinhando: 26, afastando: 32, desalinhando: 37, desalinhados: 47 }[visao.passo!] : 27;
   const [xa, xb, r] = [90 - meio, 90 + meio, 38];
-  const rotulo = cheio ? { alinhados: 'Dois círculos bem sobrepostos', afastando: 'Dois círculos que mal se tocam', desalinhados: 'Dois círculos separados' }[visao.nivel!] : 'Dois círculos em contorno';
+  const rotulo = cheio ? { alinhados: 'Dois círculos bem sobrepostos', alinhando: 'Dois círculos se juntando', afastando: 'Dois círculos que se tocam em parte', desalinhando: 'Dois círculos que mal se tocam', desalinhados: 'Dois círculos separados' }[visao.passo!] : 'Dois círculos em contorno';
   const traco = visao.situacao === 'a_confirmar' ? '5 5' : undefined;
   return (
     <Svg width={largura} height={largura * 0.45} viewBox="0 0 180 81" accessibilityLabel={rotulo}>

@@ -24,6 +24,9 @@ export const emComum = (a: Pontos, b: Pontos): number[] => Object.keys(a).map(Nu
 export const distancia = (a: Pontos, b: Pontos): number =>
   (media(emComum(a, b).map((id) => Math.abs(a[id] - b[id]))) / 3) * 100;
 
+/** Um número só para dizer se o alinhamento subiu ou caiu: a menor nota menos a distância. Nunca sai do cálculo. */
+export const alinhamento = (a: Pontos, b: Pontos): number => Math.min(nota(a), nota(b)) - distancia(a, b);
+
 /** A ordem importa: Desalinhados é conferido antes de Alinhados. */
 export function classificar(notaA: number, notaB: number, dist: number): Nivel {
   const c = config.cortes;

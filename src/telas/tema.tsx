@@ -4,10 +4,9 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { grupo, pergunta, RETOMADA } from '../content/grupos';
 import { CONVERSA, ESPERA, FALTA_CONFIRMAR, PERMISSAO_INTIMIDADE, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
-import { NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
 import { conversaAberta, podeConversar } from '../core/conversas';
-import { medicoesDe } from '../core/medicao';
 import { disseNao, guardarCurso, lerCurso } from '../core/rascunhos';
 import { ladoDe, perguntasDaTrava, quantas } from '../core/retomada';
 import type { Cena, CursoConversa, Etapa } from '../core/tipos';
@@ -40,7 +39,7 @@ export function Tema() {
     a_confirmar: FALTA_CONFIRMAR.texto,
     sem_nivel: 'Faltam respostas em comum para mostrar um nível. Você pode completar, se quiser.',
     indisponivel: NAO_DISPONIVEL_EXPLICA,
-    nivel: v.nivel ? SIGNIFICADO[v.nivel] : '',
+    nivel: v.nivel ? SIGNIFICADO[v.passo!] : '',
   }[v.situacao];
   const temConversa = !!pronta && !pronta.pulada;
   const curso = lerCurso(p, g, 'curso');
@@ -60,7 +59,7 @@ export function Tema() {
         <Entra key={`${v.situacao}${v.em}`} de="dentro" ms={900}><Circulos visao={v} largura={260} /></Entra>
         <T tipo="grande" style={{ textAlign: 'center' }}>{rotuloPara(e, eu, g, v)}</T>
         <T style={{ textAlign: 'center' }}>{explica}</T>
-        {v.nivel ? <View style={{ alignSelf: 'stretch', backgroundColor: cor.branco, borderRadius: 16, padding: 12 }}><GraficoNiveis medicoes={medicoesDe(e, g)} agora={agora} nome={G.nome} atual={v.nivel} /></View> : null}
+        {v.nivel ? <View style={{ alignSelf: 'stretch', backgroundColor: cor.branco, borderRadius: 16, padding: 12 }}><GraficoNiveis medicoes={medidasDe(e, g)} agora={agora} nome={G.nome} atual={v.passo} /></View> : null}
         {v.podeMudar ? <T tipo="forte">Ainda pode mudar</T> : null}
         {v.nivel === 'alinhados' && temConversa ? <T tipo="forte">{v.palpavel ? 'Revisto pelos dois' : 'Revisão dos dois: a confirmar'}</T> : null}
         {v.em ? <T tipo="pequeno">Dados de {dataCurta(v.em)}{v.valeAtualizar ? '. Vale atualizar' : ''}</T> : null}

@@ -81,7 +81,9 @@ export const CONTATOS = [
 
 export const SIGNIFICADO = {
   alinhados: 'Os dois estão bem e contam a mesma história.',
-  afastando: 'Ainda há base, mas algo está perdendo força.',
+  alinhando: 'O alinhamento vem subindo.',
+  desalinhando: 'Ainda há base, mas o alinhamento vem caindo.',
+  afastando: 'Ainda há base, mas algo está perdendo força. Quando vocês refizerem o tema, ele aparece como Alinhando ou Desalinhando.',
   desalinhados: 'Pelo menos uma pessoa está mal, ou os dois vivem relações diferentes.',
 };
 
@@ -95,6 +97,7 @@ export const CRUZAMENTO = {
   doisLados: (perto: string, longe: string, nivel: string) => ({ texto: `${perto} saiu como Alinhados. ${longe}, como ${nivel}.`, pergunta: `O que vocês fazem em ${perto} que gostariam de levar para ${longe}?` }),
   perto: { texto: (n: number) => (n === 1 ? 'No tema medido, vocês contam a mesma história.' : 'Nos temas medidos, vocês contam a mesma história.'), pergunta: 'O que vocês fazem que mantém isso assim?' },
   base: { texto: 'Ainda há base, mas algo está perdendo força.', pergunta: 'O que vocês gostariam de fortalecer primeiro?' },
+  subindo: { texto: 'O que ainda não está alinhado vem subindo.', pergunta: 'O que mudou entre vocês que gostariam de manter?' },
   baseEmParte: { texto: 'Em parte dos temas, ainda há base, mas algo está perdendo força.', pergunta: 'O que vocês gostariam de fortalecer primeiro?' },
   longe: {
     texto: (n: number) => `${n === 1 ? 'No tema medido' : 'Nos temas medidos'}, pelo menos um de vocês não está bem, ou os dois vivem relações diferentes. Isso fala deste momento, e não de quem vocês são.`,

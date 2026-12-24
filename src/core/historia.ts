@@ -1,12 +1,12 @@
-import { GRUPOS, grupo } from '../content/grupos';
-import { NOME_NIVEL, suspenso, visaoDoGrupo } from './casal';
+import { GRUPOS } from '../content/grupos';
+import { medidasDe, NOME_NIVEL, suspenso, visaoDoGrupo } from './casal';
 import { combinados } from './descobertas';
-import type { Estado, Nivel, Quem } from './tipos';
+import type { Estado, Passo, Quem } from './tipos';
 
 export type Marco = { em: number; texto: string };
 const recentes = (l: Marco[]) => l.sort((a, b) => b.em - a.em);
 
-const passagem = (antes: Nivel | undefined, hoje: Nivel, revisao?: boolean) =>
+const passagem = (antes: Passo | undefined, hoje: Passo, revisao?: boolean) =>
   !antes ? `primeiro retrato de vocês, em ${NOME_NIVEL[hoje]}.`
   : antes === hoje ? `${revisao ? 'respostas revistas' : 'vocês responderam de novo'}, e continua em ${NOME_NIVEL[hoje]}.`
   : `${revisao ? 'com as respostas revistas, ' : ''}de ${NOME_NIVEL[antes]} para ${NOME_NIVEL[hoje]}.`;
@@ -35,11 +35,9 @@ export function minhaLinha(e: Estado, q: Quem): Marco[] {
 export function nossaLinha(e: Estado, agora: number): Marco[] {
   if (!e.casal.ativo || suspenso(e)) return [];
   const l: Marco[] = [];
-  const ultimo = new Map<number, Nivel>();
-  for (const h of [...e.casal.historico].sort((a, b) => a.em - b.em)) {
-    if (visaoDoGrupo(e, h.grupo, agora).situacao !== 'nivel') continue;
-    l.push({ em: h.em, texto: `${grupo(h.grupo).nome}: ${passagem(ultimo.get(h.grupo), h.nivel, h.revisao)}` });
-    ultimo.set(h.grupo, h.nivel);
+  for (const g of GRUPOS) {
+    if (visaoDoGrupo(e, g.id, agora).situacao !== 'nivel') continue;
+    medidasDe(e, g.id).forEach((h, i, todas) => l.push({ em: h.em, texto: `${g.nome}: ${passagem(todas[i - 1]?.passo, h.passo, h.revisao)}` }));
   }
   for (const em of e.casal.relatorios) l.push({ em, texto: 'Vocês guardaram um relatório.' });
   for (const x of combinados(e)) l.push({ em: x.em, texto: `Vocês combinaram: “${x.proposta ?? x.texto}”` });

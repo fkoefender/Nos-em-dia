@@ -54,7 +54,7 @@ export function Entrada() {
     >
       <T tipo="sub">{NOME_APP}</T>
       <View style={{ alignItems: 'center' }}>
-        <Circulos visao={{ situacao: 'nivel', nivel: 'alinhados' }} largura={250} />
+        <Circulos visao={{ situacao: 'nivel', passo: 'alinhados' }} largura={250} />
       </View>
       <T tipo="grande">{ACEITE.titulo}</T>
       <T tipo="forte">Que bom ter você aqui. Para começar, são 10 perguntas, cerca de 10 minutos.</T>

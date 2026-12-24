@@ -1,12 +1,12 @@
 import { config } from './config';
-import { precisaAssinar, planoDoCasal } from './assinatura';
+import { diasDeHistorico, precisaAssinar, planoDoCasal } from './assinatura';
 import { DIA } from './seguranca';
-import { NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from './casal';
+import { medidasDe, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from './casal';
 import { temaLiberado } from './acoes';
 import { combinados } from './descobertas';
 import { inicioDaSemana } from './momentos';
 import { GRUPOS, grupo } from '../content/grupos';
-import type { Estado, Nivel, Pessoa, Quem, Rodada } from './tipos';
+import type { Estado, Nivel, Passo, Pessoa, Quem, Rodada } from './tipos';
 
 export type Relatorio = {
   em: number;
@@ -27,11 +27,11 @@ export function montarRelatorio(e: Estado, agora: number): Relatorio | null {
   const niveis = GRUPOS.map((g) => ({ g, v: visaoDoGrupo(e, g.id, agora) }))
     .filter(({ v }) => v.situacao !== 'comecar')
     .map(({ g, v }) => {
-      const h = e.casal.historico.filter((x) => x.grupo === g.id);
+      const h = medidasDe(e, g.id);
       const [antes, ultimo] = h.length > 1 ? h.slice(-2) : [undefined, h.at(-1)];
       let frase = v.rotulo;
-      if (v.nivel && antes && ultimo && ultimo.em > desde && antes.nivel !== v.nivel) {
-        frase = ultimo.revisao ? `com as respostas novas, está em ${NOME_NIVEL[v.nivel]}` : `passou de ${NOME_NIVEL[antes.nivel]} para ${NOME_NIVEL[v.nivel]}`;
+      if (v.passo && antes && ultimo && ultimo.em > desde && antes.passo !== v.passo) {
+        frase = ultimo.revisao ? `com as respostas novas, está em ${NOME_NIVEL[v.passo]}` : `passou de ${NOME_NIVEL[antes.passo]} para ${NOME_NIVEL[v.passo]}`;
       }
       return { grupo: g.id, nome: g.nome, nivel: v.nivel, frase, em: v.em, valeAtualizar: v.valeAtualizar };
     });
@@ -46,30 +46,31 @@ export function montarRelatorio(e: Estado, agora: number): Relatorio | null {
   };
 }
 
-const nivelEm = (e: Estado, g: number, em: number) => e.casal.historico.filter((h) => h.grupo === g && h.em <= em).at(-1)?.nivel;
+const passoEm = (e: Estado, g: number, em: number) => medidasDe(e, g, em).at(-1)?.passo;
 
 /** Escolha de comparar cada tema com o primeiro retrato dele, e não com um dia. */
 export const COMECO = 0;
-const primeiroNivel = (e: Estado, g: number) => e.casal.historico.filter((h) => h.grupo === g).sort((a, b) => a.em - b.em)[0]?.nivel;
 
 /** Como cada tema estava naquele dia e como está hoje. Só entram temas com nível hoje. */
-export function compararCom(e: Estado, em: number, agora: number): { grupo: number; nome: string; antes?: Nivel; hoje: Nivel }[] {
+export function compararCom(e: Estado, em: number, agora: number): { grupo: number; nome: string; antes?: Passo; hoje: Passo }[] {
   return GRUPOS.flatMap((g) => {
     const v = visaoDoGrupo(e, g.id, agora);
-    return v.situacao === 'nivel' ? [{ grupo: g.id, nome: g.nome, antes: em === COMECO ? primeiroNivel(e, g.id) : nivelEm(e, g.id, em), hoje: v.nivel! }] : [];
+    return v.situacao === 'nivel' ? [{ grupo: g.id, nome: g.nome, antes: em === COMECO ? medidasDe(e, g.id)[0]?.passo : passoEm(e, g.id, em), hoje: v.passo! }] : [];
   });
 }
 
-/** Datas para comparar, da mais nova para a mais antiga. O de hoje fica fora, porque nada mudaria. O Essencial compara com o último relatório; os outros, com qualquer data. */
+/** Datas para comparar, da mais nova para a mais antiga. O de hoje fica fora, porque nada mudaria. O Essencial compara com o último relatório; os outros, com qualquer data dos dias que o plano mostra. */
 export function datasParaComparar(e: Estado, agora: number): number[] {
   if (!e.casal.ativo || suspenso(e) || precisaAssinar(e, agora)) return [];
   const datas = e.casal.relatorios.filter((r) => agora - r > DIA / 2).sort((a, b) => b - a);
   if (planoDoCasal(e, agora)?.plano === 'essencial') return datas.slice(0, 1);
-  const primeiro = Math.min(...e.casal.historico.map((h) => h.em));
-  return Number.isFinite(primeiro) && !datas.some((d) => Math.abs(d - primeiro) < DIA) ? [...datas, primeiro].sort((a, b) => b - a) : datas;
+  const janela = agora - diasDeHistorico(e, agora) * DIA;
+  const primeiro = Math.max(janela, Math.min(...e.casal.historico.map((h) => h.em)));
+  const visiveis = datas.filter((d) => d >= janela);
+  return Number.isFinite(primeiro) && !visiveis.some((d) => Math.abs(d - primeiro) < DIA) ? [...visiveis, primeiro] : visiveis;
 }
 
-export type MudouTema = { grupo: number; nome: string; de?: Nivel; para: Nivel; direcao: 'primeira' | 'perto' | 'igual' | 'longe' | 'revista' };
+export type MudouTema = { grupo: number; nome: string; de?: Passo; para: Passo; direcao: 'primeira' | 'perto' | 'igual' | 'longe' | 'revista' };
 export type OQueMudou = { desde?: number; temas: MudouTema[]; combinados: string[]; frases: { texto: string; de: string }[] };
 const PESO: Record<Nivel, number> = { desalinhados: 0, afastando: 1, alinhados: 2 };
 
@@ -83,15 +84,15 @@ export function oQueMudou(e: Estado, em: number): OQueMudou | null {
   const novo = (x: { em: number }) => x.em > (desde ?? -Infinity) && x.em <= em;
   const temas = GRUPOS.flatMap((g): MudouTema[] => {
     if (visaoDoGrupo(e, g.id, em).situacao === 'comecar') return [];
-    const h = e.casal.historico.filter((x) => x.grupo === g.id && x.em <= em).sort((a, b) => a.em - b.em);
+    const h = medidasDe(e, g.id, em);
     const ultimo = h.at(-1);
     if (!ultimo || !novo(ultimo)) return [];
     const antes = h.filter((x) => !novo(x)).at(-1);
     const daSemana = h.filter(novo);
     // Rever respostas ou perguntas de outra versão completam a medição, sem virar melhora nem piora.
     const revista = !!antes && (daSemana.every((x) => x.revisao) || antes.versao !== ultimo.versao);
-    const dif = antes ? PESO[ultimo.nivel] - PESO[antes.nivel] : 0;
-    return [{ grupo: g.id, nome: g.nome, de: antes?.nivel, para: ultimo.nivel, direcao: !antes ? 'primeira' : revista ? 'revista' : dif > 0 ? 'perto' : dif < 0 ? 'longe' : 'igual' }];
+    const dif = antes ? PESO[ultimo.nivel] - PESO[antes.nivel] || ultimo.rumo : 0;
+    return [{ grupo: g.id, nome: g.nome, de: antes?.passo, para: ultimo.passo, direcao: !antes ? 'primeira' : revista ? 'revista' : dif > 0 ? 'perto' : dif < 0 ? 'longe' : 'igual' }];
   });
   return {
     desde,
@@ -101,7 +102,7 @@ export function oQueMudou(e: Estado, em: number): OQueMudou | null {
   };
 }
 
-export type Foto = { em: number; niveis: { grupo: number; nome: string; nivel: Nivel }[]; combinados: string[]; frases: { texto: string; de: string }[] };
+export type Foto = { em: number; niveis: { grupo: number; nome: string; passo: Passo }[]; combinados: string[]; frases: { texto: string; de: string }[] };
 /** Um relatório guardado, refeito com o que valia naquele dia. O que alguém apagou depois não volta. */
 export function fotoDoCasal(e: Estado, em: number): Foto | null {
   if (!e.casal.ativo || suspenso(e) || !e.casal.relatorios.includes(em)) return null;
@@ -109,8 +110,8 @@ export function fotoDoCasal(e: Estado, em: number): Foto | null {
   return {
     em,
     niveis: GRUPOS.flatMap((g) => {
-      const nivel = nivelEm(e, g.id, em);
-      return nivel ? [{ grupo: g.id, nome: g.nome, nivel }] : [];
+      const passo = passoEm(e, g.id, em);
+      return passo ? [{ grupo: g.id, nome: g.nome, passo }] : [];
     }),
     combinados: combinados(e).filter((p) => ate(p) && em - p.em <= config.combinadoDias * DIA).map((p) => p.proposta ?? p.texto),
     frases: e.casal.frases.filter(ate).map((f) => ({ texto: f.texto, de: e.pessoas[f.de].apelido })),

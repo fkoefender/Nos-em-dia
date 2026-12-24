@@ -8,11 +8,12 @@ import { combinados, lembrancas } from '../core/descobertas';
 import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
 import { medirCasal } from '../core/medicao';
 import { antesEHoje, COMECO, compararCom, datasParaComparar, semanasDeMomentos, type Mudanca } from '../core/relatorio';
-import { planoDoCasal } from '../core/assinatura';
-import type { Desejo, Nivel } from '../core/tipos';
+import { diasDeHistorico, planoDoCasal } from '../core/assinatura';
+import { DIA } from '../core/seguranca';
+import type { Desejo, Passo } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
-import { GraficoNiveis } from '../ui/grafico';
+import { Filme } from '../ui/grafico';
 import { Descoberta } from '../ui/prazer';
 import { dataCurta, mesDe } from '../ui/tempo';
 import { cor } from '../ui/tema';
@@ -76,14 +77,14 @@ export function SolENuvem({ sol, nuvem }: { sol: number; nuvem: number }) {
 }
 
 /** O nível de um tema em dois momentos, lado a lado. */
-export function Mudou({ x, quando = 'Antes' }: { x: { nome: string; antes?: Nivel; hoje: Nivel }; quando?: string }) {
+export function Mudou({ x, quando = 'Antes' }: { x: { nome: string; antes?: Passo; hoje: Passo }; quando?: string }) {
   return (
     <View style={{ gap: 6 }}>
       <T tipo="forte">{x.nome}</T>
       <View style={{ flexDirection: 'row', gap: 20 }}>
         {([[quando, x.antes], ['Hoje', x.hoje]] as const).map(([t, n]) => (
           <View key={t} style={{ flex: 1 }}>
-            <Circulos visao={n ? { situacao: 'nivel', nivel: n } : { situacao: 'comecar' }} largura={76} />
+            <Circulos visao={n ? { situacao: 'nivel', passo: n } : { situacao: 'comecar' }} largura={76} />
             <T tipo="pequeno">{t}: {n ? NOME_NIVEL[n] : 'sem nível ainda'}</T>
           </View>
         ))}
@@ -98,8 +99,9 @@ function Comparar() {
   const [escolhida, setEscolhida] = useState<number | null>(null);
   const [todas, setTodas] = useState(false);
   if (!datas.length) return null;
-  // Com 3 meses de uso, a pergunta mais útil é "de onde viemos?". O Essencial compara só com o último relatório.
-  const opcoes = planoDoCasal(e, agora)?.plano === 'essencial' ? datas : [COMECO, ...datas];
+  // A pergunta mais útil é "de onde viemos?": o começo de cada tema ou, quando ele ficou fora dos dias do plano, o dia mais antigo. O Essencial compara só com o último relatório.
+  const desdeOComeco = Math.min(...e.casal.historico.map((h) => h.em)) >= agora - diasDeHistorico(e, agora) * DIA;
+  const opcoes = planoDoCasal(e, agora)?.plano === 'essencial' ? datas : desdeOComeco ? [COMECO, ...datas] : [datas.at(-1)!, ...datas.slice(0, -1)];
   const em = escolhida ?? opcoes[0];
   const temas = compararCom(e, em, agora);
   const mudaram = temas.filter((x) => x.antes && x.antes !== x.hoje);
@@ -243,16 +245,10 @@ export function Historia() {
         </>
       ) : (
         <>
+          <T tipo="sub">Como cada tema mudou</T>
+          {medidos.length ? <Filme temas={medidos} agora={agora} /> : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
           <LinhaDoTempo key="nossa" marcos={linha} />
           <Comparar />
-          <T tipo="sub" style={{ marginTop: 10 }}>Como cada tema mudou</T>
-          {e.casal.historico.length ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
-          {medidos.map((t) => (
-            <View key={t.grupo} style={{ gap: 6 }}>
-              <T tipo="forte">{t.nome}</T>
-              <GraficoNiveis ultimas={Infinity} medicoes={t.medicoes} agora={agora} nome={t.nome} atual={t.nivel} />
-            </View>
-          ))}
           <T tipo="sub" style={{ marginTop: 10 }}>Relatórios guardados</T>
           {e.casal.relatorios.length ? null : <T>Ao guardar um relatório, ele fica aqui para vocês abrirem quando quiserem.</T>}
           <View>
