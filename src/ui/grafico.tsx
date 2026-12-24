@@ -202,19 +202,24 @@ const BARRA: Record<Passo, { alto: number; tom: string }> = {
 };
 const ALTURA = 40;
 
-/**
- * Os 15 temas ao longo do tempo, em um gráfico só: uma linha por tema, da medição mais antiga que o plano mostra até hoje.
- * Antes da primeira medição a linha fica vazia. As barras crescem da esquerda para a direita quando o gráfico entra na tela.
- */
-export function GraficoDoTempo({ temas, agora, abrir }: { temas: { grupo: number; nome: string; medicoes: { em: number; passo: Passo }[] }[]; agora: number; abrir: (g: number) => void }) {
-  const { e } = useLoja();
-  const { caixa, vista } = useNaTela();
-  const mover = useMovimento();
-  const dias = diasDeHistorico(e, agora);
+/** As colunas do gráfico: do primeiro dia que o plano mostra até agora. */
+export function colunasDoTempo(temas: { medicoes: { em: number }[] }[], agora: number, dias: number) {
   const primeira = Math.min(agora, ...temas.flatMap((t) => t.medicoes.map((m) => m.em)));
   const inicio = Math.max(agora - dias * DIA, primeira);
   const n = Math.max(1, Math.min(config.colunasDoTempo, Math.ceil((agora - inicio) / DIA)));
-  const fins = Array.from({ length: n }, (_, k) => (k === n - 1 ? agora : inicio + ((agora - inicio) * (k + 1)) / n));
+  return { inicio, doComeco: inicio === primeira, fins: Array.from({ length: n }, (_, k) => (k === n - 1 ? agora : inicio + ((agora - inicio) * (k + 1)) / n)) };
+}
+
+type TemaNoTempo = { grupo: number; nome: string; medicoes: { em: number; passo: Passo }[] };
+/**
+ * Os 15 temas ao longo do tempo, em um gráfico só: uma linha por tema, da medição mais antiga que o plano mostra até hoje.
+ * Antes da primeira medição a linha fica vazia. As barras crescem da esquerda para a direita quando o gráfico entra na tela. `escolher` liga as datas de baixo: a pessoa toca numa coluna e ela fica marcada em todos os temas. */
+export function GraficoDoTempo({ temas, agora, abrir, coluna, escolher }: { temas: TemaNoTempo[]; agora: number; abrir: (g: number) => void; coluna?: number; escolher?: (k: number) => void }) {
+  const { e } = useLoja();
+  const { caixa, vista, largura, setLargura } = useNaTela();
+  const mover = useMovimento();
+  const { inicio, fins } = colunasDoTempo(temas, agora, diasDeHistorico(e, agora));
+  const n = fins.length;
   const [subir] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (!mover) return subir.setValue(1);
@@ -233,12 +238,12 @@ export function GraficoDoTempo({ temas, agora, abrir }: { temas: { grupo: number
     </View>
   );
   return (
-    <View ref={caixa} style={{ gap: 4 }}>
-      <View accessible accessibilityLabel="Quanto mais alta a barra, mais alinhados." style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, marginBottom: 8 }}>
+    <View ref={caixa} onLayout={(x) => setLargura(x.nativeEvent.layout.width)} style={{ gap: 4 }}>
+      <View accessible accessibilityLabel="Quanto mais alta a barra, mais alinhados." style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 6, marginBottom: 8 }}>
         {FAIXAS.map((f) => (
-          <View key={f.id} style={{ width: '50%', flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-            <View style={{ width: 12, height: 22 * BARRA[f.id].alto, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: BARRA[f.id].tom }} />
-            <T tipo="pequeno" style={{ color: cor.tinta }}>{f.nome}</T>
+          <View key={f.id} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
+            <Barrinha passo={f.id} />
+            <T tipo="pequeno" style={{ color: cor.tinta, fontSize: largura >= 335 ? 13 : 11, lineHeight: 18 }}>{f.nome}</T>
           </View>
         ))}
       </View>
@@ -257,7 +262,7 @@ export function GraficoDoTempo({ temas, agora, abrir }: { temas: { grupo: number
             </View>
             <View style={{ flex: 3, height: ALTURA, flexDirection: 'row', alignItems: 'flex-end', gap: 2, borderBottomWidth: 1, borderBottomColor: cor.neutro }}>
               {passos.map((p, k) => (
-                <View key={k} style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
+                <View key={k} style={{ flex: 1, height: '100%', justifyContent: 'flex-end', backgroundColor: k === coluna ? cor.solClaro : undefined }}>
                   {p ? <Animated.View style={{ height: ALTURA * BARRA[p].alto - 1, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: BARRA[p].tom, transformOrigin: 'bottom', transform: [{ scaleY: crescer[k] }] }} /> : null}
                 </View>
               ))}
@@ -265,8 +270,26 @@ export function GraficoDoTempo({ temas, agora, abrir }: { temas: { grupo: number
           </Toque>
         );
       })}
+      {escolher && n > 1 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <T tipo="pequeno" style={{ flex: 2, color: cor.tinta }}>Toque numa data</T>
+          <View accessibilityRole="radiogroup" style={{ flex: 3, flexDirection: 'row', gap: 2 }}>
+            {fins.slice(0, -1).map((fim, k) => (
+              <Toque key={k} accessibilityRole="radio" aria-checked={k === coluna} accessibilityLabel={`Comparar ${dataCurta(k ? fim : inicio)} com agora`} onPress={() => escolher(k)} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: k === coluna ? 16 : 10, height: k === coluna ? 16 : 10, borderRadius: 8, borderWidth: 2, borderColor: cor.tinta, backgroundColor: k === coluna ? cor.sol : cor.branco }} />
+              </Toque>
+            ))}
+            <View style={{ flex: 1 }} />
+          </View>
+        </View>
+      ) : null}
     </View>
   );
+}
+
+/** A barra de uma posição, no tamanho da legenda. */
+export function Barrinha({ passo }: { passo: Passo }) {
+  return <View style={{ width: 10, height: 22 * BARRA[passo].alto, marginBottom: 2, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: BARRA[passo].tom }} />;
 }
 
 /** O caminho de um tema, com o período de cada medição do casal. */

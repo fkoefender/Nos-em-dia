@@ -663,6 +663,7 @@ export function limparVencidos(e: Estado, agora: number) {
       if (!r.fim && agora - r.inicio > config.retencao.ritmoAbertoDias * DIA) apagarRitmo(r); // tema deixado pela metade
     }
     p.lembretes = p.lembretes.filter((l) => l.semanal || agora - l.quando <= config.retencao.lembreteDias * DIA);
+    if (p.contestando && agora - p.contestando.em > config.retencao.conversaDias * DIA) delete p.contestando;
     p.conferencias = p.conferencias?.filter((x) => agora - x.em <= config.retencao.conversaDias * DIA);
     for (const m of p.momentos) if (agora - m.em > config.retencao.horarioMomentoDias * DIA) m.em = inicioDoDia(m.em) + (new Date(m.em).getHours() < 12 ? 9 : new Date(m.em).getHours() < 18 ? 15 : 20) * 3_600_000;
   }

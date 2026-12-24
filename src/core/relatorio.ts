@@ -82,9 +82,8 @@ const PESO: Record<Nivel, number> = { desalinhados: 0, afastando: 1, alinhados: 
 export const relatorioAnterior = (e: Estado, em: number) => e.casal.relatorios.filter((r) => em - r > DIA / 2).sort((a, b) => a - b).at(-1);
 
 /** O que há de novo desde o relatório anterior: o acompanhamento de uma semana para a outra. */
-export function oQueMudou(e: Estado, em: number): OQueMudou | null {
+export function oQueMudou(e: Estado, em: number, desde = relatorioAnterior(e, em)): OQueMudou | null {
   if (!e.casal.ativo || suspenso(e)) return null;
-  const desde = relatorioAnterior(e, em);
   const novo = (x: { em: number }) => x.em > (desde ?? -Infinity) && x.em <= em;
   const temas = GRUPOS.flatMap((g): MudouTema[] => {
     if (visaoDoGrupo(e, g.id, em).situacao === 'comecar') return [];
@@ -104,6 +103,20 @@ export function oQueMudou(e: Estado, em: number): OQueMudou | null {
     combinados: combinados(e).filter(novo).map((p) => p.proposta ?? p.texto),
     frases: e.casal.frases.filter(novo).map((f) => ({ texto: f.texto, de: e.pessoas[f.de].apelido })),
   };
+}
+
+export const semNovidade = (m: OQueMudou) => !m.temas.length && !m.combinados.length && !m.frases.length;
+/**
+ * O que mudou por último. O relatório se guarda sozinho no domingo, então comparar só com ele apagaria na segunda-feira a mudança que o casal ainda não viu.
+ * Sem novidade desde o último, vale o relatório anterior a ele, e assim por diante, até o limite de dias.
+ */
+export function mudouPorUltimo(e: Estado, em: number): OQueMudou | null {
+  const antes = e.casal.relatorios.filter((r) => em - r > DIA / 2 && em - r <= config.mudouAteDias * DIA).sort((a, b) => b - a);
+  for (const desde of antes) {
+    const m = oQueMudou(e, em, desde);
+    if (m && !semNovidade(m)) return m;
+  }
+  return antes.length ? null : oQueMudou(e, em);
 }
 
 export type Foto = { em: number; niveis: { grupo: number; nome: string; passo: Passo }[]; combinados: string[]; frases: { texto: string; de: string }[] };

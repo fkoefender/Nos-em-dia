@@ -1,3 +1,4 @@
+import lua from '../../scripts/casal-13-semanas.json';
 import { describe, expect, it } from 'vitest';
 import { grupo } from '../content/grupos';
 import * as A from './acoes';
@@ -9,7 +10,7 @@ import { podeRelatorio } from './conversas';
 import { medirCasal } from './medicao';
 import { seguidasSemResposta } from './momentos';
 import { guardarDeDomingo, relatorioDeDomingo } from './plano';
-import { COMECO, compararCom, datasParaComparar, montarRelatorio, oQueMudou, temaParaRefazer } from './relatorio';
+import { COMECO, compararCom, datasParaComparar, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, temaParaRefazer } from './relatorio';
 import { DIA } from './seguranca';
 import type { Cena, Estado } from './tipos';
 
@@ -215,5 +216,18 @@ describe('o meio do caminho tem dois lados', () => {
     osDois(e, 2, 'desalinhando', T0);
     expect(e.casal.niveis[2].alinhamento).toBeTypeOf('number');
     expect(JSON.stringify(visaoPara(e, 'A', T0))).not.toMatch(/alinhamento/);
+  });
+});
+
+describe('o que mudou por último', () => {
+  it('a mudança não some quando o relatório de domingo se guarda sozinho', () => {
+    const e = structuredClone(lua.estado) as unknown as Parameters<typeof oQueMudou>[0];
+    const domingo = Math.max(...e.casal.relatorios);
+    const agora = domingo + 3 * DIA;
+    expect(semNovidade(oQueMudou(e, agora)!)).toBe(true);
+    const m = mudouPorUltimo(e, agora)!;
+    expect(m.desde).toBe(domingo - 7 * DIA);
+    expect(m.temas).toMatchObject([{ grupo: 1, de: 'alinhando', para: 'alinhados', direcao: 'perto' }]);
+    expect(mudouPorUltimo(e, domingo + 29 * DIA)).toBeNull();
   });
 });

@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { StackActions, useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, GRUPOS, RETOMADA } from '../content/grupos';
-import { AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_VOLTA, CHECAGEM, CONTATOS, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
+import { AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_VOLTA, CHECAGEM, CONTATOS, CONTESTAR, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { emRisco } from '../core/seguranca';
 import { config } from '../core/config';
 import type { Resposta } from '../core/tipos';
-import { Bloco, Botao, Escolha, T, Tela } from '../ui/base';
+import { Bloco, Botao, Escolha, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Celebracao, Descoberta, Desenho, Entra, useDescoberta } from '../ui/prazer';
 import { dadosDoResumo, semFesta } from '../core/descobertas';
@@ -155,6 +155,7 @@ export function Contatos() {
   const pausado = e.casal.pausas.includes(eu);
   return (
     <Tela voltar titulo="Ajuda">
+      <Linha sigiloso titulo={CONTESTAR.entrada[0]} detalhe={CONTESTAR.entrada[1]} onPress={() => nav.navigate('Contestar')} />
       <T>Estes contatos atendem qualquer pessoa. Eles aparecem para todos no app.</T>
       <ListaContatos />
       <Bloco fundo={cor.ceuClaro}>

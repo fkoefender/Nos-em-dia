@@ -20,6 +20,8 @@ export const CONFIG_PADRAO = {
   /** Quanto o alinhamento precisa subir ou cair, dentro do nível do meio, para a bolinha mudar de lado. Uma única resposta vizinha já move uns 6 pontos. */
   rumoPontos: 15,
   diasValeAtualizar: 30,
+  /** Até quando uma mudança ainda aparece em "O que mudou" se nada mais novo aconteceu. */
+  mudouAteDias: 30,
   validade: { segundosPorPergunta: 5, mesmaPosicao: 0.8, diferencaPar: 2 },
   convite: {
     dias: 7,

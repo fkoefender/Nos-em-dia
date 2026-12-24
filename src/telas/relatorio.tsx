@@ -14,7 +14,7 @@ import { combinados, contar, semFesta } from '../core/descobertas';
 import { planoGratis } from '../core/plano';
 import { medirCasal, medirPessoa, type Medicao, type TemaMedido } from '../core/medicao';
 import { lerCurso } from '../core/rascunhos';
-import { antesEHoje, fotoDoCasal, montarRelatorio, oQueMudou, sinaisDaSemana, type OQueMudou } from '../core/relatorio';
+import { antesEHoje, fotoDoCasal, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, sinaisDaSemana, type OQueMudou } from '../core/relatorio';
 import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
@@ -172,17 +172,17 @@ const FRASE_MUDOU = {
   igual: (x: OQueMudou['temas'][number]) => `vocês responderam de novo, e continua em ${NOME_NIVEL[x.para]}.`,
   revista: (x: OQueMudou['temas'][number]) => (x.de === x.para ? `com as respostas revistas, continua em ${NOME_NIVEL[x.para]}.` : `com as respostas revistas, está em ${NOME_NIVEL[x.para]}.`),
 };
-const semNovidade = (m: OQueMudou) => !m.temas.length && !m.combinados.length && !m.frases.length;
-/** O que há de novo desde o relatório anterior: temas, combinados e frases, nesta ordem. */
+/** O que há de novo desde o relatório anterior: temas, combinados e frases, nesta ordem. Sem novidade, o quadro não aparece. */
 export function MudouNaSemana({ m, abrir }: { m: OQueMudou; abrir?: (g: number) => void }) {
   const longe = m.temas.find((x) => x.direcao === 'longe');
+  if (semNovidade(m)) return null;
   return (
     <Bloco fundo={cor.solClaro}>
       <T tipo="titulo">{m.desde ? `O que mudou desde ${dataCurta(m.desde)}` : 'O que há neste primeiro relatório'}</T>
+      {m.desde ? <T tipo="pequeno">Em comparação com o relatório desse dia.</T> : null}
       {m.temas.map((x) => <T key={x.grupo}><T tipo="forte">{x.nome}: </T>{FRASE_MUDOU[x.direcao](x)}</T>)}
       {m.combinados.map((t) => <T key={t}><T tipo="forte">Combinado novo: </T>{t}</T>)}
       {m.frases.map((f) => <T key={f.texto}><T tipo="forte">{f.de} trouxe: </T>“{f.texto}”</T>)}
-      {semNovidade(m) ? <T>Nenhum tema, combinado ou frase nova. Os níveis continuam como estavam.</T> : null}
       {longe && abrir ? <Botao texto="Alinhar este tema" leitura={`Alinhar este tema: ${longe.nome}`} onPress={() => abrir(longe.grupo)} /> : null}
     </Bloco>
   );
@@ -197,7 +197,7 @@ function CartaoTema({ t }: { t: TemaMedido }) {
   const responder = useResponder(t.grupo);
   const confirmar = t.situacao === 'a_confirmar';
   const minha = rodadaPronta(p.grupos[t.grupo]);
-  const parou = confirmar && !minha?.revisadoEm && !!lerCurso(p, t.grupo, 'curso');
+  const parou = confirmar && !minha?.revisadoEm && !!lerCurso(p, t.grupo);
   const acao = confirmar
     ? minha?.revisadoEm ? null : { texto: parou ? 'Voltar de onde parei' : 'Tirar a dúvida', ir: () => nav.navigate('Separada', { g: t.grupo }) }
     : t.situacao === 'comecar' ? responder : null;
@@ -278,15 +278,15 @@ function DoCasal() {
       </>
     );
   }
-  const mudou = oQueMudou(e, agora)!;
+  const mudou = mudouPorUltimo(e, agora);
   const foco = m.temas.find((t) => t.grupo === m.foco?.grupo);
   // Os medidos vêm antes, para a tela não começar vazia. Os outros continuam com o próprio gráfico.
   const medidos = [...m.temas.filter((t) => t.situacao !== 'comecar'), ...m.temas.filter((t) => t.situacao === 'comecar')];
   return (
     <>
       <T>{dataCurta(agora - 6 * 86_400_000)} a {dataCurta(agora)}, com os últimos dados que vocês salvaram.</T>
-      <MudouNaSemana m={mudou} abrir={(g) => nav.navigate('Grupo', { g })} />
-      {semNovidade(mudou) ? (
+      {mudou ? <MudouNaSemana m={mudou} abrir={(g) => nav.navigate('Grupo', { g })} /> : null}
+      {!mudou || semNovidade(mudou) ? (
         <Descoberta
           o="relatorio"
           dados={{

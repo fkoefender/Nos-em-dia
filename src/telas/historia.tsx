@@ -1,21 +1,21 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import Svg, { Path } from 'react-native-svg';
 import { GRUPOS } from '../content/grupos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaPronta, suspenso } from '../core/casal';
 import { combinados, lembrancas } from '../core/descobertas';
 import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
 import { medirCasal } from '../core/medicao';
-import { antesEHoje, COMECO, compararCom, datasParaComparar, semanasDeMomentos, type Comparado as TemaComparado, type Mudanca } from '../core/relatorio';
+import { antesEHoje, COMECO, compararCom, datasParaComparar, semanasDeMomentos, type Mudanca } from '../core/relatorio';
 import { diasDeHistorico, planoDoCasal } from '../core/assinatura';
-import { DIA } from '../core/seguranca';
-import type { Desejo, Passo } from '../core/tipos';
-import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
-import { GraficoDoTempo } from '../ui/grafico';
+import type { Desejo } from '../core/tipos';
+import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
 import { useLoja } from '../ui/loja';
 import { Descoberta } from '../ui/prazer';
-import { dataCurta, diaMes, semanaOuMais, mesDe } from '../ui/tempo';
+import { dataCurta, diaMes, mesDe } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
 
@@ -76,55 +76,65 @@ export function SolENuvem({ sol, nuvem }: { sol: number; nuvem: number }) {
   );
 }
 
-/** A posição de um tema em dois momentos, lado a lado, com a data de cada um. */
-function Comparado({ x, agora, em }: { x: TemaComparado; agora: number; em: number }) {
-  const lados = [
-    { quando: em === COMECO ? (x.antesEm ? `No começo, ${diaMes(x.antesEm)}` : 'No começo') : diaMes(em), n: x.antes, sem: 'Ainda sem medição' },
-    { quando: x.hojeEm ? semanaOuMais(x.hojeEm, agora) : 'Agora', n: x.hoje, sem: x.rotulo },
-  ];
+/**
+ * O caminho de cada tema e, embaixo, só o que mudou da data tocada até agora.
+ * O Essencial compara com o último relatório; os outros planos, com qualquer data do gráfico.
+ */
+function Caminhos({ medicao }: { medicao: ReturnType<typeof medirCasal> }) {
+  const nav = useNavigation();
+  const { e, agora } = useLoja();
+  const [tocada, setTocada] = useState<number | null>(null);
+  const temas = medicao?.temas ?? GRUPOS.map((g) => ({ grupo: g.id, nome: g.nome, medicoes: [] }));
+  const { inicio, doComeco, fins } = colunasDoTempo(temas, agora, diasDeHistorico(e, agora));
+  const datas = datasParaComparar(e, agora);
+  const essencial = planoDoCasal(e, agora)?.plano === 'essencial';
+  const livre = !!datas.length && !essencial && fins.length > 1;
+  const coluna = livre ? Math.min(tocada ?? 0, fins.length - 2) : undefined;
+  // Na primeira coluna, cada tema é comparado com o começo dele, mesmo que tenha sido medido um pouco depois.
+  const em = !livre ? datas[0] : coluna ? fins[coluna] : doComeco ? COMECO : inicio;
+  const lista = em === undefined ? [] : compararCom(e, em, agora).filter((x) => x.hoje);
+  const mudaram = lista.filter((x) => x.antes && x.antes !== x.hoje);
+  const iguais = lista.filter((x) => x.antes === x.hoje).length;
+  const depois = lista.filter((x) => !x.antes).length;
+  const ir = (k: number) => setTocada(Math.max(0, Math.min(fins.length - 2, k)));
+  const dia = !livre ? `Do relatório de ${diaMes(em ?? agora)}` : coluna ? `De ${diaMes(fins[coluna])}` : doComeco ? 'Do começo' : `De ${diaMes(inicio)}`;
   return (
-    <View style={{ gap: 6 }}>
-      <T tipo="forte">{x.nome}</T>
-      <View style={{ flexDirection: 'row', gap: 20 }}>
-        {lados.map(({ quando, n, sem }, k) => (
-          <View key={k} style={{ flex: 1 }}>
-            <Circulos visao={n ? { situacao: 'nivel', passo: n } : { situacao: 'comecar' }} largura={76} />
-            <T tipo="forte" style={{ fontSize: 15 }}>{n ? NOME_NIVEL[n] : sem}</T>
-            <T tipo="pequeno">{quando}</T>
+    <>
+      <GraficoDoTempo temas={temas} agora={agora} abrir={(g) => nav.navigate('Grupo', { g })} coluna={coluna} escolher={livre ? ir : undefined} />
+      {lista.length && (mudaram.length || tocada !== null) ? (
+        <Bloco>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <T tipo="sub" style={{ flex: 1 }}>{dia} até agora</T>
+            {coluna !== undefined ? <Seta lado="antes" desligada={coluna === 0} onPress={() => ir(coluna - 1)} /> : null}
+            {coluna !== undefined ? <Seta lado="depois" desligada={coluna === fins.length - 2} onPress={() => ir(coluna + 1)} /> : null}
           </View>
-        ))}
-      </View>
-    </View>
+          {mudaram.length ? null : <T>Nenhum tema mudou de posição.</T>}
+          {mudaram.map((x) => (
+            <View key={x.grupo} accessible accessibilityLabel={`${x.nome}: de ${NOME_NIVEL[x.antes!]} para ${NOME_NIVEL[x.hoje!]}`} style={{ gap: 2 }}>
+              <T tipo="forte">{x.nome}</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 5 }}>
+                <Barrinha passo={x.antes!} />
+                <T style={{ fontSize: 15 }}>De {NOME_NIVEL[x.antes!]} para</T>
+                <Barrinha passo={x.hoje!} />
+                <T tipo="forte" style={{ fontSize: 15 }}>{NOME_NIVEL[x.hoje!]}</T>
+              </View>
+            </View>
+          ))}
+          {iguais && mudaram.length ? <T tipo="pequeno">{iguais === 1 ? '1 tema continua na mesma posição.' : `${iguais} temas continuam na mesma posição.`}</T> : null}
+          {depois ? <T tipo="pequeno">{depois === 1 ? '1 tema foi medido só depois dessa data.' : `${depois} temas foram medidos só depois dessa data.`}</T> : null}
+        </Bloco>
+      ) : null}
+    </>
   );
 }
 
-function Comparar() {
-  const { e, agora } = useLoja();
-  const datas = datasParaComparar(e, agora);
-  const [escolhida, setEscolhida] = useState<number | null>(null);
-  const [todas, setTodas] = useState(false);
-  const [aberta, setAberta] = useState(false);
-  if (!datas.length) return null;
-  if (!aberta) return <Botao jeito="contorno" texto="Comparar com uma data" onPress={() => setAberta(true)} />;
-  // A pergunta mais útil é "de onde viemos?": o começo de cada tema ou, quando ele ficou fora dos dias do plano, o dia mais antigo. O Essencial compara só com o último relatório.
-  const desdeOComeco = Math.min(...e.casal.historico.map((h) => h.em)) >= agora - diasDeHistorico(e, agora) * DIA;
-  const opcoes = planoDoCasal(e, agora)?.plano === 'essencial' ? datas : desdeOComeco ? [COMECO, ...datas] : [datas.at(-1)!, ...datas.slice(0, -1)];
-  const em = escolhida ?? opcoes[0];
-  const temas = compararCom(e, em, agora);
-  // Primeiro os que mudaram, depois os que continuam iguais, os medidos depois e os que faltam.
-  const ordem = (x: TemaComparado) => (!x.hoje ? 3 : !x.antes ? 2 : x.antes === x.hoje ? 1 : 0);
-  const lista = [...temas].sort((a, b) => ordem(a) - ordem(b));
+function Seta({ lado, desligada, onPress }: { lado: 'antes' | 'depois'; desligada: boolean; onPress: () => void }) {
   return (
-    <>
-      <T tipo="sub" style={{ marginTop: 10 }}>Antes e agora</T>
-      {opcoes.length > 1 ? (
-        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {opcoes.slice(0, todas ? undefined : 5).map((d) => <Pilula key={d} texto={d === COMECO ? 'O começo de cada tema' : dataCurta(d)} marcada={d === em} onPress={() => setEscolhida(d)} />)}
-        </View>
-      ) : null}
-      {opcoes.length > 5 && !todas ? <Botao jeito="texto" texto="Ver todas as datas" onPress={() => setTodas(true)} /> : null}
-      {lista.map((x) => <Comparado key={x.grupo} x={x} agora={agora} em={em} />)}
-    </>
+    <Toque accessibilityRole="button" accessibilityLabel={lado === 'antes' ? 'Data anterior' : 'Próxima data'} disabled={desligada} onPress={onPress} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: cor.linha, backgroundColor: cor.branco, alignItems: 'center', justifyContent: 'center', opacity: desligada ? 0.35 : 1 }}>
+      <Svg width={18} height={18} viewBox="0 0 18 18">
+        <Path d={lado === 'antes' ? 'M11 4L6 9l5 5' : 'M7 4l5 5-5 5'} stroke={cor.tinta} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+    </Toque>
   );
 }
 
@@ -252,8 +262,7 @@ export function Historia() {
           {/* A posição de agora fica no Relatório. Aqui fica o caminho desde o começo, para as duas abas não repetirem o mesmo painel. */}
           <T tipo="sub">O caminho de cada tema</T>
           {medicao ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
-          <GraficoDoTempo temas={medicao?.temas ?? GRUPOS.map((g) => ({ grupo: g.id, nome: g.nome, medicoes: [] }))} agora={agora} abrir={(g) => nav.navigate('Grupo', { g })} />
-          <Comparar />
+          <Caminhos medicao={medicao} />
           <LinhaDoTempo key="nossa" marcos={linha} />
           <T tipo="sub" style={{ marginTop: 10 }}>Relatórios guardados</T>
           {e.casal.relatorios.length ? null : <T>Ao guardar um relatório, ele fica aqui para vocês abrirem quando quiserem.</T>}

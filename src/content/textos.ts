@@ -7,7 +7,7 @@ export const ACEITE = {
   itens: [
     'Nós trazemos as perguntas. Vocês trazem a história e tiram as conclusões.',
     'Cada resposta nova muda o retrato, porque vocês também mudam.',
-    'Não concorda com o resultado? Conteste. A gente revê junto com você e usa isso para melhorar.',
+    'Não concorda com o resultado? Conteste em Ajuda. A gente revê junto com você e usa isso para melhorar.',
   ],
   bomSaber:
     'O app usa inteligência artificial, que pode errar. Ele não foi revisado por psicólogos, não é serviço de saúde e não faz terapia nem diagnóstico. Nós respondemos pelo serviço, e seus direitos de consumidor continuam valendo.',
@@ -210,37 +210,52 @@ export const PROXIMO_PASSO = [
 ];
 
 export type Motivo = 'pergunta' | 'mudou' | 'erro' | 'mantenho' | 'outro';
-/** Conversa de quem não concorda. O app parte do que a pessoa vive e diz com clareza o que mudou e o que não mudou. */
+/** Em Ajuda, para quem não concorda. O app parte do que a pessoa vive e diz com clareza o que mudou e o que não mudou. A pessoa vai escolhendo o que quer dizer, e só escreve se quiser. As opções estão em primeira pessoa porque viram o relato dela. */
 export const CONTESTAR = {
-  ouvir: 'Você conhece sua relação melhor do que o app. O que não parece certo para você?',
-  motivo: 'O que chega mais perto do que aconteceu?',
+  motivo: 'O que está havendo?',
+  entrada: ['Algo não parece certo?', 'Escolha o tema e o que você quer dizer. Escrever é opcional.'],
+  tema: 'Em qual tema?',
+  semUmTema: 'Não é sobre um tema só',
+  semTema: 'Você ainda não respondeu nenhum tema. Depois do primeiro, dá para falar dele aqui.',
+  semResultado: 'Ainda não há resultado do casal para discordar. Ele aparece quando os dois terminam o mesmo tema.',
+  qual: 'Qual pergunta?',
+  quando: 'Desde quando?',
+  tempos: ['Nesta semana', 'Neste mês', 'Há mais tempo'],
+  contar: 'Quer contar mais, com as suas palavras?',
+  explicar: 'Conte com as suas palavras.',
   motivos: {
+    mantenho: {
+      nome: 'Não concordo com o resultado de um tema',
+      detalhe: 'Como você vê este tema hoje?',
+      opcoes: ['Estamos melhor do que o app mostra.', 'Estamos mais distantes do que o app mostra.', 'Depende do dia.'],
+      resposta: 'As duas coisas podem ficar lado a lado. O resultado não mudou, porque as respostas são as mesmas. A sua visão também conta, com as suas palavras.',
+    },
     pergunta: {
-      nome: 'A pergunta não cabe na minha vida, ou entendi de outro jeito',
-      pergunta: 'Qual pergunta foi essa, e o que ela não mostra sobre vocês?',
+      nome: 'Uma pergunta não cabe na minha vida, ou entendi de outro jeito',
+      detalhe: 'O que aconteceu com ela?',
+      opcoes: ['Ela não combina com a nossa vida.', 'Eu entendi de outro jeito.', 'Nenhuma das respostas servia para mim.'],
       resposta: 'Então a pergunta não serviu para você. O app tratou a sua resposta como o costume de vocês. Você pode trocar a resposta ou deixar sem.',
     },
     mudou: {
       nome: 'Algo mudou desde que respondi',
-      pergunta: 'O que mudou, e desde quando?',
+      detalhe: 'O que mudou?',
+      opcoes: ['Nossa rotina mudou.', 'Passamos a conversar de outro jeito.', 'Aconteceu algo entre nós.', 'Mudou o que eu sinto.'],
       resposta: 'Isso muda a leitura. O que você respondeu era de outro momento. Quer responder de novo, pensando em como está agora?',
     },
     erro: {
       nome: 'Acho que o app errou',
-      pergunta: 'Onde você acha que está o erro?',
+      detalhe: 'O que parece errado?',
+      opcoes: ['O nível não combina com o que eu respondi.', 'Uma resposta minha aparece trocada.', 'Uma data ou um gráfico está errado.'],
       resposta: 'Pode ter havido um erro, e isso precisa ser conferido. Seu pedido já está registrado. Se o app errou, ele vai dizer isso, corrigir e contar o que mudou.',
-    },
-    mantenho: {
-      nome: 'Minhas respostas estão certas, mas discordo do resultado',
-      pergunta: 'Como você descreve este tema na relação de vocês?',
-      resposta: 'As duas coisas podem ficar lado a lado. O resultado não mudou, porque as respostas são as mesmas. A sua visão também conta, com as suas palavras.',
     },
     outro: {
       nome: 'É sobre meus dados, cobrança ou cancelamento',
-      pergunta: 'O que falta resolver?',
+      detalhe: '',
+      opcoes: [],
       resposta: 'Seus dados, suas permissões e a exclusão ficam em Você. Nesta versão, nada é cobrado.',
     },
   },
+  outraCoisa: 'É outra coisa, quero escrever',
   regra: 'A regra é a mesma para todos: o nível junta como cada um está no tema e quanto as respostas dos dois se distanciam. Ele continua igual até os dois terem respostas novas ou revistas. As respostas de cada um são privadas.',
   fim: 'Que bom. Se algo mais não parecer certo, volte aqui quando quiser.',
   aberta: (dias: number) => `Sua conversa fica aberta. O agente confere de novo e responde em até ${dias} dias.`,

@@ -13,7 +13,7 @@ export type Rotas = {
   Separada: { g: number };
   Trio: { g?: number } | undefined;
   Creditos: undefined;
-  Contestar: { g: number };
+  Contestar: undefined;
   Respostas: { g: number };
   Guardado: { em: number };
   Momentos: undefined;

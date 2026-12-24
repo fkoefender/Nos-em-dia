@@ -166,7 +166,7 @@ function montar(contexto: string, falas: FalaIA[]): Mensagem[] {
 const PRONTAS = {
   revisao: CONVERSA.seguir,
   conclusao: ['Olhando para o que você contou, o que chama mais a sua atenção?', 'O que você percebe agora que não percebia antes?'],
-  contestar: [CONTESTAR.ouvir, 'O que o resultado não mostra sobre vocês?', 'O que faria este resultado parecer mais certo para você?'],
+  contestar: [CONTESTAR.contar, 'O que o resultado não mostra sobre vocês?', 'O que faria este resultado parecer mais certo para você?'],
 };
 
 export async function conversar(ia: IA, p: PedidoIA, restam: number): Promise<RespostaIA> {

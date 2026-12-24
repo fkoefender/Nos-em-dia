@@ -43,7 +43,7 @@ export function Tema() {
     nivel: v.nivel ? SIGNIFICADO[v.passo!] : '',
   }[v.situacao];
   const temConversa = !!pronta && !pronta.pulada;
-  const curso = lerCurso(p, g, 'curso');
+  const curso = lerCurso(p, g);
   const perguntas = curso?.fila ? quantas(curso.fila) : 3;
   if (retratoFechado(p, g, v) && !semFesta(e, eu, agora)) {
     return (
@@ -112,7 +112,6 @@ export function Tema() {
       ) : null}
       {temConversa ? (
         <>
-          {v.situacao !== 'comecar' ? <Botao jeito="contorno" texto="Não concordo" onPress={() => nav.navigate('Contestar', { g })} /> : null}
           <Botao jeito="contorno" texto={vendo ? 'Esconder minhas respostas' : 'Ver minhas respostas'} leitura={`${vendo ? 'Esconder' : 'Ver'} minhas respostas de ${G.nome}`} onPress={() => setVendo(!vendo)} />
           {vendo ? <Bloco><MinhasRespostas g={g} /></Bloco> : null}
         </>
@@ -256,7 +255,7 @@ export function Separada() {
   const G = grupo(g);
   const r = rodadaPronta(p.grupos[g]);
   const [volta] = useState(() => {
-    const x = lerCurso(p, g, 'curso');
+    const x = lerCurso(p, g);
     return x?.modo === 'prontas' && !x.fila ? undefined : x;
   });
   const [passo, setPasso] = useState(volta?.passo ?? 0);
@@ -292,7 +291,7 @@ export function Separada() {
   useRascunho<CursoConversa>(
     passo <= ultimo && mexeu && r ? { rodada: r.fim!, modo: modo ?? volta?.modo ?? 'prontas', conversa, passo, fila: modo === 'prontas' ? fila : undefined, cenas, etapas, escreveu } : null,
     // Depois de um sinal de risco, nada do que foi escrito volta à tela.
-    (x) => agir((y, em) => guardarCurso(y, eu, g, 'curso', parou.current ? null : x, em)),
+    (x) => agir((y, em) => guardarCurso(y, eu, g, parou.current ? null : x, em)),
   );
   const recomecar = () => {
     setEtapas({});
@@ -323,7 +322,7 @@ export function Separada() {
     encerrar('app');
     parou.current = true;
     setEtapas({});
-    agir((x, em) => guardarCurso(x, eu, g, 'curso', null, em));
+    agir((x, em) => guardarCurso(x, eu, g, null, em));
     if (qual === 'vida') return setAjuda(true);
     agir((x) => void (x.pessoas[eu].checagemPendente = true));
     nav.reset({ index: 1, routes: [{ name: 'Casa' }, { name: 'Contatos' }] });

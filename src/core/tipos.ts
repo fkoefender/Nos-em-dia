@@ -45,7 +45,8 @@ export type Gesto = 'perguntar' | 'ouvir' | 'junto' | 'agradecer';
 export type Etapa = { texto: string; relato: string | null; sugerida: Cena | null; recado: string; falas?: { de: 'app' | 'pessoa'; texto: string }[] };
 /** `rodada`: fim da rodada de respostas a que a conversa se refere. */
 export type CursoConversa = { rodada: number; modo: 'ia' | 'prontas'; conversa: string; passo: number; /** Só nas perguntas de marcar: as do tema, na ordem em que entram. */ fila?: number[]; cenas: Record<number, Cena>; etapas: Record<number, Etapa>; escreveu: boolean };
-export type CursoContestar = { rodada: number; passo: string; falas: { minha: boolean; texto: string }[]; texto: string; relato: string; motivo: string; daIA: string };
+/** O que a pessoa já escolheu em "Algo não parece certo?". Há um só por pessoa. `detalhe` e `quando` são a posição da opção; -1 é "outra coisa". */
+export type CursoContestar = { em: number; passo: string; motivo?: string; g?: number; q?: number; detalhe?: number; quando?: number; texto: string; relato: string; falas: { minha: boolean; texto: string }[] };
 export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };
 
 export type PlanoId = 'essencial' | 'juntos' | 'completo';
@@ -100,7 +101,8 @@ export type Pessoa = {
   /** Contestações em aberto e a visão da pessoa ao lado do resultado. Só ela vê. */
   conferencias?: { grupo: number; texto: string; em: number }[];
   visoes?: Record<number, { texto: string; em: number }>;
-  conversas: Record<number, { em: number; falas: Fala[]; curso?: CursoConversa; contestar?: CursoContestar }>;
+  conversas: Record<number, { em: number; falas: Fala[]; curso?: CursoConversa }>;
+  contestando?: CursoContestar;
 };
 
 export type Nivel = 'alinhados' | 'afastando' | 'desalinhados';
