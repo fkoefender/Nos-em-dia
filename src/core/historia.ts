@@ -1,6 +1,8 @@
 import { GRUPOS } from '../content/grupos';
 import { medidasDe, NOME_NIVEL, suspenso, visaoDoGrupo } from './casal';
+import { precisaAssinar } from './assinatura';
 import { combinados } from './descobertas';
+import { montarRelatorio } from './relatorio';
 import type { Estado, Passo, Quem } from './tipos';
 
 /** `apagar`: o que a pessoa pode tirar da história ali mesmo. */
@@ -36,7 +38,9 @@ export function nossaLinha(e: Estado, q: Quem, agora: number): Marco[] {
     if (visaoDoGrupo(e, g.id, agora).situacao !== 'nivel') continue;
     medidasDe(e, g.id).forEach((h, i, todas) => l.push({ em: h.em, texto: `${g.nome}: ${passagem(todas[i - 1]?.passo, h.passo, h.revisao)}` }));
   }
-  for (const x of combinados(e)) l.push({ em: x.em, texto: `Vocês combinaram: “${x.proposta ?? x.texto}”`, apagar: { tipo: 'combinado', id: x.id, nome: x.proposta ?? x.texto } });
+  // Enquanto vale, o combinado está no Relatório, e é lá que se apaga. Aqui, só depois que ele termina ou se o Relatório estiver fechado.
+  const noRelatorio = precisaAssinar(e, agora) ? [] : (montarRelatorio(e, agora)?.tarefas ?? []).map((t) => t.id);
+  for (const x of combinados(e)) l.push({ em: x.em, texto: `Vocês combinaram: “${x.proposta ?? x.texto}”`, apagar: noRelatorio.includes(x.id) ? undefined : { tipo: 'combinado', id: x.id, nome: x.proposta ?? x.texto } });
   for (const f of e.casal.frases) l.push({ em: f.em, texto: `${e.pessoas[f.de].apelido || 'Uma pessoa'} trouxe uma frase: “${f.texto}”`, apagar: f.de === q ? { tipo: 'frase', id: f.id, nome: f.texto } : undefined });
   for (const de of ['A', 'B'] as const) for (const d of e.pessoas[de].desejos) if (d.doCasal) l.push({ em: d.situacao === 'realizado' && d.mudouEm ? d.mudouEm : d.em, texto: `${d.situacao === 'realizado' ? 'Sonho realizado' : 'Sonho'} de ${e.pessoas[de].apelido || 'uma pessoa'}: “${d.texto}”` });
   const inicio = e.casal.desde ?? Math.min(...l.map((x) => x.em));

@@ -18,6 +18,10 @@ describe('história da relação', () => {
     expect(l.at(-1)!.texto).toBe('Vocês passaram a usar o app como casal.');
     expect(l.some((x) => x.texto.startsWith('Vocês combinaram'))).toBe(true);
     expect(l.some((x) => /relatório/.test(x.texto))).toBe(false);
+    // O combinado que ainda vale se apaga no Relatório; o que terminou, aqui.
+    const combinou = (em: number) => nossaLinha(e, 'A', em).filter((x) => x.texto.startsWith('Vocês combinaram'));
+    expect(combinou(T0).some((x) => x.apagar)).toBe(false);
+    expect(combinou(T0 + 30 * 86_400_000).every((x) => x.apagar)).toBe(true);
     // Cada um só apaga a própria frase.
     expect(l.filter((x) => x.apagar?.tipo === 'frase')).toHaveLength(e.casal.frases.filter((f) => f.de === 'A').length);
     expect(l.map((x) => x.texto)).toContain('Comunicação: de Desalinhando para Alinhados.');
