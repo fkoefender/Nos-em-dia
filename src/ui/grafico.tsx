@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Dimensions, Easing, Platform, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
+import { SENTIR_FAZER_NOME } from '../content/textos';
 import { diasDeHistorico, naJanela } from '../core/assinatura';
 import { NOME_NIVEL } from '../core/casal';
 import { config } from '../core/config';
@@ -88,7 +89,7 @@ const Rastro = ({ de, x, y }: { de: number; x: number; y: number }) => (
 type Ponto<K extends string> = { quando: string; id: K; chave: string };
 /** Em tela estreita, a letra diminui para um nome não encostar no outro. */
 const Nomes = ({ colunas, aqui, largura }: { colunas: { id: string; nome: string }[]; aqui?: string; largura: number }) => {
-  const tamanho = largura ? Math.max(9.5, Math.min(12.5, largura / colunas.length / 6.1)) : 12.5;
+  const tamanho = largura ? Math.max(9.5, Math.min(12.5, largura / colunas.length / (Math.max(...colunas.map((c) => c.nome.length)) * 0.51))) : 12.5;
   return (
   <View style={{ flexDirection: 'row' }}>
     {colunas.map((c) => <T key={c.id} tipo={c.id === aqui ? 'forte' : 'pequeno'} style={{ flex: 1, textAlign: 'center', fontSize: tamanho, lineHeight: tamanho + 6 }}>{c.nome}</T>)}
@@ -193,13 +194,12 @@ export function GraficoNiveis({ medicoes, agora, nome, atual, vazio = 'Ainda sem
   );
 }
 
-const NOME_EQUILIBRIO: Record<Equilibrio, string> = { sente_mais: 'Sente mais', perto: 'Juntos', pratica_mais: 'Faz mais' };
-const EQUILIBRIOS = (['sente_mais', 'perto', 'pratica_mais'] as const).map((id) => ({ id, nome: NOME_EQUILIBRIO[id] }));
+const EQUILIBRIOS = (['sente_mais', 'perto', 'pratica_mais'] as const).map((id) => ({ id, nome: SENTIR_FAZER_NOME[id][0] }));
 
-/** De um lado, sentir mais do que demonstra; do outro, fazer mais do que sente. */
+/** De um lado, o sentimento está melhor que as atitudes; do outro, o contrário. */
 export function GraficoMeu({ hoje, antes, em, agora, nome, botao }: { hoje?: Equilibrio; antes?: Equilibrio; em?: number; agora: number; nome: string; botao?: ReactNode }) {
   const pontos = !hoje ? [] : [...(antes ? [{ quando: 'antes', id: antes, chave: 'antes' }] : []), { quando: semanaOuMais(em ?? agora, agora), id: hoje, chave: `${em}${hoje}` }];
-  return <Caminho colunas={EQUILIBRIOS} lugar={(id) => EQUILIBRIOS.findIndex((c) => c.id === id) + 0.5} pontos={pontos} atual={hoje} leitura={`${nome}: ${hoje ? NOME_EQUILIBRIO[hoje] : 'Ainda sem medição'}${antes && antes !== hoje ? `, antes ${NOME_EQUILIBRIO[antes]}` : ''}`} botao={botao} />;
+  return <Caminho colunas={EQUILIBRIOS} lugar={(id) => EQUILIBRIOS.findIndex((c) => c.id === id) + 0.5} pontos={pontos} atual={hoje} leitura={`${nome}: ${hoje ? SENTIR_FAZER_NOME[hoje][1] : 'Ainda sem medição'}${antes && antes !== hoje ? `, antes ${SENTIR_FAZER_NOME[antes][1]}` : ''}`} botao={botao} />;
 }
 
 /** Quantos temas em cada situação. O número vem escrito ao lado da barra. */

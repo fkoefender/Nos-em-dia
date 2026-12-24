@@ -111,13 +111,20 @@ export const CRUZAMENTO = {
 };
 /** A diferença entre sentir e fazer, só para a própria pessoa. */
 export const SENTIR_FAZER = {
-  sente_mais: 'Você sente mais do que demonstra.',
-  perto: 'O que você sente e o que você faz andam juntos.',
-  pratica_mais: 'Você faz mais do que sente.',
+  sente_mais: 'O que você sente neste tema está melhor do que as suas atitudes. É como quem gosta, mas mostra pouco.',
+  perto: 'O que você sente e o que você faz neste tema estão parecidos.',
+  pratica_mais: 'Suas atitudes neste tema estão melhores do que o que você sente. É como quem faz a sua parte, mas ainda não se sente bem.',
 };
+export const SENTIR_FAZER_COMO = 'Em cada tema, metade das perguntas é sobre o que você sente e metade sobre o que você faz. Aqui o app compara as duas.';
+/** Os nomes das três colunas e, na contagem, a frase inteira. */
+export const SENTIR_FAZER_NOME = {
+  sente_mais: ['Sentimento maior', 'Sentimento maior que a atitude'],
+  perto: ['Parecidos', 'Sentimento e atitude parecidos'],
+  pratica_mais: ['Atitude maior', 'Atitude maior que o sentimento'],
+} as const;
 export const PERGUNTA_MEDICAO = {
   sente_mais: 'Como seu par poderia perceber isso que você sente?',
-  pratica_mais: 'O que você já faz e gostaria de sentir mais?',
+  pratica_mais: 'O que faria você se sentir melhor neste tema?',
   perto: 'O que você gostaria que fosse diferente neste tema?',
   calma: 'O que é importante para você agora neste tema?',
 };

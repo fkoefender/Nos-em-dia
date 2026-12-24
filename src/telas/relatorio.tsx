@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { DESCOBERTAS } from '../content/descobertas';
 import { GRUPOS } from '../content/grupos';
-import { ESPERA, FALTA_CONFIRMAR, PRIMEIRA_MEDICAO, SENTIR_FAZER, SIGNIFICADO } from '../content/textos';
+import { ESPERA, FALTA_CONFIRMAR, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_COMO, SENTIR_FAZER_NOME, SIGNIFICADO } from '../content/textos';
 import * as A from '../core/acoes';
 import { precisaAssinar } from '../core/assinatura';
 import { config } from '../core/config';
@@ -70,7 +70,8 @@ function SoMeu() {
       <T>Medição de hoje, com {m.temas.length} de {GRUPOS.length} temas. Só você vê.</T>
       <Bloco fundo={cor.ceuClaro}>
         <T tipo="titulo">O que você sente e o que você faz</T>
-        <Contagem total={m.temas.length} linhas={(['perto', 'sente_mais', 'pratica_mais'] as const).map((q) => ({ nome: { perto: 'Andam juntos', sente_mais: 'Sente mais do que demonstra', pratica_mais: 'Faz mais do que sente' }[q], n: m.contagem[q] }))} />
+        <T>{SENTIR_FAZER_COMO}</T>
+        <Contagem total={m.temas.length} linhas={(['perto', 'sente_mais', 'pratica_mais'] as const).map((q) => ({ nome: SENTIR_FAZER_NOME[q][1], n: m.contagem[q] }))} />
       </Bloco>
       {m.extremos ? <T><T tipo="forte">Onde você se sente mais perto: </T>{m.extremos.mais}. <T tipo="forte">Onde menos: </T>{m.extremos.menos}.</T> : null}
       <Bloco fundo={cor.sol}>
@@ -86,7 +87,6 @@ function SoMeu() {
           <T tipo="sub">{t.nome}</T>
           <GraficoMeu hoje={t.hoje} antes={t.antes} em={t.em} agora={agora} nome={t.nome} />
           <T>{SENTIR_FAZER[t.hoje]}</T>
-          <T tipo="pequeno">Medido em {dataCurta(t.em)}</T>
           <Botao jeito="contorno" texto="Ver minhas respostas" leitura={`Ver minhas respostas de ${t.nome}`} onPress={() => nav.navigate('Respostas', { g: t.grupo })} />
         </Bloco>
       ))}

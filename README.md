@@ -38,7 +38,7 @@ Pasta `servidor/`, em Node 22 e Postgres. Roda os mesmos comandos do app (`src/c
 
 - `npm install`, `npm run teste`, `npm run montar` e `npm run iniciar`, dentro de `servidor/`
 - Os dados de cada casal ficam em um documento cifrado. Conta e respostas usam chaves diferentes. Respostas só chegam depois de os dois permitirem os níveis, e um aparelho nunca recebe as respostas do outro (`src/core/visao.ts`)
-- Registro de uso (`src/core/toques.ts`, tabela `percursos`): só de quem aceitou, por um código próprio. O aparelho manda o que é da pessoa e apaga; telas do casal só são gravadas com os dois aceites e, sem eles, são descartadas ao chegar, com a mesma resposta. Nenhum aparelho recebe a escolha do outro
+- Registro de uso (`src/core/toques.ts`, tabela `percursos`): só de quem aceitou, por um código próprio. O aparelho manda o que é da pessoa e apaga; telas do casal só são gravadas com os dois aceites e, sem eles, são descartadas ao chegar, com a mesma resposta. Nenhum aparelho recebe a escolha do outro. Os registros técnicos da hospedagem não devem guardar o corpo nem o tamanho desses envios
 - O servidor não guarda o texto das conversas separadas. Texto com sinal de violência ou de risco não sai do aparelho
 - Toda fala da IA passa por `conferirLinha` e pelo formato; se não passar, entra uma pergunta pronta
 
