@@ -39,10 +39,8 @@ export const CONFIG_PADRAO = {
   combinadoDias: 14,
   /** O casal combina para a semana: depois destes dias, o relatório pergunta como está sendo. */
   combinadoComoFoiDias: 7,
-  /** Tempo que a bolinha leva de uma medição à seguinte. */
-  bolinhaMs: 900,
-  /** Quanto dura, no máximo, o caminho de todos os temas na História. */
-  filmeMs: 14_000,
+  /** Tempo que a bolinha leva da última posição até a atual, a cada volta. */
+  bolinhaMs: 1800,
   trio: { conviteHoras: 24, retomarDias: 7, pausaMinutos: 20 },
   /** `voltaMinutos`: depois desse tempo fora, voltar ao app conta como abrir de novo. */
   seguranca: { respostasSemRisco: 2, diasEntre: 7, voltaMinutos: 30 },

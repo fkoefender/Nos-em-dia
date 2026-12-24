@@ -17,7 +17,7 @@ import { lerCurso } from '../core/rascunhos';
 import { antesEHoje, fotoDoCasal, montarRelatorio, oQueMudou, sinaisDaSemana, type OQueMudou } from '../core/relatorio';
 import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
-import { Contagem, Filme, GraficoMeu, GraficoNiveis, NOME_DIRECAO } from '../ui/grafico';
+import { Contagem, GraficoMeu, GraficoNiveis, NOME_DIRECAO, TodosAndando } from '../ui/grafico';
 import { Descoberta } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
@@ -79,7 +79,7 @@ function SoMeu() {
         <Botao texto="Conversar em separado" onPress={() => nav.navigate('Separada', { g: m.foco.grupo })} />
       </Bloco>
       <Secao t="Os 15 temas, um por um" />
-      <T tipo="pequeno">A bolinha anda da medição anterior até a última. Toque no gráfico para ver de novo.</T>
+      <T tipo="pequeno">A bolinha vai da sua última posição até a atual.</T>
       {m.temas.map((t) => (
         <Bloco key={t.grupo}>
           <T tipo="sub">{t.nome}</T>
@@ -271,8 +271,9 @@ function DoCasal() {
         />
       ) : null}
       <Retrato m={m} />
-      <Secao t={mudou.desde ? `Para onde os temas andaram desde ${dataCurta(mudou.desde)}` : 'Onde os temas estão'} />
-      <Filme temas={m.temas.filter((t) => t.medicoes.length)} desde={mudou.desde} agora={agora} />
+      <Secao t="De onde cada tema veio e onde está" />
+      {mudou.desde ? <T tipo="pequeno">Em destaque, os temas que andaram desde {dataCurta(mudou.desde)}.</T> : null}
+      <TodosAndando temas={m.temas.filter((t) => t.medicoes.length)} desde={mudou.desde} agora={agora} />
       {m.cruzamento ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">O que os níveis mostram juntos</T>
@@ -289,7 +290,7 @@ function DoCasal() {
         </Bloco>
       ) : null}
       <Secao t="Os 15 temas, um por um" />
-      <T tipo="pequeno">A bolinha anda a cada medição até a última resposta de vocês. Para a direita, os dois estão mais perto. Toque no gráfico para ver de novo.</T>
+      <T tipo="pequeno">A bolinha vai da última posição até a atual. Para a direita, os dois estão mais perto.</T>
       {medidos.map((t) => <CartaoTema key={t.grupo} t={t} />)}
       <Secao t="Combinados" />
       {r.tarefas.length || combinados(e).length ? null : <T>Nenhum pedido aceito ainda. Os combinados nascem de um pedido de vocês.</T>}

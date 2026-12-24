@@ -13,7 +13,7 @@ import { DIA } from '../core/seguranca';
 import type { Desejo, Passo } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
-import { Filme } from '../ui/grafico';
+import { TodosAndando } from '../ui/grafico';
 import { Descoberta } from '../ui/prazer';
 import { dataCurta, mesDe } from '../ui/tempo';
 import { cor } from '../ui/tema';
@@ -246,7 +246,7 @@ export function Historia() {
       ) : (
         <>
           <T tipo="sub">Como cada tema mudou</T>
-          {medidos.length ? <Filme temas={medidos} agora={agora} /> : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
+          {medidos.length ? <TodosAndando temas={medidos} agora={agora} /> : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
           <LinhaDoTempo key="nossa" marcos={linha} />
           <Comparar />
           <T tipo="sub" style={{ marginTop: 10 }}>Relatórios guardados</T>
