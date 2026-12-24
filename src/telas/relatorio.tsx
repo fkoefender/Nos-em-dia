@@ -7,8 +7,7 @@ import { ESPERA, FALTA_CONFIRMAR, SENTIR_FAZER, SIGNIFICADO } from '../content/t
 import * as A from '../core/acoes';
 import { precisaAssinar } from '../core/assinatura';
 import { config } from '../core/config';
-import { decidiuPlano } from '../core/contador';
-import { umaVez } from '../core/toques';
+import { abriuRelatorio, decidiuPlano } from '../core/contador';
 import { diasGratis, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso } from '../core/casal';
 import { limiteDeUso, podeRelatorio, saldo } from '../core/conversas';
 import { combinados, contar, semFesta } from '../core/descobertas';
@@ -202,10 +201,11 @@ function DoCasal() {
   const { e, eu, par, agora, agir, fazer } = useLoja();
   const r = montarRelatorio(e, agora);
   const m = medirCasal(e, agora);
-  const guardados = r && m ? e.casal.relatorios.length : 0;
+  // Só conta quando o relatório aparece mesmo, e não a tela de espera nem a dos planos.
+  const naTela = r && m && !precisaAssinar(e, agora) ? Math.max(0, ...e.casal.relatorios) : 0;
   useEffect(() => {
-    if (guardados) agir((x, em) => umaVez(x, eu, 'relatorio', guardados === 1 ? 'primeiro' : 'segundo', em, 'Relatorio'));
-  }, [guardados, agir, eu]);
+    if (naTela) agir((x, em) => abriuRelatorio(x, eu, em));
+  }, [naTela, agir, eu]);
   const minhaVez = (id: string) => e.casal.pedidos.find((x) => x.id === id)!;
   if (!r || !m) {
     const fora = e.casal.ativo && suspenso(e);

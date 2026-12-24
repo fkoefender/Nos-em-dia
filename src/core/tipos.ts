@@ -94,6 +94,8 @@ export type Pessoa = {
   vistos?: Partial<Record<string, number[]>>;
   /** Data do último retrato que esta pessoa abriu, por tema. */
   abertos?: Record<number, number>;
+  /** Data do primeiro relatório que esta pessoa abriu, para saber quando ela abre outro. Fica no aparelho. */
+  primeiroRelatorio?: number;
   selos?: string[];
   /** Contestações em aberto e a visão da pessoa ao lado do resultado. Só ela vê. */
   conferencias?: { grupo: number; texto: string; em: number }[];

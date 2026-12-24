@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as A from './acoes';
-import { acompanharEtapas, contarEtapa, decidiuPlano } from './contador';
+import { abriuRelatorio, acompanharEtapas, contarEtapa, decidiuPlano } from './contador';
 import { DIA } from './seguranca';
 import { nomeDaTela, umaVez } from './toques';
 import { visaoPara } from './visao';
@@ -48,15 +48,24 @@ describe('contador anônimo', () => {
     expect(eventos(e, 'A')).not.toContain('convite/entrou');
     expect(eventos(e, 'B')).toContain('convite/entrou');
   });
-  it('fora do ar, o relatório não soma, e nada conta a suspensão', () => {
+  const doRelatorio = (e: ReturnType<typeof novo>) => etapas(e).filter((x) => x.startsWith('relatorio'));
+  it('o relatório soma só quando a pessoa abre, mesmo sem o percurso, e nunca fora do ar', () => {
     const e = A.casalDeExemplo(T0);
-    e.casal.relatorios = [T0 - DIA, T0];
-    A.alternarPausa(e, 'B');
+    e.pessoas.A.permissoes.percurso = false;
+    e.casal.relatorios = [T0 - 7 * DIA, T0];
     acompanharEtapas(e, 'A', T0);
-    expect(etapas(e).filter((x) => x.startsWith('relatorio'))).toEqual([]);
+    expect(doRelatorio(e)).toEqual([]);
     A.alternarPausa(e, 'B');
-    acompanharEtapas(e, 'A', T0);
-    expect(etapas(e).filter((x) => x.startsWith('relatorio'))).toEqual(['relatorio_1', 'relatorio_2']);
+    abriuRelatorio(e, 'A', T0);
+    expect(doRelatorio(e)).toEqual([]);
+    A.alternarPausa(e, 'B');
+    abriuRelatorio(e, 'A', T0);
+    abriuRelatorio(e, 'A', T0);
+    expect(doRelatorio(e)).toEqual(['relatorio_1']);
+    expect(etapas(e, 'B')).toEqual([]);
+    e.casal.relatorios.push(T0 + 7 * DIA);
+    abriuRelatorio(e, 'A', T0 + 7 * DIA);
+    expect(doRelatorio(e)).toEqual(['relatorio_1', 'relatorio_2']);
   });
   it('não sai do aparelho e some com Apagar tudo', () => {
     const e = A.casalDeExemplo(T0);
@@ -88,6 +97,18 @@ describe('eventos do percurso', () => {
     e.pessoas.B.permissoes.percurso = true;
     umaVez(e, 'A', 'relatorio', 'primeiro', T0, 'Relatorio');
     expect(eventos(e)).toEqual(['relatorio/primeiro']);
+  });
+  it('quem abre quando já há dois relatórios começa pelo primeiro', () => {
+    const e = A.casalDeExemplo(T0);
+    e.percurso.A.eventos = [];
+    e.pessoas.A.permissoes.percurso = e.pessoas.B.permissoes.percurso = true;
+    e.casal.relatorios = [T0 - 7 * DIA, T0];
+    abriuRelatorio(e, 'A', T0);
+    abriuRelatorio(e, 'A', T0);
+    expect(eventos(e)).toEqual(['relatorio/primeiro']);
+    e.casal.relatorios.push(T0 + 7 * DIA);
+    abriuRelatorio(e, 'A', T0 + 7 * DIA);
+    expect(eventos(e)).toEqual(['relatorio/primeiro', 'relatorio/segundo']);
   });
   it('cada aba tem o próprio nome', () => {
     expect([undefined, 'relatorio', 'historia', 'voce'].map((aba) => nomeDaTela({ name: 'Casa', params: aba ? { aba } : undefined }))).toEqual(['Inicio', 'Relatorio', 'Historia', 'Voce']);
