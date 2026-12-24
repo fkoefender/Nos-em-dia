@@ -3,6 +3,7 @@ import { suspenso } from '../core/casal';
 import { COMANDOS, ehComando, rodar } from '../core/comandos';
 import { aplicarConfig, config, structuredCloneSimples } from '../core/config';
 import type { Cena, Estado, Quem } from '../core/tipos';
+import { apagarSemanaSuspensa, temPercurso, tirarPercurso } from '../core/toques';
 import { outra } from '../core/tipos';
 import type { Motivo } from '../content/textos';
 import { aplicarVisao, minhasParaEnviar, type Visao } from '../core/visao';
@@ -25,6 +26,8 @@ export const rodarAqui = (e: Estado, q: Quem, nome: Nome, args: Bruto, em: numbe
 type Envio = { op: string; nome: string; args: Bruto };
 type Fila = { envios: Envio[]; aceites: number; minhas: string; apagar?: boolean };
 const CHAVE = 'fila-v1';
+/** Toques não pedem pressa: vão junto do próximo envio, ou quando juntam este tanto. */
+const TOQUES_ESPERAM = 40;
 const vazia = (): Fila => ({ envios: [], aceites: 0, minhas: '' });
 
 export type FalaDoServidor = { fala: string; proximo: boolean; cena: Cena | null; motivo: Motivo | null; risco: 'nenhum' | 'violencia' | 'vida'; fora?: boolean; restam: number };
@@ -80,6 +83,23 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
     if (JSON.stringify(novo) !== JSON.stringify(e)) trocar(novo);
   }
 
+  /**
+   * O registro de uso sai do aparelho e entra na fila, que some quando o servidor confirma.
+   * O servidor descarta o que não pode guardar e responde sempre igual, então nada aqui diz se foi guardado.
+   */
+  function juntarPercurso() {
+    const e = estado();
+    if (!e) return;
+    const p = e.pessoas[e.ativa];
+    const fora = e.casal.ativo && suspenso(e);
+    if (!p.permissoes.percurso || fora) fila.envios = fila.envios.filter((x) => x.nome !== 'percurso');
+    if (!p.permissoes.percurso || !temPercurso(e.percurso[e.ativa])) return;
+    const novo = structuredCloneSimples(e);
+    apagarSemanaSuspensa(novo, novo.ativa, Date.now() + novo.relogio);
+    if (temPercurso(novo.percurso[novo.ativa])) fila.envios.push({ op: A.novaOp(), nome: 'percurso', args: tirarPercurso(novo.percurso[novo.ativa]) });
+    trocar(novo);
+  }
+
   /** Respostas e aceites entram na fila sozinhos, e só depois de os dois permitirem os níveis. */
   function juntarMeus() {
     const e = estado();
@@ -104,12 +124,15 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
       fila = { ...vazia(), envios: fila.envios, aceites: fila.aceites };
     }
     if (!conta) {
-      if (!fila.envios.length) return;
+      // Quem aceitou o percurso já pode ter toques para mandar, mesmo antes de convidar o par.
+      const e = estado();
+      if (!fila.envios.length && !(e?.pessoas[e.ativa].permissoes.percurso && temPercurso(e.percurso[e.ativa]))) return;
       conta = (await chamar<{ chave: string }>('POST', '/v1/entrar')).chave;
       await gravarConta(conta);
       fila.aceites = 0;
     }
     juntarMeus();
+    juntarPercurso();
     let tamanho = 50;
     do {
       const lote = fila.envios.slice(0, tamanho);
@@ -198,7 +221,10 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
     },
     /** Depois de qualquer mudança no aparelho: manda respostas novas, se for a hora delas. */
     mudou() {
-      if (!ligado || !conta) return;
+      if (!ligado) return;
+      const e = estado();
+      if (e && e.pessoas[e.ativa].permissoes.percurso && e.percurso[e.ativa].toques.length >= TOQUES_ESPERAM) return void sincronizar().catch(() => {});
+      if (!conta) return;
       const antes = fila.envios.length;
       juntarMeus();
       if (fila.envios.length === antes) return;
@@ -206,7 +232,7 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
       sincronizar().catch(() => {});
     },
     olhar() {
-      if (ligado && (conta || fila.envios.length || fila.apagar) && !correndo) sincronizar().catch(() => {});
+      if (ligado && (conta || estado()?.pessoas[estado()!.ativa].permissoes.percurso || fila.envios.length || fila.apagar) && !correndo) sincronizar().catch(() => {});
     },
     apagar() {
       if (!ligado) return;

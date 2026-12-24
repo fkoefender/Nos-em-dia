@@ -11,13 +11,13 @@ import { anuncioAtual } from './anuncio';
 import { diasGratis, NAO_DISPONIVEL, recalcular, rotuloPara, visaoDoGrupo } from './casal';
 import { CONFIG_PADRAO, aplicarConfig, config } from './config';
 import { conferirLinha } from './linha';
-import { conversaSobreAvisos, inicioDoDia, mapaDaSemana, padroes, perguntaDoAviso, planejarDia, rotinaPadrao } from './momentos';
+import { inicioDaSemana, conversaSobreAvisos, inicioDoDia, mapaDaSemana, padroes, perguntaDoAviso, planejarDia, rotinaPadrao } from './momentos';
 import { calcular, classificar, confianca, distancia, nota, type Pontos } from './niveis';
 import * as S from './assinatura';
 import { montarRelatorio } from './relatorio';
 import { DIA, emRisco, lerSinais } from './seguranca';
 import { escolherPasso, guardarRelatorio, planoGratis } from './plano';
-import { registrarToque, semanaParaApagar } from './toques';
+import { abrirTela, registrarToque, semanaParaApagar, temPercurso, tirarPercurso } from './toques';
 import { roteiro } from './trio';
 import type { Cena, Estado, Quem } from './tipos';
 
@@ -634,6 +634,45 @@ describe('todo toque na tela', () => {
     expect(registrarToque(e, 'B', t('Perguntas'), AGORA)).toBe(false);
     expect(registrarToque(e, 'A', t('Grupo'), AGORA)).toBe(false);
     expect(registrarToque(e, 'A', t('Perguntas'), AGORA)).toBe(true);
+  });
+  it('quando um retira a permissão, as telas do casal somem do registro dos dois', () => {
+    const e = casal();
+    for (const x of ['Perguntas', 'Relatorio', 'Voce']) registrarToque(e, 'A', t(x), AGORA);
+    abrirTela(e, 'A', 'Historia', AGORA);
+    A.mudarPermissao(e, 'B', 'percurso', false, AGORA);
+    expect(e.percurso.A.toques.map((x) => [x.tela, x.ordem])).toEqual([['Perguntas', 1], ['Voce', 2]]);
+    expect(e.percurso.A.ultima).toBeUndefined();
+  });
+  it('guarda só a última tela aberta, e as telas sem registro não trocam o valor', () => {
+    const e = casal();
+    abrirTela(e, 'A', 'Inicio', AGORA);
+    abrirTela(e, 'A', 'Relatorio', AGORA);
+    expect(e.percurso.A.ultima).toEqual({ tela: 'Relatorio', semana: inicioDaSemana(AGORA), versao: '0.1.0' });
+    for (const x of ['Checagem', 'Contatos', 'Entrada']) expect(abrirTela(e, 'A', x, AGORA)).toBe(false);
+    expect(e.percurso.A.ultima!.tela).toBe('Relatorio');
+    A.alternarPausa(e, 'B');
+    expect(semanaParaApagar(e, 'A', AGORA)).toBe(true);
+    abrirTela(e, 'A', 'Voce', AGORA);
+    expect(e.percurso.A.ultima).toBeUndefined();
+    A.alternarPausa(e, 'B');
+    abrirTela(e, 'A', 'Voce', AGORA);
+    A.limparVencidos(e, AGORA + 30 * DIA);
+    expect(e.percurso.A.ultima).toBeUndefined();
+  });
+  it('com servidor, o aparelho não depende do aceite do par, e o que sai não fica nele', () => {
+    const e = casal();
+    A.mudarPermissao(e, 'B', 'percurso', false, AGORA);
+    config.servidor = 'https://exemplo';
+    try {
+      expect(registrarToque(e, 'A', t('Grupo'), AGORA)).toBe(true);
+      abrirTela(e, 'A', 'Voce', AGORA);
+      abrirTela(e, 'A', 'Inicio', AGORA);
+    } finally {
+      config.servidor = '';
+    }
+    const envio = tirarPercurso(e.percurso.A);
+    expect(envio.telas.map((x) => x.tela)).toEqual(['Voce', 'Inicio']);
+    expect(temPercurso(e.percurso.A)).toBe(false);
   });
   it('some em até 30 dias, ou na hora se a permissão sair', () => {
     const e = casal();

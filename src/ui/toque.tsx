@@ -8,11 +8,16 @@ let aberta = Date.now();
 let sigilosa = false;
 let vibra = true;
 let ouvinte: ((t: Toque) => void) | undefined;
+let ouvinteTela: ((nome: string) => void) | undefined;
 
-export function telaAberta(nome: string) {
+/** `calada`: a abertura não entra no registro. */
+export function telaAberta(nome: string, calada = false) {
   tela = nome;
   aberta = Date.now();
+  if (!calada) ouvinteTela?.(nome);
 }
+/** A tela já aberta passou a poder ser registrada, como o tema opcional depois de "Responder". */
+export const telaComecou = (nome: string) => ouvinteTela?.(nome);
 /** Cada pergunta conta do zero: senão, a que ficou sem registro apareceria como um intervalo dobrado na seguinte. */
 export const zerarRelogio = () => void (aberta = Date.now());
 /** Ligada enquanto uma pergunta de segurança está na tela. */
@@ -20,6 +25,11 @@ export const marcarSigilosa = (v: boolean) => void (sigilosa = v);
 export const ouvirToques = (f: typeof ouvinte) => {
   ouvinte = f;
   return () => void (ouvinte = undefined);
+};
+
+export const ouvirTelas = (f: typeof ouvinteTela) => {
+  ouvinteTela = f;
+  return () => void (ouvinteTela = undefined);
 };
 
 export const ligarVibracao = (v: boolean) => void (vibra = v);

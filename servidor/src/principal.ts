@@ -7,6 +7,9 @@ import { criarHttp } from './http';
 import { criarClaude } from './ia';
 import { criarServico } from './servico';
 
+// Semana e domingo contam no horário de Brasília, como nos celulares.
+process.env.TZ = 'America/Sao_Paulo';
+
 const precisa = (nome: string): string => {
   const v = process.env[nome];
   if (!v) throw new Error(`Falta a variável ${nome}`);

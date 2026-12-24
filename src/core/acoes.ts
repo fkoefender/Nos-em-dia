@@ -4,7 +4,7 @@ import { embaralhar, semente, sorteador } from './acaso';
 import { recalcular, rodadaAberta, rodadaPronta, suspenso } from './casal';
 import { DIA, emRisco, enxugarChecagens, lerSinais, temRisco } from './seguranca';
 import { inicioDaSemana, inicioDoDia, planejarDia, rotinaPadrao, seguidasSemResposta } from './momentos';
-import { apagarSemanaSuspensa, limparPercurso } from './toques';
+import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso } from './toques';
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
 import { apagarRitmo, esquecerRitmo, ladoDoMeio, pontos } from './niveis';
 import { guardarRelatorio, planoGratis } from './plano';
@@ -85,7 +85,10 @@ function registrarAceite(e: Estado, q: Quem, texto: string, aceito: boolean, ver
 export function mudarPermissao(e: Estado, q: Quem, chave: 'estatisticas' | 'percurso' | 'ia' | 'intimidade' | 'momentos', valor: boolean, agora: number) {
   registrarAceite(e, q, chave, valor, VERSAO_ACEITE, agora);
   e.pessoas[q].permissoes[chave] = valor;
-  if (chave === 'percurso' && !valor) e.percurso[q] = { codigo: novoCodigoUso(), eventos: [], toques: [] };
+  if (chave !== 'percurso' || valor) return;
+  e.percurso[q] = { codigo: novoCodigoUso(), eventos: [], toques: [] };
+  // Sem os dois aceites, o que já havia das telas do casal some também de quem continua aceitando.
+  if (e.casal.ativo) apagarTelasDoCasal(e.percurso[outra(q)]);
 }
 
 /** Só a primeira vez no tema 1 conta como a primeira etapa do app. */

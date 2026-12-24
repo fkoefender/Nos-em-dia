@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { ACEITE, ATIVAR, CALENDARIO, GESTOS, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
+import { ACEITE, ATIVAR, CALENDARIO, COPIA_TELAS_DO_CASAL, GESTOS, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, suspenso } from '../core/casal';
 import { config } from '../core/config';
@@ -34,6 +34,7 @@ export function Voce() {
   const nav = useNavigation();
   const { e, eu, p, agir, fazer, sinc } = useLoja();
   const [copia, setCopia] = useState(false);
+  const [noServidor, setNoServidor] = useState<unknown>(null);
   const pausado = e.casal.pausas.includes(eu);
   const permissao = (c: 'estatisticas' | 'percurso') => agir((x, em) => A.mudarPermissao(x, eu, c, !p.permissoes[c], em));
   return (
@@ -72,9 +73,10 @@ export function Voce() {
       ) : null}
 
       <T tipo="sub" style={{ marginTop: 12 }}>Meus dados</T>
-      <Botao jeito="contorno" texto={copia ? 'Esconder meus dados' : 'Ver tudo o que guardei'} onPress={() => setCopia(!copia)} />
+      <Botao jeito="contorno" texto={copia ? 'Esconder meus dados' : 'Ver tudo o que guardei'} onPress={() => { if (!copia) sinc.baixar().then(setNoServidor); setCopia(!copia); }} />
       <T tipo="pequeno">O app anota neste aparelho por quais etapas você passou, sem código nem data. Isso não é enviado a ninguém.</T>
-      {copia ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, sonhos: p.desejos, guardados: p.guardados, momentos: p.momentos, lembretes: p.lembretes, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])), percurso: e.percurso[eu], etapas: Object.keys(e.contador?.[eu] ?? {}) }, null, 1)}</T></Bloco> : null}
+      {copia ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, sonhos: p.desejos, guardados: p.guardados, momentos: p.momentos, lembretes: p.lembretes, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])), percurso: e.percurso[eu], etapas: Object.keys(e.contador?.[eu] ?? {}), noServidor: noServidor ?? undefined }, null, 1)}</T></Bloco> : null}
+      {copia ? <T tipo="pequeno">{COPIA_TELAS_DO_CASAL}</T> : null}
       <Confirmar
         botao="Apagar tudo"
         aviso="Suas respostas, frases e conversas somem deste app, inclusive do relatório do casal, e o vínculo é desfeito. A prova dos seus aceites fica guardada por 5 anos, sem respostas. Não dá para voltar atrás."

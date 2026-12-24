@@ -35,11 +35,16 @@ function Navegacao() {
   const { p } = useLoja();
   const nav = useNavigationContainerRef<Rotas>();
   const { top } = useSafeAreaInsets();
+  /** As perguntas avisam sozinhas quando começam: a abertura de um tema opcional não entra no registro. */
+  const abriu = () => {
+    const nome = nomeDaTela(nav.getCurrentRoute());
+    telaAberta(nome, nome === 'Perguntas');
+  };
   return (
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
       <StatusBar style={config.previa ? 'light' : 'dark'} />
       {config.previa ? <BarraPrevia nav={nav} /> : <View style={{ height: top }} />}
-      <NavigationContainer ref={nav} theme={tema} documentTitle={{ enabled: false }} onStateChange={() => telaAberta(nomeDaTela(nav.getCurrentRoute()))} onReady={() => telaAberta(nomeDaTela(nav.getCurrentRoute()))}>
+      <NavigationContainer ref={nav} theme={tema} documentTitle={{ enabled: false }} onStateChange={abriu} onReady={abriu}>
         <Pilha.Navigator initialRouteName={p.entrou ? 'Casa' : 'Entrada'} screenOptions={{ headerShown: false }}>
           <Pilha.Screen name="Entrada" component={Entrada} />
           <Pilha.Screen name="Permissoes" component={Permissoes} />

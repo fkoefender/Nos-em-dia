@@ -5,8 +5,8 @@ import { acompanharEtapas } from '../core/contador';
 import { config, structuredCloneSimples } from '../core/config';
 import type { Estado, Pessoa, Quem } from '../core/tipos';
 import { outra } from '../core/tipos';
-import { podeRegistrar, registrarToque, semanaParaApagar } from '../core/toques';
-import { ligarVibracao, ouvirToques } from './toque';
+import { abrirTela, mesmaTela, podeRegistrar, registrarToque, semanaParaApagar } from '../core/toques';
+import { ligarVibracao, ouvirTelas, ouvirToques } from './toque';
 import { perguntaDoAviso } from '../core/momentos';
 import { gravar, ler, recomecar } from '../nativo/guardar';
 import { NaoAbriu } from './naoabriu';
@@ -161,6 +161,17 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       ouvirToques((t) => {
         const x = atual.current;
         if (x && (podeRegistrar(x, x.ativa, t.tela, t.sigilosa) || semanaParaApagar(x, x.ativa, Date.now() + x.relogio))) valor.agir((y, agora) => registrarToque(y, y.ativa, t, agora));
+      }),
+    [valor],
+  );
+
+  useEffect(
+    () =>
+      ouvirTelas((tela) => {
+        const x = atual.current;
+        if (!x) return;
+        const em = Date.now() + x.relogio;
+        if ((podeRegistrar(x, x.ativa, tela) && !mesmaTela(x, x.ativa, tela, em)) || semanaParaApagar(x, x.ativa, em)) valor.agir((y, agora) => abrirTela(y, y.ativa, tela, agora));
       }),
     [valor],
   );

@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import * as A from '../../src/core/acoes';
-import { recalcular } from '../../src/core/casal';
+import { recalcular, suspenso } from '../../src/core/casal';
 import { COMANDOS, PedidoInvalido, ehComando, rodar } from '../../src/core/comandos';
 import { config } from '../../src/core/config';
 import { compradosNoMes, comprarCreditos, conversaAberta, limiteDeUso } from '../../src/core/conversas';
 import { planoDoCasal } from '../../src/core/assinatura';
 import { DIA } from '../../src/core/seguranca';
-import { outra, type Estado, type GrupoPessoa, type Pessoa, type Quem } from '../../src/core/tipos';
+import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso, receberPercurso, temPercurso } from '../../src/core/toques';
+import { COPIA_TELAS_DO_CASAL } from '../../src/content/textos';
+import { outra, type Estado, type GrupoPessoa, type Percurso, type Pessoa, type Quem } from '../../src/core/tipos';
 import { visaoPara, type Minhas, type Visao } from '../../src/core/visao';
 import { GRUPOS } from '../../src/content/grupos';
 import { TABELAS, diaDe, somar, type Banco, type Consulta } from './banco';
@@ -15,7 +17,7 @@ import { abreTrio, conversar, type IA, type PedidoIA, type RespostaIA } from './
 
 export type Conta = { id: string; prova: string };
 type Ligacao = { casal: string; quem: Quem };
-type Doc = { e: Estado; /** Últimos pedidos já feitos: o app pode repetir o envio sem repetir o efeito. */ feitos: string[]; falasHoje?: Partial<Record<Quem, { dia: string; n: number }>>; /** Contas ligadas a este casal, cifradas com a chave da ligação: sozinho, o documento não diz quem é. */ contas: Partial<Record<Quem, string>> };
+type Doc = { e: Estado; /** Últimos pedidos já feitos: o app pode repetir o envio sem repetir o efeito. */ feitos: string[]; falasHoje?: Partial<Record<Quem, { dia: string; n: number }>>; /** Contas ligadas a este casal, cifradas com a chave da ligação: sozinho, o documento não diz quem é. */ contas: Partial<Record<Quem, string>>; /** Código do registro de uso de cada um. Nasce com o primeiro toque e é trocado quando a permissão sai. */ usos?: Partial<Record<Quem, string>> };
 export type Pedido = { op: string; nome: string; args?: Record<string, unknown> };
 export class Recusado extends Error {
   constructor(
@@ -48,6 +50,41 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
     d.feitos = d.feitos.slice(-80);
     await c.query('insert into casais (codigo, dados, mudou) values ($1, $2, $3) on conflict (codigo) do update set dados = excluded.dados, mudou = excluded.mudou', [codigo, cofre.fechar('respostas', d, codigo), relogio()]);
   }
+  /**
+   * O registro de uso mora fora do documento do casal. Aqui ele entra só para a conta e sai de novo antes de o documento ser gravado.
+   * O que não pode ser guardado nunca chega ao banco.
+   */
+  async function comPercurso(c: Consulta, d: Doc, f: (e: Estado) => void) {
+    const limpo = (codigo: string) => ({ codigo, eventos: [], toques: [] });
+    const provas = { A: d.e.percurso.A.codigo, B: d.e.percurso.B.codigo };
+    for (const q of ['A', 'B'] as Quem[]) {
+      const uso = d.usos?.[q];
+      const { rows } = uso ? await c.query<{ dados: Percurso }>('select dados from percursos where codigo = $1', [uso]) : { rows: [] };
+      d.e.percurso[q] = { ...limpo(provas[q]), ...rows[0]?.dados };
+    }
+    const antes = JSON.stringify(d.e.percurso);
+    f(d.e);
+    const mudou = JSON.stringify(d.e.percurso) !== antes;
+    for (const q of ['A', 'B'] as Quem[]) {
+      const p = d.e.percurso[q];
+      d.e.percurso[q] = limpo(provas[q]);
+      if (!mudou) continue;
+      const uso = d.usos?.[q];
+      if (temPercurso(p)) {
+        const codigo = uso ?? novoCodigo();
+        d.usos = { ...d.usos, [q]: codigo };
+        await c.query('insert into percursos (codigo, dados) values ($1, $2) on conflict (codigo) do update set dados = excluded.dados', [codigo, JSON.stringify({ toques: p.toques, eventos: p.eventos, ultima: p.ultima })]);
+      } else if (uso) {
+        await c.query('delete from percursos where codigo = $1', [uso]);
+        delete d.usos![q];
+      }
+    }
+  }
+  /** Com o resultado fora do ar, a semana sai do registro dos dois, seja quem for que o tirou. */
+  const semSemanaSuspensa = async (c: Consulta, d: Doc, agora: number) => {
+    if (d.usos && d.e.casal.ativo && suspenso(d.e)) await comPercurso(c, d, (e) => void (['A', 'B'] as Quem[]).forEach((q) => apagarSemanaSuspensa(e, q, agora)));
+  };
+
   /** A prova do aceite sai do documento do casal e vai para a tabela que fica 5 anos. */
   async function guardarAceites(c: Consulta, e: Estado) {
     for (const a of e.aceites.filter((x) => x.codigo)) await gravarAceite(c, a.codigo, a);
@@ -69,6 +106,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
       const l = await ligacaoDe(c, conta);
       const d = await lerDoc(c, l.casal);
       const saida = await f({ c, d, e: d.e, q: l.quem, codigo: l.casal, agora: relogio() });
+      await semSemanaSuspensa(c, d, relogio());
       await gravarDoc(c, l.casal, d);
       return saida;
     });
@@ -116,6 +154,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
         else if (p.nome === 'retirarUso') await retirarUso(conta);
         else if (p.nome === 'manterUso') await mexer(conta, ({ e, q, agora }) => A.decidirUso(e, q, true, agora));
         else if (p.nome === 'minhas') await receberMinhas(conta, p.args as unknown as Minhas);
+        else if (p.nome === 'percurso') await receberUso(conta, p);
         else if (p.nome === 'aceite') await receberAceite(conta, p.args ?? {});
         else if (ehComando(p.nome)) resultados[p.op] = await comando(conta, p);
         else throw new PedidoInvalido('nome');
@@ -187,6 +226,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
       d.e.pessoas[q] = meu.e.pessoas[minha.quem];
       d.e.percurso[q].codigo = conta.prova;
       d.contas[q] = cofre.fechar('ligacao', conta.id, dele.casal);
+      if (meu.usos?.[minha.quem]) d.usos = { ...d.usos, [q]: meu.usos[minha.quem] };
       for (const a of d.e.aceites) a.codigo ||= conta.prova;
       if (meu.falasHoje?.[minha.quem]) d.falasHoje = { ...d.falasHoje, [q]: meu.falasHoje[minha.quem] };
       d.feitos.push(op);
@@ -236,6 +276,10 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
       const par = outra(l.quem);
       const contaDoPar = contaDe(d, l.casal, par);
       await apagarConvite(c, d.e);
+      await comPercurso(c, d, (e) => {
+        for (const q of ['A', 'B'] as Quem[]) if (e.casal.ativo) apagarTelasDoCasal(e.percurso[q]);
+        if (apagar) e.percurso[l.quem] = { codigo: '', eventos: [], toques: [] };
+      });
       for (const [id, quem] of [[conta.id, l.quem], [contaDoPar, par]] as [string | null, Quem][]) {
         if (!id || (apagar && id === conta.id)) continue;
         const novo = docNovo();
@@ -243,6 +287,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
         novo.e.percurso.A.codigo = d.e.percurso[quem].codigo;
         novo.e.casal.desfeito = d.e.casal.ativo || d.e.casal.desfeito;
         novo.feitos = d.feitos;
+        if (d.usos?.[quem]) novo.usos = { A: d.usos[quem] };
         const codigo = novoCodigo();
         novo.contas.A = cofre.fechar('ligacao', id, codigo);
         await gravarDoc(c, codigo, novo);
@@ -253,7 +298,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
     });
   }
   /** Respostas voltam a existir só no aparelho de cada um até haver outro vínculo. */
-  const soDaPessoa = (p: Pessoa): Pessoa => ({ ...A.novaPessoa(), apelido: p.apelido, minuto: p.minuto, semanaExtra: p.semanaExtra, uso: p.uso, creditos: p.creditos, assinatura: p.assinatura, permissoes: { ...A.novaPessoa().permissoes, ia: p.permissoes.ia } });
+  const soDaPessoa = (p: Pessoa): Pessoa => ({ ...A.novaPessoa(), apelido: p.apelido, minuto: p.minuto, semanaExtra: p.semanaExtra, uso: p.uso, creditos: p.creditos, assinatura: p.assinatura, permissoes: { ...A.novaPessoa().permissoes, ia: p.permissoes.ia, percurso: p.permissoes.percurso } });
 
   const contaDe = (d: Doc, codigo: string, quem: Quem) => (d.contas[quem] ? cofre.abrir<string>('ligacao', d.contas[quem], codigo) : null);
   const apagarConvite = async (c: Consulta, e: Estado) => {
@@ -277,8 +322,28 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
       for (const g of GRUPOS) if (m.grupos[g.id]?.versao !== antes[g.id]?.versao) recalcular(e, g.id, agora);
     });
 
-  const receberAceite = (conta: Conta, a: Record<string, unknown>) => {
+  /** Descarta sem dizer: a resposta ao aparelho é a mesma com ou sem o aceite do par. */
+  const receberUso = (conta: Conta, p: Pedido) =>
+    mexer(conta, async ({ c, d, q, agora }) => {
+      if (d.feitos.includes(p.op)) return;
+      d.feitos.push(p.op);
+      await comPercurso(c, d, (e) => receberPercurso(e, q, p.args ?? {}, agora));
+    });
+
+  const receberAceite = async (conta: Conta, a: Record<string, unknown>) => {
     if (typeof a.texto !== 'string' || !/^[a-z_]{2,40}$/.test(a.texto) || typeof a.aceito !== 'boolean' || typeof a.versao !== 'string' || a.versao.length > 20) throw new PedidoInvalido('aceite');
+    const valor = a.aceito;
+    // A permissão do percurso também fica ao lado das respostas, porque as telas do casal dependem das duas. O par nunca a recebe.
+    if (a.texto === 'percurso') {
+      await mexer(conta, ({ c, d, q }) =>
+        comPercurso(c, d, (e) => {
+          e.pessoas[q].permissoes.percurso = valor;
+          if (valor) return;
+          e.percurso[q] = { codigo: '', eventos: [], toques: [] };
+          if (e.casal.ativo) apagarTelasDoCasal(e.percurso[outra(q)]);
+        }),
+      );
+    }
     return gravarAceite(banco, conta.prova, { texto: a.texto, aceito: a.aceito, versao: a.versao, em: relogio() });
   };
 
@@ -376,11 +441,16 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
   const baixar = (conta: Conta) =>
     banco.transacao(async (c) => {
       const l = await ligacaoDe(c, conta);
-      const { e } = await lerDoc(c, l.casal);
+      const d = await lerDoc(c, l.casal);
+      const { e } = d;
       const v = visaoPara(e, l.quem, relogio());
       const { rows: aceites } = await c.query('select texto, aceito, versao, em from aceites where prova = $1 order by em', [conta.prova]);
       const { rows: acessos } = await c.query('select em, ip, porta from acessos where conta = $1 order by em', [conta.id]);
       const p = e.pessoas[l.quem];
+      const uso = d.usos?.[l.quem];
+      const { rows: usos } = uso ? await c.query<{ dados: Percurso }>('select dados from percursos where codigo = $1', [uso]) : { rows: [] };
+      const percurso: Percurso = usos[0]?.dados ?? { codigo: '', eventos: [], toques: [] };
+      apagarTelasDoCasal(percurso);
       return {
         aviso: 'Enviamos os dados que você forneceu e os níveis do casal. Não informamos se existe registro feito por outra pessoa nem o que ele contém. Esta resposta é igual para todos.',
         apelido: p.apelido,
@@ -392,6 +462,9 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
         conversas: p.uso ?? [],
         creditos: p.creditos ?? null,
         assinatura: p.assinatura ?? null,
+        toques: percurso.toques,
+        etapas: percurso.eventos,
+        telasDoCasal: COPIA_TELAS_DO_CASAL,
         aceites,
         acessos,
       };
@@ -417,6 +490,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
         if (!ainda.length) return;
         const d = await lerDoc(c, codigo);
         A.limparVencidos(d.e, agora);
+        if (d.usos) await comPercurso(c, d, (e) => limparPercurso(e, agora));
         await gravarDoc(c, codigo, d);
       });
     }

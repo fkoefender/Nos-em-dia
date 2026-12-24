@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
-import { StackActions, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { StackActions, useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, GRUPOS, RETOMADA } from '../content/grupos';
 import { AJUDA_LIMITE, AJUDA_VOLTA, CHECAGEM, CONTATOS, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
 import * as A from '../core/acoes';
@@ -12,7 +12,7 @@ import { Bloco, Botao, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Celebracao, Descoberta, Desenho, Entra, useDescoberta } from '../ui/prazer';
 import { dadosDoResumo, semFesta } from '../core/descobertas';
-import { Toque, marcarSigilosa, zerarRelogio } from '../ui/toque';
+import { Toque, marcarSigilosa, telaComecou, zerarRelogio } from '../ui/toque';
 import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
 
@@ -32,6 +32,10 @@ export function Perguntas() {
     inicio.current = Date.now();
     zerarRelogio();
   }, [i, comecou]);
+
+  useFocusEffect(useCallback(() => {
+    if (comecou) telaComecou('Perguntas');
+  }, [comecou]));
 
   // Todo tema tem uma pergunta sem registro. Se fossem só os três com pergunta de segurança, a contagem diria quais são.
   const sigilosa = !comecou || (G.perguntas.some((q) => q.seguranca) ? G.perguntas[i].seguranca : i === 4);

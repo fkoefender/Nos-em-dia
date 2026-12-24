@@ -7,6 +7,8 @@ import { saldo } from '../../src/core/conversas';
 import { DIA } from '../../src/core/seguranca';
 import type { Cena, Estado } from '../../src/core/tipos';
 import { aplicarVisao, minhasParaEnviar } from '../../src/core/visao';
+import { inicioDaSemana } from '../../src/core/momentos';
+import { COPIA_TELAS_DO_CASAL } from '../../src/content/textos';
 import { GRUPOS, grupo } from '../../src/content/grupos';
 import type { Banco } from '../src/banco';
 import { criarCofre } from '../src/cofre';
@@ -39,7 +41,7 @@ beforeAll(async () => {
   await s.preparar();
 });
 beforeEach(async () => {
-  for (const t of ['contas', 'casais', 'convites', 'aceites', 'acessos', 'totais', 'servidor', 'quedas', 'denuncias']) await pg.query(`delete from ${t}`);
+  for (const t of ['contas', 'casais', 'percursos', 'convites', 'aceites', 'acessos', 'totais', 'servidor', 'quedas', 'denuncias']) await pg.query(`delete from ${t}`);
   agora = Date.UTC(2027, 0, 10, 15);
   respostas = [];
   recebido = [];
@@ -94,7 +96,114 @@ async function casal(ativarIA = false) {
   return [a, b] as const;
 }
 const total = async (nome: string) => Number((await pg.query<{ n: number }>('select sum(n) n from totais where nome = $1', [nome])).rows[0].n ?? 0);
+type Uso = { toques: { tela: string; ordem: number }[]; eventos: { etapa: string; evento: string }[]; ultima?: { tela: string } };
+const usos = async () => (await pg.query<{ codigo: string; dados: Uso }>('select * from percursos')).rows;
+const envio = (telas: string[], ultimas: string[] = [], eventos: [string, string][] = []) => {
+  const semana = inicioDaSemana(agora);
+  return {
+    toques: telas.map((tela, i) => ({ tela, tipo: 'botao', ordem: i + 1, segundos: 3, semana, versao: '0.1.0' })),
+    telas: ultimas.map((tela) => ({ tela, semana, versao: '0.1.0' })),
+    eventos: eventos.map(([etapa, evento]) => ({ etapa, evento, semana })),
+  };
+};
+const aceita = (c: Celular, aceito: boolean) => c.fazer('aceite', { texto: 'percurso', aceito, versao: 'x' });
 const casais = async () => (await pg.query<{ dados: string; codigo: string }>('select * from casais')).rows;
+
+describe('toques das telas do casal entre dois celulares', () => {
+  const tudo = () => envio(['Voce', 'Relatorio', 'Perguntas'], ['Voce', 'Relatorio'], [['relatorio', 'primeiro'], ['grupos', 'fim']]);
+  it('sem o aceite de um dos dois, descarta antes de gravar e responde igual', async () => {
+    const [a, b] = await casal();
+    await aceita(a, true);
+    const manda = () => s.fazer(a.conta, [{ op: 'aaaaaa-' + randomUUID().slice(0, 8), nome: 'percurso', args: tudo() }]);
+    const sem = await manda();
+    const [so] = await usos();
+    expect(so.dados.toques.map((x) => [x.tela, x.ordem])).toEqual([['Voce', 1], ['Perguntas', 2]]);
+    expect(so.dados.eventos).toMatchObject([{ etapa: 'grupos' }]);
+    expect(so.dados.ultima?.tela).toBe('Voce');
+    expect(JSON.stringify([(await casais()).map((x) => cofre.abrir('respostas', x.dados, x.codigo)), await usos()])).not.toContain('Relatorio');
+    await aceita(b, true);
+    const com = await manda();
+    expect((await usos())[0].dados.toques.map((x) => x.tela)).toContain('Relatorio');
+    expect((await usos())[0].dados.ultima?.tela).toBe('Relatorio');
+    expect(com).toEqual(sem);
+  });
+  it('quem não aceitou não tem nada gravado, nem do que é só seu', async () => {
+    const [, b] = await casal();
+    await b.fazer('percurso', envio(['Voce'], ['Voce']));
+    expect(await usos()).toEqual([]);
+  });
+  it('a retirada apaga tudo de quem retirou e as telas do casal dos dois, sem avisar o par', async () => {
+    const [a, b] = await casal();
+    for (const c of [a, b]) await aceita(c, true);
+    for (const c of [a, b]) await c.fazer('percurso', tudo());
+    expect(await usos()).toHaveLength(2);
+    const antes = await s.ver(a.conta);
+    await aceita(b, false);
+    const [x, ...resto] = await usos();
+    expect(resto).toEqual([]);
+    expect(x.dados.toques.map((t) => t.tela)).toEqual(['Voce', 'Perguntas']);
+    expect(x.dados.eventos.map((t) => t.etapa)).toEqual(['grupos']);
+    expect(x.dados.ultima).toBeUndefined();
+    expect(await s.ver(a.conta)).toEqual(antes);
+  });
+  it('com o resultado fora do ar, a semana some dos dois e nada novo entra', async () => {
+    const [a, b] = await casal();
+    for (const c of [a, b]) await aceita(c, true);
+    for (const c of [a, b]) await c.fazer('percurso', tudo());
+    await b.fazer('pausar', { valor: true });
+    expect(await usos()).toEqual([]);
+    await a.fazer('percurso', envio(['Voce', 'Inicio'], ['Voce']));
+    expect(await usos()).toEqual([]);
+  });
+  it('a cópia tem sempre a mesma frase, sem telas do casal nem falha na ordem', async () => {
+    const [a, b] = await casal();
+    const antes = await s.baixar(a.conta);
+    await aceita(a, true);
+    await aceita(b, true);
+    await a.fazer('percurso', tudo());
+    const depois = await s.baixar(a.conta);
+    expect(antes.telasDoCasal).toBe(COPIA_TELAS_DO_CASAL);
+    expect(depois.telasDoCasal).toBe(COPIA_TELAS_DO_CASAL);
+    expect(depois.toques.map((x) => [x.tela, x.ordem])).toEqual([['Voce', 1], ['Perguntas', 2]]);
+    expect(JSON.stringify(depois)).not.toContain('Relatorio');
+  });
+  it('repetir o envio não dobra, e o que não tem o formato certo não entra', async () => {
+    const [a] = await casal();
+    await aceita(a, true);
+    const op = randomUUID();
+    await a.fazer('percurso', envio(['Voce']), op);
+    await a.fazer('percurso', envio(['Voce']), op);
+    expect((await usos())[0].dados.toques).toHaveLength(1);
+    const velho = envio(['Voce']);
+    velho.toques[0].semana -= 60 * DIA;
+    await a.fazer('percurso', velho);
+    await a.fazer('percurso', envio(['Checagem', 'Contatos', 'meu nome'], ['Contatos'], [['checagem', 'risco']]));
+    expect((await usos())[0].dados).toMatchObject({ toques: [{ tela: 'Voce' }], eventos: [] });
+    expect((await usos())[0].dados.ultima).toBeUndefined();
+  });
+  it('some em 30 dias, com a conta e, nas telas do casal, com o vínculo', async () => {
+    const [a, b] = await casal();
+    for (const c of [a, b]) await aceita(c, true);
+    for (const c of [a, b]) await c.fazer('percurso', tudo());
+    await s.fazer(a.conta, [{ op: randomUUID(), nome: 'desfazer' }]);
+    expect((await usos()).map((x) => x.dados.toques.map((t) => t.tela))).toEqual([['Voce', 'Perguntas'], ['Voce', 'Perguntas']]);
+    await s.apagar(a.conta);
+    expect(await usos()).toHaveLength(1);
+    await b.fazer('percurso', envio(['Voce']));
+    expect((await usos())[0].dados.toques).toHaveLength(3);
+    agora += 31 * DIA;
+    await s.limpar();
+    expect(await usos()).toEqual([]);
+  });
+  it('o registro não diz de que conta nem de que casal é', async () => {
+    const [a] = await casal();
+    await aceita(a, true);
+    await a.fazer('percurso', tudo());
+    const [x] = await usos();
+    expect(JSON.stringify([(await pg.query('select * from contas')).rows, await casais()])).not.toContain(x.codigo);
+    expect(Object.keys(x)).toEqual(['codigo', 'dados']);
+  });
+});
 
 describe('convite entre dois celulares', () => {
   it('conecta com o sim dos dois e cada aparelho sabe de que lado está', async () => {

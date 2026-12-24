@@ -196,6 +196,18 @@ export type EtapaContada =
 export type EventoUso = { etapa: string; evento: string; semana: number };
 export type TipoToque = 'botao' | 'escolha' | 'link' | 'voltar' | 'aba';
 export type RegistroToque = { tela: string; tipo: TipoToque; ordem: number; segundos: number; semana: number; versao: string };
+/** Uma tela, trocada a cada tela aberta. Sem histórico e sem hora. */
+export type UltimaTela = { tela: string; semana: number; versao: string };
+export type Percurso = {
+  codigo: string;
+  eventos: EventoUso[];
+  toques: RegistroToque[];
+  ultima?: UltimaTela;
+  /** Só entre um envio e outro: a última tela da própria pessoa, para quando a do casal for descartada ao chegar. */
+  ultimaMinha?: UltimaTela;
+  /** Eventos que só contam uma vez por pessoa. */
+  marcos?: string[];
+};
 export type Estado = {
   v: 1;
   ativa: Quem;
@@ -203,7 +215,7 @@ export type Estado = {
   pessoas: Record<Quem, Pessoa>;
   casal: Casal;
   /** Percurso, com código próprio e fora das respostas. */
-  percurso: Record<Quem, { codigo: string; eventos: EventoUso[]; toques: RegistroToque[]; /** Eventos que só contam uma vez por pessoa. */ marcos?: string[] }>;
+  percurso: Record<Quem, Percurso>;
   /** Contador anônimo de etapas, em chave própria do aparelho. Não é enviado a ninguém. */
   contador?: Record<Quem, Partial<Record<EtapaContada, 1>>>;
   /** Prova dos aceites, sem apelido nem resposta. Fica por 5 anos, mesmo depois da exclusão. */

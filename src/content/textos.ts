@@ -1,6 +1,6 @@
 import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
-export const VERSAO_ACEITE = '2026-12-24.2';
+export const VERSAO_ACEITE = '2026-12-24.3';
 
 export const ACEITE = {
   titulo: 'O retrato é de vocês. A última palavra também.',
@@ -17,8 +17,10 @@ export const ACEITE = {
 export const PERMISSOES = {
   resultado: 'Aceito que o app guarde e use minhas respostas sobre a relação, inclusive sentimentos, para gerar meu resultado e minha história.',
   estatisticas: 'Aceito que minhas respostas entrem, sem identificação, em estatísticas que podem ser publicadas ou vendidas.',
-  percurso: 'Aceito que a equipe autorizada e a IA do app vejam meus toques na tela, as etapas que fiz e quantos grupos pedem revisão. Isso aparece por um código, sem meu nome e sem minhas respostas, e serve para corrigir o que não funciona. Cada toque some em 30 dias, e o percurso, 30 dias depois do meu último uso. Posso retirar esta permissão no menu quando quiser.',
+  percurso: 'Aceito que a equipe autorizada e a IA do app vejam meus toques na tela, a última tela que abri, as etapas que fiz e quantos grupos pedem revisão. Isso aparece por um código, sem meu nome e sem minhas respostas, e serve para corrigir o que não funciona. Cada toque some em 30 dias, e o percurso, 30 dias depois do meu último uso. As telas do casal só são gravadas quando os dois aceitam. Se faltar um aceite, o toque é descartado ao chegar. Não contamos a ninguém o que cada um escolheu. Posso retirar esta permissão no menu quando quiser.',
 };
+/** Vai em toda cópia dos dados, haja ou não registro: assim a frase não conta o que o par escolheu. */
+export const COPIA_TELAS_DO_CASAL = 'Toques nas telas do casal, se houver, podem ser pedidos ao encarregado. O mesmo vale para a última tela aberta.';
 export const PERMISSAO_CASAL = 'Aceito que meu par veja os níveis do casal. Entendo que, por sermos só dois, ele ou ela pode supor algo sobre mim.';
 
 export const PERMISSAO_CHECAGEM = 'Aceito responder a 5 perguntas sobre a minha segurança. O app usa as respostas na hora e não as guarda.';

@@ -27,7 +27,7 @@ App para casais, iPhone e Android, feito com Expo (React Native) e TypeScript.
 - Dias grátis de quem ainda está sem o par: hoje o plano começa só com o casal vinculado
 - Login real, assinatura, sinal de idade das lojas e trava por rosto ou digital
 - Pergunta "Gostei / Não gostei" por sessão, para medir as descobertas
-- Painel da equipe, contador anônimo do teste grátis e comparação de versões
+- Painel da equipe, envio do contador anônimo do teste grátis (hoje ele fica só no aparelho) e comparação de versões
 - Filtro de saúde, religião e vida sexual no texto livre: hoje saem só contatos e o apelido do par
 - Teste em aparelho real. No Android, o botão da notificação abre o app em vez de exigir desbloqueio no próprio aviso
 - Convite: domínio próprio em `config.convite.pagina`, leitura do código entregue pela Play Store (Install Referrer) e abertura do app direto pelo link. Nunca identificar alguém pelo aparelho ou pela internet
@@ -38,6 +38,7 @@ Pasta `servidor/`, em Node 22 e Postgres. Roda os mesmos comandos do app (`src/c
 
 - `npm install`, `npm run teste`, `npm run montar` e `npm run iniciar`, dentro de `servidor/`
 - Os dados de cada casal ficam em um documento cifrado. Conta e respostas usam chaves diferentes. Respostas só chegam depois de os dois permitirem os níveis, e um aparelho nunca recebe as respostas do outro (`src/core/visao.ts`)
+- Registro de uso (`src/core/toques.ts`, tabela `percursos`): só de quem aceitou, por um código próprio. O aparelho manda o que é da pessoa e apaga; telas do casal só são gravadas com os dois aceites e, sem eles, são descartadas ao chegar, com a mesma resposta. Nenhum aparelho recebe a escolha do outro
 - O servidor não guarda o texto das conversas separadas. Texto com sinal de violência ou de risco não sai do aparelho
 - Toda fala da IA passa por `conferirLinha` e pelo formato; se não passar, entra uma pergunta pronta
 

@@ -3,6 +3,7 @@ export type Consulta = { query<T = Record<string, unknown>>(sql: string, valores
 export type Banco = Consulta & { transacao<T>(f: (c: Consulta) => Promise<T>): Promise<T> };
 
 /**
+ * O registro de uso (`percursos`) tem um código só dele, sem data de gravação, conta ou casal ao lado.
  * Três cantos separados: quem entra (`contas`), o que foi respondido (`casais`, só por código aleatório)
  * e os registros que a lei manda guardar (`acessos` e `aceites`). A ligação entre os dois primeiros é cifrada com chave própria.
  */
@@ -19,6 +20,10 @@ create table if not exists casais (
   codigo text primary key,
   dados text not null,
   mudou bigint not null
+);
+create table if not exists percursos (
+  codigo text primary key,
+  dados jsonb not null
 );
 create table if not exists convites (
   codigo text primary key,
