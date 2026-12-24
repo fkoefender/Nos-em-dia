@@ -113,7 +113,7 @@ export const CRUZAMENTO = {
 export const SENTIR_FAZER = {
   sente_mais: 'O que você sente neste tema está melhor do que as suas atitudes. É como quem gosta, mas mostra pouco.',
   perto: 'O que você sente e o que você faz neste tema estão parecidos.',
-  pratica_mais: 'Suas atitudes neste tema estão melhores do que o que você sente. É como quem faz a sua parte, mas ainda não se sente bem.',
+  pratica_mais: 'Suas atitudes neste tema estão melhores do que o que você sente. É como quem faz a sua parte, mas ainda sente falta de algo.',
 };
 export const SENTIR_FAZER_COMO = 'Em cada tema, metade das perguntas é sobre o que você sente e metade sobre o que você faz. Aqui o app compara as duas.';
 /** Os nomes das três colunas e, na contagem, a frase inteira. */
@@ -124,7 +124,7 @@ export const SENTIR_FAZER_NOME = {
 } as const;
 export const PERGUNTA_MEDICAO = {
   sente_mais: 'Como seu par poderia perceber isso que você sente?',
-  pratica_mais: 'O que faria você se sentir melhor neste tema?',
+  pratica_mais: 'Do que você sente falta neste tema?',
   perto: 'O que você gostaria que fosse diferente neste tema?',
   calma: 'O que é importante para você agora neste tema?',
 };
