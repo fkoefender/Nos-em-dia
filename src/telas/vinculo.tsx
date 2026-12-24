@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { PERMISSAO_CASAL } from '../content/textos';
+import { ESPERA, PERMISSAO_CASAL } from '../content/textos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
 import { DIA } from '../core/seguranca';
@@ -61,7 +61,7 @@ export function Convite() {
   if (e.casal.ativo && !semFesta(e, eu, agora)) {
     return (
       <Celebracao o="chegada" dados={{ apelidoA: e.pessoas.A.apelido, apelidoB: e.pessoas.B.apelido }} arte={<Encontro a={e.pessoas.A.apelido} b={e.pessoas.B.apelido} />} seguir={() => nav.navigate('Casa')}>
-        <T style={{ textAlign: 'center' }}>O primeiro nível aparece quando os dois terminarem o grupo 1. O app não diz quem falta.</T>
+        <T style={{ textAlign: 'center' }}>{ESPERA}</T>
       </Celebracao>
     );
   }
@@ -70,7 +70,7 @@ export function Convite() {
       <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Ver o casal" onPress={() => nav.navigate('Casa')} />}>
         <Circulos visao={{ situacao: 'comecar' }} largura={260} />
         <T tipo="grande">{e.pessoas.A.apelido} e {e.pessoas.B.apelido}, vínculo confirmado.</T>
-        <T>O primeiro nível aparece quando os dois terminarem o grupo 1. O app não diz quem falta.</T>
+        <T>{ESPERA}</T>
       </Tela>
     );
   }

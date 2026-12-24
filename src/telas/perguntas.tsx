@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo } from '../content/grupos';
-import { AJUDA_LIMITE, CHECAGEM, CONTATOS, PERMISSAO_CHECAGEM } from '../content/textos';
+import { AJUDA_LIMITE, CHECAGEM, CONTATOS, ESPERA, PERMISSAO_CHECAGEM } from '../content/textos';
 import * as A from '../core/acoes';
 import { rodadaAberta, rodadaPronta } from '../core/casal';
 import { pontos, sentirPraticar } from '../core/niveis';
@@ -84,6 +84,7 @@ export function Perguntas() {
       <T tipo="pequeno" style={{ minHeight: 20 }}>
         {i === 0 ? '10 perguntas, cerca de 10 minutos. São 15 temas, um por vez.' : i === 5 ? '' : i === 7 ? 'Faltam 3.' : i === 8 ? 'Faltam 2.' : i === 9 ? 'Última pergunta.' : ''}
       </T>
+      {i === 0 ? <T tipo="forte">{ESPERA}</T> : null}
       {i === 5 ? <Metade /> : null}
       <Entra key={q.id} de="lado" style={{ gap: 16 }}>
       <T tipo="titulo" style={{ marginTop: 8, marginBottom: 4 }}>{q.tela}</T>
@@ -239,7 +240,7 @@ export function Resumo() {
         <T>Você pulou várias perguntas, e tudo bem. Dá para completar quando quiser.</T>
       )}
       {r && !r.pulada ? <Descoberta o="resumo" dados={dados} fundo={cor.branco} /> : null}
-      <T>Isso parece com o que você vive? O nível do casal depende dos dois e só aparece quando vocês dois responderem.</T>
+      <T>Isso parece com o que você vive? {ESPERA}</T>
     </Tela>
   );
 }

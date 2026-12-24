@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, pergunta } from '../content/grupos';
-import { PERMISSAO_INTIMIDADE, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
+import { ESPERA, PERMISSAO_INTIMIDADE, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
-import { NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
+import { NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import type { Cena } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
 import { Descoberta, Entra } from '../ui/prazer';
@@ -26,7 +26,7 @@ export function Tema() {
   const [aviso, setAviso] = useState('');
   const liberado = A.temaLiberado(e, g);
   const explica = {
-    comecar: 'O nível aparece quando os dois tiverem respondido. O app não diz quem falta.',
+    comecar: ESPERA,
     a_confirmar: 'Este tema está na fronteira ou ainda falta revisar. Há 3 perguntas novas para cada um. O nível sai quando os dois tiverem revisto.',
     sem_nivel: 'Faltam respostas em comum para mostrar um nível. Você pode completar, se quiser.',
     indisponivel: NAO_DISPONIVEL_EXPLICA,
@@ -46,7 +46,7 @@ export function Tema() {
     <Tela voltar titulo={G.nome}>
       <View style={{ backgroundColor: cor.ceuClaro, borderRadius: 28, padding: 22, gap: 10, alignItems: 'center' }}>
         <Entra key={`${v.situacao}${v.em}`} de="dentro" ms={900}><Circulos visao={v} largura={260} /></Entra>
-        <T tipo="grande" style={{ textAlign: 'center' }}>{v.rotulo}</T>
+        <T tipo="grande" style={{ textAlign: 'center' }}>{rotuloPara(e, eu, g, v)}</T>
         <T style={{ textAlign: 'center' }}>{explica}</T>
         {v.podeMudar ? <T tipo="forte">Ainda pode mudar</T> : null}
         {v.nivel === 'alinhados' && temConversa ? <T tipo="forte">Alinhamento palpável: {v.palpavel ? 'sim' : 'a confirmar'}</T> : null}

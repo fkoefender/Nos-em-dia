@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ACEITE, NOME_APP, PERMISSOES, PROTECAO, SOBRE_O_PAR, CONVITE } from '../content/textos';
+import { ACEITE, ESPERA, NOME_APP, PERMISSOES, PROTECAO, SOBRE_O_PAR, CONVITE } from '../content/textos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
 import { Bloco, Botao, Circulos, Escolha, T, Tela } from '../ui/base';
@@ -81,6 +81,7 @@ export function Permissoes() {
       <Escolha quadrado marcado={m.estatisticas} texto={PERMISSOES.estatisticas} onPress={() => setM({ ...m, estatisticas: !m.estatisticas })} />
       <Escolha quadrado marcado={m.percurso} texto={PERMISSOES.percurso} onPress={() => setM({ ...m, percurso: !m.percurso })} />
       <T>{SOBRE_O_PAR}</T>
+      <T tipo="forte">{ESPERA}</T>
       <T tipo="pequeno">Antes da primeira pergunta: são só duas pessoas, então o nível do casal já permite supor algo sobre as respostas de cada um. Por isso, o casal vê só o nível de cada tema, sem notas nem perguntas.</T>
       <Botao jeito="texto" texto="Como protegemos você" onPress={() => nav.navigate('Protecao')} />
     </Tela>

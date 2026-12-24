@@ -101,5 +101,11 @@ export function visaoDoGrupo(e: Estado, g: number, agora: number): VisaoGrupo {
   };
 }
 
+/** Quem já respondeu vê "A confirmar" enquanto não há nível. O motivo da espera nunca aparece. */
+export const rotuloPara = (e: Estado, q: Quem, g: number, v: VisaoGrupo): string => {
+  const r = rodadaPronta(e.pessoas[q].grupos[g]);
+  return e.casal.ativo && v.situacao === 'comecar' && r && !r.pulada ? 'A confirmar' : v.rotulo;
+};
+
 export const temNivel = (e: Estado, agora: number) =>
   Object.keys(e.casal.niveis).some((g) => visaoDoGrupo(e, +g, agora).situacao === 'nivel');

@@ -4,7 +4,7 @@ import { GRUPOS } from '../content/grupos';
 import { DESCOBERTAS } from '../content/descobertas';
 import * as A from './acoes';
 import { agradecer, dadosDoResumo, esquecerRelato, lembrancas, marcarVisto, semFesta, sortear } from './descobertas';
-import { NAO_DISPONIVEL, recalcular, visaoDoGrupo } from './casal';
+import { NAO_DISPONIVEL, recalcular, rotuloPara, visaoDoGrupo } from './casal';
 import { CONFIG_PADRAO, aplicarConfig, config } from './config';
 import { conferirLinha } from './linha';
 import { mapaDaSemana, padroes, planejarDia } from './momentos';
@@ -56,7 +56,7 @@ describe('conteúdo', () => {
     const nomes = { A: 'Lua', B: 'Teo' };
     const trio = roteiro({ grupo: 1, convidou: 'A', em: 0, aceito: true, passo: 0, falas: [] }, nomes, 'Rotina').map((x) => x.pergunta);
     const { bomSaber: _limites, ...aceite } = T.ACEITE;
-    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), trio]).match(/"[^"]+"/g)!;
+    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, trio]).match(/"[^"]+"/g)!;
     expect(textos.filter((t) => !conferirLinha(t).ok)).toEqual([]);
   });
 });
@@ -389,6 +389,19 @@ describe('descobertas e celebrações', () => {
     expect(x.obrigado).toBeUndefined();
     agradecer(e, 'A', x.id, 'Obrigada por isso.', AGORA);
     expect(x.obrigado?.texto).toBe('Obrigada por isso.');
+  });
+});
+
+describe('espera pelo resultado', () => {
+  it('quem respondeu vê só "A confirmar", e o par não descobre que o outro terminou', () => {
+    const e = casal();
+    const ve = (q: Quem) => rotuloPara(e, q, 3, visaoDoGrupo(e, 3, AGORA));
+    const antes = ve('B');
+    responderTudo(e, 'A', 3, dez(3));
+    expect(ve('A')).toBe('A confirmar');
+    expect(ve('B')).toBe(antes);
+    A.alternarPausa(e, 'B');
+    expect(ve('A')).toBe(NAO_DISPONIVEL);
   });
 });
 

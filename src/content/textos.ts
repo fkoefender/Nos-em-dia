@@ -112,3 +112,6 @@ export const CONTESTAR = {
   fim: 'Que bom. Se algo mais não parecer certo, volte aqui quando quiser.',
   aberta: (dias: number) => `Sua conversa fica aberta. O agente confere de novo e responde em até ${dias} dias.`,
 };
+
+/** Aviso aprovado (24/12/2026): aparece antes da primeira pergunta e durante a espera. */
+export const ESPERA = 'O resultado do casal aparece quando os dois terminam. Cada um responde no seu tempo.';

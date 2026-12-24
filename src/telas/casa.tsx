@@ -4,11 +4,12 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GRUPOS, grupo } from '../content/grupos';
 import * as A from '../core/acoes';
-import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
+import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
 import { montarRelatorio, precisaAssinar } from '../core/relatorio';
 import { NOME_PASSO, guardarRelatorio } from '../core/plano';
 import { agradecer, combinados, contar, lembrancas, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
+import { ESPERA } from '../content/textos';
 import { DESCOBERTAS } from '../content/descobertas';
 import type { Desejo } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
@@ -110,8 +111,8 @@ function Inicio() {
         {ativo ? (
           <>
             <Circulos visao={fechado(destaque) ? { situacao: 'comecar' } : destaque.v} largura={260} />
-            <T tipo="grande" style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL : fechado(destaque) ? 'Retrato novo' : destaque.v.rotulo}</T>
-            <T style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL_EXPLICA : comNivel.length ? `${destaque.g.nome}, em ${dataCurta(destaque.v.em ?? agora)}` : 'O primeiro nível aparece quando os dois terminarem o grupo 1.'}</T>
+            <T tipo="grande" style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL : fechado(destaque) ? 'Retrato novo' : rotuloPara(e, eu, destaque.g.id, destaque.v)}</T>
+            <T style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL_EXPLICA : comNivel.length ? `${destaque.g.nome}, em ${dataCurta(destaque.v.em ?? agora)}` : ESPERA}</T>
             {!fora && comNivel.length ? <Botao texto={`Abrir ${destaque.g.nome}`} onPress={() => nav.navigate('Grupo', { g: destaque.g.id })} /> : null}
           </>
         ) : (
@@ -208,7 +209,7 @@ function Inicio() {
             key={g.id}
             esquerda={<Circulos visao={novo ? { situacao: 'comecar' } : v} largura={58} />}
             titulo={g.nome}
-            detalhe={[novo ? 'Retrato novo' : ativo ? v.rotulo : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.podeMudar && 'ainda pode mudar', v.valeAtualizar && 'vale atualizar', g.opcional && 'opcional'].filter(Boolean).join(', ')}
+            detalhe={[novo ? 'Retrato novo' : ativo ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.podeMudar && 'ainda pode mudar', v.valeAtualizar && 'vale atualizar', g.opcional && 'opcional'].filter(Boolean).join(', ')}
             onPress={() => {
               setVer(g.id);
               nav.navigate('Grupo', { g: g.id });
