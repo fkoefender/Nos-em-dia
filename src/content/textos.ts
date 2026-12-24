@@ -147,3 +147,11 @@ export const CALENDARIO = {
   autorizar: 'Meu par pode pôr este lembrete no calendário dele, só com a palavra Lembrete, a data e a hora. Se eu cancelar o pedido, a cópia no calendário pode continuar lá.',
   soNoApp: 'Este lembrete fica só no app',
 };
+
+export const MARCAR_PARA_OUTRO = {
+  titulo: 'Marcar para o outro',
+  aceite: 'Quero que a gente possa marcar lembretes um para o outro',
+  explica: 'Cada pedido ainda precisa do sim de quem recebe. Você pode desligar quando quiser.',
+  faltaAceite: 'Esta opção funciona quando os dois aceitam.',
+  desligar: 'O que vocês marcaram um para o outro sai do app dos dois. Os seus lembretes continuam.',
+};

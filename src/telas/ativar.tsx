@@ -54,16 +54,13 @@ export function Ativar() {
   const mudar = (id: string, campo: Partial<MomentoRotina>) => setRotina(rotina.map((m) => (m.id === id ? { ...m, ...campo } : m)));
   const tirados = rotinaPadrao().filter((m) => !rotina.some((x) => x.id === m.id));
   const guardar = async (ligar: boolean) => {
-    if (ligar && !(await pedirPermissao())) return setNegou(true);
+    const liberou = ligar && (await pedirPermissao());
     const novo = agir((x, em) => {
-      const a = x.pessoas[eu].avisos;
-      a.porDia = porDia;
-      a.rotina = rotina.map((m) => ({ ...m, nome: m.nome.trim() || rotinaPadrao().find((r) => r.id === m.id)!.nome })).sort((m, n) => m.hora - n.hora);
-      if (ligar && !a.ligados) Object.assign(a, { ligados: true, desde: em, conferido: em });
-      A.atualizarAgenda(x, eu, em);
+      A.guardarRotina(x, eu, porDia, rotina, liberou, em);
       return x;
     });
     agendar(novo, eu).catch(() => {});
+    if (ligar && !liberou) return setNegou(true);
     nav.navigate('Momentos');
   };
   return (
@@ -72,7 +69,10 @@ export function Ativar() {
       titulo="Meus momentos"
       rodape={
         p.logada ? (
-          <Botao texto={p.avisos.ligados ? 'Guardar' : 'Ligar notificações'} onPress={() => guardar(!p.avisos.ligados)} />
+          <>
+            <Botao texto={p.avisos.ligados ? 'Guardar' : 'Ligar notificações'} onPress={() => guardar(!p.avisos.ligados)} />
+            {p.avisos.ligados ? null : <Botao jeito="contorno" texto="Guardar e usar só no app" onPress={() => guardar(false)} />}
+          </>
         ) : (
           <>
             <Botao texto="Guardar e usar só no app" onPress={() => guardar(false)} />
@@ -81,7 +81,7 @@ export function Ativar() {
         )
       }
     >
-      {negou ? <Bloco fundo={cor.solClaro}><T>O celular não liberou as notificações. Você pode mudar isso nos ajustes do aparelho.</T></Bloco> : null}
+      {negou ? <Bloco fundo={cor.solClaro}><T>Suas escolhas ficaram guardadas. O celular não liberou as notificações, e tudo funciona sem elas. Se quiser ligar, use os ajustes do aparelho.</T></Bloco> : null}
       <T tipo="titulo">Quantas por dia?</T>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {Array.from({ length: c.maximoPorDia - c.minimoPorDia + 1 }, (_, i) => c.minimoPorDia + i).map((n) => (

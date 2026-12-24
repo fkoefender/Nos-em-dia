@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { ACEITE, ATIVAR, CALENDARIO, GESTOS, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { ACEITE, ATIVAR, CALENDARIO, GESTOS, MARCAR_PARA_OUTRO, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
 import * as A from '../core/acoes';
-import { suspenso } from '../core/casal';
+import { NAO_DISPONIVEL, suspenso } from '../core/casal';
 import { config } from '../core/config';
 import type { Estado, Gesto, Lembrete } from '../core/tipos';
 import { inicioDoDia, mapaDaSemana, padroes, fraseDiscreta, perguntaDoAviso } from '../core/momentos';
@@ -12,6 +12,7 @@ import { porNoCalendario, temCalendario } from '../nativo/calendario';
 import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
+import type { Rotas } from '../ui/rotas';
 import { diaHora, horaCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
 
@@ -38,7 +39,7 @@ export function Voce() {
       <T tipo="grande">{p.apelido || 'Você'}</T>
       <View>
         <Linha titulo="Minha semana e notificações" detalhe={p.avisos.ligados ? 'Notificações ligadas' : 'Notificações desligadas'} onPress={() => nav.navigate('Momentos')} />
-        <Linha titulo="Gestos para o seu par" detalhe="Momentos que você separou" onPress={() => nav.navigate('Lembretes')} />
+        <Linha titulo="Meus lembretes" detalhe="Momentos que você separou" onPress={() => nav.navigate('Lembretes', {})} />
         {p.logada ? null : <Linha titulo="Salvar meu caminho" detalhe="Entrar para usar em outro aparelho" onPress={() => nav.navigate('Login', {})} />}
         <Linha titulo="Cinco perguntas só suas" detalhe="Responder de novo, em privado" onPress={() => nav.navigate('Checagem', {})} />
         <Linha titulo="Contatos de ajuda" detalhe="190, 180, 100 e 188" onPress={() => nav.navigate('Contatos')} />
@@ -91,12 +92,12 @@ export function Voce() {
 }
 
 export function Momentos() {
-  const { p, eu, agora, agir, e } = useLoja();
+  const { p, eu, par, agora, agir, e } = useLoja();
   const nav = useNavigation();
   const [semana, setSemana] = useState(0);
   const [texto, setTexto] = useState('');
   const [frase, setFrase] = useState<string | null>(null);
-  const propria = !config.avisos.perguntas.includes(perguntaDoAviso(p));
+  const propria = !config.avisos.perguntas.includes(perguntaDoAviso(p, e.pessoas[par].apelido));
   const botoes = `☀ Sol      ☁ Nuvem      🕧 ${config.avisos.adiarMinutos} min`;
   const mapa = mapaDaSemana(p.momentos, p.avisos.rotina, agora - semana * 7 * 86_400_000);
   const pad = padroes(p.momentos, p.avisos.rotina);
@@ -172,15 +173,15 @@ export function Momentos() {
               <T>Até {p.avisos.porDia} por dia: {p.avisos.rotina.map((m) => `${m.nome.toLowerCase()}, ${horaCurta(m.hora)}`).join('; ')}.</T>
               <T tipo="pequeno">Assim ela aparece na tela do celular:</T>
               <Bloco fundo={cor.tinta}>
-                <T tipo="forte" style={{ color: cor.branco }}>{perguntaDoAviso(p)}</T>
+                <T tipo="forte" style={{ color: cor.branco }}>{perguntaDoAviso(p, e.pessoas[par].apelido)}</T>
                 <T style={{ color: cor.branco }}>{botoes}</T>
               </Bloco>
               <T tipo="pequeno">O relógio adia a pergunta uma vez, por {config.avisos.adiarMinutos} minutos. Na volta, dá para pular.</T>
               <T tipo="forte">Que pergunta deve aparecer?</T>
               {config.avisos.perguntas.map((t) => (
-                <Escolha key={t} marcado={frase === null && perguntaDoAviso(p) === t} texto={t} onPress={() => { setFrase(null); mudar({ pergunta: t }); }} />
+                <Escolha key={t} marcado={frase === null && perguntaDoAviso(p, e.pessoas[par].apelido) === t} texto={t} onPress={() => { setFrase(null); mudar({ pergunta: t }); }} />
               ))}
-              <Escolha marcado={frase !== null || propria} texto={propria && frase === null ? `A minha: ${perguntaDoAviso(p)}` : 'Escrever a minha frase'} onPress={() => setFrase(propria ? perguntaDoAviso(p) : '')} />
+              <Escolha marcado={frase !== null || propria} texto={propria && frase === null ? `A minha: ${perguntaDoAviso(p, e.pessoas[par].apelido)}` : 'Escrever a minha frase'} onPress={() => setFrase(propria ? perguntaDoAviso(p, e.pessoas[par].apelido) : '')} />
               {frase !== null ? (
                 <Bloco>
                   <Campo rotulo="Minha frase" valor={frase} mudar={setFrase} dica="Escolha algo que só você entenda" linhas={1} maximo={config.avisos.fraseMaximo} />
@@ -190,8 +191,8 @@ export function Momentos() {
                       <T style={{ color: cor.branco }}>{botoes}</T>
                     </Bloco>
                   ) : null}
-                  {fraseDiscreta(frase) ? null : <T tipo="forte">Quem olhar a tela pode entender o assunto. Tente outra frase.</T>}
-                  <Botao texto="Usar esta frase" desligado={!frase.trim() || !fraseDiscreta(frase)} onPress={() => { mudar({ pergunta: frase.trim() }); setFrase(null); }} />
+                  {fraseDiscreta(frase, e.pessoas[par].apelido) ? null : <T tipo="forte">Quem olhar a tela pode entender o assunto. Tente outra frase.</T>}
+                  <Botao texto="Usar esta frase" desligado={!frase.trim() || !fraseDiscreta(frase, e.pessoas[par].apelido)} onPress={() => { mudar({ pergunta: frase.trim() }); setFrase(null); }} />
                   <T tipo="pequeno">Sua frase fica só neste aparelho.</T>
                 </Bloco>
               ) : null}
@@ -267,7 +268,8 @@ function CartaoLembrete({ l, salvar }: { l: Lembrete; salvar: (f: (x: Estado, em
 
 export function Lembretes() {
   const { e, eu, par, p, agora, agir } = useLoja();
-  const [texto, setTexto] = useState('');
+  const rota = useRoute<RouteProp<Rotas, 'Lembretes'>>();
+  const [texto, setTexto] = useState(rota.params?.texto ?? '');
   const [dia, setDia] = useState(1);
   const [hora, setHora] = useState(18);
   const [gesto, setGesto] = useState<Gesto | undefined>();
@@ -291,10 +293,11 @@ export function Lembretes() {
     setSemanal(false);
     setAutoriza(false);
   };
-  const podePedir = e.casal.ativo && livre && e.casal.pausas.length === 0;
+  const podePedir = A.podeMarcarParaOutro(e);
+  const aceitei = e.casal.marcarParaOutro.includes(eu);
   const pedi = livre ? e.casal.pedidos.filter((x) => x.de === eu && x.tipo === 'lembrete' && x.situacao !== 'recusado' && (x.quando ?? 0) > agora) : [];
   return (
-    <Tela voltar titulo="Gestos para o seu par">
+    <Tela voltar titulo="Meus lembretes">
       <T tipo="titulo">O que importa para o seu par nos próximos dias?</T>
       {lista.length ? null : <T>Nenhum momento separado ainda.</T>}
       {lista.map((l) => <CartaoLembrete key={l.id} l={l} salvar={salvar} />)}
@@ -308,15 +311,26 @@ export function Lembretes() {
       </View>
       {livre ? <EscolherGesto gesto={gesto} semanal={semanal} mudar={(g, s) => { setGesto(g); setSemanal(s); }} /> : null}
       <Botao texto="Separar este momento" desligado={!texto.trim()} onPress={() => criar(false)} />
-      {podePedir ? (
+      <T tipo="pequeno">Só você vê o que marca para si.</T>
+      {e.casal.ativo ? <T tipo="sub" style={{ marginTop: 8 }}>{MARCAR_PARA_OUTRO.titulo}</T> : null}
+      {!e.casal.ativo ? null : !livre ? (
+        <T>{NAO_DISPONIVEL}</T>
+      ) : !aceitei ? (
         <>
-          <T tipo="sub" style={{ marginTop: 8 }}>Algo importante para você?</T>
+          <Escolha quadrado marcado={false} texto={MARCAR_PARA_OUTRO.aceite} onPress={() => salvar((x, em) => A.aceitarMarcarParaOutro(x, eu, true, em))} />
+          <T tipo="pequeno">{MARCAR_PARA_OUTRO.faltaAceite} {MARCAR_PARA_OUTRO.explica}</T>
+        </>
+      ) : !podePedir ? (
+        <T>{MARCAR_PARA_OUTRO.faltaAceite}</T>
+      ) : (
+        <>
+          <T>Tem algo importante para você? Escreva no campo acima e escolha o dia.</T>
           <Escolha quadrado marcado={autoriza} texto={CALENDARIO.autorizar} onPress={() => setAutoriza(!autoriza)} />
           <Botao jeito="contorno" texto={`Contar para ${e.pessoas[par].apelido}`} desligado={!texto.trim()} onPress={() => criar(true)} />
           <T tipo="pequeno">Seu par decide se quer estar presente. Quem aceita escolhe o gesto e a repetição. Ninguém vê se o outro marcou como feito.</T>
         </>
-      ) : null}
-      {pedi.length ? <T tipo="sub" style={{ marginTop: 8 }}>O que eu contei</T> : null}
+      )}
+      {pedi.length ? <T tipo="sub" style={{ marginTop: 8 }}>O que eu pedi</T> : null}
       {pedi.map((x) => (
         <Bloco key={x.id}>
           <T tipo="forte">{x.proposta ?? x.texto}</T>
@@ -324,6 +338,7 @@ export function Lembretes() {
           <Botao jeito="texto" texto="Cancelar pedido" onPress={() => agir((s) => A.cancelarPedido(s, eu, x.id))} />
         </Bloco>
       ))}
+      {livre && aceitei ? <Confirmar botao="Desligar esta opção" aviso={MARCAR_PARA_OUTRO.desligar} sim="Desligar" fazer={() => salvar((x, em) => A.aceitarMarcarParaOutro(x, eu, false, em))} /> : null}
     </Tela>
   );
 }

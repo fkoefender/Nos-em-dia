@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { config } from '../core/config';
 import type { Estado, Quem, RespostaAviso } from '../core/tipos';
+import { outra } from '../core/tipos';
 import { perguntaDoAviso } from '../core/momentos';
 import { TITULO_LEMBRETE } from '../content/textos';
 import { lembretesVisiveis, semanasAdiante } from '../core/acoes';
@@ -38,7 +39,7 @@ export async function agendar(e: Estado, q: Quem) {
     await Notifications.scheduleNotificationAsync({
       content:
         a.tipo === 'momento'
-          ? { title: perguntaDoAviso(p), categoryIdentifier: a.adiadaDe ? 'momento_volta' : 'momento', data: { enviadoEm: a.em } }
+          ? { title: perguntaDoAviso(p, e.pessoas[outra(q)].apelido), categoryIdentifier: a.adiadaDe ? 'momento_volta' : 'momento', data: { enviadoEm: a.em } }
           : a.tipo === 'plano'
             ? { title: 'Você tem uma novidade no app' }
             : { title: 'Você tem uma pergunta para continuar', data: { abrir: 'pergunta' } },

@@ -374,6 +374,7 @@ function Relatorio() {
             ) : (
               <Agradecer id={t.id} />
             )}
+            <Botao jeito="texto" texto="Marcar um momento para mim" onPress={() => nav.navigate('Lembretes', { texto: t.texto })} />
             <Apagar tipo="combinado" id={t.id} nome={t.texto} />
           </Bloco>
         );

@@ -337,7 +337,18 @@ describe('momentos e notificações', () => {
     const com = (t: string) => ((x.avisos.pergunta = t), perguntaDoAviso(x));
     expect(perguntaDoAviso(x)).toBe('Como está o tempo aí?');
     for (const t of ['Sol ou nuvem?', 'Já bebeu água?', 'Reclamar ou não?', 'Hora de regar a planta']) expect(com(t)).toBe(t);
-    for (const t of ['Está se sentindo amado?', 'E o AMOR?', 'Como vai o relacionamento?', 'Ele te ama?', 'x'.repeat(41), '  ']) expect(com(t)).toBe('Como está o tempo aí?');
+    for (const t of ['Está se sentindo amado?', 'E o AMOR?', 'Como vai o relacionamento?', 'Ele te ama?', 'x'.repeat(41), '  ', 'Tomou o remédio?', 'Hoje tem sexo?', 'Ele te agrediu?']) expect(com(t)).toBe('Como está o tempo aí?');
+    x.avisos.pergunta = 'E a Lú, tudo bem?';
+    expect(perguntaDoAviso(x, 'Lu')).toBe('Como está o tempo aí?');
+    expect(perguntaDoAviso(x, 'Teo')).toBe('E a Lú, tudo bem?');
+    for (const t of ['Carregou a bateria?', 'Amarelo ou azul?', 'Já separou o lixo?']) expect(com(t)).toBe(t);
+  });
+  it('recusar as notificações no celular não perde a rotina escolhida', () => {
+    const e = casal();
+    A.guardarRotina(e, 'A', 4, rotinaPadrao().slice(1), false, AGORA);
+    expect(e.pessoas.A.avisos).toMatchObject({ porDia: 4, ligados: false });
+    expect(e.pessoas.A.avisos.rotina).toHaveLength(3);
+    expect(e.pessoas.A.agenda).toEqual([]);
   });
   it('o relógio adia uma vez por 30 minutos, e a volta não conta no limite', () => {
     const e = casal();
@@ -581,6 +592,11 @@ it('recalcular sem vínculo não publica nada', () => {
 
 describe('lembretes', () => {
   const H = 3_600_000;
+  const comOpcao = () => {
+    const e = casal();
+    AMBOS.forEach((q) => A.aceitarMarcarParaOutro(e, q, true, AGORA));
+    return e;
+  };
 
   it('o semanal passa para a próxima semana, sem contar falhas', () => {
     const e = casal();
@@ -598,7 +614,7 @@ describe('lembretes', () => {
   });
 
   it('pedido do par só vai ao calendário com autorização, e nenhum vai em suspensão', () => {
-    const e = casal();
+    const e = comOpcao();
     for (const autoriza of [false, true]) {
       A.pedir(e, 'A', 'x', 'lembrete', AGORA, AGORA + DIA, autoriza);
       A.responderPedido(e, 'B', e.casal.pedidos.at(-1)!.id, 'aceito', AGORA);
@@ -610,8 +626,28 @@ describe('lembretes', () => {
     for (const l of e.pessoas.B.lembretes) expect(A.podeIrAoCalendario(e, l)).toBe(false);
   });
 
-  it('só quem pediu cancela, e o lembrete sai do app do par', () => {
+  it('marcar para o outro exige os dois aceites, e desligar limpa os dois lados', () => {
     const e = casal();
+    const pedir = () => A.pedir(e, 'A', 'x', 'lembrete', AGORA, AGORA + DIA);
+    A.aceitarMarcarParaOutro(e, 'A', true, AGORA);
+    pedir();
+    expect(e.casal.pedidos).toHaveLength(0);
+    A.aceitarMarcarParaOutro(e, 'B', true, AGORA);
+    pedir();
+    A.responderPedido(e, 'B', e.casal.pedidos[0].id, 'aceito', AGORA);
+    pedir();
+    A.criarLembrete(e, 'B', 'meu', AGORA + DIA);
+    A.aceitarMarcarParaOutro(e, 'B', false, AGORA);
+    expect(e.casal.pedidos).toHaveLength(0);
+    expect(e.pessoas.B.lembretes.map((l) => l.texto)).toEqual(['meu']);
+    A.aceitarMarcarParaOutro(e, 'B', true, AGORA);
+    A.alternarPausa(e, 'A');
+    pedir();
+    expect(e.casal.pedidos).toHaveLength(0);
+  });
+
+  it('só quem pediu cancela, e o lembrete sai do app do par', () => {
+    const e = comOpcao();
     A.pedir(e, 'A', 'x', 'lembrete', AGORA, AGORA + DIA);
     const { id } = e.casal.pedidos[0];
     A.responderPedido(e, 'B', id, 'aceito', AGORA);
@@ -623,7 +659,7 @@ describe('lembretes', () => {
   });
 
   it('depois do prazo saem lembretes, pedidos sem acordo e o ritmo de tema pela metade', () => {
-    const e = casal();
+    const e = comOpcao();
     A.criarLembrete(e, 'A', 'x', AGORA + H);
     A.criarLembrete(e, 'A', 'toda semana', AGORA + H, undefined, true);
     A.pedir(e, 'A', 'combinado', 'tarefa', AGORA);

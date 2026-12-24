@@ -4,7 +4,7 @@ App para casais, iPhone e Android, feito com Expo (React Native) e TypeScript.
 
 - `npm run teste`: regras do app (níveis, segurança, avisos, relatório, percurso)
 - `npm run tipos`: verificação de tipos
-- `npm run previa`: gera `previa/`, uma versão para abrir no navegador
+- `npm run previa`: gera `previa/`, demonstração no navegador, só para demonstração. O produto é apenas iPhone e Android: não haverá versão web
 - `npm run ios` e `npm run android`: exigem uma compilação própria; o Expo Go não traz o banco cifrado
 
 ## Onde está cada coisa

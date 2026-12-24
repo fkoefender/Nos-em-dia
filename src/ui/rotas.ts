@@ -14,7 +14,7 @@ export type Rotas = {
   Contestar: { g: number };
   Respostas: { g: number };
   Momentos: undefined;
-  Lembretes: undefined;
+  Lembretes: { texto?: string };
   Contatos: undefined;
   Ativar: { passo?: 2 } | undefined;
   Proximo: undefined;

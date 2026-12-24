@@ -38,6 +38,7 @@ const novoCasal = (): Estado['casal'] => ({
   ativo: false,
   desfeito: false,
   pausas: [],
+  marcarParaOutro: [],
   niveis: {},
   historico: [],
   pedidos: [],
@@ -237,7 +238,23 @@ export function apagarTudo(e: Estado, q: Quem) {
 // ---------- Pedidos, frases e lembretes ----------
 
 export function pedir(e: Estado, de: Quem, texto: string, tipo: 'tarefa' | 'lembrete', agora: number, quando?: number, calendario = false) {
+  if (tipo === 'lembrete' && !podeMarcarParaOutro(e)) return;
   e.casal.pedidos.push({ id: novoId(), de, texto: texto.trim(), em: agora, situacao: 'enviado', tipo, quando, calendario });
+}
+
+/** O padrão é cada um marcar só para si. Marcar para o outro exige o aceite dos dois. */
+export const podeMarcarParaOutro = (e: Estado) => e.casal.ativo && !suspenso(e) && e.casal.marcarParaOutro.length === 2;
+
+/** Desligar tira do app dos dois tudo o que um marcou para o outro, sem avisar ninguém. */
+export function aceitarMarcarParaOutro(e: Estado, q: Quem, aceita: boolean, agora: number) {
+  registrarAceite(e, q, 'marcar_para_o_outro', aceita, VERSAO_ACEITE, agora);
+  e.casal.marcarParaOutro = [...e.casal.marcarParaOutro.filter((x) => x !== q), ...(aceita ? [q] : [])];
+  if (!aceita) tirarMarcadosParaOutro(e);
+}
+
+function tirarMarcadosParaOutro(e: Estado) {
+  e.casal.pedidos = e.casal.pedidos.filter((x) => x.tipo !== 'lembrete');
+  for (const q of ['A', 'B'] as Quem[]) e.pessoas[q].lembretes = e.pessoas[q].lembretes.filter((l) => l.origem !== 'par');
 }
 
 /** Quem pediu pode desistir: o pedido e o lembrete saem do app dos dois. */
@@ -390,6 +407,8 @@ export function retirarMomentos(e: Estado, q: Quem, agora: number) {
 
 /** Dados salvos por uma versão anterior recebem os campos novos. */
 export function completar(e: Estado) {
+  e.casal.marcarParaOutro ??= [];
+  if (e.casal.marcarParaOutro.length < 2) tirarMarcadosParaOutro(e);
   for (const q of ['A', 'B'] as Quem[]) {
     const nova = novaPessoa();
     const p = e.pessoas[q];
@@ -397,6 +416,15 @@ export function completar(e: Estado) {
     p.avisos = { ...nova.avisos, ...p.avisos };
     for (const m of p.momentos) if ((m.valor as string) === 'agora_nao') m.valor = 'pulou';
   }
+}
+
+/** A escolha da pessoa fica guardada mesmo quando o celular não libera as notificações. */
+export function guardarRotina(e: Estado, q: Quem, porDia: number, rotina: Pessoa['avisos']['rotina'], ligar: boolean, agora: number) {
+  const a = e.pessoas[q].avisos;
+  a.porDia = porDia;
+  a.rotina = rotina.map((m) => ({ ...m, nome: m.nome.trim() || rotinaPadrao().find((r) => r.id === m.id)!.nome })).sort((m, n) => m.hora - n.hora);
+  if (ligar && !a.ligados) Object.assign(a, { ligados: true, desde: agora, conferido: agora });
+  atualizarAgenda(e, q, agora);
 }
 
 /** Fecha as notificações que passaram sem resposta e marca os próximos dias. */

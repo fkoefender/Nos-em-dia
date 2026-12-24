@@ -121,6 +121,8 @@ export type Casal = {
   niveis: Record<number, Publicado>;
   historico: { grupo: number; nivel: Nivel; em: number }[];
   pedidos: Pedido[];
+  /** Quem aceitou a opção de marcar lembretes para o outro. Só funciona com os dois. */
+  marcarParaOutro: Quem[];
   frases: Frase[];
   trio?: Trio;
   relatorios: number[];

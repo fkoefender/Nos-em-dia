@@ -28,8 +28,14 @@ export const CONFIG_PADRAO = {
     /** Textos discretos. O primeiro é a sugestão. A pessoa também pode escrever o dela. */
     perguntas: ['Como está o tempo aí?', 'Sol ou nuvem?'],
     fraseMaximo: 40,
-    /** Começos de palavra que entregariam o assunto na tela bloqueada, sem acento. */
-    reveladoras: ['amad', 'amor', 'amar', 'ama', 'relac', 'casal', 'casament', 'casad', 'namor', 'marido', 'mulher', 'espos', 'parceir', 'conjuge', 'sentind', 'sentiment'],
+    /** Começos de palavra que entregariam o assunto ou um dado sensível na tela bloqueada, sem acento. */
+    reveladoras: [
+      'amad', 'amor', 'relac', 'casal', 'casament', 'casad', 'namor', 'marido', 'mulher', 'espos', 'parceir', 'conjuge', 'sentind', 'sentiment',
+      'traic', 'traiu', 'divorc', 'separac', 'ciume', 'saude', 'doente', 'doenc', 'remedi', 'medic', 'terap', 'psico', 'psiqu', 'depress', 'ansied', 'ansios',
+      'gravid', 'gravidez', 'abort', 'cancer', 'hospita', 'menstru', 'sexo', 'sexu', 'tesao', 'transar', 'camisinha', 'libido', 'nudes', 'intimid',
+      'violen', 'agress', 'agredi', 'ameac', 'estupr', 'abuso', 'abusa', 'espanc', 'apanhou', 'suicid', 'droga',
+    ],
+    reveladorasInteiras: ['ama', 'amar', 'amo', 'sex', 'nude', 'hiv', 'aids', 'medo', 'briga', 'brigas', 'brigou', 'bateu', 'bater', 'morrer', 'matar'],
     horasEntre: 2,
     /** Quanto o horário varia em volta do momento informado, em horas. */
     folga: 0.5,

@@ -122,16 +122,19 @@ export function mapaDaSemana(momentos: Momento[], rotina: MomentoRotina[], agora
 }
 
 /** A frase própria não pode entregar o assunto a quem olhar a tela bloqueada. */
-export function fraseDiscreta(t: string): boolean {
-  const palavras = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z]+/);
-  return !palavras.some((x) => config.avisos.reveladoras.some((r) => (r.length > 3 ? x.startsWith(r) : x === r)));
+const palavras = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+export function fraseDiscreta(t: string, apelidoPar = ''): boolean {
+  const c = config.avisos;
+  const nome = palavras(apelidoPar);
+  const proibidas = [...c.reveladorasInteiras, ...nome.filter((x) => nome.length === 1 || x.length > 2)];
+  return !palavras(t).some((x) => proibidas.includes(x) || c.reveladoras.some((r) => x.startsWith(r)));
 }
 
 /** A notificação é sempre discreta: vale um texto da lista ou uma frase própria que passe na regra. */
-export function perguntaDoAviso(p: Pessoa): string {
+export function perguntaDoAviso(p: Pessoa, apelidoPar = ''): string {
   const t = p.avisos.pergunta?.trim();
   const c = config.avisos;
-  return t && t.length <= c.fraseMaximo && fraseDiscreta(t) ? t : c.perguntas[0];
+  return t && t.length <= c.fraseMaximo && fraseDiscreta(t, apelidoPar) ? t : c.perguntas[0];
 }
 
 /** O que perguntar no app a quem deixou notificações sem resposta. O app nunca reduz sozinho. */
