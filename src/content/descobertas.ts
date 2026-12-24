@@ -75,7 +75,7 @@ export const DESCOBERTAS = {
     'Os dois aceitaram. Agora ele está no espaço de vocês.',
   ],
   /** {obrigado} vira Obrigado ou Obrigada, à escolha de quem envia. */
-  agradecer: ['{obrigado} por isso.', 'Eu percebi. {obrigado}.', 'Isso me ajudou hoje.', 'Gostei muito do que você fez.', 'Valeu por lembrar.'],
+  agradecer: ['{obrigado} por isso.', 'Eu percebi. {obrigado}.', 'Isso me ajudou hoje.', 'Gostei muito do que você fez.', 'Valeu por pensar nisso.'],
   relatorio: [
     'O que andou bem: vocês criaram {combinados} juntos.',
     'Nesta semana, {temaNovo} ganhou um retrato novo.',

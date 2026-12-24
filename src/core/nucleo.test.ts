@@ -644,4 +644,16 @@ describe('lembretes', () => {
     const textos = [T.TITULO_LEMBRETE, ...Object.values(T.CALENDARIO), ...T.GESTOS.flatMap((g) => [g.nome, g.convite])].join(' ');
     expect(textos).not.toMatch(/esque[cç]|atrasad|pendente/i);
   });
+
+  it('cada item pode ser apagado sozinho: combinado por qualquer um, o resto só por quem escreveu', () => {
+    const e = casal();
+    A.pedir(e, 'A', 'x', 'tarefa', AGORA);
+    A.responderPedido(e, 'B', e.casal.pedidos[0].id, 'aceito', AGORA);
+    A.podeLevar(e, 'A', 'frase', 1, AGORA);
+    A.apagarItem(e, 'B', 'frase', e.casal.frases[0].id);
+    expect(e.casal.frases).toHaveLength(1);
+    A.apagarItem(e, 'A', 'frase', e.casal.frases[0].id);
+    A.apagarItem(e, 'B', 'combinado', e.casal.pedidos[0].id);
+    expect([e.casal.frases.length, e.casal.pedidos.length, e.casal.ativo]).toEqual([0, 0, true]);
+  });
 });

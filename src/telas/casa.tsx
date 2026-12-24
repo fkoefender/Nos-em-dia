@@ -374,6 +374,7 @@ function Relatorio() {
             ) : (
               <Agradecer id={t.id} />
             )}
+            <Apagar tipo="combinado" id={t.id} nome={t.texto} />
           </Bloco>
         );
       })}
@@ -391,6 +392,19 @@ function Relatorio() {
         {e.casal.relatorios.length ? `Guardados: ${e.casal.relatorios.slice(-4).map(dataCurta).join(', ')}. ` : ''}Um relatório novo chega aos domingos, às 18h. Você pode gerar outro quando quiser.
       </T>
     </Tela>
+  );
+}
+
+function Apagar({ tipo, id, nome }: { tipo: Parameters<typeof A.apagarItem>[2]; id: string; nome: string }) {
+  const { eu, agir } = useLoja();
+  const [certeza, setCerteza] = useState(false);
+  if (!certeza) return <Botao jeito="texto" texto="Apagar" leitura={`Apagar ${nome}`} onPress={() => setCerteza(true)} />;
+  return (
+    <Bloco fundo={cor.solClaro}>
+      <T>{tipo === 'combinado' ? 'Este combinado e o agradecimento somem do app para vocês dois. Não dá para desfazer.' : tipo === 'guardado' ? 'Este trecho some do app. Não dá para desfazer.' : 'Some do app, também do que aparece para o seu par. Não dá para desfazer.'}</T>
+      <Botao texto="Apagar agora" onPress={() => agir((x) => A.apagarItem(x, eu, tipo, id))} />
+      <Botao jeito="texto" texto="Voltar" onPress={() => setCerteza(false)} />
+    </Bloco>
   );
 }
 
@@ -448,6 +462,7 @@ function Historia() {
   const [texto, setTexto] = useState('');
   const fora = !e.casal.ativo || suspenso(e);
   const feitos = GRUPOS.filter((g) => rodadaPronta(p.grupos[g.id]));
+  const frases = e.casal.frases.filter((f) => f.de === eu);
   const doCasal = (['A', 'B'] as const).flatMap((q) => e.pessoas[q].desejos.filter((d) => d.doCasal).map((d) => ({ ...d, de: e.pessoas[q].apelido })));
   return (
     <Tela>
@@ -475,6 +490,7 @@ function Historia() {
                 ))}
               </View>
               {e.casal.ativo ? <Escolha quadrado marcado={d.doCasal} texto="Mostrar também em Nossa história" onPress={() => agir((x) => { const y = x.pessoas[eu].desejos.find((z) => z.id === d.id)!; y.doCasal = !y.doCasal; })} /> : null}
+              <Apagar tipo="sonho" id={d.id} nome={d.texto} />
             </Bloco>
           ))}
           <Campo rotulo="Novo sonho ou desejo" valor={texto} mudar={setTexto} dica="Um sonho ou desejo de hoje" linhas={2} />
@@ -483,7 +499,19 @@ function Historia() {
             setTexto('');
           }} />
           <T tipo="sub" style={{ marginTop: 10 }}>Pensamentos guardados</T>
-          {p.guardados.length ? p.guardados.map((g) => <T key={g.id}>“{g.texto}” ({dataCurta(g.em)})</T>) : <T>Nas conversas, toque em Guardar para manter um trecho aqui.</T>}
+          {p.guardados.length ? p.guardados.map((g) => (
+            <Bloco key={g.id}>
+              <T>“{g.texto}” ({dataCurta(g.em)})</T>
+              <Apagar tipo="guardado" id={g.id} nome={g.texto} />
+            </Bloco>
+          )) : <T>Nas conversas, toque em Guardar para manter um trecho aqui.</T>}
+          {frases.length ? <T tipo="sub" style={{ marginTop: 10 }}>Frases que você levou para o casal</T> : null}
+          {frases.map((f) => (
+            <Bloco key={f.id}>
+              <T>“{f.texto}”</T>
+              <Apagar tipo="frase" id={f.id} nome={f.texto} />
+            </Bloco>
+          ))}
           <T tipo="sub" style={{ marginTop: 10 }}>Suas respostas por tema</T>
           {feitos.length ? null : <T>Elas aparecem aqui depois do primeiro grupo.</T>}
           <View>
@@ -518,7 +546,12 @@ function Historia() {
           <T tipo="sub" style={{ marginTop: 10 }}>Sonhos que vocês dividiram</T>
           {doCasal.length ? doCasal.map((d) => <T key={d.id}>{d.texto} ({d.de}). {SITUACAO[d.situacao]}.</T>) : <T>Cada um escolhe o que mostrar aqui.</T>}
           <T tipo="sub" style={{ marginTop: 10 }}>Combinados que vocês criaram</T>
-          {combinados(e).map((x) => <T key={x.id}>{x.proposta ?? x.texto}, {dataCurta(x.em)}</T>)}
+          {combinados(e).map((x) => (
+            <Bloco key={x.id}>
+              <T>{x.proposta ?? x.texto}, {dataCurta(x.em)}</T>
+              <Apagar tipo="combinado" id={x.id} nome={x.proposta ?? x.texto} />
+            </Bloco>
+          ))}
         </>
       )}
     </Tela>

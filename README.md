@@ -21,6 +21,7 @@ App para casais, iPhone e Android, feito com Expo (React Native) e TypeScript.
 - IA: as conversas usam perguntas prontas. Toda resposta da IA passa por `conferirLinha` e `lerSinais`
 - Dados do par: até os dois aceitarem, respostas só no aparelho, com cópia de segurança opcional e cifrada com chave que a empresa não tem; o servidor só calcula depois do aceite dos dois. À empresa de IA nunca vão apelido, login, checagem de segurança, respostas do par nem o código do painel
 - Baixar os próprios dados em arquivo (hoje só aparecem na tela) e a pergunta depois de 12 meses sem uso
+- No servidor, a limpeza por prazo (`config.retencao`) precisa rodar na data, mesmo com o app fechado
 - Relatório individual e os 14 dias de quem ainda está sem o par: hoje o plano começa só com o casal vinculado
 - Login real, assinatura, sinal de idade das lojas, widget e trava por rosto ou digital
 - Agente de IA que responde a quem contesta (hoje a conversa usa perguntas prontas, e o pedido fica só no aparelho)

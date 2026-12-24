@@ -250,6 +250,18 @@ export function cancelarPedido(e: Estado, q: Quem, id: string) {
 export const pedidosAbertos = (e: Estado, agora: number) =>
   e.casal.pedidos.filter((p) => (p.situacao === 'enviado' || p.situacao === 'outra_proposta') && agora - p.em <= config.pedidoDias * DIA);
 
+/**
+ * Apaga um item só, sem mexer no resto. O combinado é dos dois, então qualquer um apaga,
+ * e o agradecimento vai junto. O resto só sai pela mão de quem escreveu.
+ */
+export function apagarItem(e: Estado, q: Quem, tipo: 'combinado' | 'frase' | 'sonho' | 'guardado', id: string) {
+  const p = e.pessoas[q];
+  if (tipo === 'combinado') e.casal.pedidos = e.casal.pedidos.filter((x) => x.id !== id || x.tipo !== 'tarefa' || x.situacao !== 'aceito');
+  else if (tipo === 'frase') e.casal.frases = e.casal.frases.filter((x) => x.id !== id || x.de !== q);
+  else if (tipo === 'sonho') p.desejos = p.desejos.filter((x) => x.id !== id);
+  else p.guardados = p.guardados.filter((x) => x.id !== id);
+}
+
 /** Quem recebeu responde ao pedido; quem pediu responde à outra proposta. */
 export function responderPedido(e: Estado, q: Quem, id: string, r: 'aceito' | 'recusado' | 'outra_proposta', agora: number, proposta?: string) {
   const p = e.casal.pedidos.find((x) => x.id === id);

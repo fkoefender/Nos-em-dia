@@ -50,10 +50,11 @@ export function T({ tipo = 'corpo', children, style }: { tipo?: Tipo; children: 
   );
 }
 
-export function Botao({ texto, onPress, jeito = 'cheio', desligado, style }: { texto: string; onPress: () => void; jeito?: 'cheio' | 'contorno' | 'texto'; desligado?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Botao({ texto, onPress, jeito = 'cheio', desligado, style, leitura }: { texto: string; onPress: () => void; jeito?: 'cheio' | 'contorno' | 'texto'; desligado?: boolean; /** Nome para leitor de tela, quando o texto sozinho não basta. */ leitura?: string; style?: StyleProp<ViewStyle> }) {
   return (
     <Toque
       accessibilityRole="button"
+      accessibilityLabel={leitura}
       accessibilityState={{ disabled: !!desligado }}
       disabled={desligado}
       onPress={onPress}
