@@ -94,6 +94,8 @@ export function Voce() {
 }
 
 export function Momentos() {
+  // O sentido só aparece se a pessoa pedir: alguém pode estar olhando a tela.
+  const [sentido, setSentido] = useState(false);
   const { p, eu, par, agora, agir, e } = useLoja();
   const nav = useNavigation();
   const [semana, setSemana] = useState(0);
@@ -124,7 +126,8 @@ export function Momentos() {
         </Bloco>
       )}
       <T tipo="titulo">Só você vê este mapa</T>
-      <T>Sol quer dizer “estou me sentindo amado(a)”. Nuvem quer dizer “não estou me sentindo amado(a)”.</T>
+      <Botao jeito="texto" texto={sentido ? 'Esconder' : 'O que querem dizer o sol e a nuvem?'} onPress={() => setSentido(!sentido)} />
+      {sentido ? <T>Sol: {ATIVAR.sol} Nuvem: {ATIVAR.nuvem}</T> : null}
       <View accessibilityLabel="Mapa da semana" style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row' }}>
           <View style={{ width: 88 }} />

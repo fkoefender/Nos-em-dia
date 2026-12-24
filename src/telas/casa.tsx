@@ -83,8 +83,8 @@ function CartaoMomento() {
         <>
           <T tipo="sub">Como está agora?</T>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            {([['sol', 'Sol', 'Estou me sentindo amado(a)'], ['nuvem', 'Nuvem', 'Não estou me sentindo amado(a)']] as const).map(([v, nome, sentido]) => (
-              <Toque key={v} accessibilityRole="button" accessibilityLabel={`${nome}: ${sentido}`} onPress={() => marcar(v)} style={({ pressed }) => ({ flex: 1, borderRadius: 16, padding: 14, alignItems: 'center', gap: 4, backgroundColor: v === 'sol' ? cor.solClaro : cor.ceuClaro, opacity: pressed ? 0.7 : 1 })}>
+            {([['sol', 'Sol'], ['nuvem', 'Nuvem']] as const).map(([v, nome]) => (
+              <Toque key={v} accessibilityRole="button" accessibilityLabel={nome} onPress={() => marcar(v)} style={({ pressed }) => ({ flex: 1, borderRadius: 16, padding: 14, alignItems: 'center', gap: 4, backgroundColor: v === 'sol' ? cor.solClaro : cor.ceuClaro, opacity: pressed ? 0.7 : 1 })}>
                 {v === 'sol' ? <Sol /> : <Nuvem />}
                 <T tipo="forte">{nome}</T>
               </Toque>
