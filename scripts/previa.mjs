@@ -16,6 +16,8 @@ if (js.includes('"/assets/')) throw new Error('Sobrou um arquivo externo na pré
 rmSync('previa', { recursive: true, force: true });
 mkdirSync('previa');
 writeFileSync('previa/app.js', js);
+// O casal inventado da simulação de 13 semanas. Fica fora do app: só a prévia carrega este arquivo. Nos testes locais (file:) ele não abre sozinho.
+writeFileSync('previa/base.js', `globalThis.casal13=${readFileSync('scripts/casal-13-semanas.json', 'utf8').trim()};globalThis.casal13.abrir=location.protocol!=='file:';\n`);
 writeFileSync(
   'previa/index.html',
   `<!DOCTYPE html>
@@ -36,6 +38,7 @@ textarea:focus-visible,input:focus-visible{outline:none}
 </head>
 <body>
 <div id="root"><p id="abrindo">Abrindo Nós em Dia…</p></div>
+<script src="base.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>

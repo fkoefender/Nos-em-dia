@@ -9,10 +9,15 @@ import { pontos, sentirPraticar } from '../core/niveis';
 import { marcarVisto } from '../core/descobertas';
 import { DIA } from '../core/seguranca';
 import type { Estado, Quem } from '../core/tipos';
+import { gravar, ler } from '../nativo/guardar';
 import { Botao, T } from './base';
 import { useLoja } from './loja';
 import type { Rotas } from './rotas';
 import { cor, LARGURA } from './tema';
+
+const base = globalThis as { casal13?: { em: number; estado: Estado; abrir: boolean } };
+const JA_ABRIU = 'previa-13-semanas';
+const ANTES = 'previa-antes-das-13';
 
 /** Barra que só existe na prévia: troca de pessoa, passa o tempo e preenche respostas inventadas. */
 export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Rotas> }) {
@@ -35,6 +40,50 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
     };
     window.addEventListener('nosemdia:mostrar', mostrar);
     return () => window.removeEventListener('nosemdia:mostrar', mostrar);
+  });
+  /** Lua e Teo depois de 13 semanas. O que estava na prévia fica guardado, para dar para voltar. */
+  const abrir13 = () => {
+    if (!base.casal13) return;
+    if (e.pessoas.A.entrou && !antes) {
+      const x = JSON.stringify(e);
+      setAntes(x);
+      void gravar(ANTES, x);
+    }
+    void gravar(JA_ABRIU, 'sim');
+    const novo: Estado = { ...A.estadoInicial(), ...JSON.parse(JSON.stringify(base.casal13.estado)) };
+    A.completar(novo);
+    // Nos primeiros dias, as datas são as de hoje. Depois, a prévia abre no dia em que a simulação terminou.
+    const passou = Date.now() - base.casal13.em;
+    novo.relogio = passou >= 0 && passou < 7 * DIA ? 0 : -passou;
+    trocarTudo(novo);
+    setAberto(false);
+    ir('Casa');
+  };
+  const voltarAoMeu = () => {
+    if (!antes) return;
+    const novo: Estado = { ...A.estadoInicial(), ...JSON.parse(antes) };
+    A.completar(novo);
+    setAntes('');
+    void gravar(ANTES, '');
+    trocarTudo(novo);
+    setAberto(false);
+    ir('Casa');
+  };
+  const [antes, setAntes] = useState('');
+  // Na primeira vez, a prévia abre sozinha com as 13 semanas, assim que as telas estiverem prontas.
+  const [abrirJa, setAbrirJa] = useState(false);
+  useEffect(() => {
+    let espera: ReturnType<typeof setInterval> | undefined;
+    void Promise.all([ler(ANTES), ler(JA_ABRIU)]).then(([a, ja]) => {
+      setAntes(a ?? '');
+      if (base.casal13?.abrir && !ja) espera = setInterval(() => nav.isReady() && (clearInterval(espera), setAbrirJa(true)), 50);
+    });
+    return () => clearInterval(espera);
+  }, [nav]);
+  useEffect(() => {
+    if (!abrirJa) return;
+    setAbrirJa(false);
+    abrir13();
   });
   const trocar = () => {
     agir((x, em) => {
@@ -119,7 +168,9 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
                 <Botao key={t} jeito="contorno" texto={t as string} onPress={() => { agir((x) => { x.relogio += (d as number) * DIA; A.limparVencidos(x, Date.now() + x.relogio); }); setAberto(false); }} />
               ))}
             </View>
-            <Botao texto="Abrir o casal de exemplo" onPress={() => { trocarTudo(A.casalDeExemplo(Date.now())); setAberto(false); ir('Casa'); }} />
+            {base.casal13 ? <Botao texto="Abrir Lua e Teo depois de 13 semanas" onPress={abrir13} /> : null}
+            {antes ? <Botao jeito="contorno" texto="Voltar ao que eu tinha antes das 13 semanas" onPress={voltarAoMeu} /> : null}
+            <Botao jeito="contorno" texto="Abrir o casal de exemplo" onPress={() => { trocarTudo(A.casalDeExemplo(Date.now())); setAberto(false); ir('Casa'); }} />
             <Botao jeito="contorno" texto="Recomeçar do zero" onPress={() => { trocarTudo(A.estadoInicial()); setAberto(false); ir('Entrada'); }} />
             <Botao jeito="texto" texto="Fechar" onPress={() => setAberto(false)} />
           </ScrollView>
