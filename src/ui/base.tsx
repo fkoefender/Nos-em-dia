@@ -85,9 +85,9 @@ export function Campo({ valor, mudar, dica, rotulo, linhas = 3, maximo = 600 }: 
   );
 }
 
-export function Escolha({ marcado, texto, onPress, quadrado }: { marcado: boolean; texto: string; onPress: () => void; quadrado?: boolean }) {
+export function Escolha({ marcado, texto, onPress, quadrado, sigiloso }: { sigiloso?: boolean; marcado: boolean; texto: string; onPress: () => void; quadrado?: boolean }) {
   return (
-    <Toque tipo="escolha" accessibilityRole={quadrado ? 'checkbox' : 'radio'} accessibilityState={{ checked: marcado }} aria-checked={marcado} onPress={onPress} style={({ pressed }) => [s.escolha, marcado && s.escolhaMarcada, pressed && { opacity: 0.8 }]}>
+    <Toque tipo="escolha" sigiloso={sigiloso} accessibilityRole={quadrado ? 'checkbox' : 'radio'} accessibilityState={{ checked: marcado }} aria-checked={marcado} onPress={onPress} style={({ pressed }) => [s.escolha, marcado && s.escolhaMarcada, pressed && { opacity: 0.8 }]}>
       {quadrado ? (
         <View style={[s.caixa, marcado && { backgroundColor: cor.tinta }]}>
           {marcado ? (

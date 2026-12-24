@@ -18,7 +18,7 @@ import { antesEHoje, fotoDoCasal, montarRelatorio, oQueMudou, sinaisDaSemana, ty
 import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
-import { Contagem, GraficoMeu, GraficoNiveis, NOME_DIRECAO, TodosAndando } from '../ui/grafico';
+import { Contagem, GraficoMeu, GraficoNiveis, fraseDoCaminho, TodosAndando } from '../ui/grafico';
 import { Descoberta } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
@@ -214,7 +214,7 @@ function CartaoTema({ t }: { t: TemaMedido }) {
       {confirmar ? <T>{FALTA_CONFIRMAR.texto}{minha?.revisadoEm ? ' Você já reviu as suas.' : ''}</T> : null}
       {t.situacao === 'comecar' && minha && !minha.pulada ? <T>Você já respondeu. {ESPERA}</T> : null}
       {acao && !vazio ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}
-      {t.direcao ? <T tipo="pequeno">{t.direcao === 'primeira' ? PRIMEIRA_MEDICAO(NOME_NIVEL[t.passo === 'alinhando' ? 'alinhados' : 'desalinhados'], t.nivel === 'afastando') : NOME_DIRECAO[t.direcao]}{t.valeAtualizar ? ` Medido há ${Math.floor((agora - t.medicoes.at(-1)!.em) / DIA)} dias.` : ''}</T> : null}
+      {t.direcao ? <T tipo="pequeno">{t.direcao === 'primeira' ? PRIMEIRA_MEDICAO : fraseDoCaminho(t.direcao, t.passo!, t.medicoes.at(-2)?.passo)}{t.valeAtualizar ? ` Medido há ${Math.floor((agora - t.medicoes.at(-1)!.em) / DIA)} dias.` : ''}</T> : null}
       {t.valeAtualizar && !acao && minha && !rodadaAberta(p.grupos[t.grupo]) && agora - minha.fim! > config.diasValeAtualizar * DIA ? <Botao texto="Atualizar este tema" leitura={`Atualizar este tema: ${t.nome}`} onPress={() => nav.navigate('Perguntas', { g: t.grupo })} /> : null}
       {acao ? null : <Botao jeito="contorno" texto={chamada(t)} leitura={`${chamada(t)}: ${t.nome}`} onPress={() => nav.navigate('Grupo', { g: t.grupo })} />}
     </Bloco>

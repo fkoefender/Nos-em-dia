@@ -149,7 +149,11 @@ export function corrigirResposta(e: Estado, q: Quem, g: number, id: number, cena
   if (cena === null) {
     delete r.revistas[id];
     if (r.respostas[id]) Object.assign(r.respostas[id], { cena: null, tipo: 'nao_sei' });
-  } else r.revistas[id] = cena;
+  } else {
+    // Só entra na conta o que tem registro na rodada, mesmo sem resposta.
+    r.respostas[id] ??= { cena: null, tipo: 'nao_sei', versao: pergunta(id).versao };
+    r.revistas[id] = cena;
+  }
   e.pessoas[q].grupos[g].versao++;
   if (pergunta(id).seguranca && cena !== null && cena <= 1) e.pessoas[q].checagemPendente = true;
   recalcular(e, g, agora);

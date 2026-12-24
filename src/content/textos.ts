@@ -88,8 +88,8 @@ export const SIGNIFICADO = {
   desalinhados: 'Pelo menos uma pessoa está mal, ou os dois vivem relações diferentes.',
 };
 
-/** Sem medição anterior não há subida nem queda: diz só de que lado o tema está. */
-export const PRIMEIRA_MEDICAO = (lado: string, meio: boolean) => `Primeira medição${meio ? `: vocês estão mais perto de ${lado}` : ''}. O movimento aparece quando vocês refizerem o tema.`;
+/** O texto só cita a posição em que o tema está. Outra posição só aparece quando ele passou de uma para a outra. */
+export const PRIMEIRA_MEDICAO = 'Primeira medição. O movimento aparece quando vocês refizerem o tema.';
 
 /** Quando as respostas não bastam para ter certeza do nível. */
 export const FALTA_CONFIRMAR = {

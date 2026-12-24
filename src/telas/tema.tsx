@@ -33,6 +33,7 @@ export function Tema() {
   const pronta = rodadaPronta(p.grupos[g]);
   const aberta = rodadaAberta(p.grupos[g]);
   const [aviso, setAviso] = useState('');
+  const [vendo, setVendo] = useState(false);
   const liberado = A.temaLiberado(e, g);
   const explica = {
     comecar: ESPERA,
@@ -112,7 +113,8 @@ export function Tema() {
       {temConversa ? (
         <>
           {v.situacao !== 'comecar' ? <Botao jeito="contorno" texto="Não concordo" onPress={() => nav.navigate('Contestar', { g })} /> : null}
-          <Botao jeito="contorno" texto="Ver minhas respostas" onPress={() => nav.navigate('Respostas', { g })} />
+          <Botao jeito="contorno" texto={vendo ? 'Esconder minhas respostas' : 'Ver minhas respostas'} leitura={`${vendo ? 'Esconder' : 'Ver'} minhas respostas de ${G.nome}`} onPress={() => setVendo(!vendo)} />
+          {vendo ? <Bloco><MinhasRespostas g={g} /></Bloco> : null}
         </>
       ) : null}
       {pronta && !aberta ? <Botao jeito="texto" texto={pronta.pulada ? 'Responder este tema' : 'Refazer as 10 perguntas'} desligado={!liberado} onPress={() => nav.navigate('Perguntas', { g })} /> : null}
@@ -122,20 +124,26 @@ export function Tema() {
 
 export function Respostas() {
   const { g } = useRoute<RouteProp<Rotas, 'Respostas'>>().params;
+  return <Tela voltar titulo={grupo(g).nome}><MinhasRespostas g={g} /></Tela>;
+}
+
+/** As respostas da própria pessoa em um tema. Aparece também dentro da página do tema, por isso nenhum toque daqui entra no registro das telas do casal. */
+function MinhasRespostas({ g }: { g: number }) {
   const { eu, p, agir } = useLoja();
   const nav = useNavigation();
   const [mudando, setMudando] = useState<number | null>(null);
   const rodadas = p.grupos[g]?.rodadas.filter((r) => r.fim) ?? [];
   const atual = rodadas.at(-1);
-  if (!atual) return <Tela voltar titulo={grupo(g).nome}><T>Você ainda não respondeu este tema.</T></Tela>;
+  if (!atual) return <T>Você ainda não respondeu este tema.</T>;
   const antes = rodadas.at(-2);
   const texto = (id: number, r: typeof atual) => {
     const c = r.revistas[id] ?? r.respostas[id]?.cena;
     return c == null ? 'Sem resposta' : pergunta(id).cenas[c];
   };
   return (
-    <Tela voltar titulo={grupo(g).nome}>
-      <T tipo="titulo">Só você vê esta página</T>
+    <>
+      <T tipo="titulo">Suas respostas em {grupo(g).nome}</T>
+      <T tipo="pequeno">Só você vê.</T>
       {grupo(g).perguntas.filter((q) => !q.seguranca).map((q) => {
         const original = atual.respostas[q.id]?.cena;
         const nova = atual.marcadas?.includes(q.id) ? RETOMADA[q.id] : undefined;
@@ -158,6 +166,7 @@ export function Respostas() {
               q.cenas.map((_, i) => A.ordemDasCenas(eu, q.id, 99)[i]).map((c) => (
                 <Escolha
                   key={c}
+                  sigiloso
                   marcado={(nova ? original : atual.revistas[q.id] ?? original) === c}
                   texto={q.cenas[c]}
                   onPress={() => {
@@ -171,13 +180,13 @@ export function Respostas() {
                 />
               ))
             ) : (
-              <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Corrigir" onPress={() => setMudando(q.id)} />
+              <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} sigiloso texto={(atual.revistas[q.id] ?? original) == null ? 'Responder' : 'Corrigir'} onPress={() => setMudando(q.id)} />
             )}
           </View>
         );
       })}
       <T tipo="pequeno">O nível do casal só muda quando os dois tiverem atualizado o tema.</T>
-    </Tela>
+    </>
   );
 }
 

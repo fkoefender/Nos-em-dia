@@ -126,6 +126,15 @@ describe('casal', () => {
     responderTudo(e, 'B', 1, [null, 3, 3, 3, 3, 3, 3, 3, 3, 3]);
     expect(visaoDoGrupo(e, 1, AGORA).situacao).toBe('sem_nivel');
   });
+  it('completar o que faltava, na lista das próprias respostas, traz o nível', () => {
+    const e = casal();
+    responderTudo(e, 'A', 1, [3, 3, 3, 3, 3, 3, 3, null, null, null]);
+    responderTudo(e, 'B', 1, [null, 3, 3, 3, 3, 3, 3, 3, 3, 3]);
+    delete e.pessoas.A.grupos[1].rodadas[0].respostas[8];
+    for (const id of [8, 9, 10]) A.corrigirResposta(e, 'A', 1, id, 3, AGORA);
+    A.corrigirResposta(e, 'B', 1, 1, 3, AGORA);
+    expect(visaoDoGrupo(e, 1, AGORA).nivel).toBe('alinhados');
+  });
   it('a visão do casal nunca leva nota nem quem mudou', () => {
     const e = casal();
     AMBOS.forEach((q) => responderTudo(e, q, 1, dez(3)));

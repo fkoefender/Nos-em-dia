@@ -6,14 +6,12 @@ import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaPronta, suspenso } from '../core/casal';
 import { combinados, lembrancas } from '../core/descobertas';
 import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
-import { medirCasal } from '../core/medicao';
 import { antesEHoje, COMECO, compararCom, datasParaComparar, semanasDeMomentos, type Comparado as TemaComparado, type Mudanca } from '../core/relatorio';
-import { diasDeHistorico, planoDoCasal } from '../core/assinatura';
+import { diasDeHistorico, planoDoCasal, precisaAssinar } from '../core/assinatura';
 import { DIA } from '../core/seguranca';
 import type { Desejo, Passo } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
-import { TodosAndando } from '../ui/grafico';
 import { Descoberta } from '../ui/prazer';
 import { dataCurta, diaMes, semanaOuMais, mesDe } from '../ui/tempo';
 import { cor } from '../ui/tema';
@@ -103,7 +101,13 @@ function Comparar() {
   const datas = datasParaComparar(e, agora);
   const [escolhida, setEscolhida] = useState<number | null>(null);
   const [todas, setTodas] = useState(false);
-  if (!datas.length) return null;
+  if (precisaAssinar(e, agora)) return null;
+  if (!datas.length) return (
+    <>
+      <T tipo="sub">Antes e agora</T>
+      <T>{e.casal.historico.length ? 'A comparação de cada tema aparece aqui depois do próximo relatório guardado.' : 'O primeiro retrato aparece quando os dois responderem ao mesmo tema.'}</T>
+    </>
+  );
   // A pergunta mais útil é "de onde viemos?": o começo de cada tema ou, quando ele ficou fora dos dias do plano, o dia mais antigo. O Essencial compara só com o último relatório.
   const desdeOComeco = Math.min(...e.casal.historico.map((h) => h.em)) >= agora - diasDeHistorico(e, agora) * DIA;
   const opcoes = planoDoCasal(e, agora)?.plano === 'essencial' ? datas : desdeOComeco ? [COMECO, ...datas] : [datas.at(-1)!, ...datas.slice(0, -1)];
@@ -114,7 +118,7 @@ function Comparar() {
   const lista = [...temas].sort((a, b) => ordem(a) - ordem(b));
   return (
     <>
-      <T tipo="sub" style={{ marginTop: 10 }}>Comparar com antes</T>
+      <T tipo="sub">Antes e agora</T>
       {opcoes.length > 1 ? (
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {opcoes.slice(0, todas ? undefined : 5).map((d) => <Pilula key={d} texto={d === COMECO ? 'O começo de cada tema' : dataCurta(d)} marcada={d === em} onPress={() => setEscolhida(d)} />)}
@@ -139,7 +143,7 @@ function LinhaDoTempo({ marcos }: { marcos: Marco[] }) {
   if (!marcos.length) return null;
   return (
     <>
-      <T tipo="sub">Linha do tempo</T>
+      <T tipo="sub" style={{ marginTop: 10 }}>Linha do tempo</T>
       <View>
         {marcos.slice(0, tudo ? undefined : 6).map((m, i, l) => (
           <View key={`${m.em}-${m.texto}`} style={{ flexDirection: 'row', gap: 14 }}>
@@ -167,8 +171,6 @@ export function Historia() {
   const fora = !e.casal.ativo || suspenso(e);
   const linha = lado === 'minha' ? minhaLinha(e, eu) : nossaLinha(e, agora);
   const [todas, setTodas] = useState(false);
-  const medicao = medirCasal(e, agora);
-  const medidos = medicao?.temas.filter((t) => t.medicoes.length) ?? [];
   const mudancas = antesEHoje(p);
   const semanas = semanasDeMomentos(p);
   const feitos = GRUPOS.filter((g) => rodadaPronta(p.grupos[g.id]));
@@ -248,11 +250,9 @@ export function Historia() {
         </>
       ) : (
         <>
-          <T tipo="sub">Como cada tema mudou</T>
-          {medidos.length ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
-          <TodosAndando temas={medicao?.temas ?? GRUPOS.map((g) => ({ nome: g.nome, medicoes: [] }))} agora={agora} />
-          <LinhaDoTempo key="nossa" marcos={linha} />
+          {/* A posição de agora fica no Relatório. Aqui fica o caminho desde o começo, para as duas abas não repetirem o mesmo painel. */}
           <Comparar />
+          <LinhaDoTempo key="nossa" marcos={linha} />
           <T tipo="sub" style={{ marginTop: 10 }}>Relatórios guardados</T>
           {e.casal.relatorios.length ? null : <T>Ao guardar um relatório, ele fica aqui para vocês abrirem quando quiserem.</T>}
           <View>

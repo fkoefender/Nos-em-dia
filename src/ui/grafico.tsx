@@ -18,7 +18,11 @@ import { cor } from './tema';
 const FAIXAS: { id: Passo; nome: string }[] = (['desalinhados', 'desalinhando', 'alinhando', 'alinhados'] as const).map((id) => ({ id, nome: NOME_NIVEL[id] }));
 /** Em que ponto da pista, contado em colunas. */
 const lugarDoPasso = (p: Passo) => FAIXAS.findIndex((c) => c.id === p) + 0.5;
-export const NOME_DIRECAO: Record<Exclude<Direcao, 'primeira'>, string> = { revista: 'Mesma medição, com as respostas novas.', perto: 'Mais perto que na anterior.', igual: 'Quase igual à anterior.', longe: 'Mais longe que na anterior.' };
+/** De onde o tema veio, sempre com o nome da posição em que ele está. */
+export function fraseDoCaminho(direcao: Exclude<Direcao, 'primeira'>, hoje: Passo, antes?: Passo): string {
+  if (antes && antes !== hoje) return `${direcao === 'revista' ? 'Com as respostas revistas, passou' : 'Passou'} de ${NOME_NIVEL[antes]} para ${NOME_NIVEL[hoje]}.`;
+  return `Continua em ${NOME_NIVEL[hoje]}${{ revista: ', com as respostas revistas', perto: ', mais perto que na anterior', igual: ', quase igual à anterior', longe: ', mais longe que na anterior' }[direcao]}.`;
+}
 /** O período em que cada medição valeu. Duas no mesmo dia: a primeira leva a hora. A que começou antes do histórico do plano só diz até quando foi. */
 const quando = (em: number, proxima: number | undefined, agora: number, janela: number) => {
   if (!proxima) return semanaOuMais(em, agora);
