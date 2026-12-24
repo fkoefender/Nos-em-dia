@@ -13,6 +13,8 @@ export function telaAberta(nome: string) {
   tela = nome;
   aberta = Date.now();
 }
+/** Cada pergunta conta do zero: senão, a que ficou sem registro apareceria como um intervalo dobrado na seguinte. */
+export const zerarRelogio = () => void (aberta = Date.now());
 /** Ligada enquanto uma pergunta de segurança está na tela. */
 export const marcarSigilosa = (v: boolean) => void (sigilosa = v);
 export const ouvirToques = (f: typeof ouvinte) => {
@@ -25,12 +27,12 @@ export const ligarVibracao = (v: boolean) => void (vibra = v);
 const CALMAS = ['Checagem', 'Contatos'];
 
 /** Pressable que avisa o registro de percurso. O registro decide se pode guardar. */
-export function Toque({ tipo = 'botao', onPress, ...resto }: PressableProps & { tipo?: TipoToque }) {
+export function Toque({ tipo = 'botao', sigiloso = false, onPress, ...resto }: PressableProps & { tipo?: TipoToque; /** Nunca entra no registro, em nenhuma tela. */ sigiloso?: boolean }) {
   return (
     <Pressable
       {...resto}
       onPress={(ev) => {
-        ouvinte?.({ tela, tipo, segundos: (Date.now() - aberta) / 1000, sigilosa });
+        ouvinte?.({ tela, tipo, segundos: (Date.now() - aberta) / 1000, sigilosa: sigilosa || sigiloso });
         if (vibra && !CALMAS.includes(tela)) vibrar();
         onPress?.(ev);
       }}

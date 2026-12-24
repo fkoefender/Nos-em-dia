@@ -15,3 +15,11 @@ export async function gravar(chave: string, valor: string) {
     // Sem armazenamento, a prévia continua só na memória.
   }
 }
+export async function recomecar() {
+  memoria.clear();
+  try {
+    localStorage.clear();
+  } catch {
+    // Sem armazenamento, não há o que apagar.
+  }
+}

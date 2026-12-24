@@ -17,7 +17,7 @@ import * as S from './assinatura';
 import { montarRelatorio } from './relatorio';
 import { DIA, emRisco, lerSinais } from './seguranca';
 import { escolherPasso, guardarRelatorio, planoGratis } from './plano';
-import { registrarToque } from './toques';
+import { registrarToque, semanaParaApagar } from './toques';
 import { roteiro } from './trio';
 import type { Cena, Estado, Quem } from './tipos';
 
@@ -608,8 +608,25 @@ describe('todo toque na tela', () => {
   it('não guarda segurança, perguntas sigilosas nem resultado fora do ar', () => {
     const e = casal();
     for (const x of [t('Checagem'), t('Contatos'), t('Perguntas', { sigilosa: true })]) expect(registrarToque(e, 'A', x, AGORA)).toBe(false);
+    registrarToque(e, 'A', t('Perguntas'), AGORA - 7 * DIA);
+    registrarToque(e, 'A', t('Perguntas'), AGORA);
     A.alternarPausa(e, 'B');
-    expect(registrarToque(e, 'A', t('Casa'), AGORA)).toBe(false);
+    expect(semanaParaApagar(e, 'A', AGORA)).toBe(true);
+    // A semana some inteira, em qualquer tela: uma falta só nas telas do casal contaria o que aconteceu.
+    expect(registrarToque(e, 'A', t('Perguntas'), AGORA)).toBe(false);
+    expect(e.percurso.A.toques).toHaveLength(1);
+    A.registrarUso(e, 'A', 'conversa', 'perguntas_revistas', AGORA);
+    expect(semanaParaApagar(e, 'A', AGORA)).toBe(false);
+  });
+  it('pular o tema da intimidade e refazer o tema 1 não deixam rastro próprio', () => {
+    const e = casal();
+    e.percurso.A.eventos = [];
+    e.pessoas.A.grupos = {};
+    A.concluirRodada(e, 'A', 9, AGORA, true);
+    expect(e.percurso.A.eventos).toEqual([]);
+    A.preencherExemplo(e, 'A', 1, 'alinhados', AGORA);
+    A.preencherExemplo(e, 'A', 1, 'alinhados', AGORA + DIA);
+    expect(e.percurso.A.eventos.map((x) => `${x.etapa} ${x.evento}`)).toEqual(['grupo_1 inicio', 'grupo_1 fim', 'grupos inicio', 'grupos fim']);
   });
   it('exige a permissão de quem toca e, nas telas do casal, a dos dois', () => {
     const e = casal();

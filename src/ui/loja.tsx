@@ -4,10 +4,11 @@ import * as A from '../core/acoes';
 import { config, structuredCloneSimples } from '../core/config';
 import type { Estado, Pessoa, Quem } from '../core/tipos';
 import { outra } from '../core/tipos';
-import { podeRegistrar, registrarToque } from '../core/toques';
+import { podeRegistrar, registrarToque, semanaParaApagar } from '../core/toques';
 import { ligarVibracao, ouvirToques } from './toque';
 import { perguntaDoAviso } from '../core/momentos';
-import { gravar, ler } from '../nativo/guardar';
+import { gravar, ler, recomecar } from '../nativo/guardar';
+import { NaoAbriu } from './naoabriu';
 import { configurarWidget, descartarToques, lerToques } from '../nativo/widget';
 import { agendar, ouvirRespostas } from '../nativo/avisos';
 import { criarSinc, esperandoPar, rodarAqui, SEM_REDE, type Nome, type Sinc } from './sinc';
@@ -16,6 +17,17 @@ import { criarSinc, esperandoPar, rodarAqui, SEM_REDE, type Nome, type Sinc } fr
 const CHAVE = config.previa && (globalThis as { simulacao?: boolean }).simulacao ? 'simulacao-v1' : 'estado-v1';
 /** O percurso fica guardado à parte das respostas. */
 const CHAVE_PERCURSO = 'percurso-v1';
+
+/** O banco pode falhar por um instante, logo depois de o celular ligar. */
+async function insistir<T>(f: () => Promise<T>, vezes = 3): Promise<T> {
+  try {
+    return await f();
+  } catch (erro) {
+    if (vezes <= 1) throw erro;
+    await new Promise((r) => setTimeout(r, 400));
+    return insistir(f, vezes - 1);
+  }
+}
 
 type Loja = {
   e: Estado;
@@ -39,6 +51,8 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   const [e, setE] = useState<Estado | null>(null);
   const atual = useRef<Estado | null>(null);
   const [semRede, setSemRede] = useState(false);
+  const [falhou, setFalhou] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   // As telas mostram horários: sem isto, um app parado aberto ficaria com a hora de quando foi tocado.
   const [, bater] = useState(0);
   useEffect(() => {
@@ -100,12 +114,16 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
     (async () => {
       let inicial = A.estadoInicial();
       try {
-        const salvo = await ler(CHAVE);
-        const percurso = await ler(CHAVE_PERCURSO);
-        if (salvo) inicial = { ...inicial, ...JSON.parse(salvo), ...(percurso ? { percurso: JSON.parse(percurso) } : {}) };
+        const salvo = await insistir(() => ler(CHAVE));
+        if (salvo) inicial = { ...inicial, ...JSON.parse(salvo) };
       } catch {
-        // Sem leitura, começa do zero em vez de travar na abertura.
+        // Sem leitura, nada é gravado: seguir com um estado vazio apagaria o que a pessoa já respondeu.
+        if (vivo) setFalhou(true);
+        return;
       }
+      // O percurso é só o registro de uso. Sem ele, o app abre do mesmo jeito.
+      const percurso = await ler(CHAVE_PERCURSO).then((x) => x && JSON.parse(x)).catch(() => null);
+      if (percurso) inicial = { ...inicial, percurso };
       if (!vivo) return;
       A.completar(inicial);
       if (config.previa) A.juntarNaPrevia(inicial, Date.now() + inicial.relogio);
@@ -119,7 +137,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
     return () => {
       vivo = false;
     };
-  }, [valor]);
+  }, [valor, tentativa]);
 
   useEffect(() => ouvirRespostas((em, v) => {
     if (!atual.current) return;
@@ -135,7 +153,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
     () =>
       ouvirToques((t) => {
         const x = atual.current;
-        if (x && podeRegistrar(x, x.ativa, t.tela, t.sigilosa)) valor.agir((y, agora) => registrarToque(y, y.ativa, t, agora));
+        if (x && (podeRegistrar(x, x.ativa, t.tela, t.sigilosa) || semanaParaApagar(x, x.ativa, Date.now() + x.relogio))) valor.agir((y, agora) => registrarToque(y, y.ativa, t, agora));
       }),
     [valor],
   );
@@ -168,6 +186,8 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   const efeitos = !e || e.pessoas[e.ativa].efeitos !== false;
   useEffect(() => ligarVibracao(efeitos), [efeitos]);
 
+  const tentar = () => { setFalhou(false); setTentativa((n) => n + 1); };
+  if (falhou) return <NaoAbriu tentar={tentar} recomecar={() => void recomecar().then(tentar, tentar)} />;
   if (!e) return null;
   const eu = e.ativa;
   return (

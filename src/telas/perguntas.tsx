@@ -12,7 +12,7 @@ import { Bloco, Botao, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Celebracao, Descoberta, Desenho, Entra, useDescoberta } from '../ui/prazer';
 import { dadosDoResumo, semFesta } from '../core/descobertas';
-import { Toque, marcarSigilosa } from '../ui/toque';
+import { Toque, marcarSigilosa, zerarRelogio } from '../ui/toque';
 import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
 
@@ -30,9 +30,11 @@ export function Perguntas() {
   const inicio = useRef(Date.now());
   useEffect(() => {
     inicio.current = Date.now();
+    zerarRelogio();
   }, [i, comecou]);
 
-  const sigilosa = G.perguntas[i].seguranca;
+  // Todo tema tem uma pergunta sem registro. Se fossem só os três com pergunta de segurança, a contagem diria quais são.
+  const sigilosa = !comecou || (G.perguntas.some((q) => q.seguranca) ? G.perguntas[i].seguranca : i === 4);
   useEffect(() => {
     marcarSigilosa(sigilosa);
     return () => marcarSigilosa(false);
@@ -116,7 +118,7 @@ export function ListaContatos() {
       <T tipo="pequeno">{AJUDA_LIMITE}</T>
       {config.previa && Platform.OS === 'web' ? <T tipo="pequeno">Na prévia, tocar no número pode não abrir a ligação. No celular, abre.</T> : null}
       {CONTATOS.map((c) => (
-        <Toque key={c.numero} accessibilityRole="link" accessibilityLabel={`Ligar para ${c.servico}, ${c.numero}`} onPress={() => Linking.openURL(`tel:${c.numero}`).catch(() => {})}>
+        <Toque sigiloso key={c.numero} accessibilityRole="link" accessibilityLabel={`Ligar para ${c.servico}, ${c.numero}`} onPress={() => Linking.openURL(`tel:${c.numero}`).catch(() => {})}>
           <Bloco style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <T tipo="titulo" style={{ width: 58 }}>{c.numero}</T>
             <View style={{ flex: 1 }}>

@@ -4,7 +4,7 @@ import { embaralhar, semente, sorteador } from './acaso';
 import { recalcular, rodadaAberta, rodadaPronta, suspenso } from './casal';
 import { DIA, emRisco, enxugarChecagens, lerSinais, temRisco } from './seguranca';
 import { inicioDaSemana, inicioDoDia, planejarDia, rotinaPadrao, seguidasSemResposta } from './momentos';
-import { limparPercurso } from './toques';
+import { apagarSemanaSuspensa, limparPercurso } from './toques';
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
 import { apagarRitmo, esquecerRitmo } from './niveis';
 import { guardarRelatorio, planoGratis } from './plano';
@@ -63,6 +63,7 @@ export const estadoInicial = (): Estado => ({
 
 /** Só grava com a terceira permissão. Nada sobre segurança, suspensão ou contatos passa por aqui. */
 export function registrarUso(e: Estado, q: Quem, etapa: string, evento: string, agora: number) {
+  if (apagarSemanaSuspensa(e, q, agora)) return;
   if (e.pessoas[q].permissoes.percurso) e.percurso[q].eventos.push({ etapa, evento, semana: inicioDaSemana(agora) });
 }
 
@@ -87,14 +88,18 @@ export function mudarPermissao(e: Estado, q: Quem, chave: 'estatisticas' | 'perc
   if (chave === 'percurso' && !valor) e.percurso[q] = { codigo: novoCodigoUso(), eventos: [], toques: [] };
 }
 
-export function abrirRodada(e: Estado, q: Quem, g: number, agora: number): Rodada {
+/** Só a primeira vez no tema 1 conta como a primeira etapa do app. */
+const etapaDo = (e: Estado, q: Quem, g: number) => (g === 1 && e.pessoas[q].grupos[1].rodadas.length === 1 ? 'grupo_1' : 'grupos');
+
+export function abrirRodada(e: Estado, q: Quem, g: number, agora: number, pulada = false): Rodada {
   const p = e.pessoas[q];
   const gp = (p.grupos[g] ??= { rodadas: [], versao: 0 });
   const aberta = rodadaAberta(gp);
   if (aberta) return aberta;
   const nova: Rodada = { inicio: agora, respostas: {}, revistas: {} };
   gp.rodadas.push(nova);
-  registrarUso(e, q, g === 1 ? 'grupo_1' : 'grupos', 'inicio', agora);
+  // Só o tema da intimidade pode ser pulado, então registrar isso diria qual foi.
+  if (!pulada) registrarUso(e, q, etapaDo(e, q, g), 'inicio', agora);
   return nova;
 }
 
@@ -107,14 +112,14 @@ export function responder(e: Estado, q: Quem, g: number, id: number, r: Omit<Res
 
 export function concluirRodada(e: Estado, q: Quem, g: number, agora: number, pulada = false) {
   const p = e.pessoas[q];
-  const r = abrirRodada(e, q, g, agora);
+  const r = abrirRodada(e, q, g, agora, pulada);
   r.fim = agora;
   r.pulada = pulada || undefined;
   esquecerRitmo(g, r);
   p.grupos[g].versao++;
   const alerta = grupo(g).perguntas.some((x) => x.seguranca && (r.respostas[x.id]?.cena ?? 3) <= 1);
   if (alerta) p.checagemPendente = true;
-  registrarUso(e, q, g === 1 ? 'grupo_1' : 'grupos', 'fim', agora);
+  if (!pulada) registrarUso(e, q, etapaDo(e, q, g), 'fim', agora);
   recalcular(e, g, agora);
 }
 
