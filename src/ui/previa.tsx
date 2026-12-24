@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommonActions, type NavigationContainerRefWithCurrent } from '@react-navigation/native';
 import { GRUPOS } from '../content/grupos';
 import * as A from '../core/acoes';
-import { rodadaPronta } from '../core/casal';
+import { recalcular, rodadaPronta } from '../core/casal';
 import { marcarVisto } from '../core/descobertas';
 import { DIA } from '../core/seguranca';
 import type { Estado, Quem } from '../core/tipos';
@@ -55,7 +55,12 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
         if (!x.pessoas[q].vistos?.chegada) marcarVisto(x.pessoas[q], 'chegada', 0);
       }
       const g = GRUPOS.find((y) => !y.opcional && !(rodadaPronta(x.pessoas.A.grupos[y.id]) && rodadaPronta(x.pessoas.B.grupos[y.id])))?.id ?? 1;
+      // O nível sai só depois dos dois: senão, a resposta nova de um cruzaria com uma antiga do outro.
+      const ativo = x.casal.ativo;
+      x.casal.ativo = false;
       for (const q of ['A', 'B'] as Quem[]) A.preencherExemplo(x, q, g, perfil, em);
+      x.casal.ativo = ativo;
+      recalcular(x, g, em);
     });
     setAberto(false);
     ir('Casa');
