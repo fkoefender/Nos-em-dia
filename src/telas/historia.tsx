@@ -6,11 +6,13 @@ import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaPronta, suspenso } from '../core/casal';
 import { combinados, lembrancas } from '../core/descobertas';
 import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
+import { medirCasal } from '../core/medicao';
 import { antesEHoje, COMECO, compararCom, datasParaComparar, semanasDeMomentos, type Comparado as TemaComparado, type Mudanca } from '../core/relatorio';
-import { diasDeHistorico, planoDoCasal, precisaAssinar } from '../core/assinatura';
+import { diasDeHistorico, planoDoCasal } from '../core/assinatura';
 import { DIA } from '../core/seguranca';
 import type { Desejo, Passo } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { GraficoDoTempo } from '../ui/grafico';
 import { useLoja } from '../ui/loja';
 import { Descoberta } from '../ui/prazer';
 import { dataCurta, diaMes, semanaOuMais, mesDe } from '../ui/tempo';
@@ -101,13 +103,9 @@ function Comparar() {
   const datas = datasParaComparar(e, agora);
   const [escolhida, setEscolhida] = useState<number | null>(null);
   const [todas, setTodas] = useState(false);
-  if (precisaAssinar(e, agora)) return null;
-  if (!datas.length) return (
-    <>
-      <T tipo="sub">Antes e agora</T>
-      <T>{e.casal.historico.length ? 'A comparação de cada tema aparece aqui depois do próximo relatório guardado.' : 'O primeiro retrato aparece quando os dois responderem ao mesmo tema.'}</T>
-    </>
-  );
+  const [aberta, setAberta] = useState(false);
+  if (!datas.length) return null;
+  if (!aberta) return <Botao jeito="contorno" texto="Comparar com uma data" onPress={() => setAberta(true)} />;
   // A pergunta mais útil é "de onde viemos?": o começo de cada tema ou, quando ele ficou fora dos dias do plano, o dia mais antigo. O Essencial compara só com o último relatório.
   const desdeOComeco = Math.min(...e.casal.historico.map((h) => h.em)) >= agora - diasDeHistorico(e, agora) * DIA;
   const opcoes = planoDoCasal(e, agora)?.plano === 'essencial' ? datas : desdeOComeco ? [COMECO, ...datas] : [datas.at(-1)!, ...datas.slice(0, -1)];
@@ -118,7 +116,7 @@ function Comparar() {
   const lista = [...temas].sort((a, b) => ordem(a) - ordem(b));
   return (
     <>
-      <T tipo="sub">Antes e agora</T>
+      <T tipo="sub" style={{ marginTop: 10 }}>Antes e agora</T>
       {opcoes.length > 1 ? (
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {opcoes.slice(0, todas ? undefined : 5).map((d) => <Pilula key={d} texto={d === COMECO ? 'O começo de cada tema' : dataCurta(d)} marcada={d === em} onPress={() => setEscolhida(d)} />)}
@@ -171,6 +169,7 @@ export function Historia() {
   const fora = !e.casal.ativo || suspenso(e);
   const linha = lado === 'minha' ? minhaLinha(e, eu) : nossaLinha(e, agora);
   const [todas, setTodas] = useState(false);
+  const medicao = medirCasal(e, agora);
   const mudancas = antesEHoje(p);
   const semanas = semanasDeMomentos(p);
   const feitos = GRUPOS.filter((g) => rodadaPronta(p.grupos[g.id]));
@@ -251,6 +250,9 @@ export function Historia() {
       ) : (
         <>
           {/* A posição de agora fica no Relatório. Aqui fica o caminho desde o começo, para as duas abas não repetirem o mesmo painel. */}
+          <T tipo="sub">O caminho de cada tema</T>
+          {medicao ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
+          <GraficoDoTempo temas={medicao?.temas ?? GRUPOS.map((g) => ({ grupo: g.id, nome: g.nome, medicoes: [] }))} agora={agora} abrir={(g) => nav.navigate('Grupo', { g })} />
           <Comparar />
           <LinhaDoTempo key="nossa" marcos={linha} />
           <T tipo="sub" style={{ marginTop: 10 }}>Relatórios guardados</T>

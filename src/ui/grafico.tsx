@@ -12,6 +12,7 @@ import { T } from './base';
 import { useMovimento } from './prazer';
 import { dataCurta, diaMes, periodo, semanaOuMais } from './tempo';
 import { useLoja } from './loja';
+import { Toque } from './toque';
 import { cor } from './tema';
 
 /** Da esquerda para a direita, do mais distante ao mais próximo. O meio do caminho tem dois lados: Desalinhando e Alinhando. */
@@ -149,29 +150,38 @@ function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, bot
  * Os 15 temas ao mesmo tempo, os medidos antes; quem ainda não tem medição fica com a pista vazia. Cada bolinha indo da última posição até a atual. O limite de dias do plano vale aqui também.
  * A posição já está nos nomes de cima. Cada tema só diz desde quando está ali se for depois do começo do período do título.
  */
-export function TodosAndando({ temas, agora }: { temas: { nome: string; medicoes: { em: number; passo: Passo }[] }[]; agora: number }) {
+export function TodosAndando({ temas, agora }: { temas: { nome: string; medicoes: { em: number; passo: Passo; revisao?: boolean }[] }[]; agora: number }) {
   const { e } = useLoja();
   const { caixa, vista, largura, setLargura } = useNaTela();
-  const janela = agora - diasDeHistorico(e, agora) * DIA;
+  const dias = diasDeHistorico(e, agora);
+  const janela = agora - dias * DIA;
   const linhas = temas.filter((t) => t.medicoes.length).map((t) => {
     const lista = naJanela(t.medicoes, janela);
     const n = lista.at(-1)!.passo;
     const k = lista.findLastIndex((m) => m.passo !== n);
     const chegou = lista[k + 1].em;
-    return { nome: t.nome, n, de: lista[k]?.passo, em: lista[0].em, chegou: chegou < janela ? undefined : chegou };
+    return { nome: t.nome, n, de: lista[k]?.passo, em: lista[0].em, chegou: chegou < janela ? undefined : chegou, vezes: t.medicoes.filter((m) => !m.revisao).length, primeira: t.medicoes[0].em, mudouAntes: t.medicoes.some((m) => m.passo !== n) };
   });
-  const vazias = temas.filter((t) => !t.medicoes.length).map((t) => ({ nome: t.nome, n: undefined, de: undefined, chegou: undefined }));
+  const vazias = temas.filter((t) => !t.medicoes.length).map((t) => ({ nome: t.nome, n: undefined, de: undefined, chegou: undefined, vezes: 0, primeira: 0, mudouAntes: false }));
   const x = (p: Passo) => (largura / FAIXAS.length) * lugarDoPasso(p);
   const inicio = Math.max(janela, Math.min(...linhas.map((t) => t.em)));
+  /** Sem caminho, a bolinha parada poderia parecer "sempre foi assim". Por isso, diz quantas vezes o tema foi medido. */
+  const nota = (t: { de?: Passo; chegou?: number; vezes: number; primeira: number; mudouAntes: boolean }) => {
+    const outroDia = (em?: number) => !!em && diaMes(em) !== diaMes(inicio);
+    if (t.de) return outroDia(t.chegou) ? `desde ${diaMes(t.chegou!)}` : '';
+    if (t.mudouAntes) return `há mais de ${dias} dias`;
+    if (t.vezes === 1) return outroDia(t.primeira) ? `1 medição, ${diaMes(t.primeira)}` : '1 medição';
+    return t.vezes ? `igual em ${t.vezes} medições` : '';
+  };
   return (
     <View ref={caixa} accessible accessibilityRole="image" style={{ gap: 6 }}
-      accessibilityLabel={`Onde cada tema está. ${linhas.map((t) => `${t.nome}: ${NOME_NIVEL[t.n]}${t.de ? `, antes ${NOME_NIVEL[t.de]}` : ''}`).concat(vazias.map((t) => `${t.nome}: ainda sem medição`)).join('. ')}`}>
+      accessibilityLabel={`Onde cada tema está. ${linhas.map((t) => `${t.nome}: ${NOME_NIVEL[t.n]}${t.de ? `, antes ${NOME_NIVEL[t.de]}` : ''}${nota(t) ? `, ${nota(t)}` : ''}`).concat(vazias.map((t) => `${t.nome}: ainda sem medição`)).join('. ')}`}>
       {linhas.length ? <T tipo="titulo">{semanaOuMais(inicio, agora)}</T> : null}
       {vazias.length ? <T tipo="pequeno">Sem bolinha, o tema ainda não tem medição.</T> : null}
       <Nomes colunas={FAIXAS} largura={largura} />
       {[...linhas, ...vazias].map((t, k) => (
         <View key={t.nome} style={{ gap: 3, paddingTop: 5 }}>
-          <T tipo="forte" style={{ textAlign: 'center', fontSize: 14, lineHeight: 18 }}>{t.nome}{t.chegou && diaMes(t.chegou) !== diaMes(inicio) ? <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 18 }}> desde {diaMes(t.chegou)}</T> : null}</T>
+          <T tipo="forte" style={{ textAlign: 'center', fontSize: 14, lineHeight: 18 }}>{t.nome}{nota(t) ? <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 18 }}> {nota(t)}</T> : null}</T>
           <View onLayout={k ? undefined : (q) => setLargura(q.nativeEvent.layout.width)} style={{ height: 26, flexDirection: 'row', gap: 2 }}>
             {FAIXAS.map((c) => <View key={c.id} style={{ flex: 1, borderRadius: 8, backgroundColor: t.n === c.id ? cor.solClaro : cor.cinza }} />)}
             {largura && t.n && t.de ? <Rastro de={x(t.de)} x={x(t.n)} y={13} /> : null}
@@ -179,6 +189,82 @@ export function TodosAndando({ temas, agora }: { temas: { nome: string; medicoes
           </View>
         </View>
       ))}
+    </View>
+  );
+}
+
+/** Quanto mais alta a barra, mais alinhados. A cor repete a altura, e o nome da posição de agora vem escrito em cada tema. */
+const BARRA: Record<Passo, { alto: number; tom: string }> = {
+  desalinhados: { alto: 0.25, tom: '#E8503F' },
+  desalinhando: { alto: 0.5, tom: '#F59A8D' },
+  alinhando: { alto: 0.75, tom: '#7CC0F1' },
+  alinhados: { alto: 1, tom: '#1F78BF' },
+};
+const ALTURA = 40;
+
+/**
+ * Os 15 temas ao longo do tempo, em um gráfico só: uma linha por tema, da medição mais antiga que o plano mostra até hoje.
+ * Antes da primeira medição a linha fica vazia. As barras crescem da esquerda para a direita quando o gráfico entra na tela.
+ */
+export function GraficoDoTempo({ temas, agora, abrir }: { temas: { grupo: number; nome: string; medicoes: { em: number; passo: Passo }[] }[]; agora: number; abrir: (g: number) => void }) {
+  const { e } = useLoja();
+  const { caixa, vista } = useNaTela();
+  const mover = useMovimento();
+  const dias = diasDeHistorico(e, agora);
+  const primeira = Math.min(agora, ...temas.flatMap((t) => t.medicoes.map((m) => m.em)));
+  const inicio = Math.max(agora - dias * DIA, primeira);
+  const n = Math.max(1, Math.min(config.colunasDoTempo, Math.ceil((agora - inicio) / DIA)));
+  const fins = Array.from({ length: n }, (_, k) => (k === n - 1 ? agora : inicio + ((agora - inicio) * (k + 1)) / n));
+  const [subir] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!mover) return subir.setValue(1);
+    if (!vista) return;
+    subir.setValue(0);
+    const a = Animated.timing(subir, { toValue: 1, duration: config.graficoDoTempoMs, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' });
+    a.start();
+    return () => a.stop();
+  }, [mover, vista, subir]);
+  const crescer = fins.map((_, k) => subir.interpolate({ inputRange: [(k / n) * 0.7, (k / n) * 0.7 + 0.3], outputRange: [0, 1], extrapolate: 'clamp' }));
+  const datas = (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', flex: 1 }}>
+      <T tipo="pequeno" style={{ fontSize: 12 }}>{diaMes(inicio)}</T>
+      {n > 6 ? <T tipo="pequeno" style={{ fontSize: 12 }}>{diaMes((inicio + agora) / 2)}</T> : null}
+      <T tipo="pequeno" style={{ fontSize: 12 }}>{diaMes(agora)}</T>
+    </View>
+  );
+  return (
+    <View ref={caixa} style={{ gap: 4 }}>
+      <View accessible accessibilityLabel="Quanto mais alta a barra, mais alinhados." style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, marginBottom: 8 }}>
+        {FAIXAS.map((f) => (
+          <View key={f.id} style={{ width: '50%', flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <View style={{ width: 12, height: 22 * BARRA[f.id].alto, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: BARRA[f.id].tom }} />
+            <T tipo="pequeno" style={{ color: cor.tinta }}>{f.nome}</T>
+          </View>
+        ))}
+      </View>
+      {temas.some((t) => t.medicoes.length) ? <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 2 }} /><View style={{ flex: 3 }}>{datas}</View></View> : null}
+      {temas.map((t) => {
+        const passos = fins.map((fim) => t.medicoes.findLast((m) => m.em <= fim)?.passo);
+        const hoje = passos.at(-1);
+        const antes = passos.findLast((x) => x && x !== hoje);
+        return (
+          <Toque key={t.grupo} tipo="link" accessibilityRole="button" onPress={() => abrir(t.grupo)}
+            accessibilityLabel={`${t.nome}: ${hoje ? `${NOME_NIVEL[hoje]}${antes ? `, antes ${NOME_NIVEL[antes]}` : ''}` : 'ainda sem medição'}. Abrir o tema`}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingVertical: 7, opacity: pressed ? 0.6 : 1 })}>
+            <View style={{ flex: 2 }}>
+              <T tipo="forte" style={{ fontSize: 14, lineHeight: 17 }}>{t.nome}</T>
+              <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 17 }}>{hoje ? NOME_NIVEL[hoje] : 'Sem medição'}</T>
+            </View>
+            <View style={{ flex: 3, height: ALTURA, flexDirection: 'row', alignItems: 'flex-end', gap: 2, borderBottomWidth: 1, borderBottomColor: cor.neutro }}>
+              {passos.map((p, k) => (
+                <View key={k} style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
+                  {p ? <Animated.View style={{ height: ALTURA * BARRA[p].alto - 1, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: BARRA[p].tom, transformOrigin: 'bottom', transform: [{ scaleY: crescer[k] }] }} /> : null}
+                </View>
+              ))}
+            </View>
+          </Toque>
+        );
+      })}
     </View>
   );
 }

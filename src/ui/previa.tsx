@@ -15,7 +15,7 @@ import { useLoja } from './loja';
 import type { Rotas } from './rotas';
 import { cor, LARGURA } from './tema';
 
-const base = globalThis as { casal13?: { em: number; estado: Estado; abrir: boolean } };
+const base = globalThis as unknown as { casal13?: { em: number; estado: Estado; abrir: boolean } };
 const JA_ABRIU = 'previa-13-semanas';
 const ANTES = 'previa-antes-das-13';
 
