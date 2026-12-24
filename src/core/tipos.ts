@@ -159,7 +159,8 @@ export type Casal = {
   desfeito: boolean;
   pausas: Quem[];
   niveis: Record<number, Publicado>;
-  historico: { grupo: number; nivel: Nivel; em: number }[];
+  /** `versao`: soma das versões das perguntas, para só comparar medições das mesmas perguntas. */
+  historico: { grupo: number; nivel: Nivel; em: number; versao?: number }[];
   pedidos: Pedido[];
   /** Quem aceitou a opção de marcar lembretes para o outro. Só funciona com os dois. */
   marcarParaOutro: Quem[];

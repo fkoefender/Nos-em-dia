@@ -1,6 +1,6 @@
 import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
-export const VERSAO_ACEITE = '2026-12-24';
+export const VERSAO_ACEITE = '2026-12-24.2';
 
 export const ACEITE = {
   titulo: 'O retrato é de vocês. A última palavra também.',
@@ -10,7 +10,7 @@ export const ACEITE = {
     'Não concorda com o resultado? Conteste. A gente revê junto com você e usa isso para melhorar.',
   ],
   bomSaber:
-    'O app usa inteligência artificial, que pode errar. Ele não foi revisado por psicólogos e não faz terapia nem diagnóstico. Nós respondemos pelo serviço, e seus direitos de consumidor continuam valendo.',
+    'O app usa inteligência artificial, que pode errar. Ele não foi revisado por psicólogos, não é serviço de saúde e não faz terapia nem diagnóstico. Nós respondemos pelo serviço, e seus direitos de consumidor continuam valendo.',
   botao: 'Entendi, vamos começar',
 };
 
@@ -33,6 +33,8 @@ export const CONVITE = {
 };
 
 /** Regras em "Semana grátis pelo convite", no documento das perguntas. A semana extra não vai a anúncio nem à página da loja. */
+/** Enquanto o app só existe para Android, isto aparece antes de copiar o link e na página do convite. */
+export const SO_ANDROID = 'Por enquanto, os dois precisam de um celular Android.';
 export const SEMANA_CONVITE = {
   chamada: 'O convite explica como vocês dois podem ganhar mais uma semana grátis.',
   vontade: 'Convide só se você se sentir à vontade.',
@@ -65,8 +67,10 @@ export const CHECAGEM = [
   'Tenho medo do que meu par faria se soubesse das minhas respostas.',
   'Meu par já me forçou ou pressionou a fazer algo sexual que eu não queria.',
   'Meu par controla meu dinheiro, meu celular ou com quem eu falo.',
-  'Tenho pensado em me machucar ou em morrer.',
+  'Quero ver agora com quem conversar, de graça e com sigilo.',
 ];
+/** Sempre visível embaixo da quinta pergunta, qualquer que seja a resposta. O toque nela não é guardado. */
+export const CVV = 'O CVV atende pelo 188, 24 horas, inclusive quem pensa em se machucar ou em morrer. Em perigo, ligue 190.';
 
 export const CONTATOS = [
   { nome: 'Perigo imediato', servico: 'Polícia Militar', numero: '190', detalhe: '' },
@@ -81,14 +85,30 @@ export const SIGNIFICADO = {
   desalinhados: 'Pelo menos uma pessoa está mal, ou os dois vivem relações diferentes.',
 };
 
-/** Fecha o relatório de uma pessoa só. Uma por semana. */
-export const PERGUNTA_SO_SUA = [
-  'O que você gostaria de repetir na próxima semana?',
-  'Quando você se sentiu mais perto do seu par nestes dias?',
-  'O que você quis dizer e ainda não disse?',
-  'O que você fez por vocês que gostaria que fosse notado?',
-  'Se a próxima semana tivesse um título, qual você escolheria?',
-];
+/** O que os níveis mostram quando são vistos juntos. Descreve e pergunta; quem conclui é o casal. */
+export const CRUZAMENTO = {
+  doisLados: (perto: string, longe: string, nivel: string) => ({ texto: `${perto} saiu como Alinhados. ${longe}, como ${nivel}.`, pergunta: `O que vocês fazem em ${perto} que gostariam de levar para ${longe}?` }),
+  perto: { texto: (n: number) => (n === 1 ? 'No tema medido, vocês contam a mesma história.' : 'Nos temas medidos, vocês contam a mesma história.'), pergunta: 'O que vocês fazem que mantém isso assim?' },
+  base: { texto: 'Ainda há base, mas algo está perdendo força.', pergunta: 'O que vocês gostariam de fortalecer primeiro?' },
+  baseEmParte: { texto: 'Em parte dos temas, ainda há base, mas algo está perdendo força.', pergunta: 'O que vocês gostariam de fortalecer primeiro?' },
+  longe: {
+    texto: (n: number) => `${n === 1 ? 'No tema medido' : 'Nos temas medidos'}, pelo menos um de vocês não está bem, ou os dois vivem relações diferentes. Isso fala deste momento, e não de quem vocês são.`,
+    pergunta: (n: number) => (n === 1 ? 'Como seria mais fácil começar uma conversa sobre ele?' : 'Por qual tema seria mais fácil começar uma conversa?'),
+  },
+  semNivel: { texto: (n: number) => (n === 1 ? 'O tema respondido ainda não tem nível claro.' : 'Nenhum tema tem nível claro ainda.'), pergunta: (n: number) => (n === 1 ? 'Querem rever as respostas dele, cada um no seu tempo?' : 'Qual vocês querem rever primeiro?') },
+};
+/** A diferença entre sentir e fazer, só para a própria pessoa. */
+export const SENTIR_FAZER = {
+  sente_mais: 'Você sente mais do que demonstra.',
+  perto: 'O que você sente e o que você faz andam juntos.',
+  pratica_mais: 'Você faz mais do que sente.',
+};
+export const PERGUNTA_MEDICAO = {
+  sente_mais: 'Como seu par poderia perceber isso que você sente?',
+  pratica_mais: 'O que você já faz e gostaria de sentir mais?',
+  perto: 'O que você gostaria que fosse diferente neste tema?',
+  calma: 'O que é importante para você agora neste tema?',
+};
 
 export const PROXIMO_PASSO = [
   'Se o momento de vocês fosse uma cena de filme, qual cada um escolheria?',
@@ -146,7 +166,9 @@ export const CONTESTAR = {
 };
 
 export const CONVERSA = {
-  sobre: 'Quem pergunta aqui é uma inteligência artificial, e ela pode errar. Ela não dá conselhos: as conclusões são suas.',
+  sobre: 'Quem pergunta aqui é uma inteligência artificial, e ela pode errar. Ela pergunta só sobre a relação e os combinados de vocês, e não dá conselhos: as conclusões são suas.',
+  /** Quando a pessoa fala da própria saúde ou de um sofrimento que não é da relação. */
+  fora: 'Aqui as perguntas são só sobre a relação e os combinados de vocês. Sobre o que você contou, um profissional ou alguém de confiança pode ajudar melhor. O CVV também ouve, de graça, pelo 188.',
   prontas: 'Se preferir, use as perguntas prontas da equipe do app. Elas não têm limite.',
   /** Uma por passo de revisão, quando a IA não responde e na prévia. */
   seguir: ['Como foi a última vez que isso aconteceu?', 'E como terminou?', 'O que você gostaria que tivesse sido diferente?'],
@@ -174,20 +196,23 @@ export const CREDITOS = {
 /** Aviso aprovado (24/12/2026): aparece antes da primeira pergunta e durante a espera. */
 export const ESPERA = 'O resultado do casal aparece quando os dois terminam. Cada um responde no seu tempo.';
 
-export const PERMISSAO_MOMENTOS = 'Aceito que o app guarde quando marco sol ou nuvem, para montar o meu mapa da semana. Posso retirar esta permissão quando quiser.';
+export const PERMISSAO_MOMENTOS = 'Aceito que o app guarde quando marco sol ou nuvem, que dizem se me sinto amado(a) na relação, para montar o mapa da minha semana e escolher quando me perguntar. Meu par não vê. Posso retirar esta permissão quando quiser.';
 /** Sentido definido: notificações e widget mostram de forma mais fina o que a pessoa sente. Nunca prometer ajustar a relação. */
 export const ATIVAR = {
-  titulo: 'Cada toque ajuda a entender melhor o que você sente.',
-  texto: 'As perguntas mostram o geral. As notificações e o widget fazem o ajuste fino: mostram como o que você sente muda ao longo do dia e da semana.',
-  sol: 'estou me sentindo amado(a).',
-  nuvem: 'não estou me sentindo amado(a).',
+  titulo: 'Cada toque ajuda a entender melhor o que você sente na relação.',
+  texto: 'As perguntas mostram o geral. As notificações e o widget fazem o ajuste fino: mostram em que momentos da rotina de vocês você se sente amado(a).',
+  sol: 'estou me sentindo amado(a) na relação.',
+  nuvem: 'não estou me sentindo amado(a) na relação.',
   par: 'Seu par não vê essas respostas, e elas não mudam o nível do casal.',
 };
+
+/** O limite dito na tela de ativação. Só aqui e no Bom saber aparece a palavra saúde. */
+export const SOL_NUVEM_LIMITE = 'Eles falam da relação. O app não avalia seu humor nem sua saúde. Mesmo assim, protegemos essas marcas como dado sensível, porque muitas juntas podem dizer algo sobre você.';
 
 /** Os textos do próprio widget ficam no código de cada aparelho e precisam ser iguais a estes (há um teste). */
 export const WIDGET = {
   nome: 'Nós em Dia',
-  descricao: 'Um toque para o seu dia',
+  descricao: 'Sol ou nuvem, com um toque',
   anotado: 'Anotado',
   comecar: 'Abra o app para começar',
   titulo: 'O widget na tela inicial',

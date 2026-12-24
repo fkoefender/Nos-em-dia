@@ -61,8 +61,23 @@ describe('conteúdo', () => {
     const nomes = { A: 'Lua', B: 'Teo' };
     const trio = roteiro({ grupo: 1, convidou: 'A', em: 0, aceito: true, passo: 0, falas: [] }, nomes, 'Rotina').map((x) => x.pergunta);
     const { bomSaber: _limites, ...aceite } = T.ACEITE;
-    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, trio]).match(/"[^"]+"/g)!;
+    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos', 'Alinhados'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.PERGUNTA_MEDICAO, T.WIDGET, T.CONVERSA.sobre, trio]).match(/"[^"]+"/g)!;
     expect(textos.filter((t) => !conferirLinha(t).ok)).toEqual([]);
+  });
+});
+
+describe('o app não é de saúde', () => {
+  it('a quinta pergunta não deixa rastro nenhum', () => {
+    const antes = casal();
+    const [sim, nao] = [true, false].map((v) => {
+      const e = structuredClone(antes);
+      A.salvarChecagem(e, 'A', [false, false, false, false, v], AGORA);
+      return JSON.stringify(e);
+    });
+    expect(sim).toBe(nao);
+  });
+  it('o filtro barra as palavras de saúde', () => {
+    for (const t of ['Cuide da sua saúde.', 'Mais bem-estar para vocês', 'Como está o seu humor?']) expect(conferirLinha(t).ok).toBe(false);
   });
 });
 
@@ -296,7 +311,7 @@ describe('relatório e cobrança', () => {
     const e = A.casalDeExemplo(AGORA);
     const r = montarRelatorio(e, AGORA)!;
     expect(r.niveis.find((n) => n.grupo === 2)!.frase).toBe('passou de Se afastando para Alinhados');
-    expect(r.andouBem[0]).toBe('Vocês criaram 2 combinados juntos');
+    expect(r.tarefas).toHaveLength(2);
     expect(r.importantes).toHaveLength(1);
   });
   it('a cobrança só começa 7 dias depois do primeiro relatório, e só se estiver ligada', () => {

@@ -19,6 +19,7 @@ App para casais, iPhone e Android, feito com Expo (React Native) e TypeScript.
 
 - Servidor no ar: o código está pronto em `servidor/` e só foi testado em máquina de desenvolvimento, com dados inventados
 - IA de verdade: os pedidos foram testados com uma API de mentira. Falta medir a qualidade e o custo das respostas reais antes de abrir
+- Lembrete único do convite, no 5º dia sem o par: está no documento e ainda não existe no app
 - Compra de créditos e assinatura: a conta é do servidor (`creditar`), mas falta o recibo das lojas
 - Cópia de segurança cifrada com chave só da pessoa
 - Aviso no celular quando o par responde (push). Hoje o app pergunta ao servidor enquanto está aberto

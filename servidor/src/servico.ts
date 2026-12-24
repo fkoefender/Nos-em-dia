@@ -320,7 +320,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
     const r = await conversar(ia, { ...pedido, falas: vez.falas }, vez.restam);
     await somarCusto(pedido.tipo, r);
     if (r.risco !== 'nenhum' && pedido.tipo === 'separada') await mexer(conta, ({ e, q, agora }) => rodar(e, q, 'encerrarConversa', { id, por: 'app' }, agora));
-    return { fala: r.fala, proximo: r.proximo || vez.restam <= 0, cena: r.cena, motivo: r.motivo, risco: r.risco, restam: vez.restam };
+    return { fala: r.fala, proximo: r.proximo || vez.restam <= 0, cena: r.cena, motivo: r.motivo, risco: r.risco, fora: r.fora, restam: vez.restam };
   }
 
   /** Escreve a pergunta do próximo passo. Se a IA falhar, o roteiro pronto já está na tela. */
@@ -338,7 +338,8 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
     if (!t) return;
     const r = await abreTrio(ia, t.trio, t.passo.tipo, t.passo.vez);
     await somarCusto('a_tres', r);
-    if (r.pronta && r.risco === 'nenhum') return;
+    // Fora do assunto da relação, quem conduz é o roteiro pronto, que volta ao tema.
+    if ((r.pronta || r.fora) && r.risco === 'nenhum') return;
     await mexer(conta, ({ e, q, agora }) => {
       const x = e.casal.trio;
       if (!x || x.conversa !== t.conversa || x.passo !== t.trio.passo) return;

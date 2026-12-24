@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { CONECTAR, CONVERSA, ESPERA, PERMISSAO_CASAL, SEMANA_CONVITE } from '../content/textos';
+import { CONECTAR, CONVERSA, ESPERA, PERMISSAO_CASAL, SEMANA_CONVITE, SO_ANDROID } from '../content/textos';
 import * as A from '../core/acoes';
 import { diasGratis } from '../core/casal';
 import { config } from '../core/config';
@@ -206,6 +206,7 @@ export function Convite() {
           setMensagem(x.texto);
         }}
       />
+      <T>{SO_ANDROID}</T>
       <Botao texto={meu && !vencido ? 'Copiar de novo' : 'Copiar link'} desligado={!apelido.trim()} onPress={() => void copiarLink()} />
       {enviado ? <T tipo="forte">{enviado}</T> : null}
       {meu && !vencido ? (

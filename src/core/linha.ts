@@ -11,6 +11,7 @@ const PROIBIDAS: [RegExp, string][] = [
   [/\bcura(r|do|da)?\b/, 'cura'],
   [/teste psicologico|avaliacao emocional|metodo psicologico/, 'teste psicológico'],
   [/\btoxic|\bansios[oa]\b|\bnarcisis|\bdependente emocional|\btranstorno|\btrauma/, 'rótulo'],
+  [/\bsaude\b|\bbem[- ]estar\b|\bhumor\b/, 'saúde'],
   [/salv(e|ar|a) (o )?(seu|teu) casamento/, 'promessa'],
   [/\bgarantid|\bcomprovad/, 'promessa'],
   [/metodo gottman/, 'método Gottman'],

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="widget_nome">Nós em Dia</string>
-  <string name="widget_descricao">Um toque para o seu dia</string>
+  <string name="widget_descricao">Sol ou nuvem, com um toque</string>
   <string name="widget_pergunta">Como está o tempo aí?</string>
   <string name="widget_sol">Sol</string>
   <string name="widget_nuvem">Nuvem</string>

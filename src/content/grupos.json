@@ -781,7 +781,7 @@
  },
  {
   "id": 6,
-  "nome": "Segurança emocional",
+  "nome": "Contar um com o outro",
   "par": [
    51,
    53
@@ -1249,7 +1249,7 @@
  },
  {
   "id": 9,
-  "nome": "Intimidade e sexualidade",
+  "nome": "Carinho e intimidade",
   "par": [
    86,
    89
@@ -1258,23 +1258,23 @@
   "perguntas": [
    {
     "id": 81,
-    "versao": 1,
+    "versao": 2,
     "mede": "sentimento",
     "seguranca": false,
-    "tela": "Quando pensou em intimidade com seu par neste mês, o que veio?",
+    "tela": "Quando pensou em ficar perto do seu par neste mês, o que veio?",
     "cenas": [
      "Vontade de evitar",
      "Indiferença",
-     "Desejo em alguns momentos",
-     "Desejo de estar perto"
+     "Vontade em alguns momentos",
+     "Vontade de estar perto"
     ]
    },
    {
     "id": 82,
-    "versao": 1,
+    "versao": 2,
     "mede": "sentimento",
     "seguranca": false,
-    "tela": "Como você percebeu o desejo do seu par por você neste mês?",
+    "tela": "Como você percebeu a vontade do seu par de estar perto de você neste mês?",
     "cenas": [
      "Percebi que me evitou",
      "Não percebi nenhum sinal",
@@ -1284,10 +1284,10 @@
    },
    {
     "id": 83,
-    "versao": 1,
+    "versao": 2,
     "mede": "sentimento",
     "seguranca": false,
-    "tela": "Se vocês fossem falar de sexo hoje, como você ficaria?",
+    "tela": "Se vocês fossem falar hoje da intimidade de vocês, como você ficaria?",
     "cenas": [
      "Eu fugiria da conversa",
      "Com muita vergonha ou tensão",
@@ -1310,23 +1310,23 @@
    },
    {
     "id": 85,
-    "versao": 1,
+    "versao": 2,
     "mede": "sentimento",
     "seguranca": false,
-    "tela": "Como foi a vida íntima de vocês neste mês, para você?",
+    "tela": "Como você se sentiu nos momentos íntimos de vocês neste mês?",
     "cenas": [
-     "Algo que me fez mal",
-     "Deixou a desejar",
-     "Boa, com pontos a conversar",
-     "Boa"
+     "Mal",
+     "Distante do meu par",
+     "Perto em parte deles",
+     "Perto do meu par"
     ]
    },
    {
     "id": 86,
-    "versao": 1,
+    "versao": 2,
     "mede": "pratica",
     "seguranca": false,
-    "tela": "O que você já disse ao seu par sobre o que gosta e não gosta?",
+    "tela": "O que você já disse ao seu par sobre os carinhos de que gosta e de que não gosta?",
     "cenas": [
      "Nada",
      "Dei sinais, mas não falei",
@@ -1349,10 +1349,10 @@
    },
    {
     "id": 88,
-    "versao": 1,
+    "versao": 2,
     "mede": "pratica",
     "seguranca": false,
-    "tela": "Quando você fez o último carinho sem pensar em sexo?",
+    "tela": "Quando você fez o último carinho sem esperar algo em troca?",
     "cenas": [
      "Não me lembro",
      "Há mais de um mês",
@@ -1362,10 +1362,10 @@
    },
    {
     "id": 89,
-    "versao": 1,
+    "versao": 2,
     "mede": "pratica",
     "seguranca": false,
-    "tela": "Quando algo incomodou você na intimidade, o que você fez?",
+    "tela": "Quando algo incomodou você no contato com seu par, o que você fez?",
     "cenas": [
      "Passei a evitar o contato",
      "Continuei, sem dizer nada",
@@ -2029,7 +2029,7 @@
  },
  {
   "id": 14,
-  "nome": "Vida pessoal e apoio",
+  "nome": "Vida de cada um",
   "par": [
    133,
    137
@@ -2064,10 +2064,10 @@
    },
    {
     "id": 133,
-    "versao": 1,
+    "versao": 2,
     "mede": "sentimento",
     "seguranca": false,
-    "tela": "No último dia de estresse fora da relação, como ficou o clima entre vocês?",
+    "tela": "No último dia difícil fora da relação, como ficou o clima entre vocês?",
     "cenas": [
      "Virou briga",
      "Ficou pesado por dias",
@@ -2103,13 +2103,13 @@
    },
    {
     "id": 136,
-    "versao": 1,
+    "versao": 2,
     "mede": "pratica",
     "seguranca": false,
-    "tela": "Nesta semana, como você cuidou do seu sono e do seu descanso?",
+    "tela": "Nesta semana, em quantos dias você reservou tempo para descansar ou fazer algo de que gosta?",
     "cenas": [
-     "Não cuidei",
-     "Só quando o corpo reclamou",
+     "Em nenhum",
+     "Só quando não aguentei mais",
      "Em alguns dias",
      "Na maior parte dos dias"
     ]

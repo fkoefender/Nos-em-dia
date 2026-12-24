@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { ATIVAR, PERMISSAO_MOMENTOS } from '../content/textos';
+import { ATIVAR, PERMISSAO_MOMENTOS, SOL_NUVEM_LIMITE } from '../content/textos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
 import { rotinaPadrao } from '../core/momentos';
@@ -44,6 +44,7 @@ export function Ativar() {
             <T style={{ flex: 1 }}><T tipo="forte">{nome}: </T>{texto}</T>
           </View>
         ))}
+        <T>{SOL_NUVEM_LIMITE}</T>
         <T>{ATIVAR.par}</T>
         <Escolha quadrado marcado={aceita} texto={PERMISSAO_MOMENTOS} onPress={() => setAceita(!aceita)} />
       </Tela>

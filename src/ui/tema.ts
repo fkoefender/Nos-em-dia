@@ -7,6 +7,8 @@ export const cor = {
   tinta: '#12263F',
   texto2: '#4B5D73',
   linha: '#D5DEE8',
+  cinza: '#F3F6F9',
+  neutro: '#A9B7C6',
   fundo: '#FFFFFF',
   branco: '#FFFFFF',
 };

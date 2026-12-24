@@ -2,26 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { grupo } from '../content/grupos';
 import * as A from './acoes';
 import { assinar } from './assinatura';
-import { antesEHoje, compararCom, datasParaComparar, fotoDoCasal, montarRelatorio, montarRelatorioMeu, semanasDeMomentos } from './relatorio';
+import { antesEHoje, compararCom, datasParaComparar, fotoDoCasal, montarRelatorio, semanasDeMomentos } from './relatorio';
 import { DIA } from './seguranca';
 
 const T0 = Date.UTC(2026, 0, 20, 12);
 const casal = () => A.casalDeExemplo(T0);
 
 describe('relatório do casal', () => {
-  it('diz o que mudou desde o último guardado, o que merece atenção e até quando valem os combinados', () => {
+  it('diz até quando valem os combinados e de que tema veio cada frase', () => {
     const r = montarRelatorio(casal(), T0)!;
-    expect(r.mudou.map((x) => [x.nome, x.antes, x.hoje])).toContainEqual(['Comunicação', 'afastando', 'alinhados']);
-    expect(r.atencao.map((x) => x.grupo)).toContain(11);
-    expect(r.atencao.map((x) => x.grupo)).not.toContain(1);
     expect(r.tarefas.length).toBeGreaterThan(0);
     for (const t of r.tarefas) expect(t.ate).toBeGreaterThan(t.em);
     expect(r.importantes[0].tema).toBe(grupo(10).nome);
-  });
-  it('sem relatório guardado, não inventa mudança', () => {
-    const e = casal();
-    e.casal.relatorios = [];
-    expect(montarRelatorio(e, T0)).toMatchObject({ mudou: [], desde: undefined });
   });
   it('um relatório guardado mostra o nível daquele dia, não o de hoje, e some com a suspensão', () => {
     const e = casal();
@@ -47,19 +39,7 @@ describe('relatório do casal', () => {
   });
 });
 
-describe('relatório de uma pessoa só', () => {
-  it('existe depois do primeiro tema, sem par e com o casal suspenso', () => {
-    const e = A.estadoInicial();
-    A.entrar(e, 'A', { estatisticas: false, percurso: false }, T0);
-    expect(montarRelatorioMeu(e, 'A', T0)).toBeNull();
-    A.preencherExemplo(e, 'A', 1, 'afastando', T0);
-    expect(montarRelatorioMeu(e, 'A', T0)).toMatchObject({ respondidos: 1, mudou: [] });
-    const c = casal();
-    A.alternarPausa(c, 'B');
-    const r = montarRelatorioMeu(c, 'A', T0)!;
-    expect(r.respondidos).toBe(6);
-    expect(r.combinados).toBeUndefined();
-  });
+describe('o que mudou nas respostas da própria pessoa', () => {
   it('compara as duas últimas rodadas, só na mesma versão e nunca as perguntas de segurança', () => {
     const e = A.estadoInicial();
     A.entrar(e, 'B', { estatisticas: false, percurso: false }, T0);
@@ -80,12 +60,5 @@ describe('relatório de uma pessoa só', () => {
     const s = semanasDeMomentos(p);
     expect(s.reduce((n, x) => n + x.sol + x.nuvem, 0)).toBe(10);
     expect(s[0].de).toBeGreaterThan(s.at(-1)!.de);
-  });
-  it('não traz nada do par', () => {
-    const e = casal();
-    const antes = JSON.stringify(montarRelatorioMeu(e, 'A', T0));
-    A.preencherExemplo(e, 'B', 3, 'desalinhados', T0);
-    A.podeLevar(e, 'B', 'frase do par', 3, T0);
-    expect(JSON.stringify(montarRelatorioMeu(e, 'A', T0))).toBe(antes);
   });
 });

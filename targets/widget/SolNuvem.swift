@@ -16,7 +16,7 @@ struct SolNuvem: Widget {
       Quadro(entrada: entrada)
     }
     .configurationDisplayName("Nós em Dia")
-    .description("Um toque para o seu dia")
+    .description("Sol ou nuvem, com um toque")
     // Sem versão para a tela bloqueada do iPhone (seriam as famílias "accessory").
     .supportedFamilies([.systemSmall, .systemMedium])
     // Nestes lugares o sistema só deixa de sugerir o widget: quem quiser ainda pode colocar.

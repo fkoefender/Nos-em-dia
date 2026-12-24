@@ -1,4 +1,4 @@
-import { CONVITE, NOME_APP, PAGINA_CONVITE } from '../../src/content/textos';
+import { CONVITE, NOME_APP, PAGINA_CONVITE, SO_ANDROID } from '../../src/content/textos';
 import { config } from '../../src/core/config';
 import { porExtenso } from '../../src/ui/tempo';
 
@@ -10,6 +10,7 @@ export function paginaDoConvite(codigo: string, vale: boolean): string {
   const meio = vale
     ? `<h1>Você recebeu um convite para o ${NOME_APP}</h1>
 <p>${PAGINA_CONVITE.texto(config.assinatura.diasGratis)}</p>
+<p>${SO_ANDROID}</p>
 ${ligada ? `<p class="aviso">${PAGINA_CONVITE.extra(porExtenso(segundos), dias)}</p>` : ''}
 <a class="botao" href="/c/${codigo}/baixar">Baixar o app</a>
 <p>Se o app pedir o convite, digite este código:</p>

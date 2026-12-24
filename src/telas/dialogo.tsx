@@ -22,11 +22,21 @@ export function Fala({ minha, children }: { minha: boolean; children: string }) 
   );
 }
 
+export function ForaDoTema({ voltar, sair }: { voltar: () => void; sair: () => void }) {
+  return (
+    <>
+      <T tipo="forte">{CONVERSA.fora}</T>
+      <Botao texto="Voltar ao tema" onPress={voltar} />
+      <Botao jeito="contorno" texto="Encerrar" onPress={sair} />
+    </>
+  );
+}
+
 /**
  * Um passo da conversa com a IA: ela pergunta até entender, e quem decide é a pessoa.
  * Cada fala passa primeiro pela conferência do aparelho; texto com sinal de violência ou de risco não sai dele.
  */
-export function Dialogo({ g, passo, inicio, antes, conversa, dica, seguro, risco, falhou, fim }: {
+export function Dialogo({ g, passo, inicio, antes, conversa, dica, seguro, risco, fora, sair, falhou, fim }: {
   g: number;
   passo: number;
   inicio: string;
@@ -35,6 +45,9 @@ export function Dialogo({ g, passo, inicio, antes, conversa, dica, seguro, risco
   dica: string;
   seguro: (t: string) => boolean;
   risco: (r: 'violencia' | 'vida') => void;
+  /** A última fala não era sobre a relação: ela sai da conversa guardada. */
+  fora: () => void;
+  sair: () => void;
   falhou: (textos: string[]) => void;
   fim: (f: Fecho) => void;
 }) {
@@ -42,6 +55,7 @@ export function Dialogo({ g, passo, inicio, antes, conversa, dica, seguro, risco
   const [falas, setFalas] = useState<FalaIA[]>([{ de: 'app', texto: inicio }]);
   const [texto, setTexto] = useState('');
   const [espera, setEspera] = useState(false);
+  const [longe, setLonge] = useState(false);
 
   /** Na prévia nada é enviado: entra uma pergunta pronta e o passo fecha. */
   const simular = (n: number): FalaDoServidor => {
@@ -61,9 +75,15 @@ export function Dialogo({ g, passo, inicio, antes, conversa, dica, seguro, risco
     setEspera(false);
     if (!r) return falhou(textos);
     if (r.risco !== 'nenhum') return risco(r.risco);
+    if (r.fora) {
+      fora();
+      setFalas(falas);
+      return r.restam > 0 ? setLonge(true) : sair();
+    }
     if (r.proximo) return fim({ textos, fala: r.fala, cena: r.cena });
     setFalas([...novas, { de: 'app', texto: r.fala }]);
   };
+  if (longe) return <ForaDoTema voltar={() => setLonge(false)} sair={sair} />;
   return (
     <>
       {falas.slice(0, -1).map((f, i) => <Fala key={i} minha={f.de === 'pessoa'}>{f.texto}</Fala>)}

@@ -12,7 +12,7 @@ import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
 import { Denunciar } from './denunciar';
-import { Fala } from './dialogo';
+import { Fala, ForaDoTema } from './dialogo';
 import { AceiteIA } from './limite';
 
 type Passo = 'ouvir' | 'ia' | 'motivo' | 'entender' | 'confirmar' | 'responder' | 'fim' | 'aberta';
@@ -33,6 +33,7 @@ export function Contestar() {
   const [levou, setLevou] = useState(false);
   const [daIA, setDaIA] = useState('');
   const [espera, setEspera] = useState(false);
+  const [longe, setLonge] = useState(false);
   const comIA = sinc.ligado && p.permissoes.ia;
   const r = rodadaPronta(p.grupos[g]);
   const visao = p.visoes?.[g];
@@ -84,6 +85,10 @@ export function Contestar() {
       if (x.risco === 'violencia') agir((y) => void (y.pessoas[eu].checagemPendente = true));
       return sair();
     }
+    if (x?.fora) {
+      setFalas(falas);
+      return setLonge(true);
+    }
     // Sem resposta da IA, a conversa continua com as perguntas prontas, do ponto em que está.
     setRelato(x?.proximo && x.fala ? x.fala : t);
     if (!x) return setPasso(proximo);
@@ -95,6 +100,14 @@ export function Contestar() {
     setPasso('ia');
   };
   const guardarVisao = () => agir((x, em) => A.guardarVisao(x, eu, g, relato, em));
+
+  if (longe) {
+    return (
+      <Tela voltar titulo="Não concordo">
+        <ForaDoTema voltar={() => setLonge(false)} sair={() => nav.goBack()} />
+      </Tela>
+    );
+  }
 
   return (
     <Tela voltar titulo="Não concordo">

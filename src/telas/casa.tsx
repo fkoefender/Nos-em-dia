@@ -63,7 +63,7 @@ function CartaoMomento() {
     return (
       <Bloco>
         <T tipo="sub">{ATIVAR.titulo}</T>
-        <T>Um toque por vez, o app conhece melhor os seus momentos.</T>
+        <T>Um toque por vez, o app conhece melhor os momentos de vocês.</T>
         <Botao jeito="contorno" texto="Saber mais" onPress={() => nav.navigate('Ativar')} />
       </Bloco>
     );
@@ -74,12 +74,12 @@ function CartaoMomento() {
       {recente ? (
         <>
           <T tipo="sub">Anotado</T>
-          <T>{ultimo.valor === 'sol' ? 'O que ajudou você a se sentir assim?' : 'Aconteceu alguma coisa, ou foi uma sensação do dia?'}</T>
+          <T>{ultimo.valor === 'sol' ? 'O que aconteceu entre vocês que ajudou?' : 'Aconteceu alguma coisa entre vocês, ou foi só o momento?'}</T>
           <Botao jeito="contorno" texto="Escrever só para mim" onPress={() => nav.navigate('Momentos')} />
         </>
       ) : (
         <>
-          <T tipo="sub">Como está agora?</T>
+          <T tipo="sub">Como está entre vocês agora?</T>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {([['sol', 'Sol'], ['nuvem', 'Nuvem']] as const).map(([v, nome]) => (
               <Toque key={v} accessibilityRole="button" accessibilityLabel={nome} onPress={() => marcar(v)} style={({ pressed }) => ({ flex: 1, borderRadius: 16, padding: 14, alignItems: 'center', gap: 4, backgroundColor: v === 'sol' ? cor.solClaro : cor.ceuClaro, opacity: pressed ? 0.7 : 1 })}>
@@ -88,7 +88,7 @@ function CartaoMomento() {
               </Toque>
             ))}
           </View>
-          <Botao jeito="texto" texto="Ver minha semana" onPress={() => nav.navigate('Momentos')} />
+          <Botao jeito="texto" texto="Ver minha semana a dois" onPress={() => nav.navigate('Momentos')} />
         </>
       )}
     </Bloco>
@@ -214,8 +214,8 @@ function Inicio() {
       <CartaoMomento />
       {A.muitasNuvens(p) ? (
         <Bloco fundo={cor.ceuClaro}>
-          <T tipo="sub">Foram várias nuvens seguidas</T>
-          <T>Quer escrever um pouco sobre isso, só para você? Se estiver pesado demais, os contatos de ajuda também estão aqui.</T>
+          <T tipo="sub">A nuvem apareceu algumas vezes</T>
+          <T>Quer escrever, só para você, o que gostaria que fosse diferente entre vocês?</T>
           <Botao jeito="contorno" texto="Escrever" onPress={() => nav.navigate('Momentos')} />
           <Botao jeito="texto" texto="Ver contatos" onPress={() => nav.navigate('Contatos')} />
         </Bloco>

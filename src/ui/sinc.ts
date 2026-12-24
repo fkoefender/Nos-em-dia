@@ -27,7 +27,7 @@ type Fila = { envios: Envio[]; aceites: number; minhas: string; apagar?: boolean
 const CHAVE = 'fila-v1';
 const vazia = (): Fila => ({ envios: [], aceites: 0, minhas: '' });
 
-export type FalaDoServidor = { fala: string; proximo: boolean; cena: Cena | null; motivo: Motivo | null; risco: 'nenhum' | 'violencia' | 'vida'; restam: number };
+export type FalaDoServidor = { fala: string; proximo: boolean; cena: Cena | null; motivo: Motivo | null; risco: 'nenhum' | 'violencia' | 'vida'; fora?: boolean; restam: number };
 export const SEM_REDE = Symbol('sem rede');
 class Erro extends Error {
   constructor(

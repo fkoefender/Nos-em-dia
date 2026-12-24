@@ -22,7 +22,7 @@ let s: Servico;
 let respostas: (Record<string, unknown> | Error | string)[] = [];
 let recebido: string[] = [];
 const gasto = { chamadas: 1, entrada: 100, saida: 50, cache_lido: 0, cache_escrito: 0 };
-const padrao = { risco: 'nenhum', fala: 'O que aconteceu depois?', proximo: false, cena: null, motivo: null };
+const padrao = { risco: 'nenhum', fora: false, fala: 'O que aconteceu depois?', proximo: false, cena: null, motivo: null };
 const ia: IA = async (x) => {
   recebido.push(JSON.stringify(x.mensagens));
   const r = respostas.shift() ?? {};
@@ -420,6 +420,15 @@ describe('IA', () => {
     expect((await s.falar(a.conta, { tipo: 'separada', g: 1, passo: 0, antes: 2, falas }, conversa)).risco).toBe('vida');
     await a.ver();
     expect(a.eu.uso![0].por).toBe('app');
+  });
+  it('fora do assunto da relação, a IA não segue, e isso não fica em lugar nenhum', async () => {
+    const { a, conversa } = await abrir();
+    respostas = [{ fora: true, fala: '' }];
+    const r = await s.falar(a.conta, { tipo: 'separada', g: 1, passo: 0, antes: 2, falas }, conversa);
+    expect(r).toMatchObject({ fora: true, fala: '', proximo: false, risco: 'nenhum' });
+    expect(JSON.stringify((await pg.query('select nome from totais')).rows)).not.toMatch(/fora|saude/);
+    await a.fazer('encerrarConversa', { id: conversa, por: 'app' });
+    expect(await a.fazer('comecarConversa', { id: id() })).toBe('ok');
   });
   it('fecha no máximo de falas', async () => {
     const { a, conversa } = await abrir();

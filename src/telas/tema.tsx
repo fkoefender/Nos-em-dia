@@ -70,7 +70,7 @@ export function Tema() {
       {G.opcional ? (
         <Bloco>
           <T tipo="sub">Este tema abre com o sim dos dois</T>
-          <T>{e.casal.ativo ? 'As perguntas falam da vida íntima do casal. Elas abrem quando vocês dois aceitarem, e cada um pode retirar quando quiser.' : 'As perguntas falam da vida íntima do casal. Elas abrem depois que seu par estiver vinculado.'}</T>
+          <T>{e.casal.ativo ? 'As perguntas falam do carinho e da intimidade do casal. Elas abrem quando vocês dois aceitarem, e cada um pode retirar quando quiser.' : 'As perguntas falam do carinho e da intimidade do casal. Elas abrem depois que seu par estiver vinculado.'}</T>
           {e.casal.ativo ? <Escolha quadrado marcado={p.permissoes.intimidade} texto={PERMISSAO_INTIMIDADE} onPress={() => agir((x, em) => A.mudarPermissao(x, eu, 'intimidade', !p.permissoes.intimidade, em))} /> : null}
         </Bloco>
       ) : null}
@@ -299,6 +299,8 @@ export function Separada() {
               dica="Conte com as suas palavras"
               seguro={(t) => { const ok = seguro(t); if (ok) anotar(t); return ok; }}
               risco={risco}
+              fora={() => agir((x) => void x.pessoas[eu].conversas[g]?.falas.pop())}
+              sair={() => { encerrar('app'); nav.navigate('Casa'); }}
               falhou={(textos) => { semIA(); setRelato(textos.join('\n')); }}
               fim={(f) => { setRelato(f.textos.join('\n')); setSugerida(f.cena); setRecado(f.fala); }}
             />
@@ -354,6 +356,8 @@ export function Separada() {
             dica="Só você vê"
             seguro={seguro}
             risco={risco}
+            fora={() => {}}
+            sair={() => { encerrar('app'); nav.navigate('Casa'); }}
             falhou={(textos) => { semIA(); guardarConclusao(textos.at(-1)!); avancar(); }}
             fim={(f) => { guardarConclusao(f.textos.at(-1)!); concluir(); }}
           />

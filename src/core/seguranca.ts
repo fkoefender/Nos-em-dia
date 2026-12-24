@@ -3,7 +3,7 @@ import type { Pessoa } from './tipos';
 
 export const DIA = 86_400_000;
 
-/** Itens 1 a 4. O item 5 mostra ajuda na hora e não suspende o casal. */
+/** Itens 1 a 4. O item 5 é uma oferta de ajuda: não é guardado e não muda nada. */
 export const temRisco = (respostas: boolean[]) => respostas.slice(0, 4).some(Boolean);
 
 /** Depois de um "sim" em 1 a 4, são precisas duas checagens sem risco, com 7 dias entre elas. */

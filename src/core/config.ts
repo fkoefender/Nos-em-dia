@@ -33,6 +33,8 @@ export const CONFIG_PADRAO = {
   pedidoDias: 7,
   /** Por quantos dias um combinado aceito aparece no relatório. */
   combinadoDias: 14,
+  /** Menor período que o eixo do tempo dos gráficos mostra. */
+  graficoDias: 14,
   trio: { conviteHoras: 24, retomarDias: 7, pausaMinutos: 20 },
   /** `voltaMinutos`: depois desse tempo fora, voltar ao app conta como abrir de novo. */
   seguranca: { respostasSemRisco: 2, diasEntre: 7, voltaMinutos: 30 },

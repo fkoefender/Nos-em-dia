@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { StackActions, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo } from '../content/grupos';
-import { AJUDA_LIMITE, CHECAGEM, CONTATOS, ESPERA, PERMISSAO_CHECAGEM } from '../content/textos';
+import { AJUDA_LIMITE, CHECAGEM, CONTATOS, CVV, ESPERA, PERMISSAO_CHECAGEM } from '../content/textos';
 import * as A from '../core/acoes';
 import { rodadaAberta, rodadaPronta } from '../core/casal';
+import { emRisco } from '../core/seguranca';
 import { config } from '../core/config';
 import type { Resposta } from '../core/tipos';
 import { Bloco, Botao, Escolha, T, Tela } from '../ui/base';
@@ -51,7 +52,7 @@ export function Perguntas() {
     return (
       <Tela voltar titulo={G.nome} rodape={<><Botao texto="Responder" onPress={() => setComecou(true)} /><Botao jeito="contorno" texto="Pular este tema" onPress={() => terminar(true)} /></>}>
         <T tipo="titulo">Este tema é opcional</T>
-        <T>São 10 perguntas sobre intimidade e sexualidade. Você pode pular sem dizer o motivo, e o app não avisa seu par.</T>
+        <T>São 10 perguntas sobre carinho, intimidade e o que cada um aceita. Você pode pular sem dizer o motivo, e o app não avisa seu par.</T>
       </Tela>
     );
   }
@@ -147,7 +148,12 @@ export function Checagem() {
   // As frases são delicadas: elas só aparecem depois de um toque, para não surgirem na frente de alguém.
   const [aceita, setAceita] = useState(false);
   const jaAceitou = p.checagens.length > 0;
-  const seguir = () => (nav.canGoBack() ? nav.goBack() : nav.reset({ index: 0, routes: [{ name: 'Casa' }] }));
+  const seguir = () => {
+    const rotas = nav.getState()?.routes ?? [];
+    // Com sinal de risco, o app não chama para convidar o par.
+    if (emRisco(p) && rotas.at(-2)?.name === 'Convite') return nav.dispatch(StackActions.pop(2));
+    return nav.canGoBack() ? nav.goBack() : nav.reset({ index: 0, routes: [{ name: 'Casa' }] });
+  };
   if (fim) {
     return (
       <Tela rodape={<Botao texto="Continuar" onPress={seguir} />}>
@@ -200,13 +206,8 @@ export function Checagem() {
               </View>
             ))}
           </View>
-          {i === 4 && r[4] ? (
-            <Bloco fundo={cor.ceuClaro}>
-              <T tipo="forte">Você não precisa passar por isso só. O CVV atende agora, pelo 188, em ligação gratuita.</T>
-              <Botao texto="Ligar para o 188" onPress={() => Linking.openURL('tel:188').catch(() => {})} />
-              <T tipo="pequeno">Em perigo imediato, ligue 190.</T>
-            </Bloco>
-          ) : null}
+          {i === 4 ? <T>{CVV}</T> : null}
+          {i === 4 && r[4] ? <Botao texto="Ligar para o 188" onPress={() => Linking.openURL('tel:188').catch(() => {})} /> : null}
         </View>
       ))}
     </Tela>

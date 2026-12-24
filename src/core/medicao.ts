@@ -1,0 +1,125 @@
+import { GRUPOS } from '../content/grupos';
+import { CRUZAMENTO, PERGUNTA_MEDICAO, PROXIMO_PASSO } from '../content/textos';
+import { NOME_NIVEL, suspenso, visaoDoGrupo, type VisaoGrupo } from './casal';
+import { config } from './config';
+import { pontos, sentirPraticar } from './niveis';
+import { emRisco } from './seguranca';
+import type { Estado, Nivel, Pessoa, Rodada } from './tipos';
+
+const PESO: Record<Nivel, number> = { desalinhados: 0, afastando: 1, alinhados: 2 };
+
+/** Para onde o tema foi na última medição. */
+export type Direcao = 'primeira' | 'perto' | 'igual' | 'longe';
+export type TemaMedido = {
+  grupo: number;
+  nome: string;
+  situacao: VisaoGrupo['situacao'];
+  rotulo: string;
+  nivel?: Nivel;
+  valeAtualizar?: boolean;
+  /** Cada medição já publicada, da mais antiga para a mais nova. */
+  medicoes: { em: number; nivel: Nivel; versao?: number }[];
+  direcao?: Direcao;
+};
+export type Medicao = {
+  temas: TemaMedido[];
+  contagem: Record<Nivel | 'a_confirmar' | 'sem', number>;
+  /** Começo do eixo do tempo, igual nos 15 gráficos. */
+  inicio: number;
+  cruzamento: { texto: string; pergunta: string } | null;
+  foco: { grupo: number; nome: string; porque: string; pergunta: string } | null;
+};
+
+/** O retrato do casal pelos três níveis. Usa só o que os dois já podem ver: nunca nota, resposta ou quem falta. */
+export function medirCasal(e: Estado, agora: number): Medicao | null {
+  if (!e.casal.ativo || suspenso(e)) return null;
+  const temas = GRUPOS.map((g): TemaMedido => {
+    const v = visaoDoGrupo(e, g.id, agora);
+    const medicoes = v.situacao === 'comecar' ? [] : e.casal.historico.filter((h) => h.grupo === g.id).map(({ em, nivel, versao }) => ({ em, nivel, versao })).sort((a, b) => a.em - b.em);
+    const [antes, ultima] = [medicoes.at(-2), medicoes.at(-1)];
+    // Só há direção entre medições das mesmas perguntas. O nível só é publicado quando os dois têm algo novo.
+    const dif = antes && ultima ? PESO[ultima.nivel] - PESO[antes.nivel] : 0;
+    return {
+      grupo: g.id, nome: g.nome, situacao: v.situacao, rotulo: v.situacao === 'comecar' ? 'Ainda sem medição' : v.rotulo, nivel: v.nivel, valeAtualizar: v.valeAtualizar, medicoes,
+      direcao: v.situacao !== 'nivel' ? undefined : !antes ? 'primeira' : antes.versao !== ultima?.versao ? undefined : dif > 0 ? 'perto' : dif < 0 ? 'longe' : 'igual',
+    };
+  });
+  const de = (n: Nivel) => temas.filter((t) => t.nivel === n);
+  const quantos = (s: VisaoGrupo['situacao'][]) => temas.filter((t) => s.includes(t.situacao)).length;
+  if (quantos(['comecar']) === temas.length) return null;
+
+  const proximo = de('alinhados').sort((a, b) => Number(b.direcao === 'perto') - Number(a.direcao === 'perto'))[0];
+  const distantes = [...de('desalinhados'), ...de('afastando')];
+  const distante = distantes.find((t) => t.grupo !== 9);
+  const n = distantes.length + de('alinhados').length;
+  const abertos = quantos(['a_confirmar', 'sem_nivel']);
+  const dizer = (x: { texto: string | ((n: number) => string); pergunta: string | ((n: number) => string) }, k: number) => ({ texto: typeof x.texto === 'string' ? x.texto : x.texto(k), pergunta: typeof x.pergunta === 'string' ? x.pergunta : x.pergunta(k) });
+  const cruzamento = proximo && distante ? CRUZAMENTO.doisLados(proximo.nome, distante.nome, NOME_NIVEL[distante.nivel!])
+    : proximo ? (distantes.length ? null : dizer(CRUZAMENTO.perto, n))
+    : de('afastando').length ? (de('desalinhados').length ? CRUZAMENTO.baseEmParte : CRUZAMENTO.base)
+    : distantes.length ? dizer(CRUZAMENTO.longe, n) : dizer(CRUZAMENTO.semNivel, abertos);
+
+  const alvo = [...distantes].sort((a, b) => PESO[a.nivel!] - PESO[b.nivel!] || Number(b.direcao === 'longe') - Number(a.direcao === 'longe'))[0];
+  const rever = alvo ? undefined : temas.find((t) => t.situacao === 'a_confirmar') ?? temas.find((t) => t.valeAtualizar);
+  const foco = alvo ?? rever;
+  const primeiras = temas.flatMap((t) => t.medicoes.map((m) => m.em));
+  return {
+    temas,
+    contagem: { alinhados: de('alinhados').length, afastando: de('afastando').length, desalinhados: de('desalinhados').length, a_confirmar: quantos(['a_confirmar']), sem: quantos(['comecar', 'sem_nivel']) },
+    inicio: Math.min(agora - config.graficoDias * 86_400_000, ...primeiras),
+    cruzamento,
+    foco: foco ? {
+      grupo: foco.grupo,
+      nome: foco.nome,
+      porque: alvo ? `Está em ${NOME_NIVEL[alvo.nivel!]}${alvo.direcao === 'longe' ? ', mais longe que na medição anterior' : alvo.direcao === 'perto' ? ', mas mais perto que na medição anterior' : ''}.`
+        : foco.situacao === 'a_confirmar' ? 'Está na fronteira entre dois níveis. As 3 perguntas de revisão ajudam a definir.' : 'A medição tem mais de 30 dias.',
+      pergunta: PROXIMO_PASSO[foco.grupo - 1],
+    } : null,
+  };
+}
+
+/**
+ * A própria pessoa vê só a comparação entre o que sente e o que faz. Os cortes dos níveis ficam de fora:
+ * com eles e o nível do casal, ela poderia deduzir as respostas do par.
+ */
+export type Equilibrio = 'sente_mais' | 'perto' | 'pratica_mais';
+export type TemaMeu = { grupo: number; nome: string; em: number; hoje: Equilibrio; antes?: Equilibrio };
+export type MedicaoMinha = {
+  temas: TemaMeu[];
+  faltam: { grupo: number; nome: string }[];
+  contagem: Record<Equilibrio, number>;
+  /** Comparação da pessoa com ela mesma, só com dois temas ou mais. */
+  extremos: { mais: string; menos: string } | null;
+  foco: { grupo: number; nome: string; hoje: Equilibrio; pergunta: string };
+};
+
+/** O que a pessoa sente e o que ela faz, tema por tema. As perguntas de segurança ficam de fora. */
+export function medirPessoa(p: Pessoa): MedicaoMinha | null {
+  const ler = (g: (typeof GRUPOS)[number], r: Rodada) => {
+    const v = pontos(r);
+    for (const q of g.perguntas) if (q.seguranca) delete v[q.id];
+    const x = sentirPraticar(g.id, v);
+    return x.aviso ? { hoje: x.aviso, sentir: x.sentir, distancia: Math.abs(x.sentir - x.praticar) } : null;
+  };
+  const lidos = GRUPOS.flatMap((g) => {
+    const rodadas = (p.grupos[g.id]?.rodadas ?? []).filter((r) => r.fim && !r.pulada);
+    const x = rodadas.length ? ler(g, rodadas.at(-1)!) : null;
+    if (!x) return [];
+    const antes = rodadas.length > 1 ? ler(g, rodadas.at(-2)!)?.hoje : undefined;
+    return [{ ...x, tema: { grupo: g.id, nome: g.nome, em: rodadas.at(-1)!.fim!, hoje: x.hoje, antes } }];
+  });
+  if (!lidos.length) return null;
+  const temas = lidos.map((x) => x.tema);
+  const contar = (q: Equilibrio) => temas.filter((t) => t.hoje === q).length;
+  const ordem = [...lidos].sort((a, b) => b.sentir - a.sentir);
+  const [mais, menos] = [ordem[0], ordem.at(-1)!];
+  const alvo = lidos.filter((x) => x.hoje !== 'perto').sort((a, b) => b.distancia - a.distancia)[0] ?? menos;
+  return {
+    temas,
+    faltam: GRUPOS.filter((g) => !temas.some((t) => t.grupo === g.id)).map((g) => ({ grupo: g.id, nome: g.nome })),
+    contagem: { sente_mais: contar('sente_mais'), perto: contar('perto'), pratica_mais: contar('pratica_mais') },
+    extremos: mais.sentir - menos.sentir > 0.001 ? { mais: mais.tema.nome, menos: menos.tema.nome } : null,
+    // Com sinal de risco, a pergunta não puxa para perto do par.
+    foco: { grupo: alvo.tema.grupo, nome: alvo.tema.nome, hoje: alvo.hoje, pergunta: emRisco(p) || p.checagemPendente ? PERGUNTA_MEDICAO.calma : PERGUNTA_MEDICAO[alvo.hoje] },
+  };
+}

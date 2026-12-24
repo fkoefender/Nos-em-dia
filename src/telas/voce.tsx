@@ -40,7 +40,7 @@ export function Voce() {
     <Tela>
       <T tipo="grande">{p.apelido || 'Você'}</T>
       <View>
-        <Linha titulo="Minha semana e notificações" detalhe={p.avisos.ligados ? 'Notificações ligadas' : 'Notificações desligadas'} onPress={() => nav.navigate('Momentos')} />
+        <Linha titulo="Minha semana a dois e notificações" detalhe={p.avisos.ligados ? 'Notificações ligadas' : 'Notificações desligadas'} onPress={() => nav.navigate('Momentos')} />
         <Linha titulo="Meus lembretes" detalhe="Momentos que você separou" onPress={() => nav.navigate('Lembretes', {})} />
         {p.logada ? null : <Linha titulo="Salvar meu caminho" detalhe="Entrar para usar em outro aparelho" onPress={() => nav.navigate('Login', {})} />}
         <Linha titulo="Cinco perguntas só suas" detalhe="Responder de novo, em privado" onPress={() => nav.navigate('Checagem')} />
@@ -123,7 +123,7 @@ export function Momentos() {
     agendar(novo, eu).catch(() => {});
   };
   return (
-    <Tela voltar titulo="Minha semana">
+    <Tela voltar titulo="Minha semana a dois">
       {p.permissoes.momentos ? null : (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">{ATIVAR.titulo}</T>
@@ -154,7 +154,7 @@ export function Momentos() {
       <Botao jeito="texto" texto={semana ? 'Voltar para esta semana' : 'Ver a semana passada'} onPress={() => setSemana(semana ? 0 : 1)} />
       {pad.map((x) => (
         <Bloco key={x.momento.id + x.valor} fundo={x.valor === 'sol' ? cor.solClaro : cor.ceuClaro}>
-          <T>Você marcou {x.valor} em {x.vezes} das {x.de} vezes em que respondeu neste momento: {x.momento.nome.toLowerCase()}. O que costuma acontecer nessa hora?</T>
+          <T>Você marcou {x.valor} em {x.vezes} das {x.de} vezes em que respondeu neste momento: {x.momento.nome.toLowerCase()}. O que costuma acontecer entre vocês nessa hora?</T>
         </Bloco>
       ))}
       {p.permissoes.momentos ? (

@@ -3,13 +3,15 @@ import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { GRUPOS } from '../content/grupos';
 import * as A from '../core/acoes';
-import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
+import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaPronta, suspenso } from '../core/casal';
 import { combinados, lembrancas } from '../core/descobertas';
 import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
+import { medirCasal } from '../core/medicao';
 import { antesEHoje, compararCom, datasParaComparar, semanasDeMomentos, type Mudanca } from '../core/relatorio';
 import type { Desejo, Nivel } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
+import { GraficoNiveis } from '../ui/grafico';
 import { Descoberta } from '../ui/prazer';
 import { dataCurta, mesDe } from '../ui/tempo';
 import { cor } from '../ui/tema';
@@ -153,6 +155,8 @@ export function Historia() {
   const fora = !e.casal.ativo || suspenso(e);
   const linha = lado === 'minha' ? minhaLinha(e, eu) : nossaLinha(e, agora);
   const [todas, setTodas] = useState(false);
+  const medicao = medirCasal(e, agora);
+  const medidos = medicao?.temas.filter((t) => t.medicoes.length) ?? [];
   const mudancas = antesEHoje(p);
   const semanas = semanasDeMomentos(p);
   const feitos = GRUPOS.filter((g) => rodadaPronta(p.grupos[g.id]));
@@ -236,21 +240,12 @@ export function Historia() {
           <Comparar />
           <T tipo="sub" style={{ marginTop: 10 }}>Como cada tema mudou</T>
           {e.casal.historico.length ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
-          {GRUPOS.map((g) => ({ g, h: e.casal.historico.filter((x) => x.grupo === g.id) }))
-            .filter((x) => x.h.length && visaoDoGrupo(e, x.g.id, agora).situacao === 'nivel')
-            .map(({ g, h }) => (
-              <View key={g.id} style={{ gap: 6 }}>
-                <T tipo="forte">{g.nome}</T>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-                  {h.slice(-4).map((x, i) => (
-                    <View key={i}>
-                      <Circulos visao={{ situacao: 'nivel', nivel: x.nivel }} largura={76} />
-                      <T tipo="pequeno">{dataCurta(x.em)}</T>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            ))}
+          {medidos.map((t) => (
+            <View key={t.grupo} style={{ gap: 6 }}>
+              <T tipo="forte">{t.nome}</T>
+              <GraficoNiveis medicoes={t.medicoes} inicio={medicao!.inicio} agora={agora} nome={t.nome} atual={t.nivel} />
+            </View>
+          ))}
           <T tipo="sub" style={{ marginTop: 10 }}>Relatórios guardados</T>
           {e.casal.relatorios.length ? null : <T>Ao guardar um relatório, ele fica aqui para vocês abrirem quando quiserem.</T>}
           <View>

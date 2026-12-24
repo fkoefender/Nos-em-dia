@@ -1,3 +1,4 @@
+import { grupo } from '../content/grupos';
 import { config } from './config';
 import { calcular, confianca, emComum, lerRevisao, nota, pontos } from './niveis';
 import { DIA, emRisco } from './seguranca';
@@ -63,7 +64,7 @@ export function recalcular(e: Estado, g: number, agora: number): void {
     notas: c.notas,
   };
   e.casal.niveis[g] = publicado;
-  if (!confirmar) e.casal.historico.push({ grupo: g, nivel, em: agora });
+  if (!confirmar) e.casal.historico.push({ grupo: g, nivel, em: agora, versao: grupo(g).perguntas.reduce((s, q) => s + q.versao, 0) });
 }
 
 export function suspenso(e: Estado): boolean {

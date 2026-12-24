@@ -665,7 +665,7 @@ export function juntarNaPrevia(e: Estado, agora: number) {
 export type Perfil = 'alinhados' | 'afastando' | 'desalinhados' | 'fronteira';
 
 /** Respostas inventadas para experimentar o app. Só existe na prévia. */
-export function preencherExemplo(e: Estado, q: Quem, g: number, perfil: Perfil, agora: number) {
+export function preencherExemplo(e: Estado, q: Quem, g: number, perfil: Perfil, agora: number, par?: [sente: Cena, faz: Cena]) {
   const r = sorteador(semente(`${q}${g}${perfil}${agora}`));
   const base: Record<Perfil, Record<Quem, number[]>> = {
     alinhados: { A: [3, 3, 3, 2], B: [3, 3, 2, 3] },
@@ -675,7 +675,7 @@ export function preencherExemplo(e: Estado, q: Quem, g: number, perfil: Perfil, 
   };
   abrirRodada(e, q, g, agora);
   grupo(g).perguntas.forEach((p, i) => {
-    let cena = base[perfil][q][i % 4] as Cena;
+    let cena = par ? par[p.mede === 'sentimento' ? 0 : 1] : (base[perfil][q][i % 4] as Cena);
     if (p.seguranca) cena = 3;
     responder(e, q, g, p.id, { cena, tipo: 'cena', posicao: Math.floor(r() * 4), ms: 9000 }, agora);
   });
@@ -695,7 +695,9 @@ export function casalDeExemplo(agora: number): Estado {
   confirmarVinculo(e, 'A', t0);
   confirmarVinculo(e, 'B', t0);
   const perfis: [number, Perfil][] = [[1, 'alinhados'], [2, 'afastando'], [8, 'alinhados'], [10, 'afastando'], [11, 'desalinhados'], [13, 'fronteira']];
-  perfis.forEach(([g, perfil], i) => (['A', 'B'] as Quem[]).forEach((q) => preencherExemplo(e, q, g, perfil, t0 + i * DIA)));
+  // Sentir e fazer diferentes em alguns temas, sem mudar o nível do casal.
+  const sentirFazer: Record<number, [Cena, Cena]> = { 2: [2, 1], 10: [1, 2], 11: [3, 2] };
+  perfis.forEach(([g, perfil], i) => (['A', 'B'] as Quem[]).forEach((q) => preencherExemplo(e, q, g, perfil, t0 + i * DIA, q === 'A' ? sentirFazer[g] : undefined)));
   (['A', 'B'] as Quem[]).forEach((q) => preencherExemplo(e, q, 2, 'alinhados', agora - 2 * DIA));
   guardarRelatorio(e, agora - 5 * DIA);
   pedir(e, 'A', 'Cuidar da louça antes de dormir, de segunda a quinta', 'tarefa', agora - 5 * DIA);
