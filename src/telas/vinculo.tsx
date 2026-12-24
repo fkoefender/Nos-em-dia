@@ -20,7 +20,7 @@ export function Login() {
   const nav = useNavigation();
   const { inicio, volta } = useRoute<RouteProp<Rotas, 'Login'>>().params ?? {};
   const { eu, e, agir } = useLoja();
-  const depois = () => volta ? nav.goBack() : (inicio && !e.casal.ativo ? nav.navigate('Convite') : nav.navigate('Casa'));
+  const depois = () => volta ? nav.goBack() : (inicio && A.faltaNaConexao(e, eu) ? nav.navigate('Convite') : nav.navigate('Casa'));
   return (
     <Tela
       voltar
@@ -151,7 +151,8 @@ export function Convite() {
           <>
             <T>Falta uma permissão, que é sua e pode esperar.</T>
             <Escolha quadrado marcado={aceita} texto={PERMISSAO_CASAL} onPress={() => setAceita(!aceita)} />
-            <Botao texto="Permitir" desligado={!aceita || usoAberto} onPress={() => fazer('permitirNiveis')} />
+            {p.apelido ? null : <Campo rotulo="Como seu par chama você?" valor={apelido} mudar={setApelido} dica="Um apelido, sem sobrenome" linhas={1} maximo={20} />}
+            <Botao texto="Permitir" desligado={!aceita || usoAberto || !(p.apelido || apelido.trim())} onPress={() => { if (!p.apelido) fazer('apelido', { texto: apelido }); fazer('permitirNiveis'); }} />
             {usoAberto ? <T tipo="pequeno">O botão abre em instantes, depois que você confirmar o uso das suas respostas.</T> : null}
           </>
         ) : null}

@@ -151,7 +151,7 @@ export function Respostas() {
                       return x.pessoas[eu].checagemPendente;
                     });
                     setMudando(null);
-                    if (pendente) nav.navigate('Checagem', { g });
+                    if (pendente) nav.navigate('Contatos');
                   }}
                 />
               ))
@@ -206,7 +206,7 @@ export function Separada() {
     setTexto('');
     if (qual === 'vida') return setAjuda(true);
     agir((x) => void (x.pessoas[eu].checagemPendente = true));
-    nav.navigate('Checagem', { g });
+    nav.reset({ index: 1, routes: [{ name: 'Casa' }, { name: 'Contatos' }] });
   };
   const semIA = () => {
     encerrar('app');

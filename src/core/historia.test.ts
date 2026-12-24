@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import * as A from './acoes';
+import { minhaLinha, nossaLinha } from './historia';
+
+const T0 = Date.UTC(2026, 0, 10, 12);
+
+describe('história da relação', () => {
+  it('já mostra algo no primeiro dia, antes de qualquer resposta', () => {
+    const e = A.estadoInicial();
+    A.entrar(e, 'A', { estatisticas: false, percurso: false }, T0);
+    expect(minhaLinha(e, 'A')).toEqual([{ em: T0, texto: 'Você começou a usar o app.' }]);
+    expect(nossaLinha(e, T0)).toEqual([]);
+  });
+  it('conta o caminho do casal, do mais novo ao mais antigo, sem revelar nível', () => {
+    const e = A.casalDeExemplo(T0);
+    const l = nossaLinha(e, T0);
+    expect(l.map((x) => x.em)).toEqual([...l.map((x) => x.em)].sort((a, b) => b - a));
+    expect(l.at(-1)!.texto).toBe('Vocês passaram a usar o app como casal.');
+    expect(l.some((x) => x.texto.startsWith('Vocês combinaram'))).toBe(true);
+    expect(JSON.stringify(l)).not.toMatch(/alinhad|afastando/i);
+  });
+  it('some por inteiro quando o resultado do casal está fora do ar', () => {
+    const e = A.casalDeExemplo(T0);
+    A.alternarPausa(e, 'B');
+    expect(nossaLinha(e, T0)).toEqual([]);
+  });
+  it('na prévia, duas pessoas que já entraram ficam conectadas; quem desfez o vínculo não', () => {
+    const e = A.estadoInicial();
+    for (const q of ['A', 'B'] as const) A.entrar(e, q, { estatisticas: false, percurso: false }, T0);
+    A.juntarNaPrevia(e, T0);
+    expect(e.casal.conectou).toEqual({ A: true, B: true });
+    expect(e.casal.ativo).toBe(false);
+    A.desfazerVinculo(e);
+    A.juntarNaPrevia(e, T0);
+    expect(e.casal.conectou).toEqual({ A: false, B: false });
+  });
+});

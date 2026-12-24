@@ -1,5 +1,6 @@
 import { pergunta } from '../content/grupos';
 import { novaPessoa, novoCasal } from './acoes';
+import { emRisco } from './seguranca';
 import { checagensFeitas, suspenso } from './casal';
 import { structuredCloneSimples } from './config';
 import type { Casal, Estado, GrupoPessoa, Pessoa, Publicado, Quem } from './tipos';
@@ -40,7 +41,7 @@ export function minhasParaEnviar(p: Pessoa): Minhas {
       })),
     };
   }
-  return structuredCloneSimples({ grupos, checagens: p.checagens, checagemPendente: p.checagemPendente, intimidade: p.permissoes.intimidade, sonhos: p.desejos.filter((d) => d.doCasal) });
+  return structuredCloneSimples({ grupos, checagens: p.checagens.length ? [{ em: 0, risco: emRisco(p) }] : [], checagemPendente: p.checagemPendente, intimidade: p.permissoes.intimidade, sonhos: p.desejos.filter((d) => d.doCasal) });
 }
 
 export type Visao = {

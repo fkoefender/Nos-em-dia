@@ -60,7 +60,7 @@ No app: `EXPO_PUBLIC_SERVIDOR` (endereço) e `EXPO_PUBLIC_PREVIA=nao`. Sem as du
 - Primeiro lançamento só no Android. O código do iPhone fica como está, para depois
 - Pronto: apagar conta e dados no app (Você, Apagar tudo) e a página `/apagar`; botão para denunciar uma fala da IA; preço, período e renovação na tela de planos; aceites só por toque
 - Falta: publicar a Política de privacidade e preencher `config.links`, `CONTATO`, a assinatura do app para a loja e o formulário de segurança dos dados
-- As respostas da checagem de segurança nunca saem do aparelho. Ao servidor vão só a data de cada checagem e se o resultado do casal deve ficar suspenso; isso precisa ser declarado
+- As respostas da checagem de segurança nunca saem do aparelho. Elas abrem o app a cada abertura e não aparecem no meio do uso. Ao servidor vai só se o resultado do casal deve ficar suspenso, sem data; isso precisa ser declarado
 
 ## Widget de sol e nuvem
 

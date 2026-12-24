@@ -511,7 +511,7 @@ export function conferirMinhas(m: Minhas): Minhas {
       id: String(d.id).slice(0, 40),
       texto: String(d.texto).slice(0, 600),
       em: num(d.em),
-      situacao: (['aberto', 'caminho', 'realizado', 'mudou'] as const).find((s) => s === d.situacao) ?? nao(),
+      situacao: (['aberto', 'caminho', 'realizado', 'mudou', 'passou'] as const).find((s) => s === d.situacao) ?? nao(),
       doCasal: true,
     })),
   };

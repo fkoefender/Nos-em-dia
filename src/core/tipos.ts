@@ -27,7 +27,7 @@ export type GrupoPessoa = { rodadas: Rodada[]; versao: number };
 export type Permissoes = { resultado: boolean; estatisticas: boolean; percurso: boolean; ia: boolean; intimidade: boolean; momentos: boolean };
 /** Só o estado e a data. As respostas da checagem são usadas na hora e descartadas. */
 export type Checagem = { em: number; risco: boolean };
-export type Desejo = { id: string; texto: string; em: number; situacao: 'aberto' | 'caminho' | 'realizado' | 'mudou'; doCasal: boolean };
+export type Desejo = { id: string; texto: string; em: number; situacao: 'aberto' | 'caminho' | 'realizado' | 'mudou' | 'passou'; doCasal: boolean };
 export type Guardado = { id: string; texto: string; em: number; escondido?: boolean };
 export type Momento = { em: number; valor: 'sol' | 'nuvem' | 'pulou' | 'sem_resposta'; origem: 'notificacao' | 'widget' | 'app'; enviadoEm?: number; porque?: 'sorteio' | 'ia'; /** Momento da rotina em que o app perguntou. */ momento?: string; /** A pessoa pediu para perguntar de novo em 30 minutos. */ adiada?: boolean };
 export type RespostaAviso = 'sol' | 'nuvem' | 'pulou' | 'adiar';
@@ -68,6 +68,8 @@ export type Pessoa = {
   plano?: { feitas: string[]; temasNoInicio: number; semResposta: number };
   /** Conversas separadas com IA. Só a própria pessoa vê a conta. */
   uso?: Conversa[];
+  /** Primeiro dia no app, para a história. */
+  desde?: number;
   creditos?: Creditos;
   /** De quem pagou. O par usa o mesmo plano. */
   assinatura?: Assinatura;
@@ -152,6 +154,8 @@ export type Casal = {
   /** Permissão, dada à parte, para o par ver os níveis do casal. */
   confirmou: Record<Quem, boolean>;
   ativo: boolean;
+  /** Dia em que os dois permitiram os níveis. */
+  desde?: number;
   desfeito: boolean;
   pausas: Quem[];
   niveis: Record<number, Publicado>;

@@ -3,7 +3,7 @@ export type Rotas = {
   Permissoes: undefined;
   Protecao: undefined;
   Perguntas: { g: number };
-  Checagem: { g?: number };
+  Checagem: undefined;
   Resumo: { g: number };
   Login: { inicio?: boolean; volta?: boolean };
   Convite: { inicio?: boolean } | undefined;
@@ -15,6 +15,7 @@ export type Rotas = {
   Creditos: undefined;
   Contestar: { g: number };
   Respostas: { g: number };
+  Guardado: { em: number };
   Momentos: undefined;
   Lembretes: { texto?: string };
   Contatos: undefined;

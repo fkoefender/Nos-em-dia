@@ -107,6 +107,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       }
       if (!vivo) return;
       A.completar(inicial);
+      if (config.previa) A.juntarNaPrevia(inicial, Date.now() + inicial.relogio);
       A.limparVencidos(inicial, Date.now() + inicial.relogio);
       A.atualizarAgenda(inicial, inicial.ativa, Date.now() + inicial.relogio);
       valor.aplicar(inicial);

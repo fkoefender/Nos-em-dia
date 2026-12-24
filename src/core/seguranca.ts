@@ -22,6 +22,22 @@ export function emRisco(p: Pessoa): boolean {
   return risco;
 }
 
+/**
+ * As perguntas aparecem a cada abertura, então só fica o que ainda conta para `emRisco`:
+ * sem risco, uma linha; com risco, a última vez e as checagens limpas que já valem.
+ */
+export function enxugarChecagens(p: Pessoa): void {
+  if (!emRisco(p)) {
+    p.checagens = p.checagens.slice(-1);
+    return;
+  }
+  const guardar: Pessoa['checagens'] = [];
+  for (const c of p.checagens.slice(p.checagens.findLastIndex((x) => x.risco))) {
+    if (guardar.length < 2 || c.em - guardar[guardar.length - 1].em >= config.seguranca.diasEntre * DIA) guardar.push(c);
+  }
+  p.checagens = guardar;
+}
+
 const limpar = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 const VIOLENCIA = [

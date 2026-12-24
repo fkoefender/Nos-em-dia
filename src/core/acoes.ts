@@ -1,7 +1,7 @@
 import { config } from './config';
 import { embaralhar, semente, sorteador } from './acaso';
 import { recalcular, rodadaAberta, rodadaPronta, suspenso } from './casal';
-import { emRisco, DIA, lerSinais, temRisco } from './seguranca';
+import { DIA, emRisco, enxugarChecagens, lerSinais, temRisco } from './seguranca';
 import { inicioDaSemana, inicioDoDia, planejarDia, rotinaPadrao, seguidasSemResposta } from './momentos';
 import { limparPercurso } from './toques';
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
@@ -70,6 +70,7 @@ export function registrarUso(e: Estado, q: Quem, etapa: string, evento: string, 
 export function entrar(e: Estado, q: Quem, p: { estatisticas: boolean; percurso: boolean }, agora: number) {
   const pessoa = e.pessoas[q];
   pessoa.entrou = true;
+  pessoa.desde ??= agora;
   pessoa.permissoes = { ...pessoa.permissoes, resultado: true, ...p };
   for (const texto of ['entrada', 'resultado', ...Object.entries(p).filter(([, v]) => v).map(([k]) => k)]) registrarAceite(e, q, texto, true, VERSAO_ACEITE, agora);
   registrarUso(e, q, 'entrada', 'aceite_concluido', agora);
@@ -117,9 +118,11 @@ export function concluirRodada(e: Estado, q: Quem, g: number, agora: number, pul
 }
 
 export function salvarChecagem(e: Estado, q: Quem, respostas: boolean[], agora: number) {
-  registrarAceite(e, q, 'checagem', true, VERSAO_ACEITE, agora);
+  // O aceite é um só: registrar a cada abertura deixaria um rastro de quando a pessoa respondeu.
+  if (!e.pessoas[q].checagens.length) registrarAceite(e, q, 'checagem', true, VERSAO_ACEITE, agora);
   e.pessoas[q].checagens.push({ em: agora, risco: temRisco(respostas) });
   e.pessoas[q].checagemPendente = false;
+  enxugarChecagens(e.pessoas[q]);
 }
 
 /** Texto livre da conversa separada. Um sinal de violência abre a checagem e tira o resultado do ar. */
@@ -263,11 +266,15 @@ export function decidirUso(e: Estado, q: Quem, manter: boolean, agora: number) {
   e.casal.confirmou[q] = false;
 }
 
+/** Só isto traz a tela de conexão de volta no meio do uso: confirmar o par ou permitir os níveis. O convite não volta. */
+export const faltaNaConexao = (e: Estado, q: Quem) => !e.casal.ativo && e.casal.conectou[outra(q)] && (!e.casal.conectou[q] || !e.casal.confirmou[q]);
+
 export function confirmarVinculo(e: Estado, q: Quem, agora: number) {
   e.casal.confirmou[q] = true;
   e.casal.conectou[q] = true;
   if (!e.casal.confirmou.A || !e.casal.confirmou.B) return;
   e.casal.ativo = true;
+  e.casal.desde ??= agora;
   e.casal.desfeito = false;
   registrarAceite(e, 'A', 'niveis_do_casal', true, VERSAO_ACEITE, agora);
   registrarAceite(e, 'B', 'niveis_do_casal', true, VERSAO_ACEITE, agora);
@@ -647,6 +654,13 @@ export function limparVencidos(e: Estado, agora: number) {
 }
 
 // ---------- Exemplos da prévia ----------
+
+/** Na prévia as duas pessoas estão no mesmo aparelho: se as duas já entraram, não há a quem convidar. */
+export function juntarNaPrevia(e: Estado, agora: number) {
+  const c = e.casal;
+  if (!e.pessoas.A.entrou || !e.pessoas.B.entrou || c.desfeito || c.conectou.A || c.conectou.B || (c.convite && conviteValido(e, c.convite.codigo, agora))) return;
+  c.conectou = { A: true, B: true };
+}
 
 export type Perfil = 'alinhados' | 'afastando' | 'desalinhados' | 'fronteira';
 

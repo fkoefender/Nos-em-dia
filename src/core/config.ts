@@ -34,7 +34,8 @@ export const CONFIG_PADRAO = {
   /** Por quantos dias um combinado aceito aparece no relatório. */
   combinadoDias: 14,
   trio: { conviteHoras: 24, retomarDias: 7, pausaMinutos: 20 },
-  seguranca: { respostasSemRisco: 2, diasEntre: 7 },
+  /** `voltaMinutos`: depois desse tempo fora, voltar ao app conta como abrir de novo. */
+  seguranca: { respostasSemRisco: 2, diasEntre: 7, voltaMinutos: 30 },
   /** Decisão do produto (24/12/2026): a pessoa escolhe de 2 a 4 por dia, com 3 sugerido. */
   lembretes: { semanasMarcadas: 4, calendarioMinutos: 30 },
   avisos: {

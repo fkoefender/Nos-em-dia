@@ -52,19 +52,19 @@ export function Contestar() {
     setTexto('');
     setPasso(proximo);
   };
-  const sair = (violencia: boolean) => {
+  const sair = () => {
     setTexto('');
     setFalas([]);
     setRelato('');
     setPasso('ouvir');
-    nav.navigate(violencia ? 'Checagem' : 'Contatos', {} as never);
+    nav.navigate('Contatos');
   };
   /** Medo ou violência interrompe a contestação e leva à ajuda. Nada chega ao par. */
   const contar = (proximo: Passo) => {
     const t = texto.trim();
     const s = agir((x) => A.conferirTexto(x, eu, t));
     if (s.violencia || s.vida) {
-      return sair(s.violencia);
+      return sair();
     }
     if (!comIA || passo === 'entender') {
       setRelato(t);
@@ -82,7 +82,7 @@ export function Contestar() {
     setEspera(false);
     if (x && x.risco !== 'nenhum') {
       if (x.risco === 'violencia') agir((y) => void (y.pessoas[eu].checagemPendente = true));
-      return sair(x.risco === 'violencia');
+      return sair();
     }
     // Sem resposta da IA, a conversa continua com as perguntas prontas, do ponto em que está.
     setRelato(x?.proximo && x.fala ? x.fala : t);

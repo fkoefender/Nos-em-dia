@@ -8,6 +8,7 @@ import { rodadaPronta } from '../core/casal';
 import { marcarVisto } from '../core/descobertas';
 import { DIA } from '../core/seguranca';
 import type { Quem } from '../core/tipos';
+import { abreComPerguntas } from './abertura';
 import { Botao, T } from './base';
 import { useLoja } from './loja';
 import type { Rotas } from './rotas';
@@ -19,10 +20,18 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
   const margem = useSafeAreaInsets();
   const [aberto, setAberto] = useState(false);
   const nome = (q: Quem) => e.pessoas[q].apelido || (q === 'A' ? 'Primeira pessoa' : 'Segunda pessoa');
-  const ir = (name: 'Casa' | 'Entrada') => nav.dispatch(CommonActions.reset({ index: 0, routes: [{ name }] }));
+  const ir = (...nomes: ('Casa' | 'Entrada' | 'Checagem')[]) => nav.dispatch(CommonActions.reset({ index: nomes.length - 1, routes: nomes.map((name) => ({ name })) }));
   const trocar = () => {
-    agir((x) => void (x.ativa = par));
-    ir(e.pessoas[par].entrou ? 'Casa' : 'Entrada');
+    agir((x, em) => {
+      // A segunda pessoa sempre chega por convite, como no app: sem isso, as duas ficariam se convidando.
+      if (x.pessoas[eu].entrou && !x.pessoas[par].entrou && !x.casal.convite && !x.casal.desfeito) A.criarConvite(x, eu, em);
+      A.juntarNaPrevia(x, em);
+      x.ativa = par;
+    });
+    // Trocar é pegar o outro celular: a primeira vez conta como abrir o app nele.
+    if (!e.pessoas[par].entrou) ir('Entrada');
+    else if (abreComPerguntas(par)) ir('Casa', 'Checagem');
+    else ir('Casa');
   };
   const preencher = (perfil: A.Perfil) => {
     agir((x, em) => {

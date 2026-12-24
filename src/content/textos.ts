@@ -81,6 +81,15 @@ export const SIGNIFICADO = {
   desalinhados: 'Pelo menos uma pessoa está mal, ou os dois vivem relações diferentes.',
 };
 
+/** Fecha o relatório de uma pessoa só. Uma por semana. */
+export const PERGUNTA_SO_SUA = [
+  'O que você gostaria de repetir na próxima semana?',
+  'Quando você se sentiu mais perto do seu par nestes dias?',
+  'O que você quis dizer e ainda não disse?',
+  'O que você fez por vocês que gostaria que fosse notado?',
+  'Se a próxima semana tivesse um título, qual você escolheria?',
+];
+
 export const PROXIMO_PASSO = [
   'Se o momento de vocês fosse uma cena de filme, qual cada um escolheria?',
   'Que assunto cada um gostaria que o outro perguntasse mais?',

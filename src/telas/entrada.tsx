@@ -6,6 +6,7 @@ import * as A from '../core/acoes';
 import { diasGratis } from '../core/casal';
 import { config } from '../core/config';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
+import { abreComPerguntas } from '../ui/abertura';
 import { useLoja } from '../ui/loja';
 import { porExtenso } from '../ui/tempo';
 import { cor } from '../ui/tema';
@@ -90,10 +91,14 @@ export function Permissoes() {
     }
     const perguntas = { name: 'Perguntas', params: { g: 1 } } as const;
     // Quem não veio por convite pode chamar o par já ao chegar às perguntas.
-    nav.reset(conectada || e.casal.convite ? { index: 1, routes: [{ name: 'Casa' }, perguntas] } : { index: 2, routes: [{ name: 'Casa' }, perguntas, { name: 'Convite', params: { inicio: true } }] });
+    const convidar = conectada || e.casal.convite ? [] : [{ name: 'Convite', params: { inicio: true } } as const];
+    // As cinco perguntas ficam por cima: a pessoa passa por elas, convida o par e começa.
+    abreComPerguntas(eu);
+    const routes = [{ name: 'Casa' } as const, perguntas, ...convidar, { name: 'Checagem' } as const];
+    nav.reset({ index: routes.length - 1, routes });
   };
   return (
-    <Tela voltar rodape={<Botao texto="Ir para a primeira pergunta" desligado={!m.resultado || (conectada && !nome.trim())} onPress={comecar} />}>
+    <Tela voltar rodape={<Botao texto="Começar" desligado={!m.resultado || (conectada && !nome.trim())} onPress={comecar} />}>
       {conectada ? (
         <>
           <T tipo="titulo">Como seu par chama você?</T>

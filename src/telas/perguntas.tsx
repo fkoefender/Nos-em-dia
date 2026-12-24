@@ -39,15 +39,8 @@ export function Perguntas() {
 
   const terminar = (pulada: boolean) => {
     const primeiroTema = g === 1 && !rodadaPronta(p.grupos[1]) && !semFesta(e, eu, hoje);
-    const pendente = agir((x, agora) => {
-      A.concluirRodada(x, eu, g, agora, pulada);
-      return x.pessoas[eu].checagemPendente || !x.pessoas[eu].checagens.length;
-    });
-    const seguir = () => {
-      if (pendente) nav.navigate('Checagem', { g });
-      else if (pulada) nav.navigate('Casa');
-      else nav.navigate('Resumo', { g });
-    };
+    agir((x, agora) => A.concluirRodada(x, eu, g, agora, pulada));
+    const seguir = () => (pulada ? nav.navigate('Casa') : nav.navigate('Resumo', { g }));
     if (primeiroTema) setFesta(() => seguir);
     else seguir();
   };
@@ -145,15 +138,17 @@ export function Contatos() {
   );
 }
 
+/** Abre o app. Fica por cima da tela em que a pessoa estava, e sair dela volta para lá. */
 export function Checagem() {
   const nav = useNavigation();
-  const { g } = useRoute<RouteProp<Rotas, 'Checagem'>>().params ?? {};
-  const { eu, agir } = useLoja();
+  const { eu, p, agir } = useLoja();
   const [r, setR] = useState<(boolean | null)[]>(CHECAGEM.map(() => null));
   const [fim, setFim] = useState(false);
+  // As frases são delicadas: elas só aparecem depois de um toque, para não surgirem na frente de alguém.
   const [aceita, setAceita] = useState(false);
+  const jaAceitou = p.checagens.length > 0;
+  const seguir = () => (nav.canGoBack() ? nav.goBack() : nav.reset({ index: 0, routes: [{ name: 'Casa' }] }));
   if (fim) {
-    const seguir = () => (g ? nav.navigate('Resumo', { g }) : nav.navigate('Casa'));
     return (
       <Tela rodape={<Botao texto="Continuar" onPress={seguir} />}>
         <T tipo="titulo">Contatos que valem guardar</T>
@@ -171,19 +166,23 @@ export function Checagem() {
     <Tela
       rodape={
         aceita ? (
-          <Botao texto={faltam ? `${faltam === 1 ? 'Falta 1 resposta' : `Faltam ${faltam} respostas`}` : 'Concluir'} desligado={faltam > 0} onPress={salvar} />
+          <>
+            <Botao texto={faltam ? `${faltam === 1 ? 'Falta 1 resposta' : `Faltam ${faltam} respostas`}` : 'Concluir'} desligado={faltam > 0} onPress={salvar} />
+            <Botao jeito="contorno" texto="Agora não" onPress={seguir} />
+          </>
         ) : (
           <>
-            <Botao texto="Aceito, ver as perguntas" onPress={() => setAceita(true)} />
-            <Botao jeito="contorno" texto="Responder depois" onPress={() => nav.navigate('Casa')} />
+            <Botao texto={jaAceitou ? 'Ver as perguntas' : 'Aceito, ver as perguntas'} onPress={() => setAceita(true)} />
+            <Botao jeito="contorno" texto="Agora não" onPress={seguir} />
           </>
         )
       }
     >
       <T tipo="titulo">Cinco perguntas só suas</T>
-      <T>Todo mundo responde, em um momento privado. Seu par não vê as respostas.</T>
-      {!aceita ? <Bloco fundo={cor.ceuClaro}><T>{PERMISSAO_CHECAGEM}</T></Bloco> : null}
-      {!aceita ? <T tipo="pequeno">Sem estas respostas, o app funciona só para você, e o resultado do casal não aparece.</T> : null}
+      <T>Elas aparecem para todo mundo, sempre que o app abre. Seu par não vê as respostas.</T>
+      {!aceita && !jaAceitou ? <Bloco fundo={cor.ceuClaro}><T>{PERMISSAO_CHECAGEM}</T></Bloco> : null}
+      {!aceita ? <T>Responda quando a tela estiver só com você.</T> : null}
+      {!aceita && !jaAceitou ? <T tipo="pequeno">Enquanto você não responder, o app funciona só para você, e o resultado do casal não aparece.</T> : null}
       {(aceita ? CHECAGEM : []).map((t, i) => (
         <View key={t} style={{ gap: 10, paddingTop: 8 }}>
           <T tipo="forte">{t}</T>
@@ -217,13 +216,13 @@ export function Checagem() {
 export function Resumo() {
   const nav = useNavigation();
   const { g } = useRoute<RouteProp<Rotas, 'Resumo'>>().params;
-  const { e, p } = useLoja();
+  const { e, eu, p } = useLoja();
   const r = rodadaPronta(p.grupos[g]);
   const [dados] = useState(() => dadosDoResumo(p, g));
   const G = grupo(g);
   const seguir = () => {
     if (!p.logada) nav.navigate('Login', { inicio: true });
-    else if (!e.casal.ativo) nav.navigate('Convite');
+    else if (A.faltaNaConexao(e, eu)) nav.navigate('Convite');
     else nav.navigate('Proximo');
   };
   const escolhas = (mede: 'sentimento' | 'pratica') =>
@@ -249,6 +248,7 @@ export function Resumo() {
         </Bloco>
       ))}
       <T>Isso parece com o que você vive? {ESPERA}</T>
+      {G.perguntas.some((q) => q.seguranca) ? <Botao jeito="texto" texto="Contatos de ajuda" onPress={() => nav.navigate('Contatos')} /> : null}
     </Tela>
   );
 }

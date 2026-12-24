@@ -65,8 +65,7 @@ export function Bom() {
       marcarEtapa(x, eu, 'bom');
       return lido;
     });
-    if (s.vida) nav.navigate('Contatos');
-    else if (s.violencia) nav.navigate('Checagem', {});
+    if (s.vida || s.violencia) nav.navigate('Contatos');
     else nav.navigate('Proximo');
   };
   return (

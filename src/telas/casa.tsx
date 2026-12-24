@@ -4,29 +4,26 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GRUPOS, grupo } from '../content/grupos';
 import * as A from '../core/acoes';
-import { diasGratis, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { conversaSobreAvisos } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
-import { precisaAssinar } from '../core/assinatura';
-import { limiteDeUso, podeRelatorio, saldo } from '../core/conversas';
-import { montarRelatorio } from '../core/relatorio';
-import { NOME_PASSO, guardarRelatorio, planoGratis } from '../core/plano';
-import { agradecer, combinados, contar, lembrancas, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
+import { NOME_PASSO } from '../core/plano';
+import { combinados, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
 import { ATIVAR, ESPERA, SEMANA_CONVITE } from '../content/textos';
-import { DESCOBERTAS } from '../content/descobertas';
-import type { Desejo } from '../core/tipos';
-import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Circulos, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import { Celebracao, Descoberta, Encontro } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
-import { dataCurta, diaHora, mesDe } from '../ui/tempo';
+import { dataCurta, diaHora } from '../ui/tempo';
 import { cor, LARGURA } from '../ui/tema';
 import { CartaoPlano } from './plano';
 import { CartaoAnual } from './planos';
 import { CartaoUso } from './vinculo';
+import { Historia } from './historia';
+import { Relatorio } from './relatorio';
 import { Voce } from './voce';
 
 const ABAS = [
@@ -159,14 +156,6 @@ function Inicio() {
       ) : null}
       {A.conferirUso(e, eu, agora) ? <CartaoUso /> : null}
       <CartaoAnual />
-
-      {p.checagemPendente || (!p.checagens.length && rodadaPronta(p.grupos[1])) ? (
-        <Bloco>
-          <T tipo="sub">Um momento privado</T>
-          <T>Há cinco perguntas só suas para responder. Seu par não vê.</T>
-          <Botao texto="Abrir" onPress={() => nav.navigate('Checagem', {})} />
-        </Bloco>
-      ) : null}
 
       {trio && !trio.aceito && trio.convidou === par ? (
         <Bloco fundo={cor.solClaro}>
@@ -322,293 +311,5 @@ function CartaoPedido({ id }: { id: string }) {
         </>
       )}
     </Bloco>
-  );
-}
-
-function Relatorio() {
-  const nav = useNavigation();
-  const { e, eu, par, agora, agir, fazer } = useLoja();
-  const r = montarRelatorio(e, agora);
-  const minhaVez = (id: string) => e.casal.pedidos.find((x) => x.id === id)!;
-  if (!r || !r.niveis.length) {
-    const fora = e.casal.ativo && suspenso(e);
-    return (
-      <Tela>
-        <Circulos visao={{ situacao: 'comecar' }} largura={220} />
-        <T tipo="titulo">{fora ? NAO_DISPONIVEL : 'O relatório chega com o primeiro nível'}</T>
-        <T>{fora ? NAO_DISPONIVEL_EXPLICA : 'Ele junta como estão os temas, o que vocês combinaram e uma pergunta para conversarem. O primeiro é grátis.'}</T>
-        <Botao jeito="contorno" texto="Ver minha história" onPress={() => nav.setParams({ aba: 'historia' } as never)} />
-      </Tela>
-    );
-  }
-  if (precisaAssinar(e, agora)) {
-    return (
-      <Tela>
-        <T tipo="grande">O que mudou desde o primeiro relatório</T>
-        {r.niveis.map((n) => (
-          <View key={n.grupo}>
-            <T tipo="forte">{n.nome}</T>
-            <T>{n.frase[0].toUpperCase() + n.frase.slice(1)}</T>
-          </View>
-        ))}
-        {e.casal.ofertaAdiada ? (
-          <Botao jeito="contorno" texto="Gerar outro relatório" onPress={() => nav.navigate('Planos')} />
-        ) : (
-          <Bloco fundo={cor.solClaro}>
-            <T tipo="sub">Querem continuar com os relatórios e as conversas?</T>
-            <T>Os primeiros {diasGratis(e)} dias foram grátis. Nada é cobrado sem você escolher assinar.</T>
-            <Botao texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
-            <Botao jeito="contorno" texto="Agora não" onPress={() => fazer('adiarOferta')} />
-          </Bloco>
-        )}
-        <T tipo="pequeno">O que já foi salvo continua visível, com ou sem assinatura.</T>
-      </Tela>
-    );
-  }
-  const Secao = ({ t }: { t: string }) => <T tipo="sub" style={{ marginTop: 10 }}>{t}</T>;
-  return (
-    <Tela>
-      <T tipo="grande">Relatório do casal</T>
-      <T>{dataCurta(agora - 6 * 86_400_000)} a {dataCurta(agora)}, com os últimos dados que vocês salvaram.</T>
-      <Descoberta
-        o="relatorio"
-        dados={{
-          combinados: contar(r.tarefas.length, 'combinado', 'combinados'),
-          temaNovo: r.niveis.find((n) => n.nivel && n.em && agora - n.em < 7 * 86_400_000)?.nome,
-          frase: r.importantes.at(-1)?.texto,
-        }}
-      />
-      {r.andouBem.length ? <Secao t="O que andou bem" /> : null}
-      {r.andouBem.map((t) => (
-        <T key={t}>{t}.</T>
-      ))}
-      <Secao t="Como estamos" />
-      {r.niveis.map((n) => (
-        <Toque key={n.grupo} accessibilityRole="button" onPress={() => nav.navigate('Grupo', { g: n.grupo })} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-          <Circulos visao={visaoDoGrupo(e, n.grupo, agora)} largura={76} />
-          <View style={{ flex: 1 }}>
-            <T tipo="forte">{n.nome}</T>
-            <T tipo="pequeno">{n.frase[0].toUpperCase() + n.frase.slice(1)}{n.em ? `, dados de ${dataCurta(n.em)}` : ''}{n.valeAtualizar ? '. Vale atualizar' : ''}</T>
-          </View>
-        </Toque>
-      ))}
-      <Secao t="Combinados" />
-      {r.tarefas.length ? null : <T>Nenhum pedido aceito ainda. Os combinados nascem de um pedido de vocês.</T>}
-      {r.tarefas.map((t) => {
-        const x = minhaVez(t.id);
-        const minha = x.de === par;
-        return (
-          <Bloco key={t.id}>
-            <T tipo="forte">{t.texto}</T>
-            <T tipo="pequeno">{minha ? `Pedido de ${t.de}, com você` : `Seu pedido, com ${e.pessoas[par].apelido}`}</T>
-            {minha ? (
-              <>
-                <Escolha quadrado marcado={!!x.feitaEm} texto="Feito" onPress={() => fazer('marcarTarefa', { id: t.id })} />
-                <T tipo="pequeno">Só você vê esta marca.</T>
-              </>
-            ) : x.obrigado ? (
-              <T>Você enviou: “{x.obrigado.texto}”</T>
-            ) : (
-              <Agradecer id={t.id} />
-            )}
-            <Botao jeito="texto" texto="Marcar um momento para mim" onPress={() => nav.navigate('Lembretes', { texto: t.texto })} />
-            <Apagar tipo="combinado" id={t.id} nome={t.texto} />
-          </Bloco>
-        );
-      })}
-      <Secao t="Importante para nós" />
-      {r.importantes.length ? null : <T>Só entra aqui o que cada um liberou com Pode levar.</T>}
-      {r.importantes.map((f) => (
-        <T key={f.id}>“{f.texto}” ({f.de})</T>
-      ))}
-      <Bloco fundo={cor.sol} style={{ marginTop: 10 }}>
-        <T tipo="forte">Próximo passo</T>
-        <T tipo="titulo">{r.proximoPasso}</T>
-      </Bloco>
-      <GuardarRelatorio />
-      <T tipo="pequeno">
-        {e.casal.relatorios.length ? `Guardados: ${e.casal.relatorios.slice(-4).map(dataCurta).join(', ')}. ` : ''}{planoGratis(e, eu, agora) ? 'O próximo relatório da semana chega 7 dias depois do primeiro.' : 'Um relatório novo chega aos domingos, às 18h.'}
-      </T>
-    </Tela>
-  );
-}
-
-function GuardarRelatorio() {
-  const nav = useNavigation();
-  const { e, eu, p, agora, fazer } = useLoja();
-  const vez = podeRelatorio(e, agora);
-  const guardar = (credito: boolean) => { fazer('relatorio', { credito }); nav.navigate('Proximo'); };
-  if (vez.pode) return <Botao texto="Guardar relatório de hoje" onPress={() => guardar(false)} />;
-  if (vez.motivo === 'plano') return <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />;
-  const temCredito = !semFesta(e, eu, agora) && saldo(p) > 0 && !limiteDeUso(p, agora);
-  return (
-    <Bloco fundo={cor.ceuClaro}>
-      <T tipo="sub">O próximo relatório para guardar abre em {dataCurta(vez.quando)}</T>
-      <T>Ele já faz parte do plano. Os números acima continuam se atualizando.</T>
-      {temCredito ? <Botao jeito="contorno" texto="Usar 1 crédito agora" onPress={() => guardar(true)} /> : null}
-    </Bloco>
-  );
-}
-
-function Apagar({ tipo, id, nome }: { tipo: Parameters<typeof A.apagarItem>[2]; id: string; nome: string }) {
-  const { eu, agir, fazer } = useLoja();
-  const [certeza, setCerteza] = useState(false);
-  if (!certeza) return <Botao jeito="texto" texto="Apagar" leitura={`Apagar ${nome}`} onPress={() => setCerteza(true)} />;
-  return (
-    <Bloco fundo={cor.solClaro}>
-      <T>{tipo === 'combinado' ? 'Este combinado e o agradecimento somem do app para vocês dois. Não dá para desfazer.' : tipo === 'guardado' ? 'Este trecho some do app. Não dá para desfazer.' : 'Some do app, também do que aparece para o seu par. Não dá para desfazer.'}</T>
-      <Botao texto="Apagar agora" onPress={() => (tipo === 'combinado' || tipo === 'frase' ? fazer('apagarDoCasal', { tipo, id }) : agir((x) => A.apagarItem(x, eu, tipo, id)))} />
-      <Botao jeito="texto" texto="Voltar" onPress={() => setCerteza(false)} />
-    </Bloco>
-  );
-}
-
-function Agradecer({ id }: { id: string }) {
-  const { eu, agir, fazer } = useLoja();
-  const [abrir, setAbrir] = useState(false);
-  const [palavra, setPalavra] = useState('Obrigado');
-  if (!abrir) return <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Agradecer" onPress={() => setAbrir(true)} />;
-  return (
-    <>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {['Obrigado', 'Obrigada'].map((x) => (
-          <View key={x} style={{ flex: 1 }}>
-            <Escolha marcado={palavra === x} texto={x} onPress={() => setPalavra(x)} />
-          </View>
-        ))}
-      </View>
-      <T tipo="pequeno">Toque em uma frase para enviar.</T>
-      {DESCOBERTAS.agradecer.map((t) => {
-        const texto = t.replace('{obrigado}', palavra);
-        return <Botao key={t} jeito="contorno" texto={texto} onPress={() => fazer('agradecer', { id, texto })} />;
-      })}
-    </>
-  );
-}
-
-function Lembranca() {
-  const { eu, p, agora, agir, fazer } = useLoja();
-  const [g] = useState(() => {
-    const l = lembrancas(p, agora);
-    return l[Math.floor(Math.random() * l.length)];
-  });
-  const [fechou, setFechou] = useState(false);
-  if (!g || fechou) return null;
-  const dias = Math.floor((agora - g.em) / 86_400_000);
-  const tempo = dias < 60 ? `${dias} dias` : `${Math.floor(dias / 30)} meses`;
-  return (
-    <Descoberta o="lembranca" dados={{ data: dataCurta(g.em), mes: mesDe(g.em), tempo, frase: g.texto }}>
-      <T>“{g.texto}” ({dataCurta(g.em)})</T>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Botao style={{ flex: 1 }} jeito="contorno" texto="Manter" onPress={() => setFechou(true)} />
-        <Botao style={{ flex: 1 }} jeito="contorno" texto="Esconder" onPress={() => { agir((x) => void (x.pessoas[eu].guardados.find((y) => y.id === g.id)!.escondido = true)); setFechou(true); }} />
-      </View>
-      <T tipo="pequeno">Ao esconder, ela não volta mais por conta própria. O texto continua em Pensamentos guardados.</T>
-    </Descoberta>
-  );
-}
-
-const SITUACAO: Record<Desejo['situacao'], string> = { aberto: 'Em aberto', caminho: 'A caminho', realizado: 'Realizado', mudou: 'Mudou' };
-
-function Historia() {
-  const { e, eu, p, agir, fazer, agora } = useLoja();
-  const nav = useNavigation();
-  const [lado, setLado] = useState<'minha' | 'nossa'>('minha');
-  const [texto, setTexto] = useState('');
-  const fora = !e.casal.ativo || suspenso(e);
-  const feitos = GRUPOS.filter((g) => rodadaPronta(p.grupos[g.id]));
-  const frases = e.casal.frases.filter((f) => f.de === eu);
-  const doCasal = (['A', 'B'] as const).flatMap((q) => e.pessoas[q].desejos.filter((d) => d.doCasal).map((d) => ({ ...d, de: e.pessoas[q].apelido })));
-  return (
-    <Tela>
-      <T tipo="grande">História da relação</T>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {(['minha', 'nossa'] as const).map((x) => (
-          <View key={x} style={{ flex: 1 }}>
-            <Escolha marcado={lado === x} texto={x === 'minha' ? 'Só minha' : 'Nossa'} onPress={() => setLado(x)} />
-          </View>
-        ))}
-      </View>
-      {lado === 'minha' ? (
-        <>
-          <Lembranca />
-          <T tipo="sub">Sonhos e desejos</T>
-          {p.desejos.map((d) => (
-            <Bloco key={d.id}>
-              <T tipo="forte">{d.texto}</T>
-              <T tipo="pequeno">Escrito em {dataCurta(d.em)}. E hoje?</T>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {(Object.keys(SITUACAO) as Desejo['situacao'][]).map((s) => (
-                  <Toque key={s} accessibilityRole="radio" aria-checked={d.situacao === s} onPress={() => agir((x) => void (x.pessoas[eu].desejos.find((y) => y.id === d.id)!.situacao = s))} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: d.situacao === s ? cor.tinta : cor.linha, backgroundColor: d.situacao === s ? cor.solClaro : cor.branco }}>
-                    <T tipo="forte" style={{ fontSize: 15 }}>{SITUACAO[s]}</T>
-                  </Toque>
-                ))}
-              </View>
-              {e.casal.ativo ? <Escolha quadrado marcado={d.doCasal} texto="Mostrar também em Nossa história" onPress={() => agir((x) => { const y = x.pessoas[eu].desejos.find((z) => z.id === d.id)!; y.doCasal = !y.doCasal; })} /> : null}
-              <Apagar tipo="sonho" id={d.id} nome={d.texto} />
-            </Bloco>
-          ))}
-          <Campo rotulo="Novo sonho ou desejo" valor={texto} mudar={setTexto} dica="Um sonho ou desejo de hoje" linhas={2} />
-          <Botao jeito="contorno" texto="Guardar sonho" desligado={!texto.trim()} onPress={() => {
-            agir((x, em) => void x.pessoas[eu].desejos.push({ id: String(em), texto: A.limparTexto(x, eu, texto), em, situacao: 'aberto', doCasal: false }));
-            setTexto('');
-          }} />
-          <T tipo="sub" style={{ marginTop: 10 }}>Pensamentos guardados</T>
-          {p.guardados.length ? p.guardados.map((g) => (
-            <Bloco key={g.id}>
-              <T>“{g.texto}” ({dataCurta(g.em)})</T>
-              <Apagar tipo="guardado" id={g.id} nome={g.texto} />
-            </Bloco>
-          )) : <T>Nas conversas, toque em Guardar para manter um trecho aqui.</T>}
-          {frases.length ? <T tipo="sub" style={{ marginTop: 10 }}>Frases que você levou para o casal</T> : null}
-          {frases.map((f) => (
-            <Bloco key={f.id}>
-              <T>“{f.texto}”</T>
-              <Apagar tipo="frase" id={f.id} nome={f.texto} />
-            </Bloco>
-          ))}
-          <T tipo="sub" style={{ marginTop: 10 }}>Suas respostas por tema</T>
-          {feitos.length ? null : <T>Elas aparecem aqui depois do primeiro grupo.</T>}
-          <View>
-            {feitos.map((g) => (
-              <Linha key={g.id} titulo={g.nome} detalhe={`${p.grupos[g.id].rodadas.filter((r) => r.fim).length}ª rodada, ${dataCurta(rodadaPronta(p.grupos[g.id])!.fim!)}`} onPress={() => nav.navigate('Respostas', { g: g.id })} />
-            ))}
-          </View>
-        </>
-      ) : fora ? (
-        <>
-          <T tipo="titulo">{e.casal.ativo ? NAO_DISPONIVEL : 'Começa com o vínculo do casal'}</T>
-          {e.casal.ativo ? <T>{NAO_DISPONIVEL_EXPLICA}</T> : null}
-        </>
-      ) : (
-        <>
-          <T tipo="sub">Como cada tema mudou</T>
-          {GRUPOS.map((g) => ({ g, h: e.casal.historico.filter((x) => x.grupo === g.id) }))
-            .filter((x) => x.h.length && visaoDoGrupo(e, x.g.id, agora).situacao === 'nivel')
-            .map(({ g, h }) => (
-              <View key={g.id} style={{ gap: 6 }}>
-                <T tipo="forte">{g.nome}</T>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-                  {h.slice(-4).map((x, i) => (
-                    <View key={i}>
-                      <Circulos visao={{ situacao: 'nivel', nivel: x.nivel }} largura={76} />
-                      <T tipo="pequeno">{dataCurta(x.em)}</T>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            ))}
-          <T tipo="sub" style={{ marginTop: 10 }}>Sonhos que vocês dividiram</T>
-          {doCasal.length ? doCasal.map((d) => <T key={d.id}>{d.texto} ({d.de}). {SITUACAO[d.situacao]}.</T>) : <T>Cada um escolhe o que mostrar aqui.</T>}
-          <T tipo="sub" style={{ marginTop: 10 }}>Combinados que vocês criaram</T>
-          {combinados(e).map((x) => (
-            <Bloco key={x.id}>
-              <T>{x.proposta ?? x.texto}, {dataCurta(x.em)}</T>
-              <Apagar tipo="combinado" id={x.id} nome={x.proposta ?? x.texto} />
-            </Bloco>
-          ))}
-        </>
-      )}
-    </Tela>
   );
 }

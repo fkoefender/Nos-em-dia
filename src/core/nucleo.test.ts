@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as T from '../content/textos';
 import { GRUPOS } from '../content/grupos';
+import { minhasParaEnviar } from './visao';
 import { DESCOBERTAS } from '../content/descobertas';
 import * as A from './acoes';
 import { agradecer, dadosDoResumo, esquecerRelato, lembrancas, marcarVisto, semFesta, sortear } from './descobertas';
@@ -203,6 +204,24 @@ describe('segurança', () => {
     expect(emRisco(e.pessoas.A)).toBe(true);
     A.salvarChecagem(e, 'A', SEM, AGORA + 8 * DIA);
     expect(emRisco(e.pessoas.A)).toBe(false);
+  });
+  it('responder a cada abertura não acumula histórico nem muda a regra da volta', () => {
+    const e = casal();
+    for (let i = 1; i <= 40; i++) A.salvarChecagem(e, 'A', SEM, AGORA + (i * DIA) / 4);
+    expect(e.pessoas.A.checagens).toHaveLength(1);
+    const t = AGORA + 20 * DIA;
+    A.salvarChecagem(e, 'A', [true, false, false, false, false], t);
+    for (let i = 1; i < 29; i++) A.salvarChecagem(e, 'A', SEM, t + (i * DIA) / 4);
+    expect(emRisco(e.pessoas.A)).toBe(true);
+    expect(e.pessoas.A.checagens.length).toBeLessThanOrEqual(3);
+    A.salvarChecagem(e, 'A', SEM, t + 7.25 * DIA);
+    expect(emRisco(e.pessoas.A)).toBe(false);
+    expect(e.pessoas.A.checagens).toEqual([{ em: t + 7.25 * DIA, risco: false }]);
+  });
+  it('o servidor recebe só se há risco, nunca quando a checagem foi feita', () => {
+    const e = casal();
+    A.salvarChecagem(e, 'A', [true, false, false, false, false], AGORA);
+    expect(minhasParaEnviar(e.pessoas.A).checagens).toEqual([{ em: 0, risco: true }]);
   });
   it('não guarda as respostas da checagem, só o estado e a data', () => {
     const e = casal();
