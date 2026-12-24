@@ -27,7 +27,7 @@ export function paginaDeApagar(contato: string): string {
 <h2>Pelo app</h2>
 <p>Abra o ${NOME_APP}, toque em <b>Você</b>, depois em <b>Apagar tudo</b> e confirme. Acontece na hora.</p>
 ${contato ? `<h2>Sem o app</h2>\n<p>Escreva para <a href="mailto:${contato}">${contato}</a> com o assunto “Apagar minha conta”. Respondemos em até ${config.conferenciaDias} dias.</p>\n` : ''}<h2>O que é apagado</h2>
-<p>Respostas, frases, pedidos, créditos e a ligação com seu par. Seu par fica só com o que é dele.</p>
+<p>Respostas, frases, pedidos, créditos, o registro dos seus toques e a ligação com seu par. Seu par fica só com o que é dele.</p>
 <h2>O que fica, por lei</h2>
 <p>A data, a hora e o endereço de internet de cada acesso ficam por 6 meses. A prova dos seus aceites fica por ${config.retencao.aceiteAnos} anos, sem respostas.</p>`);
 }

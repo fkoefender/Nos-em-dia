@@ -280,6 +280,8 @@ export const CREDITOS = {
 /** Igual para os dois, para ninguém descobrir quem falta. */
 export const PODE_FALTAR = 'O resultado do casal ainda não apareceu. Pode faltar uma resposta de um de vocês, em um tema ou em Ajuda.';
 /** Só dentro de Ajuda e igual para todos. Não diz a regra da volta, para não indicar o que o par respondeu. */
+/** Igual para todos, qualquer que seja a resposta: não diz se há algo fora do ar. */
+export const AJUDA_DE_NOVO = 'Se o resultado do casal não voltar, responda de novo daqui a uma semana.';
 export const AJUDA_VOLTA = 'Se o resultado do casal não está disponível, você pode responder de novo aqui. Ele pode levar alguns dias para voltar.';
 export const ESPERA = 'O resultado do casal aparece quando os dois terminam. Cada um responde no seu tempo.';
 

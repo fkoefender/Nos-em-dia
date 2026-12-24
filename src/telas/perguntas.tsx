@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { StackActions, useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, GRUPOS, RETOMADA } from '../content/grupos';
-import { AJUDA_LIMITE, AJUDA_VOLTA, CHECAGEM, CONTATOS, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
+import { AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_VOLTA, CHECAGEM, CONTATOS, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { emRisco } from '../core/seguranca';
@@ -194,6 +194,7 @@ export function Checagem() {
         <T tipo="titulo">Contatos que valem guardar</T>
         <T>Eles aparecem para todas as pessoas, qualquer que seja a resposta. Se você precisar agora, ligue.</T>
         <ListaContatos />
+        {nav.getState()?.routes.at(-2)?.name === 'Contatos' ? <T>{AJUDA_DE_NOVO}</T> : null}
       </Tela>
     );
   }
