@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GRUPOS, RETOMADA } from '../content/grupos';
 import * as A from './acoes';
 import { rodadaPronta, visaoDoGrupo } from './casal';
+import { medirCasal } from './medicao';
 import { calcular, destravar } from './niveis';
 import { ladoDe, perguntasDaTrava, quantas } from './retomada';
 import type { Cena, Estado, Quem, Rodada } from './tipos';
@@ -68,7 +69,7 @@ describe('o nível destrava', () => {
   };
   const marcar = (e: Estado, q: Quem, cena: number, em: number) => {
     const r = rodadaPronta(e.pessoas[q].grupos[1])!;
-    A.concluirRevisao(e, q, 1, Object.fromEntries(perguntasDaTrava(1, r).slice(0, 5).map((id) => [id, cena as Cena])), em);
+    A.concluirRevisao(e, q, 1, Object.fromEntries(perguntasDaTrava(1, r).slice(0, 5).map((id) => [id, cena as Cena])), em, true);
   };
   it('sai de "Falta confirmar" só quando os dois terminam, e o selo não conta quem puxou para onde', () => {
     const e = casal();
@@ -90,6 +91,34 @@ describe('o nível destrava', () => {
       vistos.add(visaoDoGrupo(e, 1, T0).nivel!);
     }
     expect(vistos).toEqual(new Set(['alinhados', 'afastando', 'desalinhados']));
+  });
+  it('rever respostas move a bolinha na mesma medição; só os dois refazendo o tema dá direção', () => {
+    const e = casal();
+    marcar(e, 'A', 1, T0 + 1);
+    marcar(e, 'B', 1, T0 + 2);
+    const tema = (em: number) => medirCasal(e, em)!.temas[0];
+    expect(tema(T0 + 2)).toMatchObject({ direcao: 'primeira' });
+    marcar(e, 'A', 3, T0 + 3);
+    marcar(e, 'B', 3, T0 + 4);
+    expect(tema(T0 + 4).medicoes.map((x) => x.revisao)).toEqual([undefined, true]);
+    expect(tema(T0 + 4).direcao).toBe('revista');
+    responder(e, 'A', Array(10).fill(3), T0 + 5);
+    expect(tema(T0 + 5).medicoes).toHaveLength(2);
+    responder(e, 'B', Array(10).fill(3), T0 + 6);
+    marcar(e, 'A', 3, T0 + 7);
+    expect(tema(T0 + 7).medicoes.at(-1)!.revisao).toBeUndefined();
+    expect(['perto', 'igual']).toContain(tema(T0 + 7).direcao);
+  });
+  it('a resposta original continua guardada, e a nova fica marcada como de marcar', () => {
+    const e = casal();
+    marcar(e, 'A', 3, T0 + 1);
+    const r = rodadaPronta(e.pessoas.A.grupos[1])!;
+    expect(r.marcadas).toHaveLength(5);
+    for (const id of r.marcadas!) expect(r.respostas[id].cena).not.toBe(3);
+    const id = r.marcadas![0];
+    A.corrigirResposta(e, 'A', 1, id, 0, T0 + 2);
+    expect(r.marcadas).not.toContain(id);
+    expect(minhasParaEnviar(e.pessoas.A).grupos[1].rodadas.at(-1)!.marcadas).toEqual(r.marcadas);
   });
   it('o lado vai ao servidor junto com as respostas, e o vizinho nunca é o próprio nível', () => {
     const e = casal();

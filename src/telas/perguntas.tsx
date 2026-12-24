@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { StackActions, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { grupo } from '../content/grupos';
+import { grupo, RETOMADA } from '../content/grupos';
 import { AJUDA_LIMITE, CHECAGEM, CONTATOS, CVV, ESPERA, PERMISSAO_CHECAGEM } from '../content/textos';
 import * as A from '../core/acoes';
 import { rodadaAberta, rodadaPronta } from '../core/casal';
@@ -229,7 +229,8 @@ export function Resumo() {
   const escolhas = (mede: 'sentimento' | 'pratica') =>
     G.perguntas.flatMap((q) => {
       const c = r?.revistas[q.id] ?? r?.respostas[q.id]?.cena;
-      return q.mede === mede && !q.seguranca && c != null ? [{ q, cena: q.cenas[c] }] : [];
+      const { tela, cenas } = r?.marcadas?.includes(q.id) ? RETOMADA[q.id] : q;
+      return q.mede === mede && !q.seguranca && c != null ? [{ q: { id: q.id, tela }, cena: cenas[c] }] : [];
     });
   const partes = ([['O que você sente', 'sentimento', cor.sol], ['O que você faz', 'pratica', cor.ceu]] as const).map(([nome, mede, fundo]) => ({ nome, fundo, lista: escolhas(mede) })).filter((x) => x.lista.length);
   return (

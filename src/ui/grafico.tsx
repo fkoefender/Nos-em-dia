@@ -13,7 +13,7 @@ import { cor, fonte } from './tema';
 
 /** Da esquerda para a direita, do mais distante ao mais próximo. */
 const FAIXAS: { id: Nivel; nome: string }[] = (['desalinhados', 'afastando', 'alinhados'] as const).map((id) => ({ id, nome: NOME_NIVEL[id] }));
-export const NOME_DIRECAO: Record<Direcao, string> = { primeira: 'Primeira medição', perto: 'Mais perto que na anterior', igual: 'Igual à anterior', longe: 'Mais longe que na anterior' };
+export const NOME_DIRECAO: Record<Direcao, string> = { primeira: 'Primeira medição', revista: 'Mesma medição, com as respostas novas', perto: 'Mais perto que na anterior', igual: 'Igual à anterior', longe: 'Mais longe que na anterior' };
 const curta = (em: number, agora: number) => { const [d, h] = [new Date(em), new Date(agora)]; return d.toDateString() === h.toDateString() ? 'hoje' : `${d.getDate()}/${d.getMonth() + 1}`; };
 /** Duas medições no mesmo dia: a primeira leva a hora, para as linhas não ficarem iguais. */
 const quando = (em: number, proxima: number | undefined, agora: number) => {
@@ -64,16 +64,18 @@ function useCaminhada(passos: number, chave: string) {
 }
 
 /** Os nomes em cima e uma linha por medição. A bolinha desce de medição em medição, para o lado em que o resultado foi. */
-function Caminho<K extends string>({ colunas, pontos, atual, leitura, botao }: { colunas: { id: K; nome: string }[]; pontos: { quando: string; id: K; chave: string }[]; atual?: K; leitura: string; botao?: ReactNode }) {
+function Caminho<K extends string>({ colunas, pontos, atual, leitura, botao }: { colunas: { id: K; nome: string }[]; pontos: { quando: string; id: K; chave: string; /** Continua na linha do ponto anterior. */ mesma?: boolean }[]; atual?: K; leitura: string; botao?: ReactNode }) {
   const [L, esq, topo, alt] = [320, pontos.length ? 40 : 0, 24, 32];
   const larg = (L - esq) / 3;
-  const corpo = pontos.length ? pontos.length * alt : 60;
+  // Cada medição tem a sua linha. Respostas revistas movem a bolinha na mesma linha.
+  const linhas = pontos.reduce<number[]>((l, p, k) => [...l, k ? l[k - 1] + (p.mesma ? 0 : 1) : 0], []);
+  const corpo = pontos.length ? (linhas.at(-1)! + 1) * alt : 60;
   const x = (id: K) => esq + larg * colunas.findIndex((c) => c.id === id) + larg / 2;
-  const y = (i: number) => topo + alt * i + alt / 2;
+  const y = (i: number) => topo + alt * linhas[i] + alt / 2;
   const { onde, caixa, repetir } = useCaminhada(pontos.length, pontos.map((p) => p.chave).join());
   const [i, resto] = [Math.floor(onde), onde % 1];
   const [a, b] = [pontos[i], pontos[Math.min(i + 1, pontos.length - 1)]];
-  const bola = a && { x: x(a.id) + (x(b.id) - x(a.id)) * resto, y: y(onde) };
+  const bola = a && { x: x(a.id) + (x(b.id) - x(a.id)) * resto, y: y(i) + (y(Math.min(i + 1, pontos.length - 1)) - y(i)) * resto };
   const aqui = resto > 0.5 ? b?.id : a?.id;
   const chegou = onde === pontos.length - 1;
   return (
@@ -89,7 +91,7 @@ function Caminho<K extends string>({ colunas, pontos, atual, leitura, botao }: {
               </G>
             );
           })}
-          {pontos.map((p, k) => (k <= onde ? <Texto key={p.chave} x={0} y={y(k) + 4} fontSize={12} fontFamily={fonte.corpo} fill={cor.texto2}>{p.quando}</Texto> : null))}
+          {pontos.map((p, k) => (k <= onde && !(pontos[k + 1]?.mesma && k + 1 <= onde) ? <Texto key={p.chave} x={0} y={y(k) + 4} fontSize={12} fontFamily={fonte.corpo} fill={cor.texto2}>{p.quando}</Texto> : null))}
           {bola ? <Path d={`${pontos.slice(0, i + 1).map((p, k) => `${k ? 'L' : 'M'}${x(p.id)} ${y(k)}`).join('')}L${bola.x} ${bola.y}`} stroke={cor.tinta} strokeWidth={2} strokeLinejoin="round" fill="none" /> : null}
           {pontos.map((p, k) => (k < onde ? <Circle key={p.chave} cx={x(p.id)} cy={y(k)} r={5} fill={cor.branco} stroke={cor.tinta} strokeWidth={2} /> : null))}
           {bola ? <Circle cx={bola.x} cy={bola.y} r={9} fill={chegou && !atual ? cor.branco : cor.coral} stroke={cor.tinta} strokeWidth={2} /> : null}
@@ -101,12 +103,12 @@ function Caminho<K extends string>({ colunas, pontos, atual, leitura, botao }: {
 }
 
 /** Os três níveis de um tema, com uma parada para cada medição do casal. */
-export function GraficoNiveis({ medicoes, agora, nome, atual, vazio = 'Ainda sem medição', botao, ultimas = config.medicoesNoGrafico }: { medicoes: { em: number; nivel: Nivel }[]; agora: number; nome: string; atual?: Nivel; vazio?: string; /** Só aparece sem nenhuma medição, para não cobrir o caminho. */ botao?: ReactNode; ultimas?: number }) {
+export function GraficoNiveis({ medicoes, agora, nome, atual, vazio = 'Ainda sem medição', botao, ultimas = config.medicoesNoGrafico }: { medicoes: { em: number; nivel: Nivel; revisao?: boolean }[]; agora: number; nome: string; atual?: Nivel; vazio?: string; /** Só aparece sem nenhuma medição, para não cobrir o caminho. */ botao?: ReactNode; ultimas?: number }) {
   const lista = medicoes.slice(-ultimas);
   return (
     <Caminho
       colunas={FAIXAS}
-      pontos={lista.map((m, i) => ({ quando: quando(m.em, lista[i + 1]?.em, agora), id: m.nivel, chave: String(m.em) }))}
+      pontos={lista.map((m, i) => ({ mesma: i > 0 && m.revisao, quando: quando(m.em, lista[i + 1]?.em, agora), id: m.nivel, chave: String(m.em) }))}
       atual={atual}
       leitura={`${nome}: ${lista.length ? lista.map((m) => `${NOME_NIVEL[m.nivel]} em ${dataCurta(m.em)}`).join(', ') : vazio}`}
       botao={botao}

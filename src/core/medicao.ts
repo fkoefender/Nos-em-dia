@@ -8,7 +8,7 @@ import type { Estado, Nivel, Pessoa, Rodada } from './tipos';
 const PESO: Record<Nivel, number> = { desalinhados: 0, afastando: 1, alinhados: 2 };
 
 /** Para onde o tema foi na última medição. */
-export type Direcao = 'primeira' | 'perto' | 'igual' | 'longe';
+export type Direcao = 'primeira' | 'revista' | 'perto' | 'igual' | 'longe';
 export type TemaMedido = {
   grupo: number;
   nome: string;
@@ -17,7 +17,7 @@ export type TemaMedido = {
   nivel?: Nivel;
   valeAtualizar?: boolean;
   /** Cada medição já publicada, da mais antiga para a mais nova. */
-  medicoes: { em: number; nivel: Nivel; versao?: number }[];
+  medicoes: { em: number; nivel: Nivel; versao?: number; revisao?: boolean }[];
   direcao?: Direcao;
 };
 export type Medicao = {
@@ -28,7 +28,7 @@ export type Medicao = {
 };
 
 /** Cada nível já publicado de um tema, do mais antigo ao mais novo. */
-export const medicoesDe = (e: Estado, g: number) => e.casal.historico.filter((h) => h.grupo === g).map(({ em, nivel, versao }) => ({ em, nivel, versao })).sort((a, b) => a.em - b.em);
+export const medicoesDe = (e: Estado, g: number) => e.casal.historico.filter((h) => h.grupo === g).map(({ em, nivel, versao, revisao }) => ({ em, nivel, versao, revisao })).sort((a, b) => a.em - b.em);
 
 /** O retrato do casal pelos três níveis. Usa só o que os dois já podem ver: nunca nota, resposta ou quem falta. */
 export function medirCasal(e: Estado, agora: number): Medicao | null {
@@ -37,11 +37,11 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
     const v = visaoDoGrupo(e, g.id, agora);
     const medicoes = v.situacao === 'comecar' ? [] : medicoesDe(e, g.id);
     const [antes, ultima] = [medicoes.at(-2), medicoes.at(-1)];
-    // Só há direção entre medições das mesmas perguntas. O nível só é publicado quando os dois têm algo novo.
+    // Só há direção entre medições das mesmas perguntas, com os dois refazendo o tema. Rever respostas completa a mesma medição. O nível só é publicado quando os dois têm algo novo.
     const dif = antes && ultima ? PESO[ultima.nivel] - PESO[antes.nivel] : 0;
     return {
       grupo: g.id, nome: g.nome, situacao: v.situacao, rotulo: v.situacao === 'comecar' ? 'Ainda sem medição' : v.rotulo, nivel: v.nivel, valeAtualizar: v.valeAtualizar, medicoes,
-      direcao: v.situacao !== 'nivel' ? undefined : !antes ? 'primeira' : antes.versao !== ultima?.versao ? undefined : dif > 0 ? 'perto' : dif < 0 ? 'longe' : 'igual',
+      direcao: v.situacao !== 'nivel' ? undefined : !antes ? 'primeira' : ultima?.revisao ? 'revista' : antes.versao !== ultima?.versao ? undefined : dif > 0 ? 'perto' : dif < 0 ? 'longe' : 'igual',
     };
   });
   const de = (n: Nivel) => temas.filter((t) => t.nivel === n);

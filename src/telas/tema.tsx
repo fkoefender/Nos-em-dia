@@ -139,19 +139,27 @@ export function Respostas() {
       <T tipo="titulo">Só você vê esta página</T>
       {grupo(g).perguntas.filter((q) => !q.seguranca).map((q) => {
         const original = atual.respostas[q.id]?.cena;
-        const mudou = atual.revistas[q.id] !== undefined && atual.revistas[q.id] !== original;
-        const comparar = antes && antes.respostas[q.id]?.versao === atual.respostas[q.id]?.versao && texto(q.id, antes) !== texto(q.id, atual);
+        const nova = atual.marcadas?.includes(q.id) ? RETOMADA[q.id] : undefined;
+        const mudou = !nova && atual.revistas[q.id] !== undefined && atual.revistas[q.id] !== original;
+        const comparar = antes && !nova && !antes.marcadas?.includes(q.id) && antes.respostas[q.id]?.versao === atual.respostas[q.id]?.versao && texto(q.id, antes) !== texto(q.id, atual);
         return (
           <View key={q.id} style={{ gap: 6, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: cor.linha }}>
             <T tipo="forte">{q.tela}</T>
-            <T>{texto(q.id, atual)}</T>
+            <T>{nova ? (original != null ? q.cenas[original] : 'Sem resposta') : texto(q.id, atual)}</T>
+            {nova ? (
+              <Bloco fundo={cor.solClaro}>
+                <T tipo="pequeno">Vale a resposta mais nova, da pergunta de marcar:</T>
+                <T tipo="forte">{nova.tela}</T>
+                <T>{nova.cenas[atual.revistas[q.id]]}</T>
+              </Bloco>
+            ) : null}
             {mudou && original != null ? <T tipo="pequeno">Antes da revisão: {q.cenas[original]}</T> : null}
             {comparar ? <T tipo="pequeno">Em {dataCurta(antes.fim!)}: {texto(q.id, antes)}</T> : null}
             {mudando === q.id ? (
               q.cenas.map((_, i) => A.ordemDasCenas(eu, q.id, 99)[i]).map((c) => (
                 <Escolha
                   key={c}
-                  marcado={(atual.revistas[q.id] ?? original) === c}
+                  marcado={(nova ? original : atual.revistas[q.id] ?? original) === c}
                   texto={q.cenas[c]}
                   onPress={() => {
                     const pendente = agir((x, em) => {
@@ -397,7 +405,7 @@ export function Separada() {
       // Pular traz a próxima da fila para o mesmo lugar. Só acaba quando não há outra.
       const proximo = resta === fila ? passo + 1 : passo;
       if (proximo >= quantas(resta)) {
-        agir((x, em) => A.concluirRevisao(x, eu, g, novas, em));
+        agir((x, em) => A.concluirRevisao(x, eu, g, novas, em, true));
         return setPasso(quantas(resta));
       }
       setPasso(proximo);
@@ -436,7 +444,8 @@ export function Separada() {
   if (passo < total) {
     const rev = G.revisao[passo];
     const q = pergunta(rev.pergunta);
-    const antes = r?.revistas[q.id] ?? r?.respostas[q.id]?.cena;
+    // A resposta de marcar é de outra pergunta. Aqui vale a original.
+    const antes = r?.marcadas?.includes(q.id) ? r.respostas[q.id]?.cena : r?.revistas[q.id] ?? r?.respostas[q.id]?.cena;
     const escolher = (c: Cena | null) => {
       const novas = c === null ? cenas : { ...cenas, [q.id]: c };
       setCenas(novas);

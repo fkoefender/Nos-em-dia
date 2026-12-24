@@ -1,5 +1,5 @@
 import { DESCOBERTAS, type Ocasiao } from '../content/descobertas';
-import { grupo } from '../content/grupos';
+import { grupo, RETOMADA } from '../content/grupos';
 import { rodadaPronta } from './casal';
 import { DIA, emRisco, lerSinais } from './seguranca';
 import type { Cena, Estado, Guardado, Pessoa, Quem } from './tipos';
@@ -44,7 +44,7 @@ export function dadosDoResumo(p: Pessoa, g: number, acaso: () => number = Math.r
   const r = rodadaPronta(p.grupos[g]);
   const lista = grupo(g)
     .perguntas.filter((q) => !q.seguranca)
-    .map((q) => ({ mede: q.mede, c: r?.revistas[q.id] ?? r?.respostas[q.id]?.cena, cenas: q.cenas }))
+    .map((q) => ({ mede: q.mede, c: r?.revistas[q.id] ?? r?.respostas[q.id]?.cena, cenas: r?.marcadas?.includes(q.id) ? RETOMADA[q.id].cenas : q.cenas }))
     .filter((x): x is { mede: typeof x.mede; c: Cena; cenas: string[] } => x.c != null);
   const uma = (l: typeof lista) => {
     const x = l[Math.floor(acaso() * l.length)];

@@ -252,7 +252,7 @@ function DoCasal() {
         </Bloco>
       ) : null}
       <Secao t="Os 15 temas, um por um" />
-      <T tipo="pequeno">Cada linha é uma medição, e a bolinha anda até a última. Para a direita, os dois estão mais perto. Toque no gráfico para ver de novo.</T>
+      <T tipo="pequeno">Cada linha é uma medição, e a bolinha anda até a última resposta de vocês. Para a direita, os dois estão mais perto. Toque no gráfico para ver de novo.</T>
       {medidos.map((t) => <CartaoTema key={t.grupo} t={t} />)}
       <Secao t="Combinados" />
       {r.tarefas.length ? null : <T>Nenhum pedido aceito ainda. Os combinados nascem de um pedido de vocês.</T>}

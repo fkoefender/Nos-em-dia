@@ -21,6 +21,8 @@ export type Rodada = {
   revisadoEm?: number;
   /** Para que lado a maioria das respostas da revisão puxou. Decide quando o tema fica entre dois níveis. */
   lado?: 'perto' | 'longe';
+  /** Quais das revistas vieram das perguntas de marcar. O texto delas está em `RETOMADA`, e não na pergunta original. */
+  marcadas?: number[];
   /** Sinais de pressa ou repetição (0 a 2), sem tempo nem posição de cada resposta. */
   ritmo?: number;
 };
@@ -108,6 +110,8 @@ export type Publicado = {
   base: Record<Quem, number>;
   /** Quantas rodadas cada pessoa tinha quando este nível saiu. */
   rodadas: Record<Quem, number>;
+  /** As rodadas do último nível que entrou no histórico. */
+  marco?: Record<Quem, number>;
   /** Uso interno do cálculo. Nunca sai para a tela; veja `visaoDoCasal`. */
   notas: Record<Quem, number>;
 };
@@ -167,7 +171,7 @@ export type Casal = {
   pausas: Quem[];
   niveis: Record<number, Publicado>;
   /** `versao`: soma das versões das perguntas, para só comparar medições das mesmas perguntas. */
-  historico: { grupo: number; nivel: Nivel; em: number; versao?: number }[];
+  historico: { grupo: number; nivel: Nivel; em: number; versao?: number; /** Mesma medição da linha anterior: só houve respostas revistas, e não os dois refazendo o tema. */ revisao?: boolean }[];
   pedidos: Pedido[];
   /** Quem aceitou a opção de marcar lembretes para o outro. Só funciona com os dois. */
   marcarParaOutro: Quem[];

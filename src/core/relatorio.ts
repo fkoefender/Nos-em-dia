@@ -30,7 +30,7 @@ export function montarRelatorio(e: Estado, agora: number): Relatorio | null {
       const [antes, ultimo] = h.length > 1 ? h.slice(-2) : [undefined, h.at(-1)];
       let frase = v.rotulo;
       if (v.nivel && antes && ultimo && ultimo.em > desde && antes.nivel !== v.nivel) {
-        frase = `passou de ${NOME_NIVEL[antes.nivel]} para ${NOME_NIVEL[v.nivel]}`;
+        frase = ultimo.revisao ? `com as respostas novas, está em ${NOME_NIVEL[v.nivel]}` : `passou de ${NOME_NIVEL[antes.nivel]} para ${NOME_NIVEL[v.nivel]}`;
       }
       return { grupo: g.id, nome: g.nome, nivel: v.nivel, frase, em: v.em, valeAtualizar: v.valeAtualizar };
     });
@@ -89,6 +89,8 @@ export function antesEHoje(p: Pessoa): Mudanca[] {
     if (!hoje) return [];
     return g.perguntas.flatMap((q) => {
       const [a, h] = [valeu(antes, q.id), valeu(hoje, q.id)];
+      // A pergunta de marcar é outra pergunta, então não dá para comparar.
+      if (antes.marcadas?.includes(q.id) || hoje.marcadas?.includes(q.id)) return [];
       if (q.seguranca || a == null || h == null || a === h || antes.respostas[q.id]?.versao !== hoje.respostas[q.id]?.versao) return [];
       return [{ grupo: g.id, pergunta: q.tela, antes: q.cenas[a], hoje: q.cenas[h], em: antes.fim! }];
     });

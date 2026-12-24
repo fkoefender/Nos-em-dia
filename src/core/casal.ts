@@ -48,10 +48,11 @@ export function recalcular(e: Estado, g: number, agora: number): void {
   if (anterior && !prometido && !(ga.versao > anterior.base.A && gb.versao > anterior.base.B)) return;
 
   const comum = { base: { A: ga.versao, B: gb.versao }, rodadas: { A: ga.rodadas.filter((r) => r.fim).length, B: gb.rodadas.filter((r) => r.fim).length }, em: agora };
+  const marco = anterior?.marco ?? (anterior?.estado === 'nivel' || anterior?.estado === 'pode_mudar' ? anterior.rodadas : undefined);
   const [pa, pb] = [pontos(ra), pontos(rb)];
   const conf = [confianca(g, ra), confianca(g, rb)];
   if (ra.pulada || rb.pulada || emComum(pa, pb).length < config.minimoEmComum || conf.includes('insuficiente')) {
-    e.casal.niveis[g] = { ...comum, nivel: null, estado: 'sem_nivel', palpavel: false, notas: { A: nota(pa), B: nota(pb) } };
+    e.casal.niveis[g] = { ...comum, marco, nivel: null, estado: 'sem_nivel', palpavel: false, notas: { A: nota(pa), B: nota(pb) } };
     return;
   }
   const c = calcular(pa, pb);
@@ -62,13 +63,14 @@ export function recalcular(e: Estado, g: number, agora: number): void {
   const confirmar = !revistos && (!c.claro || conf.includes('rever'));
   const publicado: Publicado = {
     ...comum,
+    marco: confirmar ? marco : comum.rodadas,
     nivel,
     estado: confirmar ? 'a_confirmar' : c.claro || decidido ? 'nivel' : 'pode_mudar',
     palpavel: revistos && nivel === 'alinhados' && lerRevisao(ra) === 'firme' && lerRevisao(rb) === 'firme',
     notas: c.notas,
   };
   e.casal.niveis[g] = publicado;
-  if (!confirmar) e.casal.historico.push({ grupo: g, nivel, em: agora, versao: grupo(g).perguntas.reduce((s, q) => s + q.versao, 0) });
+  if (!confirmar) e.casal.historico.push({ grupo: g, nivel, em: agora, versao: grupo(g).perguntas.reduce((s, q) => s + q.versao, 0), ...(marco && QUEM.some((q) => comum.rodadas[q] <= marco[q]) ? { revisao: true } : {}) });
 }
 
 export function suspenso(e: Estado): boolean {

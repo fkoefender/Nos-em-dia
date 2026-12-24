@@ -137,6 +137,7 @@ export function conferirTexto(e: Estado, q: Quem, texto: string) {
 export function corrigirResposta(e: Estado, q: Quem, g: number, id: number, cena: Cena | null, agora: number) {
   const r = rodadaPronta(e.pessoas[q].grupos[g]);
   if (!r) return;
+  r.marcadas = r.marcadas?.filter((x) => x !== id);
   if (cena === null) {
     delete r.revistas[id];
     if (r.respostas[id]) Object.assign(r.respostas[id], { cena: null, tipo: 'nao_sei' });
@@ -146,9 +147,11 @@ export function corrigirResposta(e: Estado, q: Quem, g: number, id: number, cena
   recalcular(e, g, agora);
 }
 
-export function concluirRevisao(e: Estado, q: Quem, g: number, cenas: Record<number, Cena>, agora: number) {
+export function concluirRevisao(e: Estado, q: Quem, g: number, cenas: Record<number, Cena>, agora: number, deMarcar = false) {
   const r = rodadaPronta(e.pessoas[q].grupos[g]);
   if (!r) return;
+  const ids = Object.keys(cenas).map(Number);
+  r.marcadas = [...(r.marcadas ?? []).filter((id) => !ids.includes(id)), ...(deMarcar ? ids : [])];
   Object.assign(r.revistas, cenas);
   r.lado = ladoDe(cenas) ?? r.lado;
   r.revisadoEm = agora;
