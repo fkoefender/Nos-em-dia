@@ -17,7 +17,11 @@
       "adaptiveIcon": {
         "backgroundColor": "#DDF0FD",
         "foregroundImage": "./assets/android-icon-foreground.png"
-      }
+      },
+      "blockedPermissions": [
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -41,6 +45,13 @@
         "expo-notifications",
         {
           "color": "#12263F"
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": false,
+          "remindersPermission": false
         }
       ]
     ]

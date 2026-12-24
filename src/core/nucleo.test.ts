@@ -578,3 +578,47 @@ it('recalcular sem vínculo não publica nada', () => {
   recalcular(e, 1, AGORA);
   expect(e.casal.niveis).toEqual({});
 });
+
+describe('lembretes', () => {
+  const H = 3_600_000;
+
+  it('o semanal passa para a próxima semana, sem contar falhas', () => {
+    const e = casal();
+    A.criarLembrete(e, 'A', 'x', AGORA + H, 'ouvir', true);
+    const l = e.pessoas.A.lembretes[0];
+    A.concluirLembrete(e, 'A', l.id, AGORA);
+    expect(l.quando).toBe(A.semanasAdiante(AGORA + H, AGORA, 1));
+    expect(l.feito).toBeUndefined();
+    A.atualizarAgenda(e, 'A', AGORA + 30 * DIA);
+    expect(l.quando).toBeGreaterThan(AGORA + 30 * DIA);
+    expect(l.quando).toBeLessThanOrEqual(AGORA + 37 * DIA);
+    A.criarLembrete(e, 'A', 'y', AGORA + H);
+    A.concluirLembrete(e, 'A', e.pessoas.A.lembretes[1].id, AGORA);
+    expect(e.pessoas.A.lembretes[1].feito).toBe(true);
+  });
+
+  it('pedido do par só vai ao calendário com autorização, e nenhum vai em suspensão', () => {
+    const e = casal();
+    for (const autoriza of [false, true]) {
+      A.pedir(e, 'A', 'x', 'lembrete', AGORA, AGORA + DIA, autoriza);
+      A.responderPedido(e, 'B', e.casal.pedidos.at(-1)!.id, 'aceito', AGORA);
+      expect(A.podeIrAoCalendario(e, e.pessoas.B.lembretes.at(-1)!)).toBe(autoriza);
+    }
+    A.criarLembrete(e, 'B', 'meu', AGORA + DIA);
+    expect(A.podeIrAoCalendario(e, e.pessoas.B.lembretes.at(-1)!)).toBe(true);
+    A.alternarPausa(e, 'A');
+    for (const l of e.pessoas.B.lembretes) expect(A.podeIrAoCalendario(e, l)).toBe(false);
+  });
+
+  it('só quem pediu cancela, e o lembrete sai do app do par', () => {
+    const e = casal();
+    A.pedir(e, 'A', 'x', 'lembrete', AGORA, AGORA + DIA);
+    const { id } = e.casal.pedidos[0];
+    A.responderPedido(e, 'B', id, 'aceito', AGORA);
+    A.cancelarPedido(e, 'B', id);
+    expect(e.pessoas.B.lembretes).toHaveLength(1);
+    A.cancelarPedido(e, 'A', id);
+    expect(e.pessoas.B.lembretes).toHaveLength(0);
+    expect(e.casal.pedidos).toHaveLength(0);
+  });
+});

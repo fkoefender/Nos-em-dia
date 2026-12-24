@@ -33,7 +33,8 @@ export type Momento = { em: number; valor: 'sol' | 'nuvem' | 'pulou' | 'sem_resp
 export type RespostaAviso = 'sol' | 'nuvem' | 'pulou' | 'adiar';
 /** Um momento da rotina, com o nome e o horário que a pessoa deu. `hora` aceita meia hora: 7.5 = 7h30. */
 export type MomentoRotina = { id: string; nome: string; hora: number };
-export type Lembrete = { id: string; texto: string; quando: number; origem: 'proprio' | 'par' | 'tarefa' | 'plano'; feito?: boolean; adiado?: boolean };
+export type Lembrete = { id: string; texto: string; quando: number; origem: 'proprio' | 'par' | 'tarefa' | 'plano'; feito?: boolean; adiado?: boolean; gesto?: Gesto; semanal?: boolean; pedido?: string; /** Só em pedido do par: ele autorizou pôr no calendário. */ calendario?: boolean };
+export type Gesto = 'perguntar' | 'ouvir' | 'junto' | 'agradecer';
 export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };
 
 export type Pessoa = {
@@ -90,6 +91,7 @@ export type Pedido = {
   proposta?: string;
   tipo: 'tarefa' | 'lembrete';
   quando?: number;
+  calendario?: boolean;
   /** Só quem marcou vê. Não avisa quem pediu e não entra em relatório nem em contagem do casal. */
   feitaEm?: number;
   obrigado?: { texto: string; em: number; visto?: boolean };

@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ACEITE, ATIVAR, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
+import { ACEITE, ATIVAR, CALENDARIO, GESTOS, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
 import * as A from '../core/acoes';
+import { suspenso } from '../core/casal';
 import { config } from '../core/config';
+import type { Estado, Gesto, Lembrete } from '../core/tipos';
 import { inicioDoDia, mapaDaSemana, padroes, fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
+import { porNoCalendario, temCalendario } from '../nativo/calendario';
 import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
@@ -207,50 +210,120 @@ export function Momentos() {
   );
 }
 
+function EscolherGesto({ gesto, semanal, mudar }: { gesto?: Gesto; semanal: boolean; mudar: (g: Gesto | undefined, semanal: boolean) => void }) {
+  return (
+    <>
+      <T tipo="pequeno">Um gesto para esse momento, se quiser</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {GESTOS.map((g) => <Opcao key={g.id} caixa marcado={gesto === g.id} t={g.nome} f={() => mudar(gesto === g.id ? undefined : g.id, semanal)} />)}
+      </View>
+      <Escolha quadrado marcado={semanal} texto="Repetir toda semana" onPress={() => mudar(gesto, !semanal)} />
+    </>
+  );
+}
+
+function Opcao({ marcado, t, f, caixa }: { marcado: boolean; t: string; f: () => void; caixa?: boolean }) {
+  return (
+    <Toque accessibilityRole={caixa ? 'checkbox' : 'radio'} aria-checked={marcado} onPress={f} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: marcado ? cor.tinta : cor.linha, backgroundColor: marcado ? cor.solClaro : cor.branco }}>
+      <T tipo="forte" style={{ fontSize: 15 }}>{t}</T>
+    </Toque>
+  );
+}
+
+function CartaoLembrete({ l, salvar }: { l: Lembrete; salvar: (f: (x: Estado, em: number) => void) => void }) {
+  const { e, eu, par } = useLoja();
+  const [aberto, setAberto] = useState<'gesto' | 'calendario' | null>(null);
+  const [recado, setRecado] = useState('');
+  const livre = !suspenso(e);
+  const convite = livre && GESTOS.find((g) => g.id === l.gesto)?.convite;
+  const meu = (x: Estado) => x.pessoas[eu].lembretes.find((y) => y.id === l.id)!;
+  return (
+    <Bloco>
+      <T tipo="forte">{l.texto}</T>
+      <T tipo="pequeno">{diaHora(l.quando)}{l.semanal ? ', toda semana' : ''}{l.origem === 'par' ? `, pedido de ${e.pessoas[par].apelido}` : ''}</T>
+      {convite ? <T>{convite}</T> : null}
+      <Botao jeito="contorno" texto="Feito" onPress={() => salvar((x, em) => A.concluirLembrete(x, eu, l.id, em))} />
+      {aberto === 'gesto' ? (
+        <EscolherGesto gesto={l.gesto} semanal={!!l.semanal} mudar={(g, s) => salvar((x) => void Object.assign(meu(x), { gesto: g, semanal: s }))} />
+      ) : livre && l.origem !== 'plano' ? (
+        <Botao jeito="texto" texto={l.gesto || l.semanal ? 'Mudar gesto ou repetição' : 'Escolher um gesto'} onPress={() => setAberto('gesto')} />
+      ) : null}
+      {!livre || !temCalendario ? null : !A.podeIrAoCalendario(e, l) ? (
+        <T tipo="pequeno">{CALENDARIO.soNoApp}</T>
+      ) : aberto === 'calendario' ? (
+        <Bloco fundo={cor.solClaro}>
+          <T>{CALENDARIO.aviso}</T>
+          <T tipo="pequeno">{CALENDARIO.dica}{l.semanal ? ` ${CALENDARIO.semanal}` : ''}</T>
+          <Botao texto="Abrir o calendário" onPress={() => { setAberto(null); porNoCalendario(l.quando).then(setRecado); }} />
+          <Botao jeito="texto" texto="Agora não" onPress={() => setAberto(null)} />
+        </Bloco>
+      ) : (
+        <Botao jeito="texto" texto={CALENDARIO.botao} onPress={() => { setRecado(''); setAberto('calendario'); }} />
+      )}
+      {recado ? <T tipo="pequeno">{recado}</T> : null}
+    </Bloco>
+  );
+}
+
 export function Lembretes() {
   const { e, eu, par, p, agora, agir } = useLoja();
   const [texto, setTexto] = useState('');
   const [dia, setDia] = useState(1);
   const [hora, setHora] = useState(18);
+  const [gesto, setGesto] = useState<Gesto | undefined>();
+  const [semanal, setSemanal] = useState(false);
+  const [autoriza, setAutoriza] = useState(false);
   const lista = A.lembretesVisiveis(e, eu).filter((l) => !l.feito);
   const quando = inicioDoDia(agora) + dia * 86_400_000 + hora * 3_600_000;
-  const criar = (paraPar: boolean) => {
+  const livre = !suspenso(e);
+  const salvar = (f: (x: Estado, em: number) => void) => {
     const novo = agir((x, em) => {
-      if (paraPar) A.pedir(x, eu, texto, 'lembrete', em, quando);
-      else A.criarLembrete(x, eu, texto, quando);
+      f(x, em);
       A.atualizarAgenda(x, eu, em);
       return x;
     });
     agendar(novo, eu).catch(() => {});
-    setTexto('');
   };
-  const Opcao = ({ marcado, t, f }: { marcado: boolean; t: string; f: () => void }) => (
-    <Toque accessibilityRole="radio" aria-checked={marcado} onPress={f} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: marcado ? cor.tinta : cor.linha, backgroundColor: marcado ? cor.solClaro : cor.branco }}>
-      <T tipo="forte" style={{ fontSize: 15 }}>{t}</T>
-    </Toque>
-  );
-  const podePedir = e.casal.ativo && A.lembretesVisiveis(e, eu).length === p.lembretes.length && e.casal.pausas.length === 0;
+  const criar = (paraPar: boolean) => {
+    salvar((x, em) => (paraPar ? A.pedir(x, eu, texto, 'lembrete', em, quando, autoriza) : A.criarLembrete(x, eu, texto, quando, gesto, semanal)));
+    setTexto('');
+    setGesto(undefined);
+    setSemanal(false);
+    setAutoriza(false);
+  };
+  const podePedir = e.casal.ativo && livre && e.casal.pausas.length === 0;
+  const pedi = livre ? e.casal.pedidos.filter((x) => x.de === eu && x.tipo === 'lembrete' && x.situacao !== 'recusado' && (x.quando ?? 0) > agora) : [];
   return (
     <Tela voltar titulo="Lembretes">
       <T tipo="titulo">Lembrar do que importa para o outro</T>
       {lista.length ? null : <T>Nenhum lembrete marcado.</T>}
-      {lista.map((l) => (
-        <Bloco key={l.id}>
-          <T tipo="forte">{l.texto}</T>
-          <T tipo="pequeno">{diaHora(l.quando)}{l.origem === 'par' ? `, pedido de ${e.pessoas[par].apelido}` : ''}</T>
-          <Botao jeito="contorno" texto="Feito" onPress={() => agir((x) => void (x.pessoas[eu].lembretes.find((y) => y.id === l.id)!.feito = true))} />
-        </Bloco>
-      ))}
+      {lista.map((l) => <CartaoLembrete key={l.id} l={l} salvar={salvar} />)}
       <Campo rotulo="Novo lembrete" valor={texto} mudar={setTexto} dica="Perguntar como foi a entrevista" linhas={2} maximo={160} />
+      <T tipo="pequeno">Evite escrever doenças ou segredos do seu par.</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {[1, 2, 3, 4, 5, 6, 7].map((d) => <Opcao key={d} marcado={dia === d} t={d === 1 ? 'Amanhã' : diaHora(inicioDoDia(agora) + d * 86_400_000).split(' às')[0]} f={() => setDia(d)} />)}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {[8, 12, 18, 20].map((h) => <Opcao key={h} marcado={hora === h} t={`${h}h`} f={() => setHora(h)} />)}
       </View>
+      {livre ? <EscolherGesto gesto={gesto} semanal={semanal} mudar={(g, s) => { setGesto(g); setSemanal(s); }} /> : null}
       <Botao texto="Lembrar só a mim" desligado={!texto.trim()} onPress={() => criar(false)} />
-      {podePedir ? <Botao jeito="contorno" texto={`Pedir que ${e.pessoas[par].apelido} lembre`} desligado={!texto.trim()} onPress={() => criar(true)} /> : null}
-      <T tipo="pequeno">O pedido só vira lembrete se seu par aceitar. Ninguém vê se o outro marcou como feito.</T>
+      {podePedir ? (
+        <>
+          <T tipo="sub" style={{ marginTop: 8 }}>Ou peça ao seu par</T>
+          <Escolha quadrado marcado={autoriza} texto={CALENDARIO.autorizar} onPress={() => setAutoriza(!autoriza)} />
+          <Botao jeito="contorno" texto={`Pedir que ${e.pessoas[par].apelido} lembre`} desligado={!texto.trim()} onPress={() => criar(true)} />
+          <T tipo="pequeno">O pedido só vira lembrete se seu par aceitar. Quem recebe escolhe o gesto e a repetição. Ninguém vê se o outro marcou como feito.</T>
+        </>
+      ) : null}
+      {pedi.length ? <T tipo="sub" style={{ marginTop: 8 }}>O que eu pedi</T> : null}
+      {pedi.map((x) => (
+        <Bloco key={x.id}>
+          <T tipo="forte">{x.proposta ?? x.texto}</T>
+          <T tipo="pequeno">{diaHora(x.quando!)}</T>
+          <Botao jeito="texto" texto="Cancelar pedido" onPress={() => agir((s) => A.cancelarPedido(s, eu, x.id))} />
+        </Bloco>
+      ))}
     </Tela>
   );
 }

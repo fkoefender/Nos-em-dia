@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { config } from '../core/config';
 import type { Estado, Quem, RespostaAviso } from '../core/tipos';
 import { perguntaDoAviso } from '../core/momentos';
-import { lembretesVisiveis } from '../core/acoes';
+import { lembretesVisiveis, semanasAdiante } from '../core/acoes';
 
 const CANAL = 'momentos';
 
@@ -45,7 +45,9 @@ export async function agendar(e: Estado, q: Quem) {
     });
   }
   for (const l of lembretesVisiveis(e, q)) {
-    if (!l.feito && l.quando > Date.now()) await Notifications.scheduleNotificationAsync({ content: { title: 'Você tem um lembrete' }, trigger: em(l.quando) });
+    if (l.feito) continue;
+    const vezes = l.semanal ? Array.from({ length: config.lembretes.semanasMarcadas }, (_, n) => semanasAdiante(l.quando, Date.now(), n)) : [l.quando];
+    for (const t of vezes) if (t > Date.now()) await Notifications.scheduleNotificationAsync({ content: { title: 'Você tem um lembrete' }, trigger: em(t) });
   }
 }
 

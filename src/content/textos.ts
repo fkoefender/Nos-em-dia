@@ -1,3 +1,4 @@
+import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
 export const VERSAO_ACEITE = '2026-12-24';
 
@@ -124,4 +125,22 @@ export const ATIVAR = {
   sol: 'estou me sentindo amado(a).',
   nuvem: 'não estou me sentindo amado(a).',
   par: 'Seu par não vê essas respostas, e elas não mudam o nível do casal.',
+};
+
+/** Convites fixos: a IA não lê o lembrete. Nada aqui promete que a relação melhora. */
+export const GESTOS: { id: Gesto; nome: string; convite: string }[] = [
+  { id: 'perguntar', nome: 'Perguntar', convite: 'Pergunte como foi e deixe a resposta vir sem pressa.' },
+  { id: 'ouvir', nome: 'Ouvir', convite: 'Guarde o celular por 10 minutos e só escute.' },
+  { id: 'junto', nome: 'Estar junto', convite: 'Escolham algo simples para fazer lado a lado.' },
+  { id: 'agradecer', nome: 'Agradecer', convite: 'Diga uma coisa que você notou e gostou.' },
+];
+
+export const CALENDARIO = {
+  titulo: 'Lembrete',
+  botao: 'Pôr no calendário',
+  aviso: 'Se outras pessoas veem o seu calendário, elas também vão ver este horário. O evento continua lá mesmo que o lembrete saia do app. Para apagar, use o próprio calendário.',
+  dica: 'O evento entra só como “Lembrete”. Se trocar o título, evite escrever doenças ou segredos do seu par.',
+  semanal: 'No calendário entra só a próxima data. A repetição fica no app.',
+  autorizar: 'Meu par pode pôr este lembrete no calendário dele, só com a palavra Lembrete, a data e a hora. Se eu cancelar o pedido, a cópia no calendário pode continuar lá.',
+  soNoApp: 'Este lembrete fica só no app',
 };

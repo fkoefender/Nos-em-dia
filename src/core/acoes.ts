@@ -10,7 +10,7 @@ import { guardarRelatorio, plano14 } from './plano';
 import { roteiro } from './trio';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
 import { VERSAO_ACEITE } from '../content/textos';
-import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Rodada, RespostaAviso } from './tipos';
+import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Rodada, RespostaAviso, Gesto, Lembrete } from './tipos';
 import { outra } from './tipos';
 
 const novoId = () => Math.random().toString(36).slice(2, 10);
@@ -236,8 +236,15 @@ export function apagarTudo(e: Estado, q: Quem) {
 
 // ---------- Pedidos, frases e lembretes ----------
 
-export function pedir(e: Estado, de: Quem, texto: string, tipo: 'tarefa' | 'lembrete', agora: number, quando?: number) {
-  e.casal.pedidos.push({ id: novoId(), de, texto: texto.trim(), em: agora, situacao: 'enviado', tipo, quando });
+export function pedir(e: Estado, de: Quem, texto: string, tipo: 'tarefa' | 'lembrete', agora: number, quando?: number, calendario = false) {
+  e.casal.pedidos.push({ id: novoId(), de, texto: texto.trim(), em: agora, situacao: 'enviado', tipo, quando, calendario });
+}
+
+/** Quem pediu pode desistir: o pedido e o lembrete saem do app dos dois. */
+export function cancelarPedido(e: Estado, q: Quem, id: string) {
+  if (!e.casal.pedidos.some((x) => x.id === id && x.de === q)) return;
+  e.casal.pedidos = e.casal.pedidos.filter((x) => x.id !== id);
+  e.pessoas[outra(q)].lembretes = e.pessoas[outra(q)].lembretes.filter((l) => l.pedido !== id);
 }
 
 export const pedidosAbertos = (e: Estado, agora: number) =>
@@ -255,7 +262,7 @@ export function responderPedido(e: Estado, q: Quem, id: string, r: 'aceito' | 'r
     p.em = agora;
   }
   if (r === 'aceito' && p.tipo === 'lembrete' && p.quando) {
-    e.pessoas[outra(p.de)].lembretes.push({ id: novoId(), texto: p.proposta ?? p.texto, quando: p.quando, origem: 'par' });
+    e.pessoas[outra(p.de)].lembretes.push({ id: novoId(), texto: p.proposta ?? p.texto, quando: p.quando, origem: 'par', pedido: p.id, calendario: !!p.calendario });
   }
 }
 
@@ -269,9 +276,28 @@ export function podeLevar(e: Estado, q: Quem, texto: string, g: number, agora: n
   e.casal.frases.push({ id: novoId(), de: q, texto: texto.trim(), em: agora, grupo: g });
 }
 
-export function criarLembrete(e: Estado, q: Quem, texto: string, quando: number) {
-  e.pessoas[q].lembretes.push({ id: novoId(), texto: texto.trim(), quando, origem: 'proprio' });
+export function criarLembrete(e: Estado, q: Quem, texto: string, quando: number, gesto?: Gesto, semanal = false) {
+  e.pessoas[q].lembretes.push({ id: novoId(), texto: texto.trim(), quando, origem: 'proprio', gesto, semanal });
 }
+
+/** A mesma hora, daqui a n semanas, sempre no futuro. */
+export function semanasAdiante(quando: number, agora: number, n = 0): number {
+  const d = new Date(quando);
+  while (d.getTime() <= agora) d.setDate(d.getDate() + 7);
+  d.setDate(d.getDate() + 7 * n);
+  return d.getTime();
+}
+
+/** "Feito" é privado. O lembrete semanal só passa para a próxima semana: nada é contado. */
+export function concluirLembrete(e: Estado, q: Quem, id: string, agora: number) {
+  const l = e.pessoas[q].lembretes.find((x) => x.id === id);
+  if (!l) return;
+  if (l.semanal) l.quando = semanasAdiante(l.quando, Math.max(agora, l.quando));
+  else l.feito = true;
+}
+
+/** Pedido do par só vai ao calendário com a autorização dele; em suspensão, nenhum vai. */
+export const podeIrAoCalendario = (e: Estado, l: Lembrete) => !suspenso(e) && (l.origem !== 'par' || !!l.calendario);
 
 export const lembretesVisiveis = (e: Estado, q: Quem) => e.pessoas[q].lembretes.filter((l) => l.origem === 'proprio' || l.origem === 'plano' || !suspenso(e));
 
@@ -364,6 +390,7 @@ export function completar(e: Estado) {
 /** Fecha as notificações que passaram sem resposta e marca os próximos dias. */
 export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
   const p = e.pessoas[q];
+  for (const l of p.lembretes) if (l.semanal && agora - l.quando > DIA) l.quando = semanasAdiante(l.quando, agora);
   for (const a of p.agenda) {
     if (a.em < agora && a.tipo === 'momento') p.momentos.push({ em: a.em, valor: 'sem_resposta', origem: 'notificacao', enviadoEm: a.adiadaDe ?? a.em, porque: a.porque, momento: a.momento, adiada: !!a.adiadaDe || undefined });
   }
