@@ -318,8 +318,8 @@ function DoCasal() {
           <T tipo="forte">Olhar primeiro: {m.foco.nome}</T>
           <T>{m.foco.porque}{m.foco.desde ? ` É assim desde ${dataCurta(m.foco.desde)}.` : ''}</T>
           <T tipo="titulo">{m.foco.pergunta}</T>
-          {m.cruzamento ? <Juntos c={m.cruzamento} /> : null}
           <Botao texto={chamada(foco!)} leitura={`Olhar primeiro. ${chamada(foco!)}: ${foco!.nome}`} onPress={() => nav.navigate(foco!.situacao === 'a_confirmar' ? 'Separada' : 'Grupo', { g: foco!.grupo })} />
+          {m.cruzamento ? <Juntos c={m.cruzamento} /> : null}
         </Bloco>
       ) : m.cruzamento ? <Juntos c={m.cruzamento} fundo={cor.solClaro} /> : null}
       <Secao t="Combinados" />
