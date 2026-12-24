@@ -42,6 +42,8 @@ export function Voce() {
         <Linha titulo="Como protegemos você" onPress={() => nav.navigate('Protecao')} />
       </View>
 
+      <Escolha quadrado marcado={p.efeitos !== false} texto="Efeitos ligados: movimento e vibração leve" onPress={() => agir((x) => void (x.pessoas[eu].efeitos = p.efeitos === false))} />
+
       <T tipo="sub" style={{ marginTop: 12 }}>Permissões</T>
       <Escolha quadrado marcado={p.permissoes.estatisticas} texto={PERMISSOES.estatisticas} onPress={() => permissao('estatisticas')} />
       <Escolha quadrado marcado={p.permissoes.percurso} texto={PERMISSOES.percurso} onPress={() => permissao('percurso')} />

@@ -4,7 +4,7 @@ import { config, structuredCloneSimples } from '../core/config';
 import type { Estado, Pessoa, Quem } from '../core/tipos';
 import { outra } from '../core/tipos';
 import { podeRegistrar, registrarToque } from '../core/toques';
-import { ouvirToques } from './toque';
+import { ligarVibracao, ouvirToques } from './toque';
 import { gravar, ler } from '../nativo/guardar';
 import { agendar, ouvirRespostas } from '../nativo/avisos';
 
@@ -69,7 +69,15 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
     };
   }, [valor]);
 
-  useEffect(() => ouvirRespostas((em, v) => atual.current && valor.agir((x, agora) => A.responderAviso(x, x.ativa, em, v, agora))), [valor]);
+  useEffect(() => ouvirRespostas((em, v) => {
+    if (!atual.current) return;
+    const novo = valor.agir((x, agora) => {
+      A.responderAviso(x, x.ativa, em, v, agora);
+      A.atualizarAgenda(x, x.ativa, agora);
+      return x;
+    });
+    agendar(novo, novo.ativa).catch(() => {});
+  }), [valor]);
 
   useEffect(
     () =>
@@ -79,6 +87,9 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       }),
     [valor],
   );
+
+  const efeitos = !e || e.pessoas[config.previa ? e.ativa : 'A'].efeitos !== false;
+  useEffect(() => ligarVibracao(efeitos), [efeitos]);
 
   if (!e) return null;
   const eu = config.previa ? e.ativa : 'A';

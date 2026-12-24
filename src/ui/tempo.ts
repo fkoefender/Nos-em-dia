@@ -8,3 +8,4 @@ export const diaHora = (em: number) => {
   const d = new Date(em);
   return `${DIAS[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1} às ${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}`;
 };
+export const mesDe = (em: number) => MESES[new Date(em).getMonth()];

@@ -9,6 +9,8 @@ import { pontos, sentirPraticar } from '../core/niveis';
 import type { Resposta } from '../core/tipos';
 import { Bloco, Botao, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
+import { Celebracao, Descoberta, Desenho, Entra, useDescoberta } from '../ui/prazer';
+import { dadosDoResumo, semFesta } from '../core/descobertas';
 import { Toque, marcarSigilosa } from '../ui/toque';
 import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
@@ -16,7 +18,8 @@ import { cor } from '../ui/tema';
 export function Perguntas() {
   const nav = useNavigation();
   const { g } = useRoute<RouteProp<Rotas, 'Perguntas'>>().params;
-  const { e, eu, p, agir } = useLoja();
+  const { e, eu, p, agora: hoje, agir } = useLoja();
+  const [festa, setFesta] = useState<(() => void) | null>(null);
   const G = grupo(g);
   const aberta = rodadaAberta(p.grupos[g]);
   const primeira = Math.max(0, G.perguntas.findIndex((q) => !aberta?.respostas[q.id]));
@@ -35,14 +38,21 @@ export function Perguntas() {
   }, [sigilosa]);
 
   const terminar = (pulada: boolean) => {
+    const primeiroTema = g === 1 && !rodadaPronta(p.grupos[1]) && !semFesta(e, eu, hoje);
     const pendente = agir((x, agora) => {
       A.concluirRodada(x, eu, g, agora, pulada);
       return x.pessoas[eu].checagemPendente || !x.pessoas[eu].checagens.length;
     });
-    if (pendente) nav.navigate('Checagem', { g });
-    else if (pulada) nav.navigate('Casa');
-    else nav.navigate('Resumo', { g });
+    const seguir = () => {
+      if (pendente) nav.navigate('Checagem', { g });
+      else if (pulada) nav.navigate('Casa');
+      else nav.navigate('Resumo', { g });
+    };
+    if (primeiroTema) setFesta(() => seguir);
+    else seguir();
   };
+
+  if (festa) return <Celebracao o="fimGrupo1" arte={<Entra de="dentro" ms={1200}><Desenho feitas={10} t={220} /></Entra>} seguir={festa} />;
 
   if (!comecou) {
     return (
@@ -57,7 +67,6 @@ export function Perguntas() {
   const rodada = Math.max(0, (p.grupos[g]?.rodadas.length ?? 0) - (aberta ? 1 : 0));
   const ordem = A.ordemDasCenas(eu, q.id, rodada);
   const dada = aberta?.respostas[q.id];
-  const todas = (e.pessoas[eu].grupos[g]?.rodadas.at(-1)?.respostas ?? {}) as Record<number, Resposta>;
 
   const responder = (r: Pick<Resposta, 'cena' | 'tipo' | 'posicao'>) => {
     if (travado) return;
@@ -72,17 +81,18 @@ export function Perguntas() {
 
   return (
     <Tela voltar={() => (i > 0 ? setI(i - 1) : nav.navigate('Casa'))} titulo={G.nome}>
-      <View accessibilityLabel={`Pergunta ${i + 1} de 10`} style={{ flexDirection: 'row', gap: 4 }}>
-        {G.perguntas.map((x, n) => (
-          <View key={x.id} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: n === i ? cor.tinta : todas[x.id] && aberta ? cor.sol : cor.linha }} />
-        ))}
-      </View>
+      <T tipo="pequeno" style={{ minHeight: 20 }}>
+        {i === 0 ? '10 perguntas, cerca de 10 minutos. São 15 temas, um por vez.' : i === 5 ? '' : i === 7 ? 'Faltam 3.' : i === 8 ? 'Faltam 2.' : i === 9 ? 'Última pergunta.' : ''}
+      </T>
+      {i === 5 ? <Metade /> : null}
+      <Entra key={q.id} de="lado" style={{ gap: 16 }}>
       <T tipo="titulo" style={{ marginTop: 8, marginBottom: 4 }}>{q.tela}</T>
       <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
         {ordem.map((c, pos) => (
           <Escolha key={`${q.id}-${c}`} marcado={dada?.cena === c} texto={q.cenas[c]} onPress={() => responder({ cena: c, tipo: 'cena', posicao: pos })} />
         ))}
       </View>
+      </Entra>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 4 }}>
         <Botao jeito="texto" texto="Não sei ou não se aplica" onPress={() => responder({ cena: null, tipo: 'nao_sei', posicao: -1 })} />
         <Botao jeito="texto" texto="Prefiro não responder" onPress={() => responder({ cena: null, tipo: 'prefiro_nao', posicao: -1 })} />
@@ -93,6 +103,16 @@ export function Perguntas() {
       <Botao jeito="contorno" texto="Parar por hoje" onPress={() => nav.navigate('Casa')} />
     </Tela>
   );
+}
+
+function Metade() {
+  const texto = useDescoberta('metade');
+  return texto ? (
+    <Entra de="dentro" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Desenho feitas={5} />
+      <T tipo="forte" style={{ flex: 1 }}>{texto}</T>
+    </Entra>
+  ) : null;
 }
 
 export function ListaContatos() {
@@ -194,11 +214,12 @@ export function Resumo() {
   const { g } = useRoute<RouteProp<Rotas, 'Resumo'>>().params;
   const { e, p } = useLoja();
   const r = rodadaPronta(p.grupos[g]);
+  const [dados] = useState(() => dadosDoResumo(p, g));
   const s = r ? sentirPraticar(g, pontos(r)) : null;
   const seguir = () => {
     if (!p.logada) nav.navigate('Login', { inicio: true });
     else if (!e.casal.ativo) nav.navigate('Convite');
-    else nav.navigate('Casa');
+    else nav.navigate('Proximo');
   };
   const frase = {
     sente_mais: 'Você sente mais do que demonstra.',
@@ -217,6 +238,7 @@ export function Resumo() {
       ) : (
         <T>Você pulou várias perguntas, e tudo bem. Dá para completar quando quiser.</T>
       )}
+      {r && !r.pulada ? <Descoberta o="resumo" dados={dados} fundo={cor.branco} /> : null}
       <T>Isso parece com o que você vive? O nível do casal depende dos dois e só aparece quando vocês dois responderem.</T>
     </Tela>
   );

@@ -16,7 +16,7 @@ export const ACEITE = {
 export const PERMISSOES = {
   resultado: 'Aceito que o app guarde e use minhas respostas sobre a relação, inclusive sentimentos, para gerar meu resultado e minha história.',
   estatisticas: 'Aceito que minhas respostas entrem, sem identificação, em estatísticas que podem ser publicadas ou vendidas.',
-  percurso: 'Aceito que a equipe do app veja meu percurso de uso, inclusive cada toque na tela, por um código, sem meu nome e sem minhas respostas, para melhorar o app.',
+  percurso: 'Aceito que a equipe autorizada e a IA do app vejam meus toques na tela, as etapas que fiz e quantos grupos pedem revisão. Isso aparece por um código, sem meu nome e sem minhas respostas, e serve para corrigir o que não funciona. Cada toque some em 30 dias, e o percurso, 30 dias depois do meu último uso. Posso retirar esta permissão no menu quando quiser.',
 };
 export const PERMISSAO_CASAL = 'Aceito que meu par veja os níveis do casal. Entendo que, por sermos só dois, ele ou ela pode supor algo sobre mim.';
 
@@ -24,6 +24,10 @@ export const PERMISSAO_CHECAGEM = 'Aceito responder a 5 perguntas sobre a minha 
 export const AJUDA_LIMITE = 'Ninguém acompanha as conversas em tempo real, e o app não chama a polícia nem o socorro. Em perigo, ligue 190.';
 export const PERMISSAO_INTIMIDADE = 'Aceito responder sobre a minha vida íntima. Aceito também que meu par responda sobre a nossa relação, inclusive a vida íntima, e que o app use essas respostas para mostrar os níveis do casal. Posso retirar isso quando quiser.';
 export const SOBRE_O_PAR = 'Fale do que você sente e vive. Não conte doenças, religião ou segredos do seu par.';
+
+export const CONVITE = {
+  oQueE: ['Um retrato do casal feito com o que cada um responde. As conclusões são de vocês.', 'São 10 perguntas para começar, cerca de 10 minutos. Dá para parar e continuar depois.', 'Ninguém lê suas respostas, nem seu par. Vocês dois veem só o nível de cada tema.', 'Você decide se quer participar. O app não avisa se você não quiser.'],
+};
 
 export const PROTECAO = [
   ['Seu login fica de um lado, suas respostas do outro.', 'Entre os dois existe só um código aleatório, guardado com chave própria.'],
@@ -71,3 +75,40 @@ export const PROXIMO_PASSO = [
   'O que cada um está carregando que o outro talvez não saiba?',
   'Que desejo para o próximo ano cada um ainda não contou?',
 ];
+
+export type Motivo = 'pergunta' | 'mudou' | 'erro' | 'mantenho' | 'outro';
+/** Conversa de quem não concorda. O app parte do que a pessoa vive e diz com clareza o que mudou e o que não mudou. */
+export const CONTESTAR = {
+  ouvir: 'Você conhece sua relação melhor do que o app. O que não parece certo para você?',
+  motivo: 'O que chega mais perto do que aconteceu?',
+  motivos: {
+    pergunta: {
+      nome: 'A pergunta não cabe na minha vida, ou entendi de outro jeito',
+      pergunta: 'Qual pergunta foi essa, e o que ela não mostra sobre vocês?',
+      resposta: 'Então a pergunta não serviu para você. O app tratou a sua resposta como o costume de vocês. Você pode trocar a resposta ou deixar sem.',
+    },
+    mudou: {
+      nome: 'Algo mudou desde que respondi',
+      pergunta: 'O que mudou, e desde quando?',
+      resposta: 'Isso muda a leitura. O que você respondeu era de outro momento. Quer responder de novo, pensando em como está agora?',
+    },
+    erro: {
+      nome: 'Acho que o app errou',
+      pergunta: 'Onde você acha que está o erro?',
+      resposta: 'Pode ter havido um erro, e isso precisa ser conferido. Seu pedido já está registrado. Se o app errou, ele vai dizer isso, corrigir e contar o que mudou.',
+    },
+    mantenho: {
+      nome: 'Minhas respostas estão certas, mas discordo do resultado',
+      pergunta: 'Como você descreve este tema na relação de vocês?',
+      resposta: 'As duas coisas podem ficar lado a lado. O resultado não mudou, porque as respostas são as mesmas. A sua visão também conta, com as suas palavras.',
+    },
+    outro: {
+      nome: 'É sobre meus dados, cobrança ou cancelamento',
+      pergunta: 'O que falta resolver?',
+      resposta: 'Seus dados, suas permissões e a exclusão ficam em Você. Nesta versão, nada é cobrado.',
+    },
+  },
+  regra: 'A regra é a mesma para todos: o nível junta como cada um está no tema e quanto as respostas dos dois se distanciam. Ele continua igual até os dois terem respostas novas ou revistas. As respostas de cada um são privadas.',
+  fim: 'Que bom. Se algo mais não parecer certo, volte aqui quando quiser.',
+  aberta: (dias: number) => `Sua conversa fica aberta. O agente confere de novo e responde em até ${dias} dias.`,
+};

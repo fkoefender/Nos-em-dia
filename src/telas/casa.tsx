@@ -7,13 +7,18 @@ import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
 import { montarRelatorio, precisaAssinar } from '../core/relatorio';
+import { NOME_PASSO, guardarRelatorio } from '../core/plano';
+import { agradecer, combinados, contar, lembrancas, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
+import { DESCOBERTAS } from '../content/descobertas';
 import type { Desejo } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
+import { Celebracao, Descoberta, Encontro } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
-import { dataCurta } from '../ui/tempo';
+import { dataCurta, diaHora, mesDe } from '../ui/tempo';
 import { cor, LARGURA } from '../ui/tema';
+import { CartaoPlano } from './plano';
 import { Voce } from './voce';
 
 const ABAS = [
@@ -91,13 +96,21 @@ function Inicio() {
   const pedidos = fora ? [] : A.pedidosAbertos(e, agora).filter((x) => (x.situacao === 'enviado' ? x.de === par : x.de === eu));
   const vencido = e.casal.convite && agora - e.casal.convite.em > config.convite.dias * 86_400_000;
 
+  const calma = semFesta(e, eu, agora);
+  const fechado = (x: (typeof visoes)[number]) => !calma && retratoFechado(p, x.g.id, x.v);
+  const apelidos = { apelidoA: e.pessoas.A.apelido, apelidoB: e.pessoas.B.apelido };
+  const selo = fora || calma || !ativo ? undefined : seloNovo(e, eu);
+  const obrigado = fora || !ativo ? undefined : combinados(e).find((x) => x.de === par && x.obrigado && !x.obrigado.visto);
+  const [chegou, setChegou] = useState(() => ativo && !fora && !calma && !p.vistos?.chegada);
+
+  if (chegou) return <Celebracao o="chegada" dados={apelidos} arte={<Encontro a={apelidos.apelidoA} b={apelidos.apelidoB} />} seguir={() => setChegou(false)} />;
   return (
     <Tela>
       <View style={{ backgroundColor: cor.ceuClaro, borderRadius: 28, padding: 22, gap: 12, alignItems: 'center' }}>
         {ativo ? (
           <>
-            <Circulos visao={destaque.v} largura={260} />
-            <T tipo="grande" style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL : destaque.v.rotulo}</T>
+            <Circulos visao={fechado(destaque) ? { situacao: 'comecar' } : destaque.v} largura={260} />
+            <T tipo="grande" style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL : fechado(destaque) ? 'Retrato novo' : destaque.v.rotulo}</T>
             <T style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL_EXPLICA : comNivel.length ? `${destaque.g.nome}, em ${dataCurta(destaque.v.em ?? agora)}` : 'O primeiro nível aparece quando os dois terminarem o grupo 1.'}</T>
             {!fora && comNivel.length ? <Botao texto={`Abrir ${destaque.g.nome}`} onPress={() => nav.navigate('Grupo', { g: destaque.g.id })} /> : null}
           </>
@@ -132,6 +145,38 @@ function Inicio() {
         </Bloco>
       ) : null}
 
+      {selo ? (
+        <Descoberta key={selo.id} o="combinado" dados={{ ...apelidos, combinado: selo.proposta ?? selo.texto }}>
+          <T>{selo.proposta ?? selo.texto}</T>
+          <View style={{ alignSelf: 'flex-start', borderWidth: 2, borderColor: cor.coral, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 6, transform: [{ rotate: '-3deg' }] }}>
+            <T tipo="forte">{apelidos.apelidoA} + {apelidos.apelidoB}</T>
+          </View>
+          <Botao jeito="contorno" texto="Guardar" onPress={() => agir((x) => void (x.pessoas[eu].selos ??= []).push(selo.id))} />
+        </Descoberta>
+      ) : null}
+      {obrigado ? (
+        <Bloco fundo={cor.solClaro}>
+          <T tipo="pequeno">{e.pessoas[par].apelido}, sobre “{obrigado.proposta ?? obrigado.texto}”</T>
+          <T tipo="sub">{obrigado.obrigado!.texto}</T>
+          <Botao jeito="contorno" texto="Fechar" onPress={() => agir((x) => void (x.casal.pedidos.find((y) => y.id === obrigado.id)!.obrigado!.visto = true))} />
+        </Bloco>
+      ) : null}
+      {!ativo && e.casal.confirmou[eu] ? (
+        <Descoberta o="espera">
+          <Botao jeito="contorno" texto="Responder só para mim" onPress={() => nav.navigate('Momentos')} />
+        </Descoberta>
+      ) : null}
+
+      <CartaoPlano />
+      {p.proximo ? (
+        <Bloco>
+          <T tipo="pequeno">Próximo passo que você escolheu</T>
+          <T tipo="sub">{NOME_PASSO[p.proximo.passo]}</T>
+          {p.proximo.quando ? <T tipo="pequeno">Lembrete: {diaHora(p.proximo.quando)}</T> : null}
+          <Botao jeito="contorno" texto="Mudar" onPress={() => nav.navigate('Proximo')} />
+        </Bloco>
+      ) : null}
+
       {proximo ? (
         <Bloco>
           <T tipo="sub">{parou ? 'Continue de onde parou' : rodadaPronta(p.grupos[1]) ? 'Próximo tema sugerido' : 'Comece por aqui'}</T>
@@ -156,18 +201,21 @@ function Inicio() {
 
       <View>
         <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>Os 15 temas</T>
-        {visoes.map(({ g, v }) => (
+        {visoes.map(({ g, v }) => {
+          const novo = fechado({ g, v });
+          return (
           <Linha
             key={g.id}
-            esquerda={<Circulos visao={v} largura={58} />}
+            esquerda={<Circulos visao={novo ? { situacao: 'comecar' } : v} largura={58} />}
             titulo={g.nome}
-            detalhe={[ativo ? v.rotulo : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', v.podeMudar && 'ainda pode mudar', v.valeAtualizar && 'vale atualizar', g.opcional && 'opcional'].filter(Boolean).join(', ')}
+            detalhe={[novo ? 'Retrato novo' : ativo ? v.rotulo : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.podeMudar && 'ainda pode mudar', v.valeAtualizar && 'vale atualizar', g.opcional && 'opcional'].filter(Boolean).join(', ')}
             onPress={() => {
               setVer(g.id);
               nav.navigate('Grupo', { g: g.id });
             }}
           />
-        ))}
+          );
+        })}
       </View>
     </Tela>
   );
@@ -232,6 +280,18 @@ function Relatorio() {
     <Tela>
       <T tipo="grande">Relatório do casal</T>
       <T>{dataCurta(agora - 6 * 86_400_000)} a {dataCurta(agora)}, com os últimos dados que vocês salvaram.</T>
+      <Descoberta
+        o="relatorio"
+        dados={{
+          combinados: contar(r.tarefas.length, 'combinado', 'combinados'),
+          temaNovo: r.niveis.find((n) => n.nivel && n.em && agora - n.em < 7 * 86_400_000)?.nome,
+          frase: r.importantes.at(-1)?.texto,
+        }}
+      />
+      {r.andouBem.length ? <Secao t="O que andou bem" /> : null}
+      {r.andouBem.map((t) => (
+        <T key={t}>{t}.</T>
+      ))}
       <Secao t="Como estamos" />
       {r.niveis.map((n) => (
         <Toque key={n.grupo} accessibilityRole="button" onPress={() => nav.navigate('Grupo', { g: n.grupo })} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
@@ -242,17 +302,25 @@ function Relatorio() {
           </View>
         </Toque>
       ))}
-      <Secao t="Tarefas" />
-      {r.tarefas.length ? null : <T>Nenhum pedido aceito ainda. As tarefas nascem de um pedido de vocês.</T>}
+      <Secao t="Combinados" />
+      {r.tarefas.length ? null : <T>Nenhum pedido aceito ainda. Os combinados nascem de um pedido de vocês.</T>}
       {r.tarefas.map((t) => {
         const x = minhaVez(t.id);
         const minha = x.de === par;
-        const acao = t.feita ? null : minha ? (x.feitaEm ? 'Desmarcar' : 'Marquei como feita') : x.feitaEm ? 'Confirmar que foi feita' : null;
         return (
           <Bloco key={t.id}>
             <T tipo="forte">{t.texto}</T>
-            <T tipo="pequeno">{t.feita ? 'Feita e confirmada' : minha ? `Pedido de ${t.de}, com você` : `Seu pedido, com ${e.pessoas[par].apelido}`}{!t.feita && minha && x.feitaEm ? '. Falta a confirmação' : ''}</T>
-            {acao ? <Botao jeito="contorno" texto={acao} onPress={() => agir((s, em) => A.marcarTarefa(s, eu, t.id, em))} /> : null}
+            <T tipo="pequeno">{minha ? `Pedido de ${t.de}, com você` : `Seu pedido, com ${e.pessoas[par].apelido}`}</T>
+            {minha ? (
+              <>
+                <Escolha quadrado marcado={!!x.feitaEm} texto="Feito" onPress={() => agir((s, em) => A.marcarTarefa(s, eu, t.id, em))} />
+                <T tipo="pequeno">Só você vê esta marca.</T>
+              </>
+            ) : x.obrigado ? (
+              <T>Você enviou: “{x.obrigado.texto}”</T>
+            ) : (
+              <Agradecer id={t.id} />
+            )}
           </Bloco>
         );
       })}
@@ -261,19 +329,60 @@ function Relatorio() {
       {r.importantes.map((f) => (
         <T key={f.id}>“{f.texto}” ({f.de})</T>
       ))}
-      {r.andouBem.length ? <Secao t="O que andou bem" /> : null}
-      {r.andouBem.map((t) => (
-        <T key={t}>{t}.</T>
-      ))}
       <Bloco fundo={cor.sol} style={{ marginTop: 10 }}>
         <T tipo="forte">Próximo passo</T>
         <T tipo="titulo">{r.proximoPasso}</T>
       </Bloco>
-      <Botao texto="Guardar relatório de hoje" onPress={() => agir((s, em) => void s.casal.relatorios.push(em))} />
+      <Botao texto="Guardar relatório de hoje" onPress={() => { agir((s, em) => guardarRelatorio(s, em)); nav.navigate('Proximo'); }} />
       <T tipo="pequeno">
         {e.casal.relatorios.length ? `Guardados: ${e.casal.relatorios.slice(-4).map(dataCurta).join(', ')}. ` : ''}Um relatório novo chega aos domingos, às 18h. Você pode gerar outro quando quiser.
       </T>
     </Tela>
+  );
+}
+
+function Agradecer({ id }: { id: string }) {
+  const { eu, agir } = useLoja();
+  const [abrir, setAbrir] = useState(false);
+  const [palavra, setPalavra] = useState('Obrigado');
+  if (!abrir) return <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Agradecer" onPress={() => setAbrir(true)} />;
+  return (
+    <>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {['Obrigado', 'Obrigada'].map((x) => (
+          <View key={x} style={{ flex: 1 }}>
+            <Escolha marcado={palavra === x} texto={x} onPress={() => setPalavra(x)} />
+          </View>
+        ))}
+      </View>
+      <T tipo="pequeno">Toque em uma frase para enviar.</T>
+      {DESCOBERTAS.agradecer.map((t) => {
+        const texto = t.replace('{obrigado}', palavra);
+        return <Botao key={t} jeito="contorno" texto={texto} onPress={() => agir((x, em) => agradecer(x, eu, id, texto, em))} />;
+      })}
+    </>
+  );
+}
+
+function Lembranca() {
+  const { eu, p, agora, agir } = useLoja();
+  const [g] = useState(() => {
+    const l = lembrancas(p, agora);
+    return l[Math.floor(Math.random() * l.length)];
+  });
+  const [fechou, setFechou] = useState(false);
+  if (!g || fechou) return null;
+  const dias = Math.floor((agora - g.em) / 86_400_000);
+  const tempo = dias < 60 ? `${dias} dias` : `${Math.floor(dias / 30)} meses`;
+  return (
+    <Descoberta o="lembranca" dados={{ data: dataCurta(g.em), mes: mesDe(g.em), tempo, frase: g.texto }}>
+      <T>“{g.texto}” ({dataCurta(g.em)})</T>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Botao style={{ flex: 1 }} jeito="contorno" texto="Manter" onPress={() => setFechou(true)} />
+        <Botao style={{ flex: 1 }} jeito="contorno" texto="Esconder" onPress={() => { agir((x) => void (x.pessoas[eu].guardados.find((y) => y.id === g.id)!.escondido = true)); setFechou(true); }} />
+      </View>
+      <T tipo="pequeno">Ao esconder, ela não volta mais por conta própria. O texto continua em Pensamentos guardados.</T>
+    </Descoberta>
   );
 }
 
@@ -299,6 +408,7 @@ function Historia() {
       </View>
       {lado === 'minha' ? (
         <>
+          <Lembranca />
           <T tipo="sub">Sonhos e desejos</T>
           {p.desejos.map((d) => (
             <Bloco key={d.id}>
@@ -354,8 +464,8 @@ function Historia() {
             ))}
           <T tipo="sub" style={{ marginTop: 10 }}>Sonhos que vocês dividiram</T>
           {doCasal.length ? doCasal.map((d) => <T key={d.id}>{d.texto} ({d.de}). {SITUACAO[d.situacao]}.</T>) : <T>Cada um escolhe o que mostrar aqui.</T>}
-          <T tipo="sub" style={{ marginTop: 10 }}>O que vocês já fizeram juntos</T>
-          {e.casal.pedidos.filter((x) => x.confirmadaEm).map((x) => <T key={x.id}>{x.proposta ?? x.texto}, {dataCurta(x.confirmadaEm!)}</T>)}
+          <T tipo="sub" style={{ marginTop: 10 }}>Combinados que vocês criaram</T>
+          {combinados(e).map((x) => <T key={x.id}>{x.proposta ?? x.texto}, {dataCurta(x.em)}</T>)}
         </>
       )}
     </Tela>

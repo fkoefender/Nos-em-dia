@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as T from '../content/textos';
 import { GRUPOS } from '../content/grupos';
+import { DESCOBERTAS } from '../content/descobertas';
 import * as A from './acoes';
+import { agradecer, dadosDoResumo, esquecerRelato, lembrancas, marcarVisto, semFesta, sortear } from './descobertas';
 import { NAO_DISPONIVEL, recalcular, visaoDoGrupo } from './casal';
 import { CONFIG_PADRAO, aplicarConfig, config } from './config';
 import { conferirLinha } from './linha';
@@ -9,6 +11,7 @@ import { mapaDaSemana, padroes, planejarDia } from './momentos';
 import { calcular, classificar, confianca, distancia, nota, type Pontos } from './niveis';
 import { montarRelatorio, precisaAssinar } from './relatorio';
 import { DIA, emRisco, lerSinais } from './seguranca';
+import { escolherPasso, guardarRelatorio, plano14 } from './plano';
 import { registrarToque } from './toques';
 import { roteiro } from './trio';
 import type { Cena, Estado, Quem } from './tipos';
@@ -53,7 +56,7 @@ describe('conteúdo', () => {
     const nomes = { A: 'Lua', B: 'Teo' };
     const trio = roteiro({ grupo: 1, convidou: 'A', em: 0, aceito: true, passo: 0, falas: [] }, nomes, 'Rotina').map((x) => x.pergunta);
     const { bomSaber: _limites, ...aceite } = T.ACEITE;
-    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, trio]).match(/"[^"]+"/g)!;
+    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), trio]).match(/"[^"]+"/g)!;
     expect(textos.filter((t) => !conferirLinha(t).ok)).toEqual([]);
   });
 });
@@ -266,11 +269,11 @@ describe('conversa a três', () => {
 });
 
 describe('relatório e cobrança', () => {
-  it('mostra mudança, tarefas confirmadas e frases liberadas', () => {
+  it('mostra mudança, combinados e frases liberadas', () => {
     const e = A.casalDeExemplo(AGORA);
     const r = montarRelatorio(e, AGORA)!;
     expect(r.niveis.find((n) => n.grupo === 2)!.frase).toBe('passou de Se afastando para Alinhados');
-    expect(r.andouBem[0]).toBe('1 de 2 tarefas feitas');
+    expect(r.andouBem[0]).toBe('Vocês criaram 2 combinados juntos');
     expect(r.importantes).toHaveLength(1);
   });
   it('a cobrança começa aos 14 dias do primeiro relatório, e só se estiver ligada', () => {
@@ -317,7 +320,7 @@ describe('momentos e notificações', () => {
     Object.assign(e.pessoas.A.avisos, { ligados: true, desde: AGORA });
     A.atualizarAgenda(e, 'A', AGORA);
     const agenda = [...e.pessoas.A.agenda];
-    expect(agenda.length).toBeGreaterThanOrEqual(12);
+    expect(agenda).toHaveLength(7); // sem nenhuma resposta, a agenda diminui e pausa sozinha
     A.responderAviso(e, 'A', agenda[2].em, 'sol', agenda[2].em + 60_000);
     A.atualizarAgenda(e, 'A', agenda[3].em + 1);
     expect(e.pessoas.A.momentos.filter((m) => m.valor === 'sem_resposta').length).toBe(3);
@@ -329,6 +332,120 @@ describe('momentos e notificações', () => {
     expect(padroes(e.pessoas.A.momentos)).toContainEqual({ periodo: 'noite', valor: 'nuvem', vezes: 4, de: 5 });
     expect(padroes(e.pessoas.A.momentos.slice(-6).filter((m) => m.valor === 'nuvem'))).toEqual([]);
     expect(mapaDaSemana(e.pessoas.A.momentos, AGORA)).toHaveLength(3);
+  });
+});
+
+describe('descobertas e celebrações', () => {
+  it('tem 5 textos em 14 momentos e só repete depois de usar os outros', () => {
+    expect(Object.values(DESCOBERTAS).map((l) => l.length)).toEqual(Array(14).fill(5));
+    const p = A.novaPessoa();
+    const saiu = Array.from({ length: 6 }, () => {
+      const x = sortear(p, 'espera')!;
+      marcarVisto(p, 'espera', x.i);
+      return x.i;
+    });
+    expect(new Set(saiu.slice(0, 5)).size).toBe(5);
+    expect(saiu[5]).not.toBe(saiu[4]);
+  });
+  it('sem o dado, usa outro texto e nunca mostra chaves', () => {
+    for (let a = 0; a < 1; a += 0.05) {
+      expect(sortear(A.novaPessoa(), 'relatorio', {}, a)!.i).toBeGreaterThanOrEqual(3);
+      expect(sortear(A.novaPessoa(), 'dias14', { temas: '2 temas' }, a)!.texto).not.toMatch(/[{}]/);
+    }
+  });
+  it('cena difícil nunca vira conquista, e pergunta de segurança não entra', () => {
+    const e = A.estadoInicial();
+    responderTudo(e, 'A', 1, dez(0));
+    expect(dadosDoResumo(e.pessoas.A, 1)).toMatchObject({ cenaProxima: undefined, cenaBoa: undefined });
+    for (const g of GRUPOS.filter((x) => x.perguntas.some((q) => q.seguranca))) {
+      responderTudo(e, 'A', g.id, dez(3));
+      const proibidas = g.perguntas.filter((q) => q.seguranca).flatMap((q) => q.cenas);
+      for (let i = 0; i < 40; i++) for (const c of Object.values(dadosDoResumo(e.pessoas.A, g.id))) expect(proibidas).not.toContain(c);
+    }
+  });
+  it('risco ou relato de sofrimento desliga tudo e não deixa marca guardada', () => {
+    const e = casal();
+    AMBOS.forEach(esquecerRelato);
+    expect(semFesta(e, 'A', Date.now())).toBe(false);
+    A.conferirTexto(e, 'A', 'quero morrer');
+    expect(semFesta(e, 'A', Date.now())).toBe(true);
+    expect(semFesta(e, 'B', Date.now())).toBe(false);
+    expect(e.pessoas.A.checagemPendente).toBe(false);
+    A.salvarChecagem(e, 'B', [true, false, false, false, false], Date.now());
+    expect(semFesta(e, 'B', Date.now())).toBe(true);
+    e.pessoas.A.guardados.push({ id: 'x', texto: 'pensei em morrer', em: 0 }, { id: 'y', texto: 'rimos muito', em: 0 });
+    expect(lembrancas(e.pessoas.A, 9 * DIA).map((g) => g.id)).toEqual(['y']);
+  });
+  it('Feito não muda o relatório nem o agradecimento', () => {
+    const e = A.casalDeExemplo(AGORA);
+    const antes = JSON.stringify(montarRelatorio(e, AGORA));
+    const x = e.casal.pedidos[0];
+    A.marcarTarefa(e, 'B', x.id, AGORA);
+    expect(x.feitaEm).toBe(AGORA);
+    A.marcarTarefa(e, 'A', x.id, AGORA);
+    expect(x.feitaEm).toBe(AGORA);
+    expect(JSON.stringify(montarRelatorio(e, AGORA))).toBe(antes);
+    agradecer(e, 'B', x.id, 'Obrigada por isso.', AGORA);
+    expect(x.obrigado).toBeUndefined();
+    agradecer(e, 'A', x.id, 'Obrigada por isso.', AGORA);
+    expect(x.obrigado?.texto).toBe('Obrigada por isso.');
+  });
+});
+
+describe('contestação', () => {
+  it('a visão e o pedido ficam só com a pessoa e não mudam o nível nem o relatório', () => {
+    const e = A.casalDeExemplo(AGORA);
+    const antes = JSON.stringify([e.casal, montarRelatorio(e, AGORA)]);
+    A.guardarVisao(e, 'A', 2, 'Teo trabalha à noite este mês', AGORA);
+    A.pedirConferencia(e, 'A', 2, 'Isso não é o costume', AGORA);
+    expect(e.pessoas.A.visoes?.[2].texto).toBe('meu par trabalha à noite este mês');
+    expect(JSON.stringify([e.casal, montarRelatorio(e, AGORA)])).toBe(antes);
+    expect(JSON.stringify(e.pessoas.B)).not.toContain('costume');
+    A.limparVencidos(e, AGORA + 31 * DIA);
+    expect(e.pessoas.A.conferencias).toEqual([]);
+    expect(e.pessoas.A.visoes?.[2]).toBeDefined();
+  });
+  it('uma resposta deixada em branco sai da conta, e o nível espera os dois', () => {
+    const e = A.casalDeExemplo(AGORA);
+    const nivel = JSON.stringify(e.casal.niveis[1]);
+    A.corrigirResposta(e, 'A', 1, 3, null, AGORA);
+    expect(e.pessoas.A.grupos[1].rodadas.at(-1)!.respostas[3].cena).toBeNull();
+    expect(JSON.stringify(e.casal.niveis[1])).toBe(nivel);
+  });
+});
+
+describe('plano dos 14 dias', () => {
+  const pronto = () => {
+    const e = casal();
+    AMBOS.forEach((q) => responderTudo(e, q, 1, dez(3)));
+    guardarRelatorio(e, AGORA);
+    Object.assign(e.pessoas.A, { logada: true });
+    Object.assign(e.pessoas.A.avisos, { ligados: true, desde: AGORA });
+    return e;
+  };
+  it('conta do primeiro relatório e espera quem se atrasa', () => {
+    const e = pronto();
+    expect(plano14(e, 'A', AGORA)).toMatchObject({ dia: 1, total: 14, atual: undefined });
+    expect(plano14(e, 'A', AGORA + 2 * DIA)?.atual).toBe('tema2');
+    expect(plano14(e, 'A', AGORA + 9 * DIA)?.atual).toBe('tema2');
+    responderTudo(e, 'A', 2, dez(3));
+    expect(plano14(e, 'A', AGORA + 9 * DIA)?.atual).not.toBe('tema2');
+    expect(plano14(e, 'A', AGORA + 14 * DIA)).toBeNull();
+    A.alternarPausa(e, 'B');
+    expect(plano14(e, 'A', AGORA)).toBeNull();
+  });
+  it('no máximo 2 avisos do plano sem resposta e 2 avisos no dia', () => {
+    const e = pronto();
+    A.atualizarAgenda(e, 'A', AGORA, 14);
+    expect(e.pessoas.A.agenda.filter((a) => a.tipo === 'plano')).toHaveLength(2);
+    const porDia: Record<string, number> = {};
+    for (const a of e.pessoas.A.agenda) porDia[new Date(a.em).toDateString()] = (porDia[new Date(a.em).toDateString()] ?? 0) + 1;
+    expect(Math.max(...Object.values(porDia))).toBeLessThanOrEqual(2);
+    A.atualizarAgenda(e, 'A', AGORA + 12 * DIA, 7);
+    expect(e.pessoas.A.agenda.filter((a) => a.tipo === 'plano')).toHaveLength(0);
+    escolherPasso(e, 'A', 'tema', AGORA + 13 * DIA);
+    expect(e.pessoas.A.plano?.semResposta).toBe(0);
+    expect(e.pessoas.A.lembretes.at(-1)?.origem).toBe('plano');
   });
 });
 

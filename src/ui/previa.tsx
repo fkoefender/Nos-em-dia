@@ -5,6 +5,7 @@ import { CommonActions, type NavigationContainerRefWithCurrent } from '@react-na
 import { GRUPOS } from '../content/grupos';
 import * as A from '../core/acoes';
 import { rodadaPronta } from '../core/casal';
+import { marcarVisto } from '../core/descobertas';
 import { DIA } from '../core/seguranca';
 import type { Quem } from '../core/tipos';
 import { Botao, T } from './base';
@@ -30,6 +31,7 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
         if (!x.pessoas[q].checagens.length) A.salvarChecagem(x, q, [], em);
         x.pessoas[q].apelido ||= q === 'A' ? 'Lua' : 'Teo';
         if (!x.casal.confirmou[q]) A.confirmarVinculo(x, q, em);
+        if (!x.pessoas[q].vistos?.chegada) marcarVisto(x.pessoas[q], 'chegada', 0);
       }
       const g = GRUPOS.find((y) => !y.opcional && !(rodadaPronta(x.pessoas.A.grupos[y.id]) && rodadaPronta(x.pessoas.B.grupos[y.id])))?.id ?? 1;
       for (const q of ['A', 'B'] as Quem[]) A.preencherExemplo(x, q, g, perfil, em);

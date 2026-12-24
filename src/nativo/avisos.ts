@@ -34,7 +34,9 @@ export async function agendar(e: Estado, q: Quem) {
       content:
         a.tipo === 'momento'
           ? { title: p.avisos.aberto ? 'Está se sentindo amado(a) agora?' : 'Como está agora?', categoryIdentifier: 'momento', data: { enviadoEm: a.em } }
-          : { title: 'Você tem uma pergunta para continuar', data: { abrir: 'pergunta' } },
+          : a.tipo === 'plano'
+            ? { title: 'Você tem uma novidade no app' }
+            : { title: 'Você tem uma pergunta para continuar', data: { abrir: 'pergunta' } },
       trigger: em(a.em),
     });
   }

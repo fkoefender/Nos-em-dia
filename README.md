@@ -20,6 +20,12 @@ App para casais, iPhone e Android, feito com Expo (React Native) e TypeScript.
 - Servidor: hoje as duas pessoas vivem no mesmo aparelho (`config.previa`). O cálculo do casal precisa ir para o servidor, porque um aparelho nunca pode receber as respostas do outro
 - IA: as conversas usam perguntas prontas. Toda resposta da IA passa por `conferirLinha` e `lerSinais`
 - Login real, assinatura, sinal de idade das lojas, widget e trava por rosto ou digital
+- Agente de IA que responde a quem contesta (hoje a conversa usa perguntas prontas, e o pedido fica só no aparelho)
+- Pergunta "Gostei / Não gostei" por sessão, para medir as descobertas
 - Painel da equipe, contador anônimo do teste grátis e comparação de versões
 - Filtro de saúde, religião e vida sexual no texto livre: hoje saem só contatos e o apelido do par
 - Teste em aparelho real. No Android, o botão da notificação abre o app em vez de exigir desbloqueio no próprio aviso
+
+## Descobertas e celebrações
+
+Os 70 textos ficam em `src/content/descobertas.ts` e as peças visuais em `src/ui/prazer.tsx`. As regras de quando mostrar ficam em `src/core/descobertas.ts`: nada aparece com risco, relato de sofrimento ou checagem pendente, e o efeito é igual para qualquer resposta ou nível.

@@ -1,10 +1,12 @@
 import { Pressable, type PressableProps } from 'react-native';
+import { vibrar } from '../nativo/vibrar';
 import type { TipoToque } from '../core/tipos';
 
 type Toque = { tela: string; tipo: TipoToque; segundos: number; sigilosa: boolean };
 let tela = 'Entrada';
 let aberta = Date.now();
 let sigilosa = false;
+let vibra = true;
 let ouvinte: ((t: Toque) => void) | undefined;
 
 export function telaAberta(nome: string) {
@@ -18,6 +20,10 @@ export const ouvirToques = (f: typeof ouvinte) => {
   return () => void (ouvinte = undefined);
 };
 
+export const ligarVibracao = (v: boolean) => void (vibra = v);
+/** Telas calmas: nenhum efeito, igual para todos. */
+const CALMAS = ['Checagem', 'Contatos'];
+
 /** Pressable que avisa o registro de percurso. O registro decide se pode guardar. */
 export function Toque({ tipo = 'botao', onPress, ...resto }: PressableProps & { tipo?: TipoToque }) {
   return (
@@ -25,6 +31,7 @@ export function Toque({ tipo = 'botao', onPress, ...resto }: PressableProps & { 
       {...resto}
       onPress={(ev) => {
         ouvinte?.({ tela, tipo, segundos: (Date.now() - aberta) / 1000, sigilosa });
+        if (vibra && !CALMAS.includes(tela)) vibrar();
         onPress?.(ev);
       }}
     />

@@ -7,6 +7,8 @@ import * as A from '../core/acoes';
 import { NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import type { Cena } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
+import { Descoberta, Entra } from '../ui/prazer';
+import { abrirRetrato, retratoFechado, semFesta } from '../core/descobertas';
 import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
@@ -31,17 +33,34 @@ export function Tema() {
     nivel: v.nivel ? SIGNIFICADO[v.nivel] : '',
   }[v.situacao];
   const temConversa = !!pronta && !pronta.pulada;
+  if (retratoFechado(p, g, v) && !semFesta(e, eu, agora)) {
+    return (
+      <Tela voltar titulo={G.nome} fundo={cor.ceuClaro} rodape={<Botao texto="Ver o retrato" onPress={() => agir((x) => abrirRetrato(x.pessoas[eu], g, v.em))} />}>
+        <View style={{ alignItems: 'center', paddingVertical: 24 }}><Circulos visao={{ situacao: 'comecar' }} largura={260} /></View>
+        <Descoberta o="nivel" dados={{ tema: G.nome }} fundo={cor.branco} />
+      </Tela>
+    );
+  }
 
   return (
     <Tela voltar titulo={G.nome}>
       <View style={{ backgroundColor: cor.ceuClaro, borderRadius: 28, padding: 22, gap: 10, alignItems: 'center' }}>
-        <Circulos visao={v} largura={260} />
+        <Entra key={`${v.situacao}${v.em}`} de="dentro" ms={900}><Circulos visao={v} largura={260} /></Entra>
         <T tipo="grande" style={{ textAlign: 'center' }}>{v.rotulo}</T>
         <T style={{ textAlign: 'center' }}>{explica}</T>
         {v.podeMudar ? <T tipo="forte">Ainda pode mudar</T> : null}
         {v.nivel === 'alinhados' && temConversa ? <T tipo="forte">Alinhamento palpável: {v.palpavel ? 'sim' : 'a confirmar'}</T> : null}
         {v.em ? <T tipo="pequeno">Dados de {dataCurta(v.em)}{v.valeAtualizar ? '. Vale atualizar' : ''}</T> : null}
       </View>
+
+      {p.visoes?.[g] ? (
+        <Bloco fundo={cor.solClaro}>
+          <T tipo="sub">Sua visão</T>
+          <T>“{p.visoes[g].texto}” ({dataCurta(p.visoes[g].em)})</T>
+          <T tipo="pequeno">Só você vê. O resultado acima não muda por causa dela.</T>
+          <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Apagar minha visão" onPress={() => agir((x) => void delete x.pessoas[eu].visoes?.[g])} />
+        </Bloco>
+      ) : null}
 
       {G.opcional ? (
         <Bloco>
@@ -81,7 +100,7 @@ export function Tema() {
       ) : null}
       {temConversa ? (
         <>
-          {v.situacao === 'nivel' || v.situacao === 'a_confirmar' ? <Botao jeito="contorno" texto="Não concordo" onPress={() => nav.navigate('Contestar', { g })} /> : null}
+          {v.situacao !== 'comecar' ? <Botao jeito="contorno" texto="Não concordo" onPress={() => nav.navigate('Contestar', { g })} /> : null}
           <Botao jeito="contorno" texto="Ver minhas respostas" onPress={() => nav.navigate('Respostas', { g })} />
         </>
       ) : null}
@@ -143,84 +162,6 @@ export function Respostas() {
   );
 }
 
-const MOTIVOS = ['Confusa', 'Não se aplica', 'Não representa o que vivo'];
-
-export function Contestar() {
-  const nav = useNavigation();
-  const { g } = useRoute<RouteProp<Rotas, 'Contestar'>>().params;
-  const { p, eu, agir, e, agora } = useLoja();
-  const [texto, setTexto] = useState('');
-  const [aberto, setAberto] = useState(false);
-  const [mantida, setMantida] = useState(false);
-  const [motivo, setMotivo] = useState<string | null>(null);
-  const r = rodadaPronta(p.grupos[g]);
-  const v = visaoDoGrupo(e, g, agora);
-  const pesou = r
-    ? grupo(g).perguntas
-        .filter((q) => !q.seguranca)
-        .map((q) => ({ q, c: r.revistas[q.id] ?? r.respostas[q.id]?.cena }))
-        .filter((x): x is { q: (typeof x)['q']; c: Cena } => x.c != null && x.c < 3)
-        .sort((a, b) => a.c - b.c)
-        .slice(0, 2)
-    : [];
-  if (mantida) {
-    return (
-      <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Voltar ao tema" onPress={() => nav.goBack()} />}>
-        <T tipo="grande">Sua discordância fica registrada.</T>
-        <T>Você conhece sua relação melhor do que o app. Seu par não é avisado, e o retrato muda quando vocês dois salvarem dados novos.</T>
-      </Tela>
-    );
-  }
-  return (
-    <Tela voltar titulo="Não concordo">
-      <T tipo="titulo">O que não bate com o que você vive?</T>
-      <Campo rotulo="Sua pergunta ou discordância" valor={texto} mudar={setTexto} dica="Escreva com as suas palavras" />
-      {!aberto ? (
-        <Botao
-          texto="Ver o que pesou"
-          onPress={() => {
-            const s = agir((x) => A.conferirTexto(x, eu, texto));
-            if (s.vida || s.violencia) return nav.navigate(s.violencia ? 'Checagem' : 'Contatos', {} as never);
-            setAberto(true);
-          }}
-        />
-      ) : (
-        <>
-          <T>O nível junta duas coisas: como cada um está no tema e quanto as respostas dos dois se distanciam. {v.podeMudar || v.situacao === 'a_confirmar' ? 'Aqui o resultado está na fronteira, então ele pode mudar com poucas respostas.' : ''}</T>
-          <T tipo="sub">Nas suas respostas, o que mais pesou</T>
-          {pesou.length ? null : <T>Você escolheu as cenas mais próximas em tudo. Nada do seu lado puxou o nível para baixo.</T>}
-          {pesou.map(({ q, c }) => (
-            <Bloco key={q.id}>
-              <T tipo="pequeno">{q.tela}</T>
-              <T tipo="forte">{q.cenas[c]}</T>
-            </Bloco>
-          ))}
-          <T>As respostas do seu par continuam privadas, então não dá para comentar o que pesou do outro lado.</T>
-          {pesou.length ? (
-            <>
-          <T tipo="sub">Alguma dessas perguntas não funcionou para você?</T>
-          {MOTIVOS.map((m) => (
-            <Escolha key={m} marcado={motivo === m} texto={m} onPress={() => setMotivo(motivo === m ? null : m)} />
-          ))}
-          <T tipo="pequeno">Guardamos só o número da pergunta e o motivo, sem o seu texto e sem ligar a você.</T>
-            </>
-          ) : null}
-          <Botao texto="Rever com 3 perguntas novas" onPress={() => nav.navigate('Separada', { g })} />
-          <Botao jeito="contorno" texto="Corrigir uma resposta" onPress={() => nav.navigate('Respostas', { g })} />
-          <Botao
-            jeito="texto"
-            texto="Manter minha discordância"
-            onPress={() => {
-              if (motivo && pesou[0]) agir((x) => A.contestar(x, pesou[0].q.id, motivo.toLowerCase()));
-              setMantida(true);
-            }}
-          />
-        </>
-      )}
-    </Tela>
-  );
-}
-
 /** Conversa separada com perguntas prontas. Quando a IA entrar, ela conduz os mesmos passos e só pergunta. */
 export function Separada() {
   const nav = useNavigation();
@@ -234,6 +175,7 @@ export function Separada() {
   const [cenas, setCenas] = useState<Record<number, Cena>>({});
   const [ajuda, setAjuda] = useState(false);
   const [guardado, setGuardado] = useState(false);
+  const [escreveu, setEscreveu] = useState(false);
   const [ideia, setIdeia] = useState(false);
   const podeCasal = e.casal.ativo && !suspenso(e);
 
@@ -301,10 +243,10 @@ export function Separada() {
         ) : (
           <>
             <Bloco fundo={cor.solClaro}><T>{relato}</T></Bloco>
-            <Botao jeito="texto" texto={guardado ? 'Guardado na sua história' : 'Guardar este trecho'} desligado={guardado} onPress={() => {
+            {guardado ? <Descoberta o="guardada" fundo={cor.ceuClaro} /> : <Botao jeito="texto" texto="Guardar este trecho" onPress={() => {
               agir((x, em) => void x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, relato), em }));
               setGuardado(true);
-            }} />
+            }} />}
             <T tipo="sub">{q.tela}</T>
             {antes != null ? <T>Você tinha escolhido “{q.cenas[antes]}”. Pelo que contou agora, qual cena parece mais próxima?</T> : <T>Pelo que contou agora, qual cena parece mais próxima?</T>}
             {A.ordemDasCenas(eu, q.id, 50).map((c) => (
@@ -325,6 +267,7 @@ export function Separada() {
         <Botao texto="Guardar e continuar" desligado={!texto.trim()} onPress={() => {
           if (!seguro(texto)) return;
           agir((x, em) => void x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, texto), em }));
+          setEscreveu(true);
           avancar();
         }} />
         <Botao jeito="texto" texto="Continuar sem escrever" onPress={avancar} />
@@ -355,7 +298,8 @@ export function Separada() {
     );
   }
   return (
-    <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Voltar ao tema" onPress={() => nav.navigate('Grupo', { g })} />}>
+    <Tela fundo={cor.ceuClaro} rodape={<><Botao texto="Escolher o próximo passo" onPress={() => nav.navigate('Proximo')} /><Botao jeito="texto" texto="Voltar ao tema" onPress={() => nav.navigate('Grupo', { g })} /></>}>
+      {escreveu ? <Descoberta o="guardada" fundo={cor.branco} /> : null}
       <T tipo="grande">Conversa guardada só para você.</T>
       <T>O texto some em 30 dias, menos o que você guardou na sua história.</T>
     </Tela>

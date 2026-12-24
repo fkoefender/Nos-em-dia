@@ -25,9 +25,9 @@ export type Permissoes = { resultado: boolean; estatisticas: boolean; percurso: 
 /** Só o estado e a data. As respostas da checagem são usadas na hora e descartadas. */
 export type Checagem = { em: number; risco: boolean };
 export type Desejo = { id: string; texto: string; em: number; situacao: 'aberto' | 'caminho' | 'realizado' | 'mudou'; doCasal: boolean };
-export type Guardado = { id: string; texto: string; em: number };
+export type Guardado = { id: string; texto: string; em: number; escondido?: boolean };
 export type Momento = { em: number; valor: 'sol' | 'nuvem' | 'agora_nao' | 'sem_resposta'; origem: 'notificacao' | 'widget' | 'app'; enviadoEm?: number; porque?: 'sorteio' | 'ia' };
-export type Lembrete = { id: string; texto: string; quando: number; origem: 'proprio' | 'par' | 'tarefa'; feito?: boolean; adiado?: boolean };
+export type Lembrete = { id: string; texto: string; quando: number; origem: 'proprio' | 'par' | 'tarefa' | 'plano'; feito?: boolean; adiado?: boolean };
 export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };
 
 export type Pessoa = {
@@ -43,8 +43,21 @@ export type Pessoa = {
   momentos: Momento[];
   lembretes: Lembrete[];
   /** Notificações já marcadas no aparelho e ainda sem resposta. */
-  agenda: { em: number; tipo: 'momento' | 'pergunta'; porque: 'sorteio' | 'ia' }[];
+  agenda: { em: number; tipo: 'momento' | 'pergunta' | 'plano'; porque: 'sorteio' | 'ia' }[];
   avisos: { ligados: boolean; desde?: number; inicio: number; fim: number; aberto: boolean };
+  /** Próximo passo que a própria pessoa escolheu no fim da sessão. */
+  proximo?: { passo: 'tema' | 'separada' | 'relatorio'; quando?: number };
+  plano?: { feitas: string[]; temasNoInicio: number; semResposta: number };
+  /** Falso quando a pessoa desliga movimento e vibração. */
+  efeitos?: boolean;
+  /** Textos de descoberta já mostrados, por ocasião. */
+  vistos?: Partial<Record<string, number[]>>;
+  /** Data do último retrato que esta pessoa abriu, por tema. */
+  abertos?: Record<number, number>;
+  selos?: string[];
+  /** Contestações em aberto e a visão da pessoa ao lado do resultado. Só ela vê. */
+  conferencias?: { grupo: number; texto: string; em: number }[];
+  visoes?: Record<number, { texto: string; em: number }>;
   conversas: Record<number, { em: number; falas: Fala[] }>;
 };
 
@@ -70,8 +83,9 @@ export type Pedido = {
   proposta?: string;
   tipo: 'tarefa' | 'lembrete';
   quando?: number;
+  /** Só quem marcou vê. Não avisa quem pediu e não entra em relatório nem em contagem do casal. */
   feitaEm?: number;
-  confirmadaEm?: number;
+  obrigado?: { texto: string; em: number; visto?: boolean };
 };
 export type Frase = { id: string; de: Quem; texto: string; em: number; grupo: number };
 

@@ -8,7 +8,7 @@ import type { Estado, Nivel } from './tipos';
 export type Relatorio = {
   em: number;
   niveis: { grupo: number; nome: string; nivel?: Nivel; frase: string; em?: number; valeAtualizar?: boolean }[];
-  tarefas: { id: string; texto: string; de: string; feita: boolean }[];
+  tarefas: { id: string; texto: string; de: string }[];
   importantes: { id: string; texto: string; de: string }[];
   andouBem: string[];
   proximoPasso: string;
@@ -36,17 +36,16 @@ export function montarRelatorio(e: Estado, agora: number): Relatorio | null {
       return { grupo: g.id, nome: g.nome, nivel: v.nivel, frase, em: v.em, valeAtualizar: v.valeAtualizar };
     });
 
-  const aceitos = e.casal.pedidos.filter((p) => p.tipo === 'tarefa' && p.situacao === 'aceito' && !(p.confirmadaEm && p.confirmadaEm < agora - 7 * DIA));
-  const feitas = aceitos.filter((p) => p.confirmadaEm).length;
+  const aceitos = e.casal.pedidos.filter((p) => p.tipo === 'tarefa' && p.situacao === 'aceito' && agora - p.em <= config.combinadoDias * DIA);
   const andouBem = [
-    ...(aceitos.length ? [`${feitas} de ${aceitos.length} ${aceitos.length === 1 ? 'tarefa feita' : 'tarefas feitas'}`] : []),
+    ...(aceitos.length ? [`Vocês criaram ${aceitos.length} ${aceitos.length === 1 ? 'combinado' : 'combinados'} juntos`] : []),
     ...melhoraram.map((n) => `${n} mudou para um nível mais próximo`),
   ];
   const foco = niveis.filter((n) => n.nivel).sort((a, b) => PESO[a.nivel!] - PESO[b.nivel!])[0];
   return {
     em: agora,
     niveis,
-    tarefas: aceitos.map((p) => ({ id: p.id, texto: p.proposta ?? p.texto, de: nome(p.de), feita: !!p.confirmadaEm })),
+    tarefas: aceitos.map((p) => ({ id: p.id, texto: p.proposta ?? p.texto, de: nome(p.de) })),
     importantes: e.casal.frases.map((f) => ({ id: f.id, texto: f.texto, de: nome(f.de) })),
     andouBem,
     proximoPasso: PROXIMO_PASSO[(foco?.grupo ?? 1) - 1],

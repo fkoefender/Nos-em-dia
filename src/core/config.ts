@@ -12,7 +12,11 @@ export const CONFIG_PADRAO = {
   diasValeAtualizar: 30,
   validade: { segundosPorPergunta: 5, mesmaPosicao: 0.8, diferencaPar: 2 },
   convite: { dias: 7, letras: 6 },
+  /** Prazo da resposta do agente a quem contesta o resultado. */
+  conferenciaDias: 5,
   pedidoDias: 7,
+  /** Por quantos dias um combinado aceito aparece no relatório. */
+  combinadoDias: 14,
   trio: { conviteHoras: 24, retomarDias: 7, pausaMinutos: 20 },
   seguranca: { respostasSemRisco: 2, diasEntre: 7 },
   avisos: {
@@ -28,6 +32,8 @@ export const CONFIG_PADRAO = {
   mapa: { minimoRespostas: 3, minimoSemanas: 2 },
   /** Decisão do produto (24/12/2026): a cobrança começa no segundo relatório, aos 14 dias. */
   assinatura: { ligada: false, diasGratis: 14 },
+  /** Dias do plano do período grátis e limites dos avisos dele. */
+  plano: { segundoTema: 3, fraseBoa: 5, terceiroTema: 10, nossos14: 13, hora: 18, semRespostaPara: 2 },
   retencao: { conversaDias: 30, horarioMomentoDias: 90, percursoDias: 30 },
 };
 

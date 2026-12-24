@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ACEITE, NOME_APP, PERMISSOES, PROTECAO, SOBRE_O_PAR } from '../content/textos';
+import { ACEITE, NOME_APP, PERMISSOES, PROTECAO, SOBRE_O_PAR, CONVITE } from '../content/textos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
 import { Bloco, Botao, Circulos, Escolha, T, Tela } from '../ui/base';
@@ -10,8 +10,21 @@ import { cor } from '../ui/tema';
 
 export function Entrada() {
   const nav = useNavigation();
-  const { trocarTudo } = useLoja();
+  const { trocarTudo, e, eu, par } = useLoja();
+  const [viu, setViu] = useState(false);
   const [idade, setIdade] = useState(false);
+  const convidada = !viu && !!e.casal.convite && !e.casal.convite.usado && e.casal.confirmou[par] && !e.casal.confirmou[eu];
+  if (convidada) {
+    return (
+      <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Continuar" onPress={() => setViu(true)} />}>
+        <Circulos visao={{ situacao: 'comecar' }} largura={220} />
+        <T tipo="grande">{e.pessoas[par].apelido} convidou você</T>
+        {CONVITE.oQueE.map((t) => (
+          <T key={t}>{t}</T>
+        ))}
+      </Tela>
+    );
+  }
   return (
     <Tela
       fundo={cor.ceuClaro}
@@ -36,6 +49,7 @@ export function Entrada() {
         <Circulos visao={{ situacao: 'nivel', nivel: 'alinhados' }} largura={250} />
       </View>
       <T tipo="grande">{ACEITE.titulo}</T>
+      <T tipo="forte">Que bom ter você aqui. Para começar, são 10 perguntas, cerca de 10 minutos.</T>
       {ACEITE.itens.map((t) => (
         <T key={t}>{t}</T>
       ))}

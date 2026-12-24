@@ -6,6 +6,9 @@ import * as A from '../core/acoes';
 import { config } from '../core/config';
 import { DIA } from '../core/seguranca';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
+import { Celebracao, Descoberta, Encontro } from '../ui/prazer';
+import { sortear, marcarVisto, semFesta } from '../core/descobertas';
+import { compartilhar } from '../nativo/compartilhar';
 import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
@@ -31,7 +34,8 @@ export function Login() {
         </>
       }
     >
-      <T tipo="titulo">Salvar seu caminho</T>
+      <T tipo="titulo">Guardar minha história</T>
+      <Descoberta o="login" />
       <T>Entre para salvar suas respostas e continuar depois. Com o login você também recebe notificações e usa outro aparelho.</T>
       <T>Sem login, tudo funciona neste aparelho, mas se perde se o app for removido.</T>
       {config.previa ? <Bloco fundo={cor.solClaro}><T>Na prévia, a entrada é simulada e nenhum e-mail é pedido.</T></Bloco> : null}
@@ -46,12 +50,21 @@ export function Convite() {
   const [aceita, setAceita] = useState(false);
   const [codigo, setCodigo] = useState('');
   const [erro, setErro] = useState('');
+  const [mensagem, setMensagem] = useState(() => sortear(p, 'convite')!.texto);
+  const [enviado, setEnviado] = useState('');
   const conv = e.casal.convite;
   const euConfirmei = e.casal.confirmou[eu];
   const parConfirmou = e.casal.confirmou[par];
   const vencido = conv && agora - conv.em > config.convite.dias * DIA;
   const pronto = apelido.trim().length > 0 && aceita;
 
+  if (e.casal.ativo && !semFesta(e, eu, agora)) {
+    return (
+      <Celebracao o="chegada" dados={{ apelidoA: e.pessoas.A.apelido, apelidoB: e.pessoas.B.apelido }} arte={<Encontro a={e.pessoas.A.apelido} b={e.pessoas.B.apelido} />} seguir={() => nav.navigate('Casa')}>
+        <T style={{ textAlign: 'center' }}>O primeiro nível aparece quando os dois terminarem o grupo 1. O app não diz quem falta.</T>
+      </Celebracao>
+    );
+  }
   if (e.casal.ativo) {
     return (
       <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Ver o casal" onPress={() => nav.navigate('Casa')} />}>
@@ -74,7 +87,22 @@ export function Convite() {
           <Bloco fundo={cor.sol} style={{ alignItems: 'center', paddingVertical: 26 }}>
             <T tipo="grande" style={{ letterSpacing: 6 }}>{conv.codigo}</T>
           </Bloco>
-          <T>Ele vale 7 dias e serve uma vez. Nada é mostrado antes de os dois confirmarem.</T>
+          <Bloco fundo={cor.ceuClaro}>
+            <T tipo="forte">Seu par vai receber assim. Mude o que quiser:</T>
+            <Campo rotulo="Mensagem do convite" valor={mensagem} mudar={setMensagem} linhas={4} />
+            <Botao
+              jeito="texto"
+              texto="Ver outra sugestão"
+              onPress={() => {
+                const x = sortear(p, 'convite')!;
+                agir((s) => marcarVisto(s.pessoas[eu], 'convite', x.i));
+                setMensagem(x.texto);
+              }}
+            />
+          </Bloco>
+          <Botao texto="Enviar convite" onPress={() => compartilhar(`${mensagem.trim()}\n\nCódigo: ${conv.codigo}`).then(setEnviado, () => setEnviado('Não deu para abrir o envio. Tente de novo.'))} />
+          {enviado ? <T tipo="forte">{enviado}</T> : null}
+          <T>O código vale 7 dias e serve uma vez. Nada é mostrado antes de os dois confirmarem.</T>
           {config.previa ? <T tipo="pequeno">Para seguir na prévia, use o botão Trocar, no alto, e entre como a outra pessoa.</T> : null}
           <Botao jeito="contorno" texto="Criar outro código" onPress={() => agir((x, em) => void A.criarConvite(x, em))} />
           <Botao jeito="texto" texto="Continuar sem esperar" onPress={() => nav.navigate('Casa')} />

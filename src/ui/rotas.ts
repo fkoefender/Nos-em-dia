@@ -16,6 +16,9 @@ export type Rotas = {
   Momentos: undefined;
   Lembretes: undefined;
   Contatos: undefined;
+  Proximo: undefined;
+  Bom: undefined;
+  Nossos14: undefined;
 };
 declare global {
   namespace ReactNavigation {

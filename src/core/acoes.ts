@@ -4,6 +4,8 @@ import { recalcular, rodadaAberta, rodadaPronta, suspenso } from './casal';
 import { DIA, lerSinais, temRisco } from './seguranca';
 import { inicioDaSemana, inicioDoDia, planejarDia } from './momentos';
 import { limparPercurso } from './toques';
+import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
+import { guardarRelatorio, plano14 } from './plano';
 import { roteiro } from './trio';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
 import { VERSAO_ACEITE } from '../content/textos';
@@ -118,15 +120,19 @@ export function salvarChecagem(e: Estado, q: Quem, respostas: boolean[], agora: 
 export function conferirTexto(e: Estado, q: Quem, texto: string) {
   const s = lerSinais(texto);
   if (s.violencia) e.pessoas[q].checagemPendente = true;
+  if (s.violencia || s.vida) anotarRelato(q, Date.now() + e.relogio);
   return s;
 }
 
-export function corrigirResposta(e: Estado, q: Quem, g: number, id: number, cena: Cena, agora: number) {
+export function corrigirResposta(e: Estado, q: Quem, g: number, id: number, cena: Cena | null, agora: number) {
   const r = rodadaPronta(e.pessoas[q].grupos[g]);
   if (!r) return;
-  r.revistas[id] = cena;
+  if (cena === null) {
+    delete r.revistas[id];
+    if (r.respostas[id]) Object.assign(r.respostas[id], { cena: null, tipo: 'nao_sei' });
+  } else r.revistas[id] = cena;
   e.pessoas[q].grupos[g].versao++;
-  if (pergunta(id).seguranca && cena <= 1) e.pessoas[q].checagemPendente = true;
+  if (pergunta(id).seguranca && cena !== null && cena <= 1) e.pessoas[q].checagemPendente = true;
   recalcular(e, g, agora);
 }
 
@@ -142,6 +148,17 @@ export function concluirRevisao(e: Estado, q: Quem, g: number, cenas: Record<num
 
 export function contestar(e: Estado, perguntaId: number, motivo: string) {
   if (!pergunta(perguntaId).seguranca) e.qualidade.push({ pergunta: perguntaId, motivo });
+}
+
+/** Contestação em aberto: um agente de IA confere a decisão e responde no prazo. O relato some com as conversas. */
+export function pedirConferencia(e: Estado, q: Quem, g: number, relato: string, agora: number) {
+  const p = e.pessoas[q];
+  p.conferencias = [...(p.conferencias ?? []).filter((x) => x.grupo !== g), { grupo: g, texto: limparTexto(e, q, relato), em: agora }];
+}
+
+/** A visão da pessoa fica ao lado do resultado, só para ela, e não muda o nível. */
+export function guardarVisao(e: Estado, q: Quem, g: number, texto: string, agora: number) {
+  (e.pessoas[q].visoes ??= {})[g] = { texto: limparTexto(e, q, texto), em: agora };
 }
 
 /** O tema de intimidade fala dos dois, então só abre com o vínculo e o aceite de ambos. */
@@ -194,6 +211,9 @@ export function desfazerVinculo(e: Estado) {
   for (const q of ['A', 'B'] as Quem[]) {
     e.pessoas[q].lembretes = e.pessoas[q].lembretes.filter((l) => l.origem === 'proprio');
     e.pessoas[q].desejos.forEach((d) => (d.doCasal = false));
+    e.pessoas[q].abertos = {};
+    e.pessoas[q].selos = [];
+    delete e.pessoas[q].vistos?.chegada;
   }
 }
 
@@ -204,6 +224,7 @@ export function alternarPausa(e: Estado, q: Quem) {
 
 export function apagarTudo(e: Estado, q: Quem) {
   const par = outra(q);
+  esquecerRelato(q);
   e.pessoas[q] = novaPessoa();
   e.percurso[q] = { codigo: novoCodigoUso(), eventos: [], toques: [] };
   const lembretesPar = e.pessoas[par].lembretes.filter((l) => l.origem === 'proprio');
@@ -236,11 +257,10 @@ export function responderPedido(e: Estado, q: Quem, id: string, r: 'aceito' | 'r
   }
 }
 
+/** "Feito" é privado: só quem recebeu o pedido marca, e só essa pessoa vê. */
 export function marcarTarefa(e: Estado, q: Quem, id: string, agora: number) {
   const p = e.casal.pedidos.find((x) => x.id === id);
-  if (!p || p.situacao !== 'aceito') return;
-  if (q !== p.de) p.feitaEm = p.feitaEm ? undefined : agora;
-  else if (p.feitaEm) p.confirmadaEm = agora;
+  if (p?.situacao === 'aceito' && q !== p.de) p.feitaEm = p.feitaEm ? undefined : agora;
 }
 
 export function podeLevar(e: Estado, q: Quem, texto: string, g: number, agora: number) {
@@ -251,7 +271,7 @@ export function criarLembrete(e: Estado, q: Quem, texto: string, quando: number)
   e.pessoas[q].lembretes.push({ id: novoId(), texto: texto.trim(), quando, origem: 'proprio' });
 }
 
-export const lembretesVisiveis = (e: Estado, q: Quem) => e.pessoas[q].lembretes.filter((l) => l.origem === 'proprio' || !suspenso(e));
+export const lembretesVisiveis = (e: Estado, q: Quem) => e.pessoas[q].lembretes.filter((l) => l.origem === 'proprio' || l.origem === 'plano' || !suspenso(e));
 
 // ---------- Conversa a três ----------
 
@@ -277,6 +297,7 @@ export function falarNoTrio(e: Estado, q: Quem, texto: string, agora: number): '
   if (s.violencia || s.vida) {
     t.fim = agora;
     t.contatos = true;
+    anotarRelato(q, agora);
     t.falas = [];
     if (s.violencia) e.pessoas[q].checagemPendente = true;
     return 'contatos';
@@ -315,6 +336,9 @@ export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
   for (const a of p.agenda) {
     if (a.em < agora && a.tipo === 'momento') p.momentos.push({ em: a.em, valor: 'sem_resposta', origem: 'notificacao', enviadoEm: a.em, porque: a.porque });
   }
+  if (p.plano) {
+    for (const a of p.agenda.filter((x) => x.tipo === 'plano' && x.em < agora)) p.plano.semResposta = agora - a.em > DIA ? p.plano.semResposta + 1 : 0;
+  }
   const hoje = inicioDoDia(agora);
   // O que já saiu hoje conta no limite do dia, mesmo depois de respondido.
   const jaHoje = p.momentos.filter((m) => m.enviadoEm && m.enviadoEm >= hoje).map((m) => m.enviadoEm!);
@@ -324,6 +348,11 @@ export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
   const temPergunta = GRUPOS.some((g) => rodadaAberta(p.grupos[g.id]));
   const lembretes = lembretesVisiveis(e, q);
   const perguntas: Record<number, number> = {};
+  // Tudo é marcado de uma vez no aparelho. Por isso, o que ainda não saiu conta como sem resposta:
+  // quem não volta recebe cada vez menos avisos, e quem responde refaz a agenda.
+  const supostos: Momento[] = [];
+  const plano = plano14(e, q, agora);
+  let vagasPlano = p.plano ? config.plano.semRespostaPara - p.plano.semResposta : 0;
   for (let i = 0; i < dias; i++) {
     const d = new Date(hoje);
     d.setDate(d.getDate() + i);
@@ -332,20 +361,28 @@ export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
     const ocupados = [...lembretes.filter((l) => !l.feito).map((l) => l.quando), ...(i === 0 ? jaHoje : [])]
       .filter((t) => inicioDoDia(t) === dia)
       .map((t) => (t - dia) / 3_600_000);
-    const plano = planejarDia({
+    const etapa = plano?.etapas.find((x) => !x.feita && x.em === dia);
+    const horaPlano = Math.min(Math.max(config.plano.hora, p.avisos.inicio), p.avisos.fim);
+    if (etapa && vagasPlano > 0 && dia + horaPlano * 3_600_000 > agora && ocupados.length < config.avisos.porDia) {
+      p.agenda.push({ em: dia + horaPlano * 3_600_000, tipo: 'plano', porque: 'sorteio' });
+      ocupados.push(horaPlano);
+      vagasPlano--;
+    }
+    const doDia = planejarDia({
       semente: semente(`${q}-${dia}-${p.avisos.desde}`),
       diasDesdeInicio: Math.max(0, Math.round((dia - inicioDoDia(desde)) / DIA)),
       janela: p.avisos,
       ocupados,
-      momentos: p.momentos,
+      momentos: [...p.momentos, ...supostos],
       temPergunta,
       perguntasNaSemana: perguntas[semana] ?? 0,
     });
-    for (const a of plano.avisos) {
+    for (const a of doDia.avisos) {
       const em = dia + a.hora * 3_600_000;
       if (em <= agora) continue;
       if (a.tipo === 'pergunta') perguntas[semana] = (perguntas[semana] ?? 0) + 1;
       p.agenda.push({ em, tipo: a.tipo, porque: a.porque });
+      supostos.push({ em, valor: 'sem_resposta', origem: 'notificacao' });
     }
   }
 }
@@ -363,6 +400,7 @@ export function limparVencidos(e: Estado, agora: number) {
   for (const q of ['A', 'B'] as Quem[]) {
     const p = e.pessoas[q];
     for (const g of Object.keys(p.conversas)) if (agora - p.conversas[+g].em > config.retencao.conversaDias * DIA) delete p.conversas[+g];
+    p.conferencias = p.conferencias?.filter((x) => agora - x.em <= config.retencao.conversaDias * DIA);
     for (const m of p.momentos) if (agora - m.em > config.retencao.horarioMomentoDias * DIA) m.em = inicioDoDia(m.em) + (new Date(m.em).getHours() < 12 ? 9 : new Date(m.em).getHours() < 18 ? 15 : 20) * 3_600_000;
   }
   const t = e.casal.trio;
@@ -406,14 +444,21 @@ export function casalDeExemplo(agora: number): Estado {
   const perfis: [number, Perfil][] = [[1, 'alinhados'], [2, 'afastando'], [8, 'alinhados'], [10, 'afastando'], [11, 'desalinhados'], [13, 'fronteira']];
   perfis.forEach(([g, perfil], i) => (['A', 'B'] as Quem[]).forEach((q) => preencherExemplo(e, q, g, perfil, t0 + i * DIA)));
   (['A', 'B'] as Quem[]).forEach((q) => preencherExemplo(e, q, 2, 'alinhados', agora - 2 * DIA));
-  e.casal.relatorios = [t0 + 7 * DIA];
+  guardarRelatorio(e, agora - 5 * DIA);
   pedir(e, 'A', 'Cuidar da louça antes de dormir, de segunda a quinta', 'tarefa', agora - 5 * DIA);
   pedir(e, 'B', 'Uma hora sem telas no sábado', 'tarefa', agora - 4 * DIA);
   e.casal.pedidos.forEach((p) => (p.situacao = 'aceito'));
   e.casal.pedidos[1].feitaEm = agora - DIA;
-  e.casal.pedidos[1].confirmadaEm = agora - DIA;
   pedir(e, 'B', 'Olhar as contas comigo por vinte minutos no domingo', 'tarefa', agora - DIA);
   podeLevar(e, 'A', 'Eu me canso de ser quem lembra de tudo.', 10, agora - 3 * DIA);
+  e.pessoas.A.guardados.push({ id: novoId(), texto: 'Gostei de quando rimos da receita que deu errado.', em: agora - 12 * DIA });
+  (['A', 'B'] as Quem[]).forEach((q) => {
+    const p = e.pessoas[q];
+    marcarVisto(p, 'chegada', 0);
+    p.selos = combinados(e).map((x) => x.id);
+    // O tema 2 fica com o retrato novo por abrir.
+    for (const [g, n] of Object.entries(e.casal.niveis)) if (+g !== 2) abrirRetrato(p, +g, n.em);
+  });
   e.pessoas.A.desejos.push({ id: novoId(), texto: 'Morar perto do mar', em: agora - 16 * DIA, situacao: 'aberto', doCasal: false });
   e.pessoas.A.avisos.ligados = true;
   const marcas: [number, number, Momento['valor']][] = [
