@@ -9,6 +9,7 @@ import { emRisco } from '../core/seguranca';
 import { config } from '../core/config';
 import type { Resposta } from '../core/tipos';
 import { Bloco, Botao, Escolha, Linha, T, Tela } from '../ui/base';
+import { Exemplo } from '../ui/exemplo';
 import { useLoja } from '../ui/loja';
 import { Celebracao, Descoberta, Desenho, Entra, useDescoberta } from '../ui/prazer';
 import { dadosDoResumo, semFesta } from '../core/descobertas';
@@ -98,6 +99,8 @@ export function Perguntas() {
         <Botao jeito="texto" texto="Não sei ou não se aplica" onPress={() => responder({ cena: null, tipo: 'nao_sei', posicao: -1 })} />
         <Botao jeito="texto" texto="Prefiro não responder" onPress={() => responder({ cena: null, tipo: 'prefiro_nao', posicao: -1 })} />
       </View>
+      {/* Fica fora da pergunta sem registro: ao lado de uma pergunta de segurança, um exemplo leve não cabe. */}
+      {sigilosa ? null : <Exemplo vez={i} />}
       <T tipo="pequeno" style={{ textAlign: 'center' }}>
         {p.logada ? 'Responda no seu ritmo. Suas respostas ficam salvas, e você continua de onde parou.' : 'Responda no seu ritmo. Suas respostas ficam neste aparelho até você entrar.'}
       </T>

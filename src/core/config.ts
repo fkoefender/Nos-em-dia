@@ -13,6 +13,8 @@ export const CONFIG_PADRAO = {
   cortes: { baixo: 40, alto: 65, distanciaAlinhados: 30, distanciaDesalinhados: 45 },
   margem: { repeticoes: 200, chanceVizinha: 0.3, minimoClaro: 0.8 },
   minimoEmComum: 7,
+  /** Por quantos dias, desde a entrada da pessoa, um exemplo aparece embaixo das perguntas. */
+  exemploDias: 21,
   /** Perguntas novas de marcar para destravar um tema. Precisa ser ímpar, para não haver empate. */
   retomada: { perguntas: 5 },
   avisoSentirPraticar: 25,
@@ -82,6 +84,8 @@ export const CONFIG_PADRAO = {
   /** Horário sugerido de cada momento da rotina, até a pessoa mudar. */
   rotina: { acordar: 8, longe: 13, reencontro: 19, dormir: 22 },
   mapa: { minimoRespostas: 3, minimoSemanas: 2 },
+  /** Sol e nuvem por horário e dia. Uma frase só aparece com respostas bastantes dos dois lados e diferença grande entre eles. */
+  quando: { dias: 90, minimoParaMostrar: 6, minimoPorLado: 6, minimoSemanas: 3, parte: 0.65, diferenca: 0.3, firmeza: 3, frases: 2 },
   /** Decisão do produto (24/12/2026): 7 dias grátis desde o primeiro relatório, que vão a 14 com a semana do convite. */
   assinatura: {
     /** Na prévia a compra é simulada. Sem `previa`, assinar fica desligado até existirem os produtos nas lojas. */

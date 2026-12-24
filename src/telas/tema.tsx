@@ -14,6 +14,7 @@ import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
 import { GraficoNiveis } from '../ui/grafico';
 import { Descoberta, Entra } from '../ui/prazer';
 import { abrirRetrato, retratoFechado, semFesta } from '../core/descobertas';
+import { Exemplo } from '../ui/exemplo';
 import { SEM_REDE, useLoja } from '../ui/loja';
 import { useRascunho } from '../ui/rascunho';
 import type { Rotas } from '../ui/rotas';
@@ -444,6 +445,7 @@ export function Separada() {
           const { [id]: _fora, ...resto } = cenas;
           seguir(resto, fila.filter((x) => x !== id));
         }} />
+        <Exemplo vez={passo} />
       </Tela>
     );
   }

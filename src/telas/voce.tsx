@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { ACEITE, ATIVAR, CALENDARIO, COPIA_TELAS_DO_CASAL, GESTOS, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
+import { ACEITE, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, GESTOS, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, suspenso } from '../core/casal';
 import { config } from '../core/config';
 import type { Estado, Gesto, Lembrete } from '../core/tipos';
-import { inicioDoDia, mapaDaSemana, padroes, fraseDiscreta, perguntaDoAviso } from '../core/momentos';
+import { inicioDoDia, mapaDaSemana, fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { porNoCalendario, temCalendario } from '../nativo/calendario';
 import { fixarWidget, podeFixar, temWidget } from '../nativo/widget';
 import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
+import { QuandoAparecem } from '../ui/quando';
 import { Toque } from '../ui/toque';
 import type { Rotas } from '../ui/rotas';
 import { diaHora, horaCurta } from '../ui/tempo';
@@ -56,6 +57,12 @@ export function Voce() {
       {e.casal.ativo ? <Escolha quadrado marcado={p.permissoes.intimidade} texto={PERMISSAO_INTIMIDADE} onPress={() => agir((x, em) => A.mudarPermissao(x, eu, 'intimidade', !p.permissoes.intimidade, em))} /> : null}
       <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
       <T tipo="pequeno">Quem sai deixa de entrar nas próximas somas. Os totais já somados não mudam.</T>
+      {p.permissoes.momentos ? (
+        <Confirmar botao="Retirar a permissão de sol e nuvem" aviso="O app para de perguntar e apaga o seu mapa. Lembretes e outros avisos continuam como estão." sim="Retirar e apagar o mapa" fazer={() => {
+          const novo = agir((x, em) => { A.retirarMomentos(x, eu, em); return x; });
+          agendar(novo, eu).catch(() => {});
+        }} />
+      ) : null}
 
       {e.casal.ativo ? (
         <>
@@ -111,7 +118,6 @@ export function Momentos() {
   const propria = !config.avisos.perguntas.includes(perguntaDoAviso(p, e.pessoas[par].apelido));
   const botoes = `☀ Sol      ☁ Nuvem      🕧 ${config.avisos.adiarMinutos} min`;
   const mapa = mapaDaSemana(p.momentos, p.avisos.rotina, agora - semana * 7 * 86_400_000);
-  const pad = padroes(p.momentos, p.avisos.rotina);
   const mudar = async (campo: Partial<typeof p.avisos>) => {
     if (campo.ligados && !(await pedirPermissao())) return;
     const novo = agir((x, em) => {
@@ -153,17 +159,7 @@ export function Momentos() {
       </View>
       <T tipo="pequeno">Ponto: o app não perguntou. Círculo vazio: sem resposta ou pulou, e isso não conta como nuvem.</T>
       <Botao jeito="texto" texto={semana ? 'Voltar para esta semana' : 'Ver a semana passada'} onPress={() => setSemana(semana ? 0 : 1)} />
-      {pad.map((x) => (
-        <Bloco key={x.momento.id + x.valor} fundo={x.valor === 'sol' ? cor.solClaro : cor.ceuClaro}>
-          <T>Você marcou {x.valor} em {x.vezes} das {x.de} vezes em que respondeu neste momento: {x.momento.nome.toLowerCase()}. O que costuma acontecer entre vocês nessa hora?</T>
-        </Bloco>
-      ))}
-      {p.permissoes.momentos ? (
-        <Confirmar botao="Retirar a permissão de sol e nuvem" aviso="O app para de perguntar e apaga o seu mapa. Lembretes e outros avisos continuam como estão." sim="Retirar e apagar o mapa" fazer={() => {
-          const novo = agir((x, em) => { A.retirarMomentos(x, eu, em); return x; });
-          agendar(novo, eu).catch(() => {});
-        }} />
-      ) : null}
+      <QuandoAparecem />
       <Campo rotulo="Anotação privada" valor={texto} mudar={setTexto} dica="Escrever só para mim" />
       <Botao jeito="contorno" texto="Guardar na minha história" desligado={!texto.trim()} onPress={() => {
         const s = agir((x, em) => {
@@ -206,7 +202,15 @@ export function Momentos() {
           <Escolha quadrado marcado={p.avisos.ligados} texto={`Aceito receber até ${p.avisos.porDia} notificações por dia, com texto discreto`} onPress={() => mudar({ ligados: !p.avisos.ligados })} />
           {p.avisos.ligados ? (
             <>
-              <T>Até {p.avisos.porDia} por dia: {p.avisos.rotina.map((m) => `${m.nome.toLowerCase()}, ${horaCurta(m.hora)}`).join('; ')}.</T>
+              <T>{AVISOS_POR_DIA(p.avisos.porDia, p.avisos.rotina.length)}</T>
+              <View>
+                {p.avisos.rotina.map((m) => (
+                  <View key={m.id} accessible style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: cor.linha }}>
+                    <T>{m.nome}</T>
+                    <T tipo="forte">{horaCurta(m.hora)}</T>
+                  </View>
+                ))}
+              </View>
               <T tipo="pequeno">Assim ela aparece na tela do celular:</T>
               <Bloco fundo={cor.tinta}>
                 <T tipo="forte" style={{ color: cor.branco }}>{perguntaDoAviso(p, e.pessoas[par].apelido)}</T>

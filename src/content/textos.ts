@@ -88,6 +88,24 @@ export const SIGNIFICADO = {
   desalinhados: 'Pelo menos uma pessoa se sente longe, ou os dois vivem relações diferentes.',
 };
 
+/**
+ * Aparece embaixo das perguntas nas primeiras semanas. A pergunta é inventada, e não uma das 150:
+ * dizer embaixo de uma pergunta de verdade qual cena conta como longe influenciaria a resposta.
+ * `pontos` só serve para o teste que confere se o texto combina com a conta dos níveis.
+ */
+export const EXEMPLO = {
+  rotulo: 'Exemplo de como as respostas contam',
+  pergunta: 'Se a relação fosse um almoço de domingo, como seria?',
+  pessoas: ['Uma pessoa', 'A outra'],
+  rodape: 'Exemplo inventado. Marque o que é verdade hoje. O nível vem de todas as respostas do tema, não de uma só.',
+  casos: [
+    { titulo: 'Respostas iguais, mas longe', cenas: ['Cada um come na sua hora', 'Cada um come na sua hora'], pontos: [0, 0], conta: 'Os dois concordam, e os dois estão longe. Isso puxa para Desalinhados.' },
+    { titulo: 'Os dois perto', cenas: ['Juntos à mesa, conversando', 'Juntos à mesa, conversando'], pontos: [3, 3], conta: 'Os dois se sentem perto, e as respostas combinam. Isso puxa para Alinhados.' },
+    { titulo: 'Um perto, o outro longe', cenas: ['Juntos à mesa, conversando', 'Cada um come na sua hora'], pontos: [3, 0], conta: 'Cada um vive o mesmo almoço de um jeito. Isso puxa para Desalinhados.' },
+    { titulo: 'Diferentes, mas perto', cenas: ['Juntos à mesa, conversando', 'Juntos à mesa, com a TV ligada'], pontos: [3, 2], conta: 'Não é a mesma resposta, e os dois estão perto. Se for assim em algumas perguntas, o tema ainda pode sair Alinhados.' },
+  ],
+} as const;
+
 /** O texto só cita a posição em que o tema está. Outra posição só aparece quando ele passou de uma para a outra. */
 export const PRIMEIRA_MEDICAO = 'Primeira medição. O movimento aparece quando vocês refizerem o tema.';
 
@@ -308,7 +326,7 @@ export const AJUDA_DE_NOVO = 'Se o resultado do casal não voltar, responda de n
 export const AJUDA_VOLTA = 'Se o resultado do casal não está disponível, você pode responder de novo aqui. Ele pode levar alguns dias para voltar.';
 export const ESPERA = 'O resultado do casal aparece quando os dois terminam. Cada um responde no seu tempo.';
 
-export const PERMISSAO_MOMENTOS = 'Aceito que o app guarde quando marco sol ou nuvem, que dizem se me sinto amado(a) na relação, para montar o mapa da minha semana e escolher quando me perguntar. Meu par não vê. Posso retirar esta permissão quando quiser.';
+export const PERMISSAO_MOMENTOS = 'Aceito que o app guarde quando marco sol ou nuvem, que dizem se me sinto amado(a) na relação, para montar o mapa da minha semana, mostrar em que horários e dias cada um aparece e escolher quando me perguntar. Meu par não vê. Posso retirar esta permissão na aba Você, quando quiser.';
 /** Sentido definido: notificações e widget mostram de forma mais fina o que a pessoa sente. Nunca prometer ajustar a relação. */
 export const ATIVAR = {
   titulo: 'Cada toque ajuda a entender melhor o que você sente na relação.',
@@ -316,6 +334,44 @@ export const ATIVAR = {
   sol: 'estou me sentindo amado(a) na relação.',
   nuvem: 'não estou me sentindo amado(a) na relação.',
   par: 'Seu par não vê essas respostas, e elas não mudam o nível do casal.',
+};
+
+/** O que muda entre os dois lados de cada aba, logo abaixo dos botões. As frases do relatório foram aprovadas assim (24/12/2026). O nome do lado vai em negrito. */
+export const LADOS = {
+  relatorio: {
+    nosso: ['Do casal', ' junta as respostas dos dois e mostra onde vocês estão em cada tema, de Desalinhados a Alinhados. Os dois veem a mesma coisa.'],
+    meu: ['Só meu', ' usa apenas as suas respostas e compara o que você sente com o que você faz em cada tema. Seu par não vê.'],
+  },
+  historia: {
+    nossa: ['Nossa', ' mostra como cada tema andou desde o começo e o que vocês dividiram. Os dois podem ver.'],
+    minha: ['Só minha', ' mostra o que mudou nas suas respostas e o que você guardou. Seu par não vê.'],
+  },
+};
+
+/** São menos perguntas do que momentos: a frase precisa dizer que o app escolhe alguns a cada dia. */
+export const AVISOS_POR_DIA = (n: number, momentos: number) =>
+  n < momentos ? `Até ${n} perguntas por dia. A cada dia, o app escolhe ${n} destes ${momentos} momentos, perto da hora marcada:` : `Até ${momentos} ${momentos === 1 ? 'pergunta' : 'perguntas'} por dia, perto da hora marcada:`;
+
+/** Sol e nuvem por horário e dia. Conta e pergunta; nunca explica o motivo nem avalia a pessoa. */
+export const QUANDO = {
+  titulo: 'Quando o sol e a nuvem aparecem',
+  sobre: (dias: number) => `Suas marcas dos últimos ${dias} dias, por horário e dia da semana.`,
+  cedo: 'Com mais algumas marcas, aqui aparece em que horários e dias o sol e a nuvem costumam vir.',
+  nada: 'Por enquanto, nenhum horário ou dia se destaca dos outros.',
+  frase: (d: { onde: { hora?: { nome: string }; dia?: 'fimDeSemana' | 'semana' }; valor: 'sol' | 'nuvem'; vezes: number; de: number; foraVezes: number; foraDe: number }) => {
+    const { hora, dia } = d.onde;
+    const [dias, outros] = dia === 'fimDeSemana' ? ['Aos sábados e domingos', 'De segunda a sexta'] : ['De segunda a sexta', 'Aos sábados e domingos'];
+    const aqui = hora && dia ? `${hora.nome}, ${dias.toLowerCase()}` : hora ? hora.nome : dias;
+    const fora = hora && dia ? 'Nos outros horários desses dias' : hora ? 'Nos outros horários' : outros;
+    return { titulo: `${aqui}, mais ${d.valor}`, conta: `${d.valor === 'sol' ? 'Sol' : 'Nuvem'} em ${d.vezes} de ${d.de} marcas. ${fora}, em ${d.foraVezes} de ${d.foraDe}.` };
+  },
+  pergunta: {
+    sol: { hora: 'O que vocês fazem nessa hora que gostariam de ter nas outras?', dia: 'O que vocês fazem nesses dias que gostariam de ter nos outros?' },
+    nuvem: { hora: 'O que costuma acontecer entre vocês nessa hora?', dia: 'O que costuma ser diferente entre vocês nesses dias?' },
+  },
+  colunas: ['Segunda a sexta', 'Sábado e domingo'],
+  porDia: 'Por dia da semana',
+  semMarca: 'sem marcas',
 };
 
 /** O limite dito na tela de ativação. Só aqui e no Bom saber aparece a palavra saúde. */

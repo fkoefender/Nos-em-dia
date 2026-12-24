@@ -12,7 +12,9 @@ const horaDe = (em: number) => (em - inicioDoDia(em)) / 3_600_000;
 export function momentoDe(m: Momento, rotina: MomentoRotina[]): string | undefined {
   if (rotina.some((r) => r.id === m.momento)) return m.momento;
   if (m.momento) return undefined;
-  return [...rotina].sort((a, b) => Math.abs(a.hora - horaDe(m.em)) - Math.abs(b.hora - horaDe(m.em)))[0]?.id;
+  // O relógio dá a volta: uma da manhã fica mais perto das 22h do que das 8h.
+  const longe = (r: MomentoRotina) => Math.min(Math.abs(r.hora - horaDe(m.em)), 24 - Math.abs(r.hora - horaDe(m.em)));
+  return [...rotina].sort((a, b) => longe(a) - longe(b))[0]?.id;
 }
 
 export function inicioDoDia(em: number): number {
@@ -42,6 +44,54 @@ export function padroes(momentos: Momento[], rotina: MomentoRotina[]): { momento
         : [];
     });
   });
+}
+
+export type Conta = { sol: number; nuvem: number };
+export type Onde = { hora?: MomentoRotina; dia?: 'fimDeSemana' | 'semana' };
+export type Destaque = { onde: Onde; valor: 'sol' | 'nuvem'; vezes: number; de: number; foraVezes: number; foraDe: number };
+const contar = (l: Momento[]): Conta => ({ sol: l.filter((m) => m.valor === 'sol').length, nuvem: l.filter((m) => m.valor === 'nuvem').length });
+
+/**
+ * Cruza as marcas com o horário e o dia da semana. Só conta e compara: sem nota, sem média e sem dizer se subiu ou caiu.
+ * Cada destaque compara um lado com todo o resto, porque "muita nuvem de manhã" só diz algo se no resto do dia for diferente.
+ */
+export function quandoAparecem(p: Pessoa, agora: number) {
+  const c = config.quando;
+  const rotina = p.avisos.rotina;
+  const todas = p.momentos.filter((m) => respondido(m) && m.em <= agora && agora - m.em < c.dias * DIA);
+  const dia = (m: Momento) => (new Date(m.em).getDay() + 6) % 7;
+  const fim = (m: Momento) => dia(m) >= 5;
+  const linhas = rotina.map((momento) => {
+    const daqui = todas.filter((m) => momentoDe(m, rotina) === momento.id);
+    return { momento, semana: contar(daqui.filter((m) => !fim(m))), fimDeSemana: contar(daqui.filter(fim)) };
+  });
+  const dias = Array.from({ length: 7 }, (_, i) => contar(todas.filter((m) => dia(m) === i)));
+
+  const comparar = (onde: Onde): (Destaque & { peso: number })[] => {
+    const dentro = (m: Momento) => (!onde.hora || momentoDe(m, rotina) === onde.hora.id) && (!onde.dia || fim(m) === (onde.dia === 'fimDeSemana'));
+    const a = todas.filter(dentro);
+    // Com horário e dia juntos, a comparação é com os outros horários dos mesmos dias. Senão, um fim de semana de sol faria toda a semana parecer nuvem.
+    const b = todas.filter((m) => !dentro(m) && (!onde.hora || !onde.dia || fim(m) === (onde.dia === 'fimDeSemana')));
+    if (a.length < c.minimoPorLado || b.length < c.minimoPorLado || new Set(a.map((m) => inicioDaSemana(m.em))).size < c.minimoSemanas) return [];
+    return (['sol', 'nuvem'] as const).flatMap((valor) => {
+      const [vezes, foraVezes] = [contar(a)[valor], contar(b)[valor]];
+      const peso = vezes / a.length - foraVezes / b.length;
+      const geral = (vezes + foraVezes) / (a.length + b.length);
+      // Quanto a diferença passa do que o acaso costuma dar com esse número de marcas.
+      const firme = peso / Math.sqrt(geral * (1 - geral) * (1 / a.length + 1 / b.length));
+      return vezes / a.length >= c.parte && peso >= c.diferenca && firme >= c.firmeza ? [{ onde, valor, vezes, de: a.length, foraVezes, foraDe: b.length, peso }] : [];
+    });
+  };
+  const porHora = rotina.flatMap((hora) => comparar({ hora }));
+  // Fim de semana e dias de semana são os dois lados da mesma conta: fica só um.
+  const porDia = [...comparar({ dia: 'fimDeSemana' }), ...comparar({ dia: 'semana' })].slice(0, 1);
+  const simples = [...porHora, ...porDia];
+  // O cruzamento dos dois só entra quando o horário ou o dia, sozinho, ainda não disse a mesma coisa.
+  const juntos = rotina
+    .flatMap((hora) => [...comparar({ hora, dia: 'semana' }), ...comparar({ hora, dia: 'fimDeSemana' })])
+    .filter((x) => !simples.some((s) => s.valor === x.valor && s.onde.hora?.id === x.onde.hora?.id));
+  const destaques: Destaque[] = [...simples, ...juntos].sort((x, y) => y.peso - x.peso).slice(0, c.frases).map(({ peso: _, ...d }) => d);
+  return { total: todas.length, mostra: todas.length >= c.minimoParaMostrar, linhas, dias, destaques };
 }
 
 export function seguidasSemResposta(momentos: Momento[], desde = 0): number {

@@ -2,7 +2,10 @@ import { grupo } from '../content/grupos';
 import { config } from './config';
 import { alinhamento, calcular, confianca, emComum, ladoDoMeio, lerRevisao, nota, pontos, destravar } from './niveis';
 import { DIA, emRisco } from './seguranca';
-import type { Estado, GrupoPessoa, Nivel, Passo, Publicado, Quem, Rodada } from './tipos';
+import type { Estado, GrupoPessoa, Nivel, Passo, Pessoa, Publicado, Quem, Rodada } from './tipos';
+
+/** Enquanto a pessoa ainda está conhecendo as perguntas. */
+export const nasPrimeirasSemanas = (p: Pessoa, agora: number) => agora - (p.desde ?? agora) < config.exemploDias * DIA;
 
 export const QUEM: Quem[] = ['A', 'B'];
 /** Um texto só para todos os motivos: segurança, pausa ou vínculo em espera. */

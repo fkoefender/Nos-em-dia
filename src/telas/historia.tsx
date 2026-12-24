@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { LADOS } from '../content/textos';
 import { useNavigation } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { GRUPOS } from '../content/grupos';
@@ -192,6 +193,7 @@ export function Historia() {
           </View>
         ))}
       </View>
+      <T><T tipo="forte">{LADOS.historia[lado][0]}</T>{LADOS.historia[lado][1]}</T>
       {lado === 'minha' ? (
         <>
           <Lembranca />
@@ -233,6 +235,7 @@ export function Historia() {
               <SolENuvem sol={x.sol} nuvem={x.nuvem} />
             </View>
           ))}
+          {semanas.length ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Ver por horário e dia da semana" onPress={() => nav.navigate('Momentos')} /> : null}
           {frases.length ? <T tipo="sub" style={{ marginTop: 10 }}>Frases que você levou para o casal</T> : null}
           {frases.map((f) => (
             <Bloco key={f.id}>

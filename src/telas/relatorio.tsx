@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { DESCOBERTAS } from '../content/descobertas';
 import { GRUPOS } from '../content/grupos';
-import { ESPERA, FALTA_CONFIRMAR, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_COMO, SENTIR_FAZER_NOME, SIGNIFICADO } from '../content/textos';
+import { ESPERA, FALTA_CONFIRMAR, LADOS, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_COMO, SENTIR_FAZER_NOME, SIGNIFICADO } from '../content/textos';
 import * as A from '../core/acoes';
 import { precisaAssinar } from '../core/assinatura';
 import { config } from '../core/config';
@@ -45,6 +45,7 @@ export function Relatorio() {
           </View>
         ))}
       </View>
+      <T><T tipo="forte">{LADOS.relatorio[lado][0]}</T>{LADOS.relatorio[lado][1]}</T>
       {lado === 'nosso' ? <DoCasal /> : <SoMeu />}
     </Tela>
   );
@@ -89,7 +90,7 @@ function SoMeu() {
   }
   return (
     <>
-      <T>Medição de hoje, com {m.temas.length} de {GRUPOS.length} temas. Só você vê.</T>
+      <T>Medição de hoje, com {m.temas.length} de {GRUPOS.length} temas.</T>
       <Bloco fundo={cor.ceuClaro}>
         <T tipo="titulo">O que você sente e o que você faz</T>
         <T>{SENTIR_FAZER_COMO}</T>
