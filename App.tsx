@@ -13,10 +13,10 @@ import { Entrada, Permissoes, Protecao } from './src/telas/entrada';
 import { Checagem, Contatos, Perguntas, Resumo } from './src/telas/perguntas';
 import { Contestar } from './src/telas/contestar';
 import { Respostas, Separada, Tema } from './src/telas/tema';
-import { Bom, Nossos14, Proximo } from './src/telas/plano';
+import { Bom, Balanco, Proximo } from './src/telas/plano';
 import { Ativar } from './src/telas/ativar';
 import { TelaTrio } from './src/telas/trio';
-import { Convite, Login } from './src/telas/vinculo';
+import { Conectar, Convite, Login } from './src/telas/vinculo';
 import { Lembretes, Momentos } from './src/telas/voce';
 import { ProvedorLoja, useLoja } from './src/ui/loja';
 import { BarraPrevia } from './src/ui/previa';
@@ -46,6 +46,7 @@ function Navegacao() {
           <Pilha.Screen name="Resumo" component={Resumo} options={{ gestureEnabled: false }} />
           <Pilha.Screen name="Login" component={Login} />
           <Pilha.Screen name="Convite" component={Convite} />
+          <Pilha.Screen name="Conectar" component={Conectar} />
           <Pilha.Screen name="Grupo" component={Tema} />
           <Pilha.Screen name="Separada" component={Separada} />
           <Pilha.Screen name="Trio" component={TelaTrio} />
@@ -55,7 +56,7 @@ function Navegacao() {
           <Pilha.Screen name="Lembretes" component={Lembretes} />
           <Pilha.Screen name="Proximo" component={Proximo} />
           <Pilha.Screen name="Bom" component={Bom} />
-          <Pilha.Screen name="Nossos14" component={Nossos14} />
+          <Pilha.Screen name="Balanco" component={Balanco} />
           <Pilha.Screen name="Ativar" component={Ativar} />
           <Pilha.Screen name="Contatos" component={Contatos} />
         </Pilha.Navigator>

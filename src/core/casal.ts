@@ -70,6 +70,9 @@ export function suspenso(e: Estado): boolean {
   return e.casal.pausas.length > 0 || QUEM.some((q) => emRisco(e.pessoas[q]) || e.pessoas[q].checagemPendente);
 }
 
+/** Contam do primeiro relatório do casal. */
+export const diasGratis = (e: Estado) => config.assinatura.diasGratis + Math.max(0, ...QUEM.map((q) => e.pessoas[q].semanaExtra?.dias ?? 0));
+
 export const checagensFeitas = (e: Estado) => QUEM.every((q) => e.pessoas[q].checagens.length > 0);
 
 export type VisaoGrupo = {

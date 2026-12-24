@@ -30,6 +30,25 @@ export const CONVITE = {
   oQueE: ['Um retrato do casal feito com o que cada um responde. As conclusões são de vocês.', 'São 10 perguntas para começar, cerca de 10 minutos. Dá para parar e continuar depois.', 'Ninguém lê suas respostas, nem seu par. Vocês dois veem só o nível de cada tema.', 'Você decide se quer participar. O app não avisa se você não quiser.'],
 };
 
+/** Regras em "Semana grátis pelo convite", no documento das perguntas. A semana extra não vai a anúncio nem à página da loja. */
+export const SEMANA_CONVITE = {
+  chamada: 'O convite explica como vocês dois podem ganhar mais uma semana grátis.',
+  vontade: 'Convide só se você se sentir à vontade.',
+  antes: (seg: string, dias: number) => `O tempo começa quando você copiar o link: ${seg}, sem pausas. Vale se seu par baixar o app e chegar à primeira pergunta nesse tempo. O download conta, e a maioria das pessoas pode não conseguir. Sem isso, vocês continuam com os ${dias} dias.`,
+  juntos: 'Façam juntos, em casa ou pelo WhatsApp, cada um no próprio celular. Se seu par já tiver baixado o app, fica mais fácil.',
+  acabou: (dias: number) => `O tempo acabou. O convite continua valendo, e vocês têm ${dias} dias grátis.`,
+  ganharam: (dias: number) => `Vocês ganharam mais ${dias} dias grátis.`,
+  mensagem: 'Comecei a usar o Nós em Dia, um app com perguntas para casais. Se quiser conhecer, o link é este:',
+};
+export const PAGINA_CONVITE = {
+  texto: (dias: number) => `Um app com perguntas para casais. São ${dias} dias grátis, e você pode recusar.`,
+  extra: (seg: string, dias: number) => `Quem chega à primeira pergunta em até ${seg}, contado de quando o link foi copiado, ganha mais ${dias} dias para os dois. O tempo de baixar conta.`,
+};
+export const CONECTAR = {
+  oQue: 'Um vê o apelido do outro e, se os dois permitirem depois, os níveis do casal. As respostas de cada um não aparecem para o outro.',
+  recusar: (dias: number) => `Você pode recusar e usar o app só para você. Leia com calma: os ${dias} dias grátis não mudam.`,
+};
+
 export const PROTECAO = [
   ['Seu login fica de um lado, suas respostas do outro.', 'Entre os dois existe só um código aleatório, guardado com chave própria.'],
   ['Seu par não vê suas respostas.', 'Ele ou ela vê os níveis do casal e o que você decidir dividir.'],

@@ -90,12 +90,12 @@ export const DESCOBERTAS = {
     'Esta lembrança é sua: “{frase}”. Quer manter ou esconder?',
     'Um cartão antigo voltou para dar um oi.',
   ],
-  dias14: [
-    'Nossos 14 dias: {temas}, {combinados} e uma história que é de vocês.',
-    'Vejam o que coube em 14 dias.',
+  balanco: [
+    'Nossos primeiros {total} dias: {temas}, {combinados} e uma história que é de vocês.',
+    'Vejam o que coube em {total} dias.',
     'Há {dias} dias, vocês abriram o primeiro relatório. Este é o caminho até aqui.',
-    'Estes 14 dias são de vocês. Qual momento vocês guardariam?',
-    'Quatorze dias, {temas} e o que vocês quiseram dividir.',
+    'Estes {total} dias são de vocês. Qual momento vocês guardariam?',
+    '{total} dias, {temas} e o que vocês quiseram dividir.',
   ],
 };
 export type Ocasiao = keyof typeof DESCOBERTAS;

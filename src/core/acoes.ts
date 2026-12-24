@@ -1,12 +1,12 @@
 import { config } from './config';
 import { embaralhar, semente, sorteador } from './acaso';
 import { recalcular, rodadaAberta, rodadaPronta, suspenso } from './casal';
-import { DIA, lerSinais, temRisco } from './seguranca';
+import { emRisco, DIA, lerSinais, temRisco } from './seguranca';
 import { inicioDaSemana, inicioDoDia, planejarDia, rotinaPadrao, seguidasSemResposta } from './momentos';
 import { limparPercurso } from './toques';
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
 import { apagarRitmo, esquecerRitmo } from './niveis';
-import { guardarRelatorio, plano14 } from './plano';
+import { guardarRelatorio, planoGratis } from './plano';
 import { roteiro } from './trio';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
 import { VERSAO_ACEITE } from '../content/textos';
@@ -34,6 +34,7 @@ export const novaPessoa = (): Pessoa => ({
 
 const novoCodigoUso = () => `C-${1000 + Math.floor(Math.random() * 9000)}`;
 const novoCasal = (): Estado['casal'] => ({
+  conectou: { A: false, B: false },
   confirmou: { A: false, B: false },
   ativo: false,
   desfeito: false,
@@ -184,10 +185,11 @@ export function limparTexto(e: Estado, q: Quem, texto: string): string {
 
 // ---------- Casal ----------
 
-export function criarConvite(e: Estado, agora: number): string {
+/** Um link novo cancela o anterior. */
+export function criarConvite(e: Estado, de: Quem, agora: number): string {
   const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const codigo = Array.from({ length: config.convite.letras }, () => letras[Math.floor(Math.random() * letras.length)]).join('');
-  e.casal.convite = { codigo, em: agora, usado: false };
+  e.casal.convite = { codigo, em: agora, usado: false, de };
   e.casal.desfeito = false;
   return codigo;
 }
@@ -197,8 +199,69 @@ export const conviteValido = (e: Estado, codigo: string, agora: number) => {
   return !!c && !c.usado && c.codigo === codigo.trim().toUpperCase() && agora - c.em <= config.convite.dias * DIA;
 };
 
+export const linkDoConvite = (codigo: string) => config.convite.pagina + codigo;
+
+export function cancelarConvite(e: Estado) {
+  delete e.casal.convite;
+  e.casal.conectou = { A: false, B: false };
+  e.casal.confirmou = { A: false, B: false };
+}
+
+/** A semana extra some para quem está em risco, sem dizer por quê, e só é oferecida uma vez por pessoa. */
+export const ofereceSemana = (e: Estado, q: Quem) => config.convite.semana.ligada && !emRisco(e.pessoas[q]) && !e.pessoas[q].minuto && !e.pessoas[q].semanaExtra;
+
+const fimDoMinuto = (p: Pessoa) => p.minuto!.em + config.convite.semana.segundos * 1000;
+
+/** Tempo que resta, em ms, para quem copiou o link. `null` quando não há prazo a mostrar. */
+export function restaDoMinuto(e: Estado, q: Quem, agora: number): number | null {
+  const p = e.pessoas[q];
+  return !config.convite.semana.ligada || !p.minuto || p.minuto.cumprido || emRisco(p) ? null : Math.max(0, fimDoMinuto(p) - agora);
+}
+
+/** O prazo começa na primeira cópia. Copiar de novo ou criar outro link não recomeça. */
+export function copiarConvite(e: Estado, q: Quem, agora: number) {
+  if (ofereceSemana(e, q)) e.pessoas[q].minuto = { em: agora };
+}
+
+/** O sim do par. Não inclui a permissão dos níveis, que é pedida à parte. */
+export function conectar(e: Estado, q: Quem, codigo: string, agora: number): boolean {
+  if (!conviteValido(e, codigo, agora) || e.casal.convite!.de === q) return false;
+  e.casal.conectou[q] = true;
+  e.casal.convite!.usado = true;
+  registrarAceite(e, q, 'conexao', true, VERSAO_ACEITE, agora);
+  return true;
+}
+
+/** Quem convidou confirma o apelido de quem entrou, para o caso de o link ter ido à pessoa errada. */
+export const confirmarConexao = (e: Estado, q: Quem) => void (e.casal.conectou[q] = true);
+
+/** Fim da contagem: o par, conectado e com nome, vai para a primeira pergunta. */
+export function chegarNaPergunta(e: Estado, q: Quem, agora: number) {
+  const quem = e.casal.convite?.de;
+  if (!quem || quem === q || !e.casal.conectou[q] || !e.pessoas[q].apelido) return;
+  const p = e.pessoas[quem];
+  if (!p.minuto || !config.convite.semana.ligada) return;
+  e.pessoas[q].conferirUso ??= fimDoMinuto(p);
+  if (p.minuto.cumprido || agora > fimDoMinuto(p)) return;
+  p.minuto.cumprido = true;
+  for (const x of [p, e.pessoas[q]]) x.semanaExtra ??= { dias: config.convite.semana.dias };
+}
+
+export const conferirUso = (e: Estado, q: Quem, agora: number) => agora >= (e.pessoas[q].conferirUso ?? Infinity);
+
+/** Manter ou retirar a permissão dada com pressa. Retirar apaga as respostas e não muda os dias grátis. */
+export function decidirUso(e: Estado, q: Quem, manter: boolean, agora: number) {
+  const p = e.pessoas[q];
+  delete p.conferirUso;
+  registrarAceite(e, q, 'resultado', manter, VERSAO_ACEITE, agora);
+  if (manter) return;
+  Object.assign(p, { entrou: false, grupos: {}, checagens: [], checagemPendente: false, conversas: {}, permissoes: { ...p.permissoes, resultado: false } });
+  e.casal.confirmou[q] = false;
+}
+
 export function confirmarVinculo(e: Estado, q: Quem, agora: number) {
   e.casal.confirmou[q] = true;
+  e.casal.conectou[q] = true;
   if (!e.casal.confirmou.A || !e.casal.confirmou.B) return;
   e.casal.ativo = true;
   e.casal.desfeito = false;
@@ -426,6 +489,8 @@ export function retirarMomentos(e: Estado, q: Quem, agora: number) {
 /** Dados salvos por uma versão anterior recebem os campos novos. */
 export function completar(e: Estado) {
   e.casal.marcarParaOutro ??= [];
+  e.casal.conectou ??= { ...e.casal.confirmou };
+  if (e.casal.convite) e.casal.convite.de ??= e.casal.confirmou.B && !e.casal.confirmou.A ? 'B' : 'A';
   if (e.casal.marcarParaOutro.length < 2) tirarMarcadosParaOutro(e);
   for (const q of ['A', 'B'] as Quem[]) {
     const nova = novaPessoa();
@@ -469,7 +534,7 @@ export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
   // Tudo é marcado de uma vez no aparelho. Por isso, o que ainda não saiu conta como sem resposta:
   // quem não volta recebe cada vez menos avisos, e quem responde refaz a agenda.
   const supostos: Momento[] = [];
-  const plano = plano14(e, q, agora);
+  const plano = planoGratis(e, q, agora);
   const agendadas = new Set<string>();
   const horas = p.avisos.rotina.map((r) => r.hora);
   let vagasPlano = p.plano ? config.plano.semRespostaPara - p.plano.semResposta : 0;
@@ -569,7 +634,7 @@ export function casalDeExemplo(agora: number): Estado {
     e.pessoas[q].apelido = q === 'A' ? 'Lua' : 'Teo';
     salvarChecagem(e, q, [], t0);
   });
-  criarConvite(e, t0);
+  criarConvite(e, 'A', t0);
   confirmarVinculo(e, 'A', t0);
   confirmarVinculo(e, 'B', t0);
   const perfis: [number, Perfil][] = [[1, 'alinhados'], [2, 'afastando'], [8, 'alinhados'], [10, 'afastando'], [11, 'desalinhados'], [13, 'fronteira']];

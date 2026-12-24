@@ -1,16 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { ESPERA, PERMISSAO_CASAL } from '../content/textos';
+import { CONECTAR, ESPERA, PERMISSAO_CASAL, SEMANA_CONVITE } from '../content/textos';
 import * as A from '../core/acoes';
+import { diasGratis } from '../core/casal';
 import { config } from '../core/config';
 import { DIA } from '../core/seguranca';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
 import { Celebracao, Descoberta, Encontro } from '../ui/prazer';
 import { sortear, marcarVisto, semFesta } from '../core/descobertas';
+import { colar, copiar, extrairCodigo } from '../nativo/copiar';
 import { compartilhar } from '../nativo/compartilhar';
 import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
+import { porExtenso } from '../ui/tempo';
 import { cor } from '../ui/tema';
 
 export function Login() {
@@ -44,29 +47,71 @@ export function Login() {
   );
 }
 
+/** O tempo que resta, só para quem copiou o link. Corre sempre igual, então não diz se o par abriu o convite. */
+function Contagem() {
+  const { e, eu } = useLoja();
+  const [, bater] = useState(0);
+  const resta = A.restaDoMinuto(e, eu, Date.now() + e.relogio);
+  const correndo = !!resta;
+  useEffect(() => {
+    if (!correndo) return;
+    const t = setInterval(() => bater((n) => n + 1), 500);
+    return () => clearInterval(t);
+  }, [correndo]);
+  if (resta === null) return null;
+  if (!resta) return <T>{SEMANA_CONVITE.acabou(diasGratis(e))}</T>;
+  const s = Math.ceil(resta / 1000);
+  return (
+    <Bloco fundo={cor.sol} style={{ alignItems: 'center' }}>
+      <T tipo="forte">O tempo começou</T>
+      <T tipo="grande">{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</T>
+    </Bloco>
+  );
+}
+
+/** Confirma com calma a permissão dada enquanto o minuto corria. */
+export function CartaoUso() {
+  const nav = useNavigation();
+  const { eu, agir } = useLoja();
+  const decidir = (manter: boolean) => {
+    agir((x, em) => A.decidirUso(x, eu, manter, em));
+    if (!manter) nav.reset({ index: 0, routes: [{ name: 'Entrada' }] });
+  };
+  return (
+    <Bloco fundo={cor.ceuClaro}>
+      <T tipo="sub">Você acabou de permitir o uso das suas respostas. Quer manter?</T>
+      <T>Se retirar, o app apaga as respostas que você já deu. Seus dias grátis continuam iguais.</T>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}><Botao jeito="contorno" texto="Manter" onPress={() => decidir(true)} /></View>
+        <View style={{ flex: 1 }}><Botao jeito="contorno" texto="Retirar" onPress={() => decidir(false)} /></View>
+      </View>
+    </Bloco>
+  );
+}
+
 export function Convite() {
   const nav = useNavigation();
+  const { inicio } = useRoute<RouteProp<Rotas, 'Convite'>>().params ?? {};
   const { e, eu, par, p, agora, agir } = useLoja();
   const [apelido, setApelido] = useState(p.apelido);
   const [aceita, setAceita] = useState(false);
-  const [codigo, setCodigo] = useState('');
-  const [erro, setErro] = useState('');
-  const [mensagem, setMensagem] = useState(() => sortear(p, 'convite')!.texto);
+  const [mensagem, setMensagem] = useState(SEMANA_CONVITE.mensagem);
   const [enviado, setEnviado] = useState('');
-  const conv = e.casal.convite;
-  const euConfirmei = e.casal.confirmou[eu];
-  const parConfirmou = e.casal.confirmou[par];
-  const vencido = conv && agora - conv.em > config.convite.dias * DIA;
-  const pronto = apelido.trim().length > 0 && aceita;
+  const { casal } = e;
+  const conv = casal.convite;
+  const meu = conv?.de === eu ? conv : undefined;
+  const vencido = !!meu && agora - meu.em > config.convite.dias * DIA;
+  const nomePar = e.pessoas[par].apelido || 'Seu par';
+  const sair = () => (inicio ? nav.goBack() : nav.navigate('Casa'));
 
-  if (e.casal.ativo && !semFesta(e, eu, agora)) {
+  if (casal.ativo && !semFesta(e, eu, agora)) {
     return (
       <Celebracao o="chegada" dados={{ apelidoA: e.pessoas.A.apelido, apelidoB: e.pessoas.B.apelido }} arte={<Encontro a={e.pessoas.A.apelido} b={e.pessoas.B.apelido} />} seguir={() => nav.navigate('Casa')}>
         <T style={{ textAlign: 'center' }}>{ESPERA}</T>
       </Celebracao>
     );
   }
-  if (e.casal.ativo) {
+  if (casal.ativo) {
     return (
       <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Ver o casal" onPress={() => nav.navigate('Casa')} />}>
         <Circulos visao={{ situacao: 'comecar' }} largura={260} />
@@ -75,67 +120,156 @@ export function Convite() {
       </Tela>
     );
   }
-  const guardar = (x: typeof e, em: number) => {
-    x.pessoas[eu].apelido = apelido.trim();
-    A.confirmarVinculo(x, eu, em);
+
+  // O par já tocou em Conectar: quem convidou confirma o apelido antes de qualquer dado do casal.
+  if (casal.conectou[par] && !casal.conectou[eu]) {
+    return (
+      <Tela voltar={sair} titulo="Convite">
+        <T tipo="titulo">{nomePar} entrou pelo seu convite. É seu par?</T>
+        <T>O app só mostra algo do casal depois da sua confirmação.</T>
+        <Botao texto="Sim, é meu par" onPress={() => agir((x) => A.confirmarConexao(x, eu))} />
+        <Botao jeito="contorno" texto="Não é meu par" onPress={() => agir((x) => A.cancelarConvite(x))} />
+      </Tela>
+    );
+  }
+  if (casal.conectou[eu]) {
+    const usoAberto = p.conferirUso !== undefined;
+    return (
+      <Tela voltar={sair} titulo="Conexão">
+        <Circulos visao={{ situacao: 'comecar' }} largura={220} />
+        <T tipo="titulo">{casal.conectou[par] ? `Você e ${nomePar} estão conectados` : `Falta ${nomePar} confirmar que é você`}</T>
+        {usoAberto && A.conferirUso(e, eu, agora) ? <CartaoUso /> : null}
+        {casal.confirmou[eu] ? (
+          <T>O retrato do casal aparece quando os dois permitirem e responderem.</T>
+        ) : casal.conectou[par] ? (
+          <>
+            <T>Falta uma permissão, que é sua e pode esperar.</T>
+            <Escolha quadrado marcado={aceita} texto={PERMISSAO_CASAL} onPress={() => setAceita(!aceita)} />
+            <Botao texto="Permitir" desligado={!aceita || usoAberto} onPress={() => agir((x, em) => A.confirmarVinculo(x, eu, em))} />
+          </>
+        ) : null}
+        <Botao jeito="texto" texto="Continuar" onPress={sair} />
+      </Tela>
+    );
+  }
+
+  const texto = (codigo: string) => `${mensagem.trim()} ${A.linkDoConvite(codigo)}`;
+  const copiarLink = async () => {
+    const codigo = agir((x, em) => {
+      x.pessoas[eu].apelido = apelido.trim();
+      const c = x.casal.convite;
+      return c?.de === eu && A.conviteValido(x, c.codigo, em) ? c.codigo : A.criarConvite(x, eu, em);
+    });
+    // O tempo só começa se o link foi mesmo para a área de transferência.
+    const copiou = await copiar(texto(codigo));
+    if (!copiou && !config.previa) return setEnviado('Não deu para copiar. Tente de novo.');
+    agir((x, em) => A.copiarConvite(x, eu, em));
+    setEnviado(copiou ? 'Convite copiado. Cole na conversa com seu par.' : 'Na prévia, seu navegador não deixou copiar, mas o convite vale para testar.');
   };
-  const recebeu = !!conv && parConfirmou && !euConfirmei;
+  const { segundos, dias } = config.convite.semana;
+  const oferta = A.ofereceSemana(e, eu);
   return (
-    <Tela voltar={() => nav.navigate('Casa')} titulo="Convidar seu par">
-      {euConfirmei && conv && !vencido ? (
+    <Tela voltar={sair} titulo="Convidar seu par">
+      {meu && !vencido ? (
         <>
-          <T tipo="titulo">Envie este código para seu par</T>
-          <Bloco fundo={cor.sol} style={{ alignItems: 'center', paddingVertical: 26 }}>
-            <T tipo="grande" style={{ letterSpacing: 6 }}>{conv.codigo}</T>
-          </Bloco>
-          <Bloco fundo={cor.ceuClaro}>
-            <T tipo="forte">Seu par vai receber assim. Mude o que quiser:</T>
-            <Campo rotulo="Mensagem do convite" valor={mensagem} mudar={setMensagem} linhas={4} />
-            <Botao
-              jeito="texto"
-              texto="Ver outra sugestão"
-              onPress={() => {
-                const x = sortear(p, 'convite')!;
-                agir((s) => marcarVisto(s.pessoas[eu], 'convite', x.i));
-                setMensagem(x.texto);
-              }}
-            />
-          </Bloco>
-          <Botao texto="Enviar convite" onPress={() => compartilhar(`${mensagem.trim()}\n\nCódigo: ${conv.codigo}`).then(setEnviado, () => setEnviado('Não deu para abrir o envio. Tente de novo.'))} />
-          {enviado ? <T tipo="forte">{enviado}</T> : null}
-          <T>O código vale 7 dias e serve uma vez. Nada é mostrado antes de os dois confirmarem.</T>
-          {config.previa ? <T tipo="pequeno">Para seguir na prévia, use o botão Trocar, no alto, e entre como a outra pessoa.</T> : null}
-          <Botao jeito="contorno" texto="Criar outro código" onPress={() => agir((x, em) => void A.criarConvite(x, em))} />
-          <Botao jeito="texto" texto="Continuar sem esperar" onPress={() => nav.navigate('Casa')} />
+          <T tipo="titulo">Convite enviado</T>
+          <Contagem />
         </>
       ) : (
         <>
-          <T tipo="titulo">{recebeu ? 'Confirmar o vínculo' : 'Como seu par chama você?'}</T>
-          <Campo rotulo="Seu apelido" valor={apelido} mudar={setApelido} dica="Um apelido, sem sobrenome" linhas={1} maximo={20} />
-          {recebeu ? (
-            <>
-              <T>Digite o código de 6 letras que você recebeu de {e.pessoas[par].apelido}.</T>
-              <Campo rotulo="Código do convite" valor={codigo} mudar={(t) => { setCodigo(t.toUpperCase()); setErro(''); }} dica="ABCDEF" linhas={1} maximo={6} />
-              {config.previa && conv ? <Botao jeito="texto" texto="Usar o código da prévia" onPress={() => setCodigo(conv.codigo)} /> : null}
-              {erro ? <T tipo="forte">{erro}</T> : null}
-            </>
-          ) : null}
-          <Escolha quadrado marcado={aceita} texto={PERMISSAO_CASAL} onPress={() => setAceita(!aceita)} />
-          <Botao
-            texto={recebeu ? 'Confirmar' : 'Criar convite'}
-            desligado={!pronto || (recebeu && codigo.length < 6)}
-            onPress={() => {
-              if (recebeu && !A.conviteValido(e, codigo, agora)) return setErro('Este código não vale mais ou foi digitado diferente. Peça outro a seu par.');
-              agir((x, em) => {
-                if (!recebeu) A.criarConvite(x, em);
-                guardar(x, em);
-              });
-            }}
-          />
-          <Botao jeito="texto" texto="Deixar para depois" onPress={() => nav.navigate('Casa')} />
+          <T tipo="titulo">Convide seu par</T>
+          <T>{oferta ? `${SEMANA_CONVITE.chamada} ` : ''}{SEMANA_CONVITE.vontade}</T>
+          {oferta ? <Bloco fundo={cor.solClaro}>
+            <T>{SEMANA_CONVITE.antes(porExtenso(segundos), diasGratis(e))}</T>
+            <T>Se der tempo, vocês dois ganham mais {dias} dias.</T>
+            <T>{SEMANA_CONVITE.juntos}</T>
+          </Bloco> : null}
         </>
       )}
-      <View />
+      <T tipo="forte">Como seu par chama você?</T>
+      <Campo rotulo="Seu apelido" valor={apelido} mudar={setApelido} dica="Um apelido, sem sobrenome" linhas={1} maximo={20} />
+      <T tipo="forte">Mensagem que vai com o link</T>
+      <Campo rotulo="Mensagem do convite" valor={mensagem} mudar={setMensagem} linhas={3} />
+      <Botao
+        jeito="texto"
+        texto="Ver outra sugestão"
+        onPress={() => {
+          const x = sortear(p, 'convite')!;
+          agir((s) => marcarVisto(s.pessoas[eu], 'convite', x.i));
+          setMensagem(x.texto);
+        }}
+      />
+      <Botao texto={meu && !vencido ? 'Copiar de novo' : 'Copiar link'} desligado={!apelido.trim()} onPress={() => void copiarLink()} />
+      {enviado ? <T tipo="forte">{enviado}</T> : null}
+      {meu && !vencido ? (
+        <>
+          <Bloco fundo={cor.ceuClaro}>
+            <T>Se o link não conectar, seu par pode digitar este código no app:</T>
+            <T tipo="titulo" style={{ letterSpacing: 6 }}>{meu.codigo}</T>
+            <T tipo="pequeno">Vale {config.convite.dias} dias e serve uma vez. A conexão só acontece com o sim do seu par.</T>
+          </Bloco>
+          {config.previa ? <T tipo="pequeno">Na prévia o link não abre. Para seguir, toque em Trocar, no alto, e entre como a outra pessoa.</T> : null}
+          <Botao jeito="contorno" texto="Enviar por outro app" onPress={() => compartilhar(texto(meu.codigo)).then(setEnviado, () => setEnviado('Não deu para abrir o envio. Tente de novo.'))} />
+          <Botao jeito="texto" texto="Cancelar o convite" onPress={() => { agir((x) => A.cancelarConvite(x)); setEnviado(''); }} />
+        </>
+      ) : null}
+      {meu && !vencido ? (
+        <Botao jeito="contorno" texto={inicio ? 'Começar as perguntas' : 'Continuar sem esperar'} onPress={sair} />
+      ) : (
+        <>
+          <Botao jeito="contorno" texto="Agora não" onPress={sair} />
+          <Botao jeito="texto" texto="Recebi um convite" onPress={() => nav.navigate('Conectar')} />
+        </>
+      )}
+    </Tela>
+  );
+}
+
+/** O par decide se quer se conectar. Sem relógio e sem falar da semana extra. */
+export function Conectar() {
+  const nav = useNavigation();
+  const { e, eu, par, p, agora, agir } = useLoja();
+  const conv = e.casal.convite;
+  // No Android a loja entrega o código. Na prévia ele já está no aparelho.
+  const pronto = config.previa && conv?.de === par && A.conviteValido(e, conv.codigo, agora) ? conv.codigo : '';
+  const [codigo, setCodigo] = useState(pronto);
+  const [digitado, setDigitado] = useState('');
+  const [nome, setNome] = useState(p.apelido);
+  const [erro, setErro] = useState('');
+  const conferir = (t: string) => {
+    const c = extrairCodigo(t);
+    if (conv?.de === par && A.conviteValido(e, c, agora)) return setCodigo(c);
+    setErro('Este código não vale mais ou foi digitado diferente. Peça outro a seu par.');
+  };
+  const voltar = () => (nav.canGoBack() ? nav.goBack() : nav.navigate(p.entrou ? 'Casa' : 'Entrada'));
+  if (!codigo) {
+    return (
+      <Tela voltar={voltar} titulo="Recebi um convite">
+        <T tipo="titulo">Cole ou digite o convite</T>
+        <Botao texto="Colar convite" onPress={() => void colar().then(conferir)} />
+        <Campo rotulo="Código do convite" valor={digitado} mudar={(t) => { setDigitado(t.toUpperCase()); setErro(''); }} dica="As 6 letras" linhas={1} maximo={config.convite.letras} />
+        <Botao jeito="contorno" texto="Continuar" desligado={digitado.length < config.convite.letras} onPress={() => conferir(digitado)} />
+        {erro ? <T tipo="forte">{erro}</T> : null}
+      </Tela>
+    );
+  }
+  const sim = () => {
+    agir((x, em) => {
+      if (p.entrou) x.pessoas[eu].apelido = nome.trim();
+      A.conectar(x, eu, codigo, em);
+      if (p.entrou) A.chegarNaPergunta(x, eu, em);
+    });
+    nav.navigate(p.entrou ? 'Convite' : 'Entrada');
+  };
+  return (
+    <Tela fundo={cor.ceuClaro}>
+      <Circulos visao={{ situacao: 'comecar' }} largura={200} />
+      <T tipo="grande">{e.pessoas[par].apelido} convidou você. Quer se conectar?</T>
+      <T>{CONECTAR.oQue}</T>
+      <T>{CONECTAR.recusar(diasGratis(e))}</T>
+      {p.entrou ? <Campo rotulo="Seu nome ou apelido" valor={nome} mudar={setNome} dica="Seu nome ou apelido" linhas={1} maximo={20} /> : null}
+      <Botao texto="Conectar" desligado={p.entrou && !nome.trim()} onPress={sim} />
+      <Botao jeito="contorno" texto="Agora não" onPress={voltar} />
     </Tela>
   );
 }

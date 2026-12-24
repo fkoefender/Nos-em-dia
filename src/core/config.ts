@@ -11,7 +11,17 @@ export const CONFIG_PADRAO = {
   quedaTendencia: 15,
   diasValeAtualizar: 30,
   validade: { segundosPorPergunta: 5, mesmaPosicao: 0.8, diferencaPar: 2 },
-  convite: { dias: 7, letras: 6 },
+  convite: {
+    dias: 7,
+    letras: 6,
+    /** Endereço da página do convite. Trocar pelo domínio do app no lançamento. */
+    pagina: 'https://convite.example/',
+    /**
+     * Decisão do produto (24/12/2026): semana extra garantida se o par, já conectado, puser o nome e
+     * chegar à primeira pergunta neste prazo, corrido e sem pausas, desde a primeira cópia do link.
+     */
+    semana: { ligada: true, segundos: 60, dias: 7 },
+  },
   /** Prazo da resposta do agente a quem contesta o resultado. */
   conferenciaDias: 5,
   pedidoDias: 7,
@@ -51,15 +61,15 @@ export const CONFIG_PADRAO = {
   /** Horário sugerido de cada momento da rotina, até a pessoa mudar. */
   rotina: { acordar: 8, longe: 13, reencontro: 19, dormir: 22 },
   mapa: { minimoRespostas: 3, minimoSemanas: 2 },
-  /** Decisão do produto (24/12/2026): a cobrança começa no segundo relatório, aos 14 dias. */
-  assinatura: { ligada: false, diasGratis: 14 },
+  /** Decisão do produto (24/12/2026): 7 dias grátis desde o primeiro relatório, que vão a 14 com a semana do convite. */
+  assinatura: { ligada: false, diasGratis: 7 },
   /**
    * Espaço de outras empresas, desligado até haver anunciante. Venda direta, sem rastreador:
    * o mesmo anúncio para todos, sem olhar respostas, nível ou uso. Só aparece na tela inicial.
    */
   anuncio: { ligado: false, empresa: '', texto: '', link: '' },
   /** Dias do plano do período grátis e limites dos avisos dele. */
-  plano: { segundoTema: 3, fraseBoa: 5, terceiroTema: 10, nossos14: 13, hora: 18, semRespostaPara: 2 },
+  plano: { segundoTema: 3, fraseBoa: 5, relatorio: 8, terceiroTema: 10, balancoAntesDoFim: 1, hora: 18, semRespostaPara: 2 },
   retencao: { conversaDias: 30, horarioMomentoDias: 90, percursoDias: 30, ritmoAbertoDias: 30, lembreteDias: 30 },
 };
 

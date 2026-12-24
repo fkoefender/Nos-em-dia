@@ -7,14 +7,14 @@ import { DESCOBERTAS } from '../content/descobertas';
 import * as A from './acoes';
 import { agradecer, dadosDoResumo, esquecerRelato, lembrancas, marcarVisto, semFesta, sortear } from './descobertas';
 import { anuncioAtual } from './anuncio';
-import { NAO_DISPONIVEL, recalcular, rotuloPara, visaoDoGrupo } from './casal';
+import { diasGratis, NAO_DISPONIVEL, recalcular, rotuloPara, visaoDoGrupo } from './casal';
 import { CONFIG_PADRAO, aplicarConfig, config } from './config';
 import { conferirLinha } from './linha';
 import { conversaSobreAvisos, inicioDoDia, mapaDaSemana, padroes, perguntaDoAviso, planejarDia, rotinaPadrao } from './momentos';
 import { calcular, classificar, confianca, distancia, nota, type Pontos } from './niveis';
 import { montarRelatorio, precisaAssinar } from './relatorio';
 import { DIA, emRisco, lerSinais } from './seguranca';
-import { escolherPasso, guardarRelatorio, plano14 } from './plano';
+import { escolherPasso, guardarRelatorio, planoGratis } from './plano';
 import { registrarToque } from './toques';
 import { roteiro } from './trio';
 import type { Cena, Estado, Quem } from './tipos';
@@ -59,7 +59,7 @@ describe('conteúdo', () => {
     const nomes = { A: 'Lua', B: 'Teo' };
     const trio = roteiro({ grupo: 1, convidou: 'A', em: 0, aceito: true, passo: 0, falas: [] }, nomes, 'Rotina').map((x) => x.pergunta);
     const { bomSaber: _limites, ...aceite } = T.ACEITE;
-    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, trio]).match(/"[^"]+"/g)!;
+    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, trio]).match(/"[^"]+"/g)!;
     expect(textos.filter((t) => !conferirLinha(t).ok)).toEqual([]);
   });
 });
@@ -147,11 +147,11 @@ describe('casal', () => {
   });
   it('convite vale 7 dias, serve uma vez e o novo cancela o anterior', () => {
     const e = A.estadoInicial();
-    const c1 = A.criarConvite(e, AGORA);
+    const c1 = A.criarConvite(e, 'A', AGORA);
     expect(c1).toMatch(/^[A-Z]{6}$/);
     expect(A.conviteValido(e, c1.toLowerCase(), AGORA + 7 * DIA)).toBe(true);
     expect(A.conviteValido(e, c1, AGORA + 7 * DIA + 1)).toBe(false);
-    const c2 = A.criarConvite(e, AGORA);
+    const c2 = A.criarConvite(e, 'A', AGORA);
     expect(A.conviteValido(e, c1, AGORA)).toBe(c1 === c2);
     AMBOS.forEach((q) => A.confirmarVinculo(e, q, AGORA));
     expect(A.conviteValido(e, c2, AGORA)).toBe(false);
@@ -279,11 +279,14 @@ describe('relatório e cobrança', () => {
     expect(r.andouBem[0]).toBe('Vocês criaram 2 combinados juntos');
     expect(r.importantes).toHaveLength(1);
   });
-  it('a cobrança começa aos 14 dias do primeiro relatório, e só se estiver ligada', () => {
+  it('a cobrança só começa 7 dias depois do primeiro relatório, e só se estiver ligada', () => {
     const e = casal();
     e.casal.relatorios = [AGORA];
     expect(precisaAssinar(e, AGORA + 15 * DIA)).toBe(false);
     aplicarConfig({ assinatura: { ligada: true } });
+    expect(precisaAssinar(e, AGORA + 7 * DIA - 1)).toBe(false);
+    expect(precisaAssinar(e, AGORA + 7 * DIA)).toBe(true);
+    e.pessoas.B.semanaExtra = { dias: 7 };
     expect(precisaAssinar(e, AGORA + 14 * DIA - 1)).toBe(false);
     expect(precisaAssinar(e, AGORA + 14 * DIA)).toBe(true);
   });
@@ -417,7 +420,7 @@ describe('descobertas e celebrações', () => {
   it('sem o dado, usa outro texto e nunca mostra chaves', () => {
     for (let a = 0; a < 1; a += 0.05) {
       expect(sortear(A.novaPessoa(), 'relatorio', {}, a)!.i).toBeGreaterThanOrEqual(3);
-      expect(sortear(A.novaPessoa(), 'dias14', { temas: '2 temas' }, a)!.texto).not.toMatch(/[{}]/);
+      expect(sortear(A.novaPessoa(), 'balanco', { temas: '2 temas', total: '7' }, a)!.texto).not.toMatch(/[{}]/);
     }
   });
   it('cena difícil nunca vira conquista, e pergunta de segurança não entra', () => {
@@ -517,7 +520,7 @@ describe('contestação', () => {
   });
 });
 
-describe('plano dos 14 dias', () => {
+describe('plano do período grátis', () => {
   const pronto = () => {
     const e = casal();
     AMBOS.forEach((q) => responderTudo(e, q, 1, dez(3)));
@@ -529,14 +532,18 @@ describe('plano dos 14 dias', () => {
   };
   it('conta do primeiro relatório e espera quem se atrasa', () => {
     const e = pronto();
-    expect(plano14(e, 'A', AGORA)).toMatchObject({ dia: 1, total: 14, atual: undefined });
-    expect(plano14(e, 'A', AGORA + 2 * DIA)?.atual).toBe('tema2');
-    expect(plano14(e, 'A', AGORA + 9 * DIA)?.atual).toBe('tema2');
+    expect(planoGratis(e, 'A', AGORA)).toMatchObject({ dia: 1, total: 7, atual: undefined });
+    expect(planoGratis(e, 'A', AGORA)!.etapas.map((x) => x.id)).toEqual(['tema2', 'bom', 'balanco']);
+    expect(planoGratis(e, 'A', AGORA + 7 * DIA)).toBeNull();
+    e.pessoas.A.semanaExtra = { dias: 7 };
+    expect(planoGratis(e, 'A', AGORA)!.etapas.map((x) => x.id)).toEqual(['tema2', 'bom', 'relatorio', 'tema3', 'balanco']);
+    expect(planoGratis(e, 'A', AGORA + 2 * DIA)?.atual).toBe('tema2');
+    expect(planoGratis(e, 'A', AGORA + 9 * DIA)?.atual).toBe('tema2');
     responderTudo(e, 'A', 2, dez(3));
-    expect(plano14(e, 'A', AGORA + 9 * DIA)?.atual).not.toBe('tema2');
-    expect(plano14(e, 'A', AGORA + 14 * DIA)).toBeNull();
+    expect(planoGratis(e, 'A', AGORA + 9 * DIA)?.atual).not.toBe('tema2');
+    expect(planoGratis(e, 'A', AGORA + 14 * DIA)).toBeNull();
     A.alternarPausa(e, 'B');
-    expect(plano14(e, 'A', AGORA)).toBeNull();
+    expect(planoGratis(e, 'A', AGORA)).toBeNull();
   });
   it('no máximo 2 avisos do plano sem resposta e o teto escolhido no dia', () => {
     const e = pronto();
@@ -733,5 +740,62 @@ describe('widget', () => {
     expect(ler('modules/widget-sol-nuvem/ios/Caderno.swift')).toBe(ler('targets/widget/Caderno.swift'));
     const [comum, novo] = ['xml', 'xml-v36'].map((x) => ler(`modules/widget-sol-nuvem/android/src/main/res/${x}/widget_sol_nuvem.xml`).replace(/<!--.*?-->/s, ''));
     expect(novo).toBe(comum.replace('home_screen', 'home_screen|not_keyguard'));
+  });
+});
+
+describe('semana extra pelo convite', () => {
+  const caminho = (chegada: number) => {
+    const e = A.estadoInicial();
+    A.entrar(e, 'A', { estatisticas: false, percurso: false }, AGORA);
+    e.pessoas.A.apelido = 'Lua';
+    const c = A.criarConvite(e, 'A', AGORA);
+    A.copiarConvite(e, 'A', AGORA);
+    expect(A.conectar(e, 'A', c, AGORA)).toBe(false);
+    expect(A.conectar(e, 'B', c, AGORA + 20_000)).toBe(true);
+    A.entrar(e, 'B', { estatisticas: false, percurso: false }, chegada);
+    A.chegarNaPergunta(e, 'B', chegada);
+    expect(e.pessoas.B.semanaExtra).toBeUndefined();
+    e.pessoas.B.apelido = 'Teo';
+    A.chegarNaPergunta(e, 'B', chegada);
+    return e;
+  };
+  it('em até 1 minuto os dois ganham 7 dias; depois disso, nada muda', () => {
+    const e = caminho(AGORA + 60_000);
+    AMBOS.forEach((q) => expect(e.pessoas[q].semanaExtra).toEqual({ dias: 7 }));
+    expect(diasGratis(e)).toBe(14);
+    expect(diasGratis(caminho(AGORA + 60_001))).toBe(7);
+  });
+  it('copiar de novo ou criar outro link não recomeça, e o par nunca vê o prazo', () => {
+    const e = A.estadoInicial();
+    A.criarConvite(e, 'A', AGORA);
+    A.copiarConvite(e, 'A', AGORA);
+    A.criarConvite(e, 'A', AGORA + 30_000);
+    A.copiarConvite(e, 'A', AGORA + 30_000);
+    expect(A.restaDoMinuto(e, 'A', AGORA + 30_000)).toBe(30_000);
+    expect(A.restaDoMinuto(e, 'B', AGORA + 30_000)).toBeNull();
+  });
+  it('a oferta some com risco e pode ser desligada', () => {
+    const e = A.estadoInicial();
+    A.salvarChecagem(e, 'A', [true, false, false, false, false], AGORA);
+    expect(A.ofereceSemana(e, 'A')).toBe(false);
+    aplicarConfig({ convite: { semana: { ligada: false } } });
+    expect(A.ofereceSemana(e, 'B')).toBe(false);
+  });
+  it('conectar não permite os níveis; retirar apaga as respostas e mantém os dias', () => {
+    const e = caminho(AGORA + 50_000);
+    expect(e.casal.confirmou).toEqual({ A: false, B: false });
+    A.confirmarConexao(e, 'A');
+    expect(e.casal.ativo).toBe(false);
+    expect(A.conferirUso(e, 'B', AGORA + 59_000)).toBe(false);
+    expect(A.conferirUso(e, 'B', AGORA + 60_000)).toBe(true);
+    A.responder(e, 'B', 1, 1, { cena: 3, tipo: 'cena', posicao: 0, ms: 9000 }, AGORA + 61_000);
+    A.decidirUso(e, 'B', false, AGORA + 62_000);
+    expect(e.pessoas.B).toMatchObject({ grupos: {}, entrou: false, semanaExtra: { dias: 7 } });
+  });
+  it('quem recebe o link errado é tirado sem ver nada do casal', () => {
+    const e = caminho(AGORA + 50_000);
+    A.cancelarConvite(e);
+    expect(e.casal.conectou).toEqual({ A: false, B: false });
+    expect(A.conferirUso(e, 'A', AGORA + DIA)).toBe(false);
   });
 });

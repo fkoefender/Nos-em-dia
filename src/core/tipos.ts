@@ -58,6 +58,12 @@ export type Pessoa = {
   /** Próximo passo que a própria pessoa escolheu no fim da sessão. */
   proximo?: { passo: 'tema' | 'separada' | 'relatorio'; quando?: number };
   plano?: { feitas: string[]; temasNoInicio: number; semResposta: number };
+  /** Hora da primeira cópia do link do convite. Só quem copiou vê. Não recomeça. */
+  minuto?: { em: number; cumprido?: boolean };
+  /** Dias grátis ganhos pelo convite, uma vez por pessoa. Nunca são retirados. */
+  semanaExtra?: { dias: number; vista?: boolean };
+  /** Quem aceitou com o minuto correndo confirma depois desta hora se mantém o uso das respostas. */
+  conferirUso?: number;
   /** Falso quando a pessoa desliga movimento e vibração. */
   efeitos?: boolean;
   /** Textos de descoberta já mostrados, por ocasião. */
@@ -115,7 +121,10 @@ export type Trio = {
 };
 
 export type Casal = {
-  convite?: { codigo: string; em: number; usado: boolean };
+  convite?: { codigo: string; em: number; usado: boolean; de: Quem };
+  /** O par tocou em Conectar; quem convidou confirmou que é a pessoa certa. */
+  conectou: Record<Quem, boolean>;
+  /** Permissão, dada à parte, para o par ver os níveis do casal. */
   confirmou: Record<Quem, boolean>;
   ativo: boolean;
   desfeito: boolean;

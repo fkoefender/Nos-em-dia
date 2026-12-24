@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import * as A from '../core/acoes';
 import { rodadaPronta } from '../core/casal';
 import { inicioDoDia } from '../core/momentos';
-import { NOME_PASSO, escolherPasso, marcarEtapa, plano14, type EtapaPlano, type Passo } from '../core/plano';
+import { NOME_PASSO, escolherPasso, marcarEtapa, planoGratis, type EtapaPlano, type Passo } from '../core/plano';
 import { GRUPOS } from '../content/grupos';
 import { agendar } from '../nativo/avisos';
 import { Bloco, Botao, Campo, Escolha, T, Tela } from '../ui/base';
@@ -19,20 +19,20 @@ const MOTIVO: Record<EtapaPlano, [string, string, string]> = {
   bom: ['O que foi bom nesta semana?', 'Uma frase basta.', 'Escrever'],
   relatorio: ['O relatório da semana está pronto', 'Veja o que mudou e conversem, se quiserem.', 'Abrir o relatório'],
   tema3: ['Mais um tema e a situação dos pedidos', '10 perguntas, cerca de 10 minutos.', 'Responder'],
-  nossos14: ['Nossos 14 dias', 'O que vocês fizeram juntos até aqui.', 'Ver'],
+  balanco: ['Nossos primeiros dias', 'O que vocês fizeram juntos até aqui.', 'Ver'],
 };
 
 /** Cartão da tela inicial: um motivo de volta por vez, com a data final sempre à vista. */
 export function CartaoPlano() {
   const { e, eu, agora } = useLoja();
   const nav = useNavigation();
-  const p = plano14(e, eu, agora);
+  const p = planoGratis(e, eu, agora);
   if (!p) return null;
   const m = p.atual && MOTIVO[p.atual];
   const abrir = () => {
     if (p.atual === 'relatorio') nav.navigate('Casa', { aba: 'relatorio' });
     else if (p.atual === 'bom') nav.navigate('Bom');
-    else if (p.atual === 'nossos14') nav.navigate('Nossos14');
+    else if (p.atual === 'balanco') nav.navigate('Balanco');
     else {
       const g = GRUPOS.find((x) => !x.opcional && !rodadaPronta(e.pessoas[eu].grupos[x.id]));
       if (g) nav.navigate('Perguntas', { g: g.id });
@@ -79,20 +79,20 @@ export function Bom() {
   );
 }
 
-export function Nossos14() {
+export function Balanco() {
   const nav = useNavigation();
   const { e, eu, agora, agir } = useLoja();
-  const p = plano14(e, eu, agora);
+  const p = planoGratis(e, eu, agora);
   const casa = () => nav.navigate('Casa');
-  if (!p) return <Tela voltar={casa}><T>Esta página abre durante os 14 dias grátis.</T></Tela>;
+  if (!p) return <Tela voltar={casa}><T>Esta página abre durante os dias grátis.</T></Tela>;
   const juntos = GRUPOS.filter((g) => !g.opcional && e.casal.niveis[g.id]).length;
   const feitas = combinados(e);
   return (
     <Celebracao
-      o="dias14"
-      dados={{ temas: contar(juntos, 'tema', 'temas'), combinados: contar(feitas.length, 'combinado', 'combinados'), dias: p.dia > 1 ? String(p.dia - 1) : undefined }}
+      o="balanco"
+      dados={{ total: String(p.total), temas: contar(juntos, 'tema', 'temas'), combinados: contar(feitas.length, 'combinado', 'combinados'), dias: p.dia > 1 ? String(p.dia - 1) : undefined }}
       arte={<Entra de="dentro" ms={1200}><Desenho feitas={10} t={150} /></Entra>}
-      seguir={() => { agir((x) => marcarEtapa(x, eu, 'nossos14')); nav.navigate('Proximo'); }}
+      seguir={() => { agir((x) => marcarEtapa(x, eu, 'balanco')); nav.navigate('Proximo'); }}
     >
       <Entra espera={700}><Bloco fundo={cor.branco}><T tipo="titulo">{juntos} {juntos === 1 ? 'tema respondido' : 'temas respondidos'} pelos dois</T></Bloco></Entra>
       <Entra espera={900}><Bloco fundo={cor.branco}>

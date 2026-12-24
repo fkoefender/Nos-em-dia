@@ -6,7 +6,8 @@ export type Rotas = {
   Checagem: { g?: number };
   Resumo: { g: number };
   Login: { inicio?: boolean; volta?: boolean };
-  Convite: undefined;
+  Convite: { inicio?: boolean } | undefined;
+  Conectar: undefined;
   Casa: { aba?: 'inicio' | 'relatorio' | 'historia' | 'voce' } | undefined;
   Grupo: { g: number };
   Separada: { g: number };
@@ -19,7 +20,7 @@ export type Rotas = {
   Ativar: { passo?: 2 } | undefined;
   Proximo: undefined;
   Bom: undefined;
-  Nossos14: undefined;
+  Balanco: undefined;
 };
 declare global {
   namespace ReactNavigation {

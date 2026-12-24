@@ -1,21 +1,21 @@
 import { config } from './config';
-import { rodadaPronta, suspenso } from './casal';
+import { diasGratis, rodadaPronta, suspenso } from './casal';
 import { inicioDoDia } from './momentos';
 import { DIA } from './seguranca';
 import { GRUPOS } from '../content/grupos';
 import type { Estado, Quem } from './tipos';
 
-export type EtapaPlano = 'tema2' | 'bom' | 'relatorio' | 'tema3' | 'nossos14';
-export type Plano14 = { dia: number; total: number; ate: number; etapas: { id: EtapaPlano; em: number; feita: boolean }[]; atual?: EtapaPlano };
+export type EtapaPlano = 'tema2' | 'bom' | 'relatorio' | 'tema3' | 'balanco';
+export type PlanoGratis = { dia: number; total: number; ate: number; etapas: { id: EtapaPlano; em: number; feita: boolean }[]; atual?: EtapaPlano };
 
 /**
- * Os 14 dias grátis contam do primeiro relatório. O plano dá um motivo de volta por vez e
+ * Os dias grátis contam do primeiro relatório. O plano dá um motivo de volta por vez e
  * espera quem se atrasa: a etapa atual é sempre a primeira que falta, entre as que já chegaram.
  */
-export function plano14(e: Estado, q: Quem, agora: number): Plano14 | null {
+export function planoGratis(e: Estado, q: Quem, agora: number): PlanoGratis | null {
   const inicio = e.casal.relatorios[0];
   if (!e.casal.ativo || inicio === undefined || suspenso(e)) return null;
-  const total = config.assinatura.diasGratis;
+  const total = diasGratis(e);
   const zero = inicioDoDia(inicio);
   const noDia = (n: number) => {
     const d = new Date(zero);
@@ -32,19 +32,19 @@ export function plano14(e: Estado, q: Quem, agora: number): Plano14 | null {
     bom: !!p.plano?.feitas.includes('bom'),
     relatorio: !!p.plano?.feitas.includes('relatorio') || e.casal.relatorios.length > 1,
     tema3: temas >= base + 2,
-    nossos14: !!p.plano?.feitas.includes('nossos14'),
+    balanco: !!p.plano?.feitas.includes('balanco'),
   };
   const c = config.plano;
-  const domingo = [...Array(7)].map((_, i) => noDia(i + 2)).find((t) => new Date(t).getDay() === 0)!;
   const etapas = (
     [
       ['tema2', noDia(c.segundoTema)],
       ['bom', noDia(c.fraseBoa)],
-      ['relatorio', domingo],
+      ['relatorio', noDia(c.relatorio)],
       ['tema3', noDia(c.terceiroTema)],
-      ['nossos14', noDia(c.nossos14)],
+      ['balanco', noDia(total - c.balancoAntesDoFim)],
     ] as [EtapaPlano, number][]
   )
+    .filter(([, em]) => em <= noDia(total))
     .map(([id, em]) => ({ id, em, feita: feitas[id] }))
     .sort((a, b) => a.em - b.em);
   return { dia, total, ate: noDia(total), etapas, atual: etapas.find((x) => !x.feita && x.em <= agora)?.id };

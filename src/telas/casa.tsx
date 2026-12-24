@@ -4,15 +4,15 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GRUPOS, grupo } from '../content/grupos';
 import * as A from '../core/acoes';
-import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { diasGratis, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { conversaSobreAvisos } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
 import { montarRelatorio, precisaAssinar } from '../core/relatorio';
-import { NOME_PASSO, guardarRelatorio } from '../core/plano';
+import { NOME_PASSO, guardarRelatorio, planoGratis } from '../core/plano';
 import { agradecer, combinados, contar, lembrancas, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
-import { ATIVAR, ESPERA } from '../content/textos';
+import { ATIVAR, ESPERA, SEMANA_CONVITE } from '../content/textos';
 import { DESCOBERTAS } from '../content/descobertas';
 import type { Desejo } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
@@ -23,6 +23,7 @@ import type { Rotas } from '../ui/rotas';
 import { dataCurta, diaHora, mesDe } from '../ui/tempo';
 import { cor, LARGURA } from '../ui/tema';
 import { CartaoPlano } from './plano';
+import { CartaoUso } from './vinculo';
 import { Voce } from './voce';
 
 const ABAS = [
@@ -107,7 +108,17 @@ function Inicio() {
   const destaque = visoes.find((x) => x.g.id === ver) ?? comNivel[0] ?? visoes[0];
   const trio = A.trioAtual(e, agora);
   const pedidos = fora ? [] : A.pedidosAbertos(e, agora).filter((x) => (x.situacao === 'enviado' ? x.de === par : x.de === eu));
-  const vencido = e.casal.convite && agora - e.casal.convite.em > config.convite.dias * 86_400_000;
+  const conv = e.casal.convite;
+  const vencido = !!conv && agora - conv.em > config.convite.dias * 86_400_000;
+  const conectados = e.casal.conectou.A && e.casal.conectou.B;
+  const recebi = config.previa && !!conv && conv.de === par && !conv.usado && !vencido;
+  const estadoConvite = conectados
+    ? e.casal.confirmou[eu] ? ['Vocês estão conectados', 'Ver a conexão'] : ['Vocês estão conectados', 'Permitir os níveis do casal']
+    : e.casal.conectou[eu] ? ['Vocês estão quase conectados', 'Ver a conexão']
+    : e.casal.conectou[par] ? [`${e.pessoas[par].apelido || 'Alguém'} entrou pelo seu convite`, 'Confirmar que é meu par']
+    : recebi ? ['Você recebeu um convite', 'Ver o convite']
+    : conv?.de === eu ? [vencido ? 'O convite venceu' : 'Convite enviado', 'Ver o convite']
+    : ['O retrato do casal precisa dos dois', 'Convidar meu par'];
 
   const calma = semFesta(e, eu, agora);
   const fechado = (x: (typeof visoes)[number]) => !calma && retratoFechado(p, x.g.id, x.v);
@@ -130,12 +141,20 @@ function Inicio() {
         ) : (
           <>
             <Circulos visao={{ situacao: 'comecar' }} largura={220} />
-            <T tipo="titulo" style={{ textAlign: 'center' }}>{e.casal.confirmou[eu] ? (vencido ? 'O convite venceu' : 'Convite enviado') : 'O retrato do casal precisa dos dois'}</T>
+            <T tipo="titulo" style={{ textAlign: 'center' }}>{estadoConvite[0]}</T>
             <T style={{ textAlign: 'center' }}>Enquanto isso, as perguntas, seu resumo e sua história já funcionam só para você.</T>
-            <Botao texto={e.casal.confirmou[eu] ? 'Ver o convite' : e.casal.confirmou[par] ? 'Tenho um código' : 'Convidar meu par'} onPress={() => nav.navigate('Convite')} />
+            <Botao texto={estadoConvite[1]} onPress={() => nav.navigate(recebi ? 'Conectar' : 'Convite')} />
           </>
         )}
       </View>
+
+      {p.semanaExtra && !p.semanaExtra.vista ? (
+        <Bloco fundo={cor.solClaro}>
+          <T tipo="sub">{SEMANA_CONVITE.ganharam(p.semanaExtra.dias)}</T>
+          <Botao jeito="contorno" texto="Fechar" onPress={() => agir((x) => void (x.pessoas[eu].semanaExtra!.vista = true))} />
+        </Bloco>
+      ) : null}
+      {A.conferirUso(e, eu, agora) ? <CartaoUso /> : null}
 
       {p.checagemPendente || (!p.checagens.length && rodadaPronta(p.grupos[1])) ? (
         <Bloco>
@@ -174,7 +193,7 @@ function Inicio() {
           <Botao jeito="contorno" texto="Fechar" onPress={() => agir((x) => void (x.casal.pedidos.find((y) => y.id === obrigado.id)!.obrigado!.visto = true))} />
         </Bloco>
       ) : null}
-      {!ativo && e.casal.confirmou[eu] ? (
+      {!ativo && (conv?.de === eu || e.casal.conectou[eu]) ? (
         <Descoberta o="espera">
           <Botao jeito="contorno" texto="Responder só para mim" onPress={() => nav.navigate('Momentos')} />
         </Descoberta>
@@ -322,7 +341,7 @@ function Relatorio() {
     return (
       <Tela>
         <T tipo="titulo">Querem continuar com os relatórios?</T>
-        <T>Os primeiros 14 dias foram grátis. Nada é cobrado sem você escolher assinar.</T>
+        <T>Os primeiros {diasGratis(e)} dias foram grátis. Nada é cobrado sem você escolher assinar.</T>
         <T>R$ [valor] por mês, para os dois. Renova todo mês até você cancelar, nos ajustes da loja. Desistiu em até 7 dias? Devolvemos tudo.</T>
         <T>O que já foi salvo continua visível, com ou sem assinatura.</T>
       </Tela>
@@ -390,7 +409,7 @@ function Relatorio() {
       </Bloco>
       <Botao texto="Guardar relatório de hoje" onPress={() => { agir((s, em) => guardarRelatorio(s, em)); nav.navigate('Proximo'); }} />
       <T tipo="pequeno">
-        {e.casal.relatorios.length ? `Guardados: ${e.casal.relatorios.slice(-4).map(dataCurta).join(', ')}. ` : ''}Um relatório novo chega aos domingos, às 18h. Você pode gerar outro quando quiser.
+        {e.casal.relatorios.length ? `Guardados: ${e.casal.relatorios.slice(-4).map(dataCurta).join(', ')}. ` : ''}{planoGratis(e, eu, agora) ? 'O próximo relatório da semana chega 7 dias depois do primeiro.' : 'Um relatório novo chega aos domingos, às 18h.'} Você pode gerar outro quando quiser.
       </T>
     </Tela>
   );

@@ -11,3 +11,5 @@ export const diaHora = (em: number) => {
 export const mesDe = (em: number) => MESES[new Date(em).getMonth()];
 /** 7.5 vira 7h30. */
 export const horaCurta = (h: number) => `${Math.floor(h)}h${h % 1 ? String(Math.round((h % 1) * 60)).padStart(2, '0') : ''}`;
+
+export const porExtenso = (seg: number) => (seg % 60 ? `${seg} segundos` : seg === 60 ? '1 minuto' : `${seg / 60} minutos`);

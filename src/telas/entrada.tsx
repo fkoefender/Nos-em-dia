@@ -1,24 +1,30 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ACEITE, ESPERA, NOME_APP, PERMISSOES, PROTECAO, SOBRE_O_PAR, CONVITE } from '../content/textos';
+import { ACEITE, CONVITE, ESPERA, NOME_APP, PAGINA_CONVITE, PERMISSOES, PROTECAO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
+import { diasGratis } from '../core/casal';
 import { config } from '../core/config';
-import { Bloco, Botao, Circulos, Escolha, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
+import { porExtenso } from '../ui/tempo';
 import { cor } from '../ui/tema';
 
 export function Entrada() {
   const nav = useNavigation();
-  const { trocarTudo, e, eu, par } = useLoja();
+  const { trocarTudo, e, par, agora } = useLoja();
   const [viu, setViu] = useState(false);
   const [idade, setIdade] = useState(false);
-  const convidada = !viu && !!e.casal.convite && !e.casal.convite.usado && e.casal.confirmou[par] && !e.casal.confirmou[eu];
+  const conv = e.casal.convite;
+  const convidada = config.previa && !viu && conv?.de === par && A.conviteValido(e, conv.codigo, agora);
   if (convidada) {
     return (
-      <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Continuar" onPress={() => setViu(true)} />}>
-        <Circulos visao={{ situacao: 'comecar' }} largura={220} />
-        <T tipo="grande">{e.pessoas[par].apelido} convidou você</T>
+      <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Baixar o app" onPress={() => { setViu(true); nav.navigate('Conectar'); }} />}>
+        <T tipo="pequeno">Na prévia: esta é a página que abre pelo link do convite.</T>
+        <Circulos visao={{ situacao: 'comecar' }} largura={200} />
+        <T tipo="grande">Você recebeu um convite para o {NOME_APP}</T>
+        <T>{PAGINA_CONVITE.texto(diasGratis(e))}</T>
+        {A.restaDoMinuto(e, par, agora) ? <Bloco fundo={cor.solClaro}><T>{PAGINA_CONVITE.extra(porExtenso(config.convite.semana.segundos), config.convite.semana.dias)}</T></Bloco> : null}
         {CONVITE.oQueE.map((t) => (
           <T key={t}>{t}</T>
         ))}
@@ -31,6 +37,7 @@ export function Entrada() {
       rodape={
         <>
           <Botao texto={ACEITE.botao} desligado={!idade} onPress={() => nav.navigate('Permissoes')} />
+          <Botao jeito="texto" texto="Recebi um convite" onPress={() => nav.navigate('Conectar')} />
           {config.previa ? (
             <Botao
               jeito="texto"
@@ -65,14 +72,29 @@ export function Entrada() {
 
 export function Permissoes() {
   const nav = useNavigation();
-  const { eu, agir } = useLoja();
+  const { e, eu, p, agir } = useLoja();
+  const conectada = e.casal.conectou[eu];
+  const [nome, setNome] = useState(p.apelido);
   const [m, setM] = useState({ resultado: false, estatisticas: false, percurso: false });
   const comecar = () => {
-    agir((e, agora) => A.entrar(e, eu, { estatisticas: m.estatisticas, percurso: m.percurso }, agora));
-    nav.reset({ index: 0, routes: [{ name: 'Casa' }, { name: 'Perguntas', params: { g: 1 } }] });
+    agir((x, agora) => {
+      A.entrar(x, eu, { estatisticas: m.estatisticas, percurso: m.percurso }, agora);
+      if (!conectada) return;
+      x.pessoas[eu].apelido = nome.trim();
+      A.chegarNaPergunta(x, eu, agora);
+    });
+    const perguntas = { name: 'Perguntas', params: { g: 1 } } as const;
+    // Quem não veio por convite pode chamar o par já ao chegar às perguntas.
+    nav.reset(conectada || e.casal.convite ? { index: 1, routes: [{ name: 'Casa' }, perguntas] } : { index: 2, routes: [{ name: 'Casa' }, perguntas, { name: 'Convite', params: { inicio: true } }] });
   };
   return (
-    <Tela voltar rodape={<Botao texto="Ir para a primeira pergunta" desligado={!m.resultado} onPress={comecar} />}>
+    <Tela voltar rodape={<Botao texto="Ir para a primeira pergunta" desligado={!m.resultado || (conectada && !nome.trim())} onPress={comecar} />}>
+      {conectada ? (
+        <>
+          <T tipo="titulo">Como seu par chama você?</T>
+          <Campo rotulo="Seu nome ou apelido" valor={nome} mudar={setNome} dica="Seu nome ou apelido" linhas={1} maximo={20} />
+        </>
+      ) : null}
       <T tipo="titulo">Três permissões, você escolhe</T>
       <T>Só a primeira é necessária. Quem não marcar as outras usa o app normalmente.</T>
       <T tipo="forte">Necessária</T>

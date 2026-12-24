@@ -22,13 +22,21 @@ App para casais, iPhone e Android, feito com Expo (React Native) e TypeScript.
 - Dados do par: até os dois aceitarem, respostas só no aparelho, com cópia de segurança opcional e cifrada com chave que a empresa não tem; o servidor só calcula depois do aceite dos dois. À empresa de IA nunca vão apelido, login, checagem de segurança, respostas do par nem o código do painel
 - Baixar os próprios dados em arquivo (hoje só aparecem na tela) e a pergunta depois de 12 meses sem uso
 - No servidor, a limpeza por prazo (`config.retencao`) precisa rodar na data, mesmo com o app fechado
-- Relatório individual e os 14 dias de quem ainda está sem o par: hoje o plano começa só com o casal vinculado
-- Login real, assinatura, sinal de idade das lojas, widget e trava por rosto ou digital
+- Relatório individual e os dias grátis de quem ainda está sem o par: hoje o plano começa só com o casal vinculado
+- Login real, assinatura, sinal de idade das lojas e trava por rosto ou digital
 - Agente de IA que responde a quem contesta (hoje a conversa usa perguntas prontas, e o pedido fica só no aparelho)
 - Pergunta "Gostei / Não gostei" por sessão, para medir as descobertas
 - Painel da equipe, contador anônimo do teste grátis e comparação de versões
 - Filtro de saúde, religião e vida sexual no texto livre: hoje saem só contatos e o apelido do par
 - Teste em aparelho real. No Android, o botão da notificação abre o app em vez de exigir desbloqueio no próprio aviso
+- Convite entre dois celulares: página do link (`config.convite.pagina`), código entregue pela Play Store (Install Referrer) e conferência do minuto no servidor. Falha da página ou do servidor durante o minuto conta como prazo cumprido. Totais por passo do convite, sem ligar a quem convidou. Nunca identificar alguém pelo aparelho ou pela internet
+
+## Widget de sol e nuvem
+
+- Android: `modules/widget-sol-nuvem/android`. iPhone (iOS 17 ou mais novo): `targets/widget` e `modules/widget-sol-nuvem/ios`
+- O toque fica no aparelho e entra no app quando ele abre. O widget nunca mostra a resposta
+- Conferido sem aparelho: `expo prebuild` nos dois sistemas; recursos do Android ligados com aapt2; `Caderno.kt` e `SolNuvemWidget.kt` compilados contra o Android 16
+- Não conferido: `WidgetSolNuvemModule.kt` e todo o Swift nunca foram compilados, e o widget nunca rodou em aparelho nem simulador. Para o iPhone falta também `ios.appleTeamId`
 
 ## Descobertas e celebrações
 
