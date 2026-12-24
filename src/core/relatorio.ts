@@ -51,11 +51,15 @@ const passoEm = (e: Estado, g: number, em: number) => medidasDe(e, g, em).at(-1)
 /** Escolha de comparar cada tema com o primeiro retrato dele, e não com um dia. */
 export const COMECO = 0;
 
-/** Como cada tema estava naquele dia e como está hoje. Só entram temas com nível hoje. */
-export function compararCom(e: Estado, em: number, agora: number): { grupo: number; nome: string; antes?: Passo; hoje: Passo }[] {
-  return GRUPOS.flatMap((g) => {
+export type Comparado = { grupo: number; nome: string; antes?: Passo; hoje?: Passo; /** Quando foi a medição de cada lado. */ antesEm?: number; hojeEm?: number; rotulo: string };
+/** Como cada tema estava naquele dia e como está hoje. Entram todos, mesmo os que ainda não têm nível. */
+export function compararCom(e: Estado, em: number, agora: number): Comparado[] {
+  if (!e.casal.ativo || suspenso(e)) return [];
+  return GRUPOS.map((g) => {
     const v = visaoDoGrupo(e, g.id, agora);
-    return v.situacao === 'nivel' ? [{ grupo: g.id, nome: g.nome, antes: em === COMECO ? medidasDe(e, g.id)[0]?.passo : passoEm(e, g.id, em), hoje: v.passo! }] : [];
+    const medidas = v.situacao === 'nivel' ? medidasDe(e, g.id) : [];
+    const antes = em === COMECO ? medidas[0] : medidas.findLast((m) => m.em <= em);
+    return { grupo: g.id, nome: g.nome, antes: antes?.passo, antesEm: antes?.em, hoje: v.passo, hojeEm: medidas.at(-1)?.em, rotulo: v.situacao === 'comecar' ? 'Ainda sem medição' : v.rotulo };
   });
 }
 

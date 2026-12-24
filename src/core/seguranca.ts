@@ -23,7 +23,7 @@ export function emRisco(p: Pessoa): boolean {
 }
 
 /**
- * As perguntas aparecem a cada abertura, então só fica o que ainda conta para `emRisco`:
+ * A pessoa pode responder quantas vezes quiser, então só fica o que ainda conta para `emRisco`:
  * sem risco, uma linha; com risco, a última vez e as checagens limpas que já valem.
  */
 export function enxugarChecagens(p: Pessoa): void {

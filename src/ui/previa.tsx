@@ -8,7 +8,6 @@ import { rodadaPronta } from '../core/casal';
 import { marcarVisto } from '../core/descobertas';
 import { DIA } from '../core/seguranca';
 import type { Estado, Quem } from '../core/tipos';
-import { abreComPerguntas } from './abertura';
 import { Botao, T } from './base';
 import { useLoja } from './loja';
 import type { Rotas } from './rotas';
@@ -20,7 +19,7 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
   const margem = useSafeAreaInsets();
   const [aberto, setAberto] = useState(false);
   const nome = (q: Quem) => e.pessoas[q].apelido || (q === 'A' ? 'Primeira pessoa' : 'Segunda pessoa');
-  const ir = (...nomes: ('Casa' | 'Entrada' | 'Checagem')[]) => nav.dispatch(CommonActions.reset({ index: nomes.length - 1, routes: nomes.map((name) => ({ name })) }));
+  const ir = (...nomes: ('Casa' | 'Entrada')[]) => nav.dispatch(CommonActions.reset({ index: nomes.length - 1, routes: nomes.map((name) => ({ name })) }));
   // A projeção da simulação troca o estado inteiro por um evento da página e escolhe a aba. Só existe na prévia.
   useEffect(() => {
     if (typeof window === 'undefined' || !window.addEventListener) return;
@@ -43,9 +42,7 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
       A.juntarNaPrevia(x, em);
       x.ativa = par;
     });
-    // Trocar é pegar o outro celular: a primeira vez conta como abrir o app nele.
     if (!e.pessoas[par].entrou) ir('Entrada');
-    else if (abreComPerguntas(par)) ir('Casa', 'Checagem');
     else ir('Casa');
   };
   const preencher = (perfil: A.Perfil) => {
@@ -81,7 +78,7 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
             <T>Nada disso existe no app final. As respostas são inventadas e ficam só neste aparelho.</T>
             <T tipo="forte">Preencher o próximo tema pelos dois, com resultado:</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {([['alinhados', 'Alinhados'], ['afastando', 'Se afastando'], ['desalinhados', 'Desalinhados'], ['fronteira', 'Falta confirmar']] as [A.Perfil, string][]).map(([p, t]) => (
+              {([['alinhados', 'Alinhados'], ['alinhando', 'Alinhando'], ['desalinhando', 'Desalinhando'], ['desalinhados', 'Desalinhados'], ['fronteira', 'Falta confirmar']] as [A.Perfil, string][]).map(([p, t]) => (
                 <Botao key={p} jeito="contorno" texto={t} onPress={() => preencher(p)} />
               ))}
             </View>

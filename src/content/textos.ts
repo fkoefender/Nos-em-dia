@@ -81,11 +81,13 @@ export const CONTATOS = [
 
 export const SIGNIFICADO = {
   alinhados: 'Os dois estão bem e contam a mesma história.',
-  alinhando: 'Ainda há diferenças, e vocês estão se aproximando.',
-  desalinhando: 'Ainda há base, mas algo está perdendo força.',
-  afastando: 'Há base, e há pontos para conversar. A direção aparece quando vocês refizerem o tema.',
+  alinhando: 'Ainda há diferenças, e a base de vocês aparece mais.',
+  desalinhando: 'Ainda há base, e há pontos pedindo conversa.',
   desalinhados: 'Pelo menos uma pessoa está mal, ou os dois vivem relações diferentes.',
 };
+
+/** Sem medição anterior não há subida nem queda: diz só de que lado o tema está. */
+export const PRIMEIRA_MEDICAO = (lado: string, meio: boolean) => `Primeira medição${meio ? `: vocês estão mais perto de ${lado}` : ''}. O movimento aparece quando vocês refizerem o tema.`;
 
 /** Quando as respostas não bastam para ter certeza do nível. */
 export const FALTA_CONFIRMAR = {
@@ -273,6 +275,10 @@ export const CREDITOS = {
 };
 
 /** Aviso aprovado (24/12/2026): aparece antes da primeira pergunta e durante a espera. */
+/** Igual para os dois, para ninguém descobrir quem falta. */
+export const PODE_FALTAR = 'O resultado do casal ainda não apareceu. Pode faltar uma resposta de um de vocês, em um tema ou em Ajuda.';
+/** Só dentro de Ajuda e igual para todos. Não diz a regra da volta, para não indicar o que o par respondeu. */
+export const AJUDA_VOLTA = 'Se o resultado do casal não está disponível, você pode responder de novo aqui. Ele pode levar alguns dias para voltar.';
 export const ESPERA = 'O resultado do casal aparece quando os dois terminam. Cada um responde no seu tempo.';
 
 export const PERMISSAO_MOMENTOS = 'Aceito que o app guarde quando marco sol ou nuvem, que dizem se me sinto amado(a) na relação, para montar o mapa da minha semana e escolher quando me perguntar. Meu par não vê. Posso retirar esta permissão quando quiser.';

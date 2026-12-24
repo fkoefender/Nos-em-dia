@@ -28,7 +28,7 @@ export function EsperaConversa({ vez, usar, prontas }: { vez: Exclude<Vez, { pod
         <T tipo="titulo">{CONVERSA.acabouGratis}</T>
         <Botao jeito="contorno" texto="Responder às 5 perguntas" onPress={prontas} />
         <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
-        <Botao jeito="contorno" texto="Preciso de ajuda agora" onPress={() => nav.navigate('Contatos')} />
+        <Botao jeito="contorno" sigiloso texto="Preciso de ajuda agora" onPress={() => nav.navigate('Contatos')} />
       </>
     );
   }
@@ -53,7 +53,7 @@ export function EsperaConversa({ vez, usar, prontas }: { vez: Exclude<Vez, { pod
       ) : (
         <Botao jeito="contorno" texto="Usar 1 crédito agora" onPress={() => (saldo(p) ? usar() : nav.navigate('Creditos'))} />
       )}
-      <Botao jeito="contorno" texto="Preciso de ajuda agora" onPress={() => nav.navigate('Contatos')} />
+      <Botao jeito="contorno" sigiloso texto="Preciso de ajuda agora" onPress={() => nav.navigate('Contatos')} />
       <Bloco fundo={cor.ceuClaro}>
         <T>{CONVERSA.prontas}</T>
         <Botao jeito="contorno" texto="Responder às 5 perguntas" onPress={prontas} />

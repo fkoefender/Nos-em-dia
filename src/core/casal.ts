@@ -1,18 +1,17 @@
 import { grupo } from '../content/grupos';
 import { config } from './config';
-import { alinhamento, calcular, confianca, emComum, lerRevisao, nota, pontos, destravar } from './niveis';
+import { alinhamento, calcular, confianca, emComum, ladoDoMeio, lerRevisao, nota, pontos, destravar } from './niveis';
 import { DIA, emRisco } from './seguranca';
 import type { Estado, GrupoPessoa, Nivel, Passo, Publicado, Quem, Rodada } from './tipos';
 
 export const QUEM: Quem[] = ['A', 'B'];
 /** Um texto só para todos os motivos: segurança, pausa ou vínculo em espera. */
 export const NAO_DISPONIVEL = 'Não disponível agora';
-export const NAO_DISPONIVEL_EXPLICA = 'O resultado do casal não está disponível agora. Cada um pode seguir no modo separado.';
+export const NAO_DISPONIVEL_EXPLICA = 'Pode ser uma pausa, uma resposta que falta, em um tema ou em Ajuda, ou uma conferência do app. Cada um pode seguir no modo separado.';
 
 export const NOME_NIVEL: Record<Passo, string> = {
   alinhados: 'Alinhados',
   alinhando: 'Alinhando',
-  afastando: 'Se afastando',
   desalinhando: 'Desalinhando',
   desalinhados: 'Desalinhados',
 };
@@ -23,18 +22,18 @@ export type Medida = { em: number; nivel: Nivel; passo: Passo; versao?: number; 
 
 /**
  * Cada nível já publicado de um tema, do mais antigo ao mais novo. No meio do caminho, o tema está Alinhando se subiu e
- * Desalinhando se caiu; sem mudança, segue para onde ia. A primeira medição e a revista não têm direção.
+ * Desalinhando se caiu; sem mudança, segue para onde ia. Sem medição anterior, vale o lado de que ele está mais perto.
  */
 export function medidasDe(e: Estado, g: number, ate = Infinity): Medida[] {
   const l: Medida[] = [];
-  let lado: 1 | 0 | -1 = 0;
+  let lado: 1 | -1 | 0 = 0;
   for (const h of e.casal.historico.filter((x) => x.grupo === g && x.em <= ate).sort((a, b) => a.em - b.em)) {
     const antes = l.at(-1);
     const compara = antes && !h.revisao && antes.versao === h.versao;
     const rumo = compara ? (Math.sign(PESO[h.nivel] - PESO[antes.nivel]) || h.rumo || 0) as 1 | 0 | -1 : 0;
     // Rever respostas corrige a mesma medição, então não conta como subida nem queda.
-    lado = rumo || (antes?.nivel === h.nivel ? lado : 0);
-    l.push({ em: h.em, nivel: h.nivel, versao: h.versao, revisao: h.revisao, rumo, passo: h.nivel === 'afastando' && lado ? (lado > 0 ? 'alinhando' : 'desalinhando') : h.nivel });
+    lado = rumo || (antes?.nivel === h.nivel ? lado : 0) || h.lado || -1;
+    l.push({ em: h.em, nivel: h.nivel, versao: h.versao, revisao: h.revisao, rumo, passo: h.nivel !== 'afastando' ? h.nivel : lado > 0 ? 'alinhando' : 'desalinhando' });
   }
   return l;
 }
@@ -97,7 +96,7 @@ export function recalcular(e: Estado, g: number, agora: number): void {
     alinhamento: confirmar ? anterior?.alinhamento : forca,
   };
   e.casal.niveis[g] = publicado;
-  if (!confirmar) e.casal.historico.push({ grupo: g, nivel, em: agora, versao: grupo(g).perguntas.reduce((s, q) => s + q.versao, 0), ...(marco && QUEM.some((q) => comum.rodadas[q] <= marco[q]) ? { revisao: true } : {}), ...(Math.abs(mudou) >= config.rumoPontos ? { rumo: mudou > 0 ? 1 : -1 } : {}) });
+  if (!confirmar) e.casal.historico.push({ grupo: g, nivel, em: agora, versao: grupo(g).perguntas.reduce((s, q) => s + q.versao, 0), ...(marco && QUEM.some((q) => comum.rodadas[q] <= marco[q]) ? { revisao: true } : {}), ...(Math.abs(mudou) >= config.rumoPontos ? { rumo: mudou > 0 ? 1 : -1 } : {}), ...(nivel === 'afastando' ? { lado: ladoDoMeio(pa, pb) } : {}) });
 }
 
 export function suspenso(e: Estado): boolean {
@@ -129,7 +128,7 @@ export function visaoDoGrupo(e: Estado, g: number, agora: number): VisaoGrupo {
   if (p.estado === 'sem_nivel' || !p.nivel) return { situacao: 'sem_nivel', rotulo: 'Sem nível', em: p.em };
   if (p.estado === 'a_confirmar') return { situacao: 'a_confirmar', rotulo: 'Falta confirmar', em: p.em };
   const ultima = medidasDe(e, g).at(-1);
-  const passo = ultima?.nivel === p.nivel ? ultima.passo : p.nivel;
+  const passo = ultima?.nivel === p.nivel ? ultima.passo : p.nivel === 'afastando' ? 'desalinhando' : p.nivel;
   return {
     situacao: 'nivel',
     rotulo: NOME_NIVEL[passo],

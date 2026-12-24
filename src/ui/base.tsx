@@ -50,9 +50,10 @@ export function T({ tipo = 'corpo', children, style }: { tipo?: Tipo; children: 
   );
 }
 
-export function Botao({ texto, onPress, jeito = 'cheio', desligado, style, leitura }: { texto: string; onPress: () => void; jeito?: 'cheio' | 'contorno' | 'texto'; desligado?: boolean; /** Nome para leitor de tela, quando o texto sozinho não basta. */ leitura?: string; style?: StyleProp<ViewStyle> }) {
+export function Botao({ texto, onPress, jeito = 'cheio', desligado, style, leitura, sigiloso }: { /** O toque não entra no registro. */ sigiloso?: boolean; texto: string; onPress: () => void; jeito?: 'cheio' | 'contorno' | 'texto'; desligado?: boolean; /** Nome para leitor de tela, quando o texto sozinho não basta. */ leitura?: string; style?: StyleProp<ViewStyle> }) {
   return (
     <Toque
+      sigiloso={sigiloso}
       accessibilityRole="button"
       accessibilityLabel={leitura}
       accessibilityState={{ disabled: !!desligado }}
@@ -105,9 +106,9 @@ export function Bloco({ children, fundo, style }: { children: ReactNode; fundo?:
   return <View style={[s.bloco, fundo ? { backgroundColor: fundo } : { borderWidth: 1, borderColor: cor.linha }, style]}>{children}</View>;
 }
 
-export function Linha({ titulo, detalhe, onPress, esquerda }: { titulo: string; detalhe?: string; onPress: () => void; esquerda?: ReactNode }) {
+export function Linha({ titulo, detalhe, onPress, esquerda, sigiloso }: { sigiloso?: boolean; titulo: string; detalhe?: string; onPress: () => void; esquerda?: ReactNode }) {
   return (
-    <Toque tipo="link" accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.linha, pressed && { backgroundColor: cor.ceuClaro }]}>
+    <Toque tipo="link" sigiloso={sigiloso} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.linha, pressed && { backgroundColor: cor.ceuClaro }]}>
       {esquerda}
       <View style={{ flex: 1 }}>
         <T tipo="forte">{titulo}</T>
@@ -125,9 +126,9 @@ let proximoId = 0;
 export function Circulos({ visao, largura = 220 }: { visao: Pick<VisaoGrupo, 'situacao' | 'passo'>; largura?: number }) {
   const [id] = useState(() => `c${proximoId++}`);
   const cheio = visao.situacao === 'nivel';
-  const meio = cheio ? { alinhados: 17, alinhando: 26, afastando: 32, desalinhando: 37, desalinhados: 47 }[visao.passo!] : 27;
+  const meio = cheio ? { alinhados: 17, alinhando: 26, desalinhando: 37, desalinhados: 47 }[visao.passo!] : 27;
   const [xa, xb, r] = [90 - meio, 90 + meio, 38];
-  const rotulo = cheio ? { alinhados: 'Dois círculos bem sobrepostos', alinhando: 'Dois círculos se juntando', afastando: 'Dois círculos que se tocam em parte', desalinhando: 'Dois círculos que mal se tocam', desalinhados: 'Dois círculos separados' }[visao.passo!] : 'Dois círculos em contorno';
+  const rotulo = cheio ? { alinhados: 'Dois círculos bem sobrepostos', alinhando: 'Dois círculos se juntando', desalinhando: 'Dois círculos que mal se tocam', desalinhados: 'Dois círculos separados' }[visao.passo!] : 'Dois círculos em contorno';
   const traco = visao.situacao === 'a_confirmar' ? '5 5' : undefined;
   return (
     <Svg width={largura} height={largura * 0.45} viewBox="0 0 180 81" accessibilityLabel={rotulo}>

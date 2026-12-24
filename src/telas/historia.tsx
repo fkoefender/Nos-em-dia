@@ -7,7 +7,7 @@ import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaPronta, suspe
 import { combinados, lembrancas } from '../core/descobertas';
 import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
 import { medirCasal } from '../core/medicao';
-import { antesEHoje, COMECO, compararCom, datasParaComparar, semanasDeMomentos, type Mudanca } from '../core/relatorio';
+import { antesEHoje, COMECO, compararCom, datasParaComparar, semanasDeMomentos, type Comparado as TemaComparado, type Mudanca } from '../core/relatorio';
 import { diasDeHistorico, planoDoCasal } from '../core/assinatura';
 import { DIA } from '../core/seguranca';
 import type { Desejo, Passo } from '../core/tipos';
@@ -15,7 +15,7 @@ import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } fr
 import { useLoja } from '../ui/loja';
 import { TodosAndando } from '../ui/grafico';
 import { Descoberta } from '../ui/prazer';
-import { dataCurta, mesDe } from '../ui/tempo';
+import { dataCurta, diaMes, semanaOuMais, mesDe } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
 
@@ -76,16 +76,21 @@ export function SolENuvem({ sol, nuvem }: { sol: number; nuvem: number }) {
   );
 }
 
-/** O nível de um tema em dois momentos, lado a lado. */
-export function Mudou({ x, quando = 'Antes' }: { x: { nome: string; antes?: Passo; hoje: Passo }; quando?: string }) {
+/** A posição de um tema em dois momentos, lado a lado, com a data de cada um. */
+function Comparado({ x, agora, em }: { x: TemaComparado; agora: number; em: number }) {
+  const lados = [
+    { quando: em === COMECO ? (x.antesEm ? `No começo, ${diaMes(x.antesEm)}` : 'No começo') : diaMes(em), n: x.antes, sem: 'Ainda sem medição' },
+    { quando: x.hojeEm ? semanaOuMais(x.hojeEm, agora) : 'Agora', n: x.hoje, sem: x.rotulo },
+  ];
   return (
     <View style={{ gap: 6 }}>
       <T tipo="forte">{x.nome}</T>
       <View style={{ flexDirection: 'row', gap: 20 }}>
-        {([[quando, x.antes], ['Hoje', x.hoje]] as const).map(([t, n]) => (
-          <View key={t} style={{ flex: 1 }}>
+        {lados.map(({ quando, n, sem }, k) => (
+          <View key={k} style={{ flex: 1 }}>
             <Circulos visao={n ? { situacao: 'nivel', passo: n } : { situacao: 'comecar' }} largura={76} />
-            <T tipo="pequeno">{t}: {n ? NOME_NIVEL[n] : 'sem nível ainda'}</T>
+            <T tipo="forte" style={{ fontSize: 15 }}>{n ? NOME_NIVEL[n] : sem}</T>
+            <T tipo="pequeno">{quando}</T>
           </View>
         ))}
       </View>
@@ -104,9 +109,9 @@ function Comparar() {
   const opcoes = planoDoCasal(e, agora)?.plano === 'essencial' ? datas : desdeOComeco ? [COMECO, ...datas] : [datas.at(-1)!, ...datas.slice(0, -1)];
   const em = escolhida ?? opcoes[0];
   const temas = compararCom(e, em, agora);
-  const mudaram = temas.filter((x) => x.antes && x.antes !== x.hoje);
-  const novos = temas.filter((x) => !x.antes);
-  const iguais = temas.filter((x) => x.antes === x.hoje);
+  // Primeiro os que mudaram, depois os que continuam iguais, os medidos depois e os que faltam.
+  const ordem = (x: TemaComparado) => (!x.hoje ? 3 : !x.antes ? 2 : x.antes === x.hoje ? 1 : 0);
+  const lista = [...temas].sort((a, b) => ordem(a) - ordem(b));
   return (
     <>
       <T tipo="sub" style={{ marginTop: 10 }}>Comparar com antes</T>
@@ -116,9 +121,7 @@ function Comparar() {
         </View>
       ) : null}
       {opcoes.length > 5 && !todas ? <Botao jeito="texto" texto="Ver todas as datas" onPress={() => setTodas(true)} /> : null}
-      {mudaram.map((x) => <Mudou key={x.grupo} x={x} quando={em === COMECO ? 'No começo' : dataCurta(em)} />)}
-      {novos.length ? <T><T tipo="forte">Medidos depois disso: </T>{novos.map((x) => `${x.nome}, em ${NOME_NIVEL[x.hoje]}`).join('; ')}.</T> : null}
-      {iguais.length ? <T>{mudaram.length ? 'Continuam iguais' : 'Nada mudou desde então'}: {iguais.map((x) => x.nome).join(', ')}.</T> : null}
+      {lista.map((x) => <Comparado key={x.grupo} x={x} agora={agora} em={em} />)}
     </>
   );
 }

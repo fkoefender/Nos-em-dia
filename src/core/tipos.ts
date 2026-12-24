@@ -104,8 +104,8 @@ export type Pessoa = {
 };
 
 export type Nivel = 'alinhados' | 'afastando' | 'desalinhados';
-/** O nível como o casal lê. O do meio ganha o nome do lado para onde o tema está indo. */
-export type Passo = Nivel | 'alinhando' | 'desalinhando';
+/** O nível como o casal lê. O do meio, `afastando`, só existe no cálculo: na tela ele é sempre Alinhando ou Desalinhando. */
+export type Passo = Exclude<Nivel, 'afastando'> | 'alinhando' | 'desalinhando';
 export type Publicado = {
   nivel: Nivel | null;
   estado: 'nivel' | 'a_confirmar' | 'pode_mudar' | 'sem_nivel';
@@ -179,7 +179,7 @@ export type Casal = {
   pausas: Quem[];
   niveis: Record<number, Publicado>;
   /** `versao`: soma das versões das perguntas, para só comparar medições das mesmas perguntas. */
-  historico: { grupo: number; nivel: Nivel; em: number; versao?: number; /** Mesma medição da linha anterior: só houve respostas revistas, e não os dois refazendo o tema. */ revisao?: boolean; /** O alinhamento subiu (1) ou caiu (-1) desde a medição anterior, mesmo sem trocar de nível. */ rumo?: 1 | -1 }[];
+  historico: { grupo: number; nivel: Nivel; em: number; versao?: number; /** Mesma medição da linha anterior: só houve respostas revistas, e não os dois refazendo o tema. */ revisao?: boolean; /** O alinhamento subiu (1) ou caiu (-1) desde a medição anterior, mesmo sem trocar de nível. */ rumo?: 1 | -1; /** Sem medição anterior para comparar, o lado do meio de que o tema está mais perto. */ lado?: 1 | -1 }[];
   pedidos: Pedido[];
   /** Quem aceitou a opção de marcar lembretes para o outro. Só funciona com os dois. */
   marcarParaOutro: Quem[];

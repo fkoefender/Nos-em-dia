@@ -27,6 +27,14 @@ export const distancia = (a: Pontos, b: Pontos): number =>
 /** Um número só para dizer se o alinhamento subiu ou caiu: a menor nota menos a distância. Nunca sai do cálculo. */
 export const alinhamento = (a: Pontos, b: Pontos): number => Math.min(nota(a), nota(b)) - distancia(a, b);
 
+/** Dentro do nível do meio, de que lado o tema está mais perto: 1 é o de Alinhados. Vale a pior parte entre a nota e a distância. */
+export function ladoDoMeio(a: Pontos, b: Pontos): 1 | -1 {
+  const c = config.cortes;
+  const notas = (Math.min(nota(a), nota(b)) - c.baixo) / (c.alto - c.baixo);
+  const perto = (c.distanciaDesalinhados - distancia(a, b)) / (c.distanciaDesalinhados - c.distanciaAlinhados);
+  return Math.min(notas, perto) >= 0.5 ? 1 : -1;
+}
+
 /** A ordem importa: Desalinhados é conferido antes de Alinhados. */
 export function classificar(notaA: number, notaB: number, dist: number): Nivel {
   const c = config.cortes;

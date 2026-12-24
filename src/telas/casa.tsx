@@ -21,6 +21,7 @@ import { Celebracao, Descoberta, Encontro } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta, diaHora } from '../ui/tempo';
 import { cor, LARGURA } from '../ui/tema';
+import { PodeFaltar } from './perguntas';
 import { CartaoPlano } from './plano';
 import { CartaoAnual } from './planos';
 import { CartaoUso } from './vinculo';
@@ -50,6 +51,12 @@ export function Casa() {
   }, [domingo, fazer]);
   return (
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
+      {/* A um toque de qualquer aba, sem precisar responder nada antes. */}
+      <View style={{ width: '100%', maxWidth: LARGURA, alignSelf: 'center', alignItems: 'flex-end', paddingHorizontal: 12 }}>
+        <Toque sigiloso accessibilityRole="button" onPress={() => nav.navigate('Contatos')} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
+          <T tipo="forte" style={{ fontSize: 15 }}>Ajuda</T>
+        </Toque>
+      </View>
       <View style={{ flex: 1 }} key={aba}>{aba === 'inicio' ? <Inicio /> : aba === 'relatorio' ? <Relatorio /> : aba === 'historia' ? <Historia /> : <Voce />}</View>
       <View style={{ borderTopWidth: 1, borderTopColor: cor.linha, paddingBottom: margem.bottom }}>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', width: '100%', maxWidth: LARGURA, alignSelf: 'center' }}>
@@ -161,6 +168,7 @@ function Inicio() {
         )}
       </View>
 
+      <PodeFaltar />
       {p.semanaExtra && !p.semanaExtra.vista ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">{SEMANA_CONVITE.ganharam(p.semanaExtra.dias)}</T>
@@ -238,7 +246,7 @@ function Inicio() {
           <T tipo="sub">A nuvem apareceu algumas vezes</T>
           <T>Quer escrever, só para você, o que gostaria que fosse diferente entre vocês?</T>
           <Botao jeito="contorno" texto="Escrever" onPress={() => nav.navigate('Momentos')} />
-          <Botao jeito="texto" texto="Ver contatos" onPress={() => nav.navigate('Contatos')} />
+          <Botao jeito="texto" sigiloso texto="Ver contatos" onPress={() => nav.navigate('Contatos')} />
         </Bloco>
       ) : null}
 

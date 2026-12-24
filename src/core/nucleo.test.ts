@@ -82,7 +82,7 @@ describe('o app não é de saúde', () => {
 });
 
 describe('níveis', () => {
-  it('repete o exemplo do documento: 80 e 57, distância 27, sai Se afastando', () => {
+  it('repete o exemplo do documento: 80 e 57, distância 27, sai no meio', () => {
     const a = p([3, 3, 3, 3, 3, 3, 2, 2, 1, 1]);
     const b = p([2, 2, 2, 2, 2, 2, 1, 2, 1, 1]);
     expect([nota(a), nota(b), distancia(a, b)].map(Math.round)).toEqual([80, 57, 23]);
@@ -150,7 +150,7 @@ describe('casal', () => {
     A.concluirRevisao(e, 'B', 1, {}, AGORA);
     expect(visaoDoGrupo(e, 1, AGORA)).toMatchObject({ nivel: 'alinhados', podeMudar: true, palpavel: true });
   });
-  it('queda de 15 pontos em grupo Alinhado vira Se afastando', () => {
+  it('queda de 15 pontos em grupo Alinhado sai de Alinhados', () => {
     const e = casal();
     AMBOS.forEach((q) => responderTudo(e, q, 1, dez(3)));
     responderTudo(e, 'A', 1, [3, 3, 3, 3, 3, 3, 3, 2, 2, 2], AGORA + DIA);
@@ -220,7 +220,7 @@ describe('segurança', () => {
     A.salvarChecagem(e, 'A', SEM, AGORA + 8 * DIA);
     expect(emRisco(e.pessoas.A)).toBe(false);
   });
-  it('responder a cada abertura não acumula histórico nem muda a regra da volta', () => {
+  it('responder muitas vezes não acumula histórico nem muda a regra da volta', () => {
     const e = casal();
     for (let i = 1; i <= 40; i++) A.salvarChecagem(e, 'A', SEM, AGORA + (i * DIA) / 4);
     expect(e.pessoas.A.checagens).toHaveLength(1);
@@ -310,7 +310,7 @@ describe('relatório e cobrança', () => {
   it('mostra mudança, combinados e frases liberadas', () => {
     const e = A.casalDeExemplo(AGORA);
     const r = montarRelatorio(e, AGORA)!;
-    expect(r.niveis.find((n) => n.grupo === 2)!.frase).toBe('passou de Se afastando para Alinhados');
+    expect(r.niveis.find((n) => n.grupo === 2)!.frase).toBe('passou de Desalinhando para Alinhados');
     expect(r.tarefas).toHaveLength(2);
     expect(r.importantes).toHaveLength(1);
   });

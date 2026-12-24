@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { StackActions, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { grupo, RETOMADA } from '../content/grupos';
-import { AJUDA_LIMITE, CHECAGEM, CONTATOS, CVV, ESPERA, PERMISSAO_CHECAGEM } from '../content/textos';
+import { grupo, GRUPOS, RETOMADA } from '../content/grupos';
+import { AJUDA_LIMITE, AJUDA_VOLTA, CHECAGEM, CONTATOS, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
 import * as A from '../core/acoes';
-import { rodadaAberta, rodadaPronta } from '../core/casal';
+import { NAO_DISPONIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { emRisco } from '../core/seguranca';
 import { config } from '../core/config';
 import type { Resposta } from '../core/tipos';
@@ -132,16 +132,44 @@ export function ListaContatos() {
   );
 }
 
-export function Contatos() {
+/** Igual para os dois, enquanto nenhum resultado apareceu: ninguém descobre quem falta nem por quê. */
+export function PodeFaltar() {
+  const nav = useNavigation();
+  const { e, agora } = useLoja();
+  if (!e.casal.ativo || suspenso(e) || GRUPOS.some((g) => visaoDoGrupo(e, g.id, agora).situacao !== 'comecar')) return null;
   return (
-    <Tela voltar titulo="Contatos de ajuda">
+    <Bloco>
+      <T>{PODE_FALTAR}</T>
+      <Botao sigiloso jeito="contorno" texto="Abrir a Ajuda" onPress={() => nav.navigate('Contatos')} />
+    </Bloco>
+  );
+}
+
+export function Contatos() {
+  const nav = useNavigation();
+  const { e, eu, fazer } = useLoja();
+  const pausado = e.casal.pausas.includes(eu);
+  return (
+    <Tela voltar titulo="Ajuda">
       <T>Estes contatos atendem qualquer pessoa. Eles aparecem para todos no app.</T>
       <ListaContatos />
+      <Bloco fundo={cor.ceuClaro}>
+        <T tipo="sub">Cinco perguntas só suas</T>
+        <T>São sobre a sua segurança. Responda quando quiser, com a tela só com você. Seu par não vê as respostas.</T>
+        <T>{AJUDA_VOLTA}</T>
+        <Botao texto="Abrir as cinco perguntas" onPress={() => nav.navigate('Checagem')} />
+      </Bloco>
+      {e.casal.ativo ? (
+        <>
+          <Botao jeito="contorno" texto={pausado ? 'Voltar a mostrar o resultado do casal' : 'Parar de mostrar o resultado do casal'} onPress={() => fazer('pausar', { valor: !pausado })} />
+          <T tipo="pequeno">{pausado ? 'Você parou de mostrar, e pode desfazer aqui. ' : 'Não precisa dizer o motivo. '}Os dois veem só “{NAO_DISPONIVEL}”, sem saber quem parou.</T>
+        </>
+      ) : null}
     </Tela>
   );
 }
 
-/** Abre o app. Fica por cima da tela em que a pessoa estava, e sair dela volta para lá. */
+/** Aparece na criação e, depois, só quando a pessoa abre a Ajuda. Sair dela volta para a tela de antes. */
 export function Checagem() {
   const nav = useNavigation();
   const { eu, p, agir } = useLoja();
@@ -187,7 +215,7 @@ export function Checagem() {
       }
     >
       <T tipo="titulo">Cinco perguntas só suas</T>
-      <T>Elas aparecem para todo mundo, sempre que o app abre. Seu par não vê as respostas.</T>
+      <T>Elas aparecem para todo mundo no começo. Depois, ficam em Ajuda. Seu par não vê as respostas.</T>
       {!aceita && !jaAceitou ? <Bloco fundo={cor.ceuClaro}><T>{PERMISSAO_CHECAGEM}</T></Bloco> : null}
       {!aceita ? <T>Responda quando a tela estiver só com você.</T> : null}
       {!aceita && !jaAceitou ? <T tipo="pequeno">Enquanto você não responder, o app funciona só para você, e o resultado do casal não aparece.</T> : null}
@@ -224,7 +252,9 @@ export function Resumo() {
   const [dados] = useState(() => dadosDoResumo(p, g));
   const G = grupo(g);
   const seguir = () => {
-    if (!p.logada) nav.navigate('Login', { inicio: true });
+    // Uma resposta deste tema pede cuidado: os contatos vêm antes de qualquer convite do app.
+    if (p.checagemPendente) nav.reset({ index: 1, routes: [{ name: 'Casa' }, { name: 'Contatos' }] });
+    else if (!p.logada) nav.navigate('Login', { inicio: true });
     else if (A.faltaNaConexao(e, eu)) nav.navigate('Convite');
     else nav.navigate('Proximo');
   };
@@ -252,7 +282,7 @@ export function Resumo() {
         </Bloco>
       ))}
       <T>Isso parece com o que você vive? {ESPERA}</T>
-      {G.perguntas.some((q) => q.seguranca) ? <Botao jeito="texto" texto="Contatos de ajuda" onPress={() => nav.navigate('Contatos')} /> : null}
+      {G.perguntas.some((q) => q.seguranca) ? <Botao jeito="texto" sigiloso texto="Ajuda e contatos" onPress={() => nav.navigate('Contatos')} /> : null}
     </Tela>
   );
 }

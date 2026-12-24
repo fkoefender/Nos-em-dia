@@ -64,7 +64,10 @@ describe('o que mudou de uma semana para a outra', () => {
     const hoje = T0 + 41 * DIA;
     e.casal.relatorios = [T0 + DIA, hoje];
     assinar(e, 'A', 'juntos', 'mes', T0 + 2 * DIA);
-    expect(compararCom(e, COMECO, hoje)).toEqual([expect.objectContaining({ grupo: 2, antes: 'desalinhados', hoje: 'alinhados' })]);
+    const todos = compararCom(e, COMECO, hoje);
+    expect(todos).toHaveLength(15);
+    expect(todos.filter((x) => x.hoje)).toEqual([expect.objectContaining({ grupo: 2, antes: 'desalinhados', antesEm: T0, hoje: 'alinhados', hojeEm: T0 + 40 * DIA })]);
+    expect(todos[0].rotulo).toBe('Ainda sem medição');
     expect(datasParaComparar(e, hoje)).not.toContain(hoje);
   });
   it('a pergunta do relatório muda a cada semana', () => {
@@ -168,14 +171,24 @@ describe('o meio do caminho tem dois lados', () => {
   const passos = (e: Estado, g: number) => medidasDe(e, g).map((m) => m.passo);
   it('quem vem de baixo está Alinhando, e quem vem de cima, Desalinhando', () => {
     const e = casal();
-    (['desalinhados', 'afastando', 'alinhados', 'afastando', 'desalinhados'] as const).forEach((n, i) => osDois(e, 2, n, T0 + i * DIA));
+    (['desalinhados', 'desalinhando', 'alinhados', 'alinhando', 'desalinhados'] as const).forEach((n, i) => osDois(e, 2, n, T0 + i * DIA));
     expect(passos(e, 2)).toEqual(['desalinhados', 'alinhando', 'alinhados', 'desalinhando', 'desalinhados']);
     expect(visaoDoGrupo(e, 2, T0 + 9 * DIA).rotulo).toBe('Desalinhados');
   });
-  it('a primeira medição não tem direção', () => {
+  it('na primeira medição do meio, vale o lado de que o tema está mais perto, sem dizer que subiu ou caiu', () => {
     const e = casal();
-    osDois(e, 2, 'afastando', T0);
-    expect(visaoDoGrupo(e, 2, T0).rotulo).toBe('Se afastando');
+    osDois(e, 1, 'alinhando', T0);
+    osDois(e, 2, 'desalinhando', T0);
+    expect([1, 2].map((g) => e.casal.niveis[g].nivel)).toEqual(['afastando', 'afastando']);
+    expect([1, 2].map((g) => visaoDoGrupo(e, g, T0).rotulo)).toEqual(['Alinhando', 'Desalinhando']);
+    expect([1, 2].map((g) => medidasDe(e, g)[0].rumo)).toEqual([0, 0]);
+  });
+  it('medições antigas, sem lado, ganham o lado das respostas guardadas', () => {
+    const e = casal();
+    osDois(e, 1, 'alinhando', T0);
+    e.casal.historico.forEach((h) => delete h.lado);
+    A.completar(e);
+    expect(passos(e, 1)).toEqual(['alinhando']);
   });
   it('no mesmo nível, o lado muda quando o alinhamento sobe ou cai de verdade', () => {
     const e = casal();
@@ -188,17 +201,17 @@ describe('o meio do caminho tem dois lados', () => {
     cenas(e, 1, a, quase, T0 + 4 * DIA);
     expect(e.casal.historico.map((h) => h.nivel)).toEqual(Array(5).fill('afastando'));
     expect(e.casal.historico.map((h) => h.rumo)).toEqual([undefined, -1, undefined, 1, undefined]);
-    expect(passos(e, 1)).toEqual(['afastando', 'desalinhando', 'desalinhando', 'alinhando', 'alinhando']);
+    expect(passos(e, 1)).toEqual(['desalinhando', 'desalinhando', 'desalinhando', 'alinhando', 'alinhando']);
   });
   it('rever respostas não faz a bolinha mudar de lado', () => {
     const e = casal();
     osDois(e, 2, 'desalinhados', T0);
     e.casal.historico.push({ ...e.casal.historico[0], nivel: 'afastando', em: T0 + DIA, revisao: true, rumo: 1 });
-    expect(passos(e, 2)).toEqual(['desalinhados', 'afastando']);
+    expect(passos(e, 2)).toEqual(['desalinhados', 'desalinhando']);
   });
   it('o número do alinhamento não chega a ninguém', () => {
     const e = casal();
-    osDois(e, 2, 'afastando', T0);
+    osDois(e, 2, 'desalinhando', T0);
     expect(e.casal.niveis[2].alinhamento).toBeTypeOf('number');
     expect(JSON.stringify(visaoPara(e, 'A', T0))).not.toMatch(/alinhamento/);
   });

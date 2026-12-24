@@ -17,7 +17,7 @@ describe('história da relação', () => {
     expect(l.map((x) => x.em)).toEqual([...l.map((x) => x.em)].sort((a, b) => b - a));
     expect(l.at(-1)!.texto).toBe('Vocês passaram a usar o app como casal.');
     expect(l.some((x) => x.texto.startsWith('Vocês combinaram'))).toBe(true);
-    expect(l.map((x) => x.texto)).toContain('Comunicação: de Se afastando para Alinhados.');
+    expect(l.map((x) => x.texto)).toContain('Comunicação: de Desalinhando para Alinhados.');
     expect(l.some((x) => /: primeiro retrato de vocês, em /.test(x.texto))).toBe(true);
   });
   it('some por inteiro quando o resultado do casal está fora do ar', () => {

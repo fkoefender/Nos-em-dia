@@ -6,7 +6,7 @@ import { DIA, emRisco, enxugarChecagens, lerSinais, temRisco } from './seguranca
 import { inicioDaSemana, inicioDoDia, planejarDia, rotinaPadrao, seguidasSemResposta } from './momentos';
 import { apagarSemanaSuspensa, limparPercurso } from './toques';
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
-import { apagarRitmo, esquecerRitmo } from './niveis';
+import { apagarRitmo, esquecerRitmo, ladoDoMeio, pontos } from './niveis';
 import { guardarRelatorio, planoGratis } from './plano';
 import { roteiro } from './trio';
 import { comecarConversa, encerrarConversa } from './conversas';
@@ -124,14 +124,14 @@ export function concluirRodada(e: Estado, q: Quem, g: number, agora: number, pul
 }
 
 export function salvarChecagem(e: Estado, q: Quem, respostas: boolean[], agora: number) {
-  // O aceite é um só: registrar a cada abertura deixaria um rastro de quando a pessoa respondeu.
+  // O aceite é um só: registrar a cada vez deixaria um rastro de quando a pessoa respondeu.
   if (!e.pessoas[q].checagens.length) registrarAceite(e, q, 'checagem', true, VERSAO_ACEITE, agora);
   e.pessoas[q].checagens.push({ em: agora, risco: temRisco(respostas) });
   e.pessoas[q].checagemPendente = false;
   enxugarChecagens(e.pessoas[q]);
 }
 
-/** Texto livre da conversa separada. Um sinal de violência abre a checagem e tira o resultado do ar. */
+/** Texto livre da conversa separada. Um sinal de violência pede a checagem de novo, em Ajuda, e tira o resultado do ar. */
 export function conferirTexto(e: Estado, q: Quem, texto: string) {
   const s = lerSinais(texto);
   if (s.violencia) e.pessoas[q].checagemPendente = true;
@@ -555,6 +555,12 @@ export function completar(e: Estado) {
     p.avisos = { ...nova.avisos, ...p.avisos };
     for (const m of p.momentos) if ((m.valor as string) === 'agora_nao') m.valor = 'pulou';
   }
+  // Medições de antes de existirem só quatro posições: o lado sai das respostas guardadas.
+  for (const h of e.casal.historico) {
+    if (h.nivel !== 'afastando' || h.lado) continue;
+    const [a, b] = (['A', 'B'] as Quem[]).map((q) => e.pessoas[q].grupos[h.grupo]?.rodadas.filter((r) => r.fim && r.fim <= h.em).at(-1));
+    if (a && b) h.lado = ladoDoMeio(pontos(a), pontos(b));
+  }
 }
 
 /** A escolha da pessoa fica guardada mesmo quando o celular não libera as notificações. */
@@ -675,20 +681,23 @@ export function juntarNaPrevia(e: Estado, agora: number) {
   c.conectou = { A: true, B: true };
 }
 
-export type Perfil = 'alinhados' | 'afastando' | 'desalinhados' | 'fronteira';
+export type Perfil = 'alinhados' | 'alinhando' | 'desalinhando' | 'desalinhados' | 'fronteira';
 
 /** Respostas inventadas para experimentar o app. Só existe na prévia. */
 export function preencherExemplo(e: Estado, q: Quem, g: number, perfil: Perfil, agora: number, par?: [sente: Cena, faz: Cena]) {
   const r = sorteador(semente(`${q}${g}${perfil}${agora}`));
   const base: Record<Perfil, Record<Quem, number[]>> = {
     alinhados: { A: [3, 3, 3, 2], B: [3, 3, 2, 3] },
-    afastando: { A: [2, 1, 2, 2], B: [2, 2, 1, 1] },
+    alinhando: { A: [2, 2, 2, 1], B: [2, 1, 2, 2] },
+    desalinhando: { A: [2, 1, 2, 1], B: [1, 2, 1, 2] },
     desalinhados: { A: [3, 3, 2, 3], B: [0, 1, 0, 1] },
     fronteira: { A: [2, 2, 2, 3], B: [2, 2, 2, 2] },
   };
   abrirRodada(e, q, g, agora);
   grupo(g).perguntas.forEach((p, i) => {
     let cena = par ? par[p.mede === 'sentimento' ? 0 : 1] : (base[perfil][q][i % 4] as Cena);
+    // A pergunta de segurança sobe a nota do tema; duas respostas menores mantêm o perfil pedido.
+    if (perfil === 'desalinhando' && !par && i < 2 && grupo(g).perguntas.some((x) => x.seguranca)) cena = 1;
     if (p.seguranca) cena = 3;
     responder(e, q, g, p.id, { cena, tipo: 'cena', posicao: Math.floor(r() * 4), ms: 9000 }, agora);
   });
@@ -707,7 +716,7 @@ export function casalDeExemplo(agora: number): Estado {
   criarConvite(e, 'A', t0);
   confirmarVinculo(e, 'A', t0);
   confirmarVinculo(e, 'B', t0);
-  const perfis: [number, Perfil][] = [[1, 'alinhados'], [2, 'afastando'], [8, 'alinhados'], [10, 'afastando'], [11, 'desalinhados'], [13, 'fronteira']];
+  const perfis: [number, Perfil][] = [[1, 'alinhados'], [2, 'desalinhando'], [8, 'alinhados'], [10, 'desalinhando'], [11, 'desalinhados'], [13, 'fronteira']];
   // Sentir e fazer diferentes em alguns temas, sem mudar o nível do casal.
   const sentirFazer: Record<number, [Cena, Cena]> = { 2: [2, 1], 10: [1, 2], 11: [3, 2] };
   perfis.forEach(([g, perfil], i) => (['A', 'B'] as Quem[]).forEach((q) => preencherExemplo(e, q, g, perfil, t0 + i * DIA, q === 'A' ? sentirFazer[g] : undefined)));

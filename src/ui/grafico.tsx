@@ -13,11 +13,11 @@ import { dataCurta, diaMes, periodo, semanaOuMais } from './tempo';
 import { useLoja } from './loja';
 import { cor } from './tema';
 
-/** Da esquerda para a direita, do mais distante ao mais próximo. O meio tem duas metades: quem cai fica na da esquerda, e quem sobe, na da direita. */
+/** Da esquerda para a direita, do mais distante ao mais próximo. O meio do caminho tem dois lados: Desalinhando e Alinhando. */
 const FAIXAS: { id: Passo; nome: string }[] = (['desalinhados', 'desalinhando', 'alinhando', 'alinhados'] as const).map((id) => ({ id, nome: NOME_NIVEL[id] }));
-/** Em que ponto da pista, contado em colunas. Sem direção ainda, a bolinha fica na divisa das duas metades. */
-const lugarDoPasso = (p: Passo) => (p === 'afastando' ? 2 : FAIXAS.findIndex((c) => c.id === p) + 0.5);
-export const NOME_DIRECAO: Record<Direcao, string> = { primeira: 'Primeira medição', revista: 'Mesma medição, com as respostas novas', perto: 'Mais perto que na anterior', igual: 'Quase igual à anterior', longe: 'Mais longe que na anterior' };
+/** Em que ponto da pista, contado em colunas. */
+const lugarDoPasso = (p: Passo) => FAIXAS.findIndex((c) => c.id === p) + 0.5;
+export const NOME_DIRECAO: Record<Exclude<Direcao, 'primeira'>, string> = { revista: 'Mesma medição, com as respostas novas.', perto: 'Mais perto que na anterior.', igual: 'Quase igual à anterior.', longe: 'Mais longe que na anterior.' };
 /** O período em que cada medição valeu. Duas no mesmo dia: a primeira leva a hora. A que começou antes do histórico do plano só diz até quando foi. */
 const quando = (em: number, proxima: number | undefined, agora: number, janela: number) => {
   if (!proxima) return semanaOuMais(em, agora);
@@ -110,7 +110,7 @@ function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, bot
       <View ref={caixa} accessible accessibilityRole="image" accessibilityLabel={leitura} style={{ width: '100%', gap: 4 }}>
         <Nomes colunas={colunas} aqui={aqui} largura={largura} />
         <View onLayout={(q) => setLargura(q.nativeEvent.layout.width)} style={{ height: alt, flexDirection: 'row', gap: 2 }}>
-          {colunas.map((c) => <View key={c.id} style={{ flex: 1, borderRadius: 10, backgroundColor: aqui === c.id || (aqui === 'afastando' && c.id.endsWith('ando')) ? cor.solClaro : cor.cinza }} />)}
+          {colunas.map((c) => <View key={c.id} style={{ flex: 1, borderRadius: 10, backgroundColor: aqui === c.id ? cor.solClaro : cor.cinza }} />)}
           {largura && p ? (
             <>
               {antes ? <Rastro de={x(antes.id)} x={x(p.id)} y={21} /> : null}
@@ -165,7 +165,7 @@ export function TodosAndando({ temas, desde, agora }: { temas: { nome: string; m
             <T tipo="forte" style={{ fontSize: 14, lineHeight: 18 }}>{NOME_NIVEL[t.n]}</T>
           </View>
           <View onLayout={k ? undefined : (q) => setLargura(q.nativeEvent.layout.width)} style={{ height: 26, flexDirection: 'row', gap: 2 }}>
-            {FAIXAS.map((c) => <View key={c.id} style={{ flex: 1, borderRadius: 8, backgroundColor: t.n === c.id || (t.n === 'afastando' && c.id.endsWith('ando')) ? cor.solClaro : cor.cinza }} />)}
+            {FAIXAS.map((c) => <View key={c.id} style={{ flex: 1, borderRadius: 8, backgroundColor: t.n === c.id ? cor.solClaro : cor.cinza }} />)}
             {largura && t.de ? <Rastro de={x(t.de)} x={x(t.n)} y={13} /> : null}
             {largura ? <Bola t={18} de={t.de && x(t.de)} x={x(t.n)} y={13} viva={vista} /> : null}
           </View>

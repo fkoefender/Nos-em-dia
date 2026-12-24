@@ -43,9 +43,8 @@ export function Voce() {
         <Linha titulo="Minha semana a dois e notificações" detalhe={p.avisos.ligados ? 'Notificações ligadas' : 'Notificações desligadas'} onPress={() => nav.navigate('Momentos')} />
         <Linha titulo="Meus lembretes" detalhe="Momentos que você separou" onPress={() => nav.navigate('Lembretes', {})} />
         {p.logada ? null : <Linha titulo="Salvar meu caminho" detalhe="Entrar para usar em outro aparelho" onPress={() => nav.navigate('Login', {})} />}
-        <Linha titulo="Cinco perguntas só suas" detalhe="Responder de novo, em privado" onPress={() => nav.navigate('Checagem')} />
         <Linha titulo="Planos e preços" detalhe="Para os dois, com um só pagamento" onPress={() => nav.navigate('Planos')} />
-        <Linha titulo="Contatos de ajuda" detalhe="190, 180, 100 e 188" onPress={() => nav.navigate('Contatos')} />
+        <Linha sigiloso titulo="Ajuda" detalhe="Contatos e cinco perguntas só suas" onPress={() => nav.navigate('Contatos')} />
         <Linha titulo="Como protegemos você" onPress={() => nav.navigate('Protecao')} />
       </View>
 

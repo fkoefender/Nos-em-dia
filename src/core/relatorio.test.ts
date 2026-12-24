@@ -18,8 +18,8 @@ describe('relatório do casal', () => {
   it('um relatório guardado mostra o nível daquele dia, não o de hoje, e some com a suspensão', () => {
     const e = casal();
     const em = e.casal.relatorios[0];
-    expect(fotoDoCasal(e, em)!.niveis.find((n) => n.grupo === 2)!.passo).toBe('afastando');
-    expect(compararCom(e, em, T0).find((x) => x.grupo === 2)).toMatchObject({ antes: 'afastando', hoje: 'alinhados' });
+    expect(fotoDoCasal(e, em)!.niveis.find((n) => n.grupo === 2)!.passo).toBe('desalinhando');
+    expect(compararCom(e, em, T0).find((x) => x.grupo === 2)).toMatchObject({ antes: 'desalinhando', hoje: 'alinhados' });
     e.casal.frases = [];
     expect(fotoDoCasal(e, em)!.frases).toEqual([]);
     A.alternarPausa(e, 'B');

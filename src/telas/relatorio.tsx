@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { DESCOBERTAS } from '../content/descobertas';
 import { GRUPOS } from '../content/grupos';
-import { ESPERA, FALTA_CONFIRMAR, SENTIR_FAZER, SIGNIFICADO } from '../content/textos';
+import { ESPERA, FALTA_CONFIRMAR, PRIMEIRA_MEDICAO, SENTIR_FAZER, SIGNIFICADO } from '../content/textos';
 import * as A from '../core/acoes';
 import { precisaAssinar } from '../core/assinatura';
 import { config } from '../core/config';
@@ -24,6 +24,7 @@ import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { AntesHoje, Apagar, SolENuvem } from './historia';
 import { DIA } from '../core/seguranca';
+import { PodeFaltar } from './perguntas';
 
 const maiuscula = (t: string) => t[0].toUpperCase() + t.slice(1);
 const Secao = ({ t }: { t: string }) => <T tipo="sub" style={{ marginTop: 10 }}>{t}</T>;
@@ -132,7 +133,6 @@ function Retrato({ m }: { m: Medicao }) {
         total={m.temas.length}
         linhas={[
           ...(['alinhados', 'alinhando', 'desalinhando', 'desalinhados'] as const).map((n) => ({ nome: NOME_NIVEL[n], n: c[n], detalhe: SIGNIFICADO[n] })),
-          ...(c.afastando ? [{ nome: NOME_NIVEL.afastando, n: c.afastando, detalhe: SIGNIFICADO.afastando }] : []),
           ...(c.a_confirmar ? [{ nome: 'Falta confirmar', n: c.a_confirmar, detalhe: FALTA_CONFIRMAR.curto, neutra: true }] : []),
           ...(c.sem ? [{ nome: 'Ainda sem medição', n: c.sem, neutra: true }] : []),
         ]}
@@ -189,7 +189,7 @@ function CartaoTema({ t }: { t: TemaMedido }) {
       {confirmar ? <T>{FALTA_CONFIRMAR.texto}{minha?.revisadoEm ? ' Você já reviu as suas.' : ''}</T> : null}
       {t.situacao === 'comecar' && minha && !minha.pulada ? <T>Você já respondeu. {ESPERA}</T> : null}
       {acao && !vazio ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}
-      {t.direcao ? <T tipo="pequeno">{NOME_DIRECAO[t.direcao]}{t.valeAtualizar ? `. Medido há ${Math.floor((agora - t.medicoes.at(-1)!.em) / DIA)} dias` : ''}</T> : null}
+      {t.direcao ? <T tipo="pequeno">{t.direcao === 'primeira' ? PRIMEIRA_MEDICAO(NOME_NIVEL[t.passo === 'alinhando' ? 'alinhados' : 'desalinhados'], t.nivel === 'afastando') : NOME_DIRECAO[t.direcao]}{t.valeAtualizar ? ` Medido há ${Math.floor((agora - t.medicoes.at(-1)!.em) / DIA)} dias.` : ''}</T> : null}
       {t.valeAtualizar && !acao && minha && !rodadaAberta(p.grupos[t.grupo]) && agora - minha.fim! > config.diasValeAtualizar * DIA ? <Botao texto="Atualizar este tema" leitura={`Atualizar este tema: ${t.nome}`} onPress={() => nav.navigate('Perguntas', { g: t.grupo })} /> : null}
       {acao ? null : <Botao jeito="contorno" texto={chamada(t)} leitura={`${chamada(t)}: ${t.nome}`} onPress={() => nav.navigate('Grupo', { g: t.grupo })} />}
     </Bloco>
@@ -215,6 +215,7 @@ function DoCasal() {
         <Circulos visao={{ situacao: 'comecar' }} largura={220} />
         <T tipo="titulo">{fora ? NAO_DISPONIVEL : 'O relatório do casal chega com o primeiro nível'}</T>
         <T>{fora ? NAO_DISPONIVEL_EXPLICA : 'Ele mede cada um dos 15 temas, de Desalinhados a Alinhados, e mostra quais estão alinhando e quais estão desalinhando. O primeiro é grátis.'}</T>
+        <PodeFaltar />
         {fora ? null : A.faltaNaConexao(e, eu) ? (
           <Botao texto="Ver o que falta" onPress={() => nav.navigate('Convite')} />
         ) : !e.casal.ativo && !e.casal.conectou[eu] ? (

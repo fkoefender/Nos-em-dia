@@ -60,7 +60,7 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
   const dizer = (x: { texto: string | ((n: number) => string); pergunta: string | ((n: number) => string) }, k: number) => ({ texto: typeof x.texto === 'string' ? x.texto : x.texto(k), pergunta: typeof x.pergunta === 'string' ? x.pergunta : x.pergunta(k) });
   const cruzamento = proximo && distante ? CRUZAMENTO.doisLados(proximo.nome, distante.nome, NOME_NIVEL[distante.passo!])
     : proximo ? (distantes.length ? null : dizer(CRUZAMENTO.perto, n))
-    : de('afastando').length && noPasso('alinhando') === distantes.length ? CRUZAMENTO.subindo
+    : de('afastando').length && distantes.every((t) => t.direcao === 'perto') ? CRUZAMENTO.subindo
     : de('afastando').length ? (de('desalinhados').length ? CRUZAMENTO.baseEmParte : CRUZAMENTO.base)
     : distantes.length ? dizer(CRUZAMENTO.longe, n) : dizer(CRUZAMENTO.semNivel, abertos);
 
@@ -69,7 +69,7 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
   const foco = alvo ?? rever;
   return {
     temas,
-    contagem: { alinhados: de('alinhados').length, alinhando: noPasso('alinhando'), afastando: noPasso('afastando'), desalinhando: noPasso('desalinhando'), desalinhados: de('desalinhados').length, a_confirmar: quantos(['a_confirmar']), sem: quantos(['comecar', 'sem_nivel']) },
+    contagem: { alinhados: de('alinhados').length, alinhando: noPasso('alinhando'), desalinhando: noPasso('desalinhando'), desalinhados: de('desalinhados').length, a_confirmar: quantos(['a_confirmar']), sem: quantos(['comecar', 'sem_nivel']) },
     cruzamento,
     foco: foco ? {
       grupo: foco.grupo,
