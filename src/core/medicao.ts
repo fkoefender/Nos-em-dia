@@ -1,6 +1,7 @@
 import { GRUPOS } from '../content/grupos';
 import { CRUZAMENTO, FALTA_CONFIRMAR, PERGUNTA_MEDICAO, PROXIMO_PASSO } from '../content/textos';
 import { medidasDe, NOME_NIVEL, suspenso, visaoDoGrupo, type Medida, type VisaoGrupo } from './casal';
+import { config } from './config';
 import { pontos, sentirPraticar } from './niveis';
 import { inicioDaSemana } from './momentos';
 import { DIA, emRisco } from './seguranca';
@@ -87,7 +88,14 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
  * com eles e o nível do casal, ela poderia deduzir as respostas do par.
  */
 export type Equilibrio = 'sente_mais' | 'perto' | 'pratica_mais';
-export type TemaMeu = { grupo: number; nome: string; em: number; hoje: Equilibrio; antes?: Equilibrio };
+export type TemaMeu = { grupo: number; nome: string; em: number; hoje: Equilibrio; antes?: Equilibrio; /** Onde a bolinha está, de 0 a 3 colunas. */ lugar: number; /** De onde ela saiu: a última posição diferente da atual. */ vinha?: number };
+
+/** O ponto na pista: quanto maior a diferença entre sentir e fazer, mais longe do meio. A folga evita que a bolinha encoste na borda da coluna. */
+function lugarNaPista(hoje: Equilibrio, dif: number): number {
+  const corte = config.avisoSentirPraticar;
+  const [coluna, fracao] = hoje === 'perto' ? [1, (corte - dif) / (2 * corte)] : hoje === 'sente_mais' ? [0, (100 - dif) / (100 - corte)] : [2, (-dif - corte) / (100 - corte)];
+  return coluna + 0.18 + 0.64 * Math.max(0, Math.min(1, fracao));
+}
 export type MedicaoMinha = {
   temas: TemaMeu[];
   faltam: { grupo: number; nome: string }[];
@@ -103,14 +111,16 @@ export function medirPessoa(p: Pessoa): MedicaoMinha | null {
     const v = pontos(r);
     for (const q of g.perguntas) if (q.seguranca) delete v[q.id];
     const x = sentirPraticar(g.id, v);
-    return x.aviso ? { hoje: x.aviso, sentir: x.sentir, distancia: Math.abs(x.sentir - x.praticar) } : null;
+    return x.aviso ? { hoje: x.aviso, sentir: x.sentir, distancia: Math.abs(x.sentir - x.praticar), lugar: lugarNaPista(x.aviso, x.sentir - x.praticar) } : null;
   };
   const lidos = GRUPOS.flatMap((g) => {
     const rodadas = (p.grupos[g.id]?.rodadas ?? []).filter((r) => r.fim && !r.pulada);
     const x = rodadas.length ? ler(g, rodadas.at(-1)!) : null;
     if (!x) return [];
-    const antes = rodadas.length > 1 ? ler(g, rodadas.at(-2)!)?.hoje : undefined;
-    return [{ ...x, tema: { grupo: g.id, nome: g.nome, em: rodadas.at(-1)!.fim!, hoje: x.hoje, antes } }];
+    // Rever respostas também anda a bolinha: aqui a pessoa se compara só com ela mesma.
+    const passos = rodadas.flatMap((r) => (Object.keys(r.revistas).length ? [{ ...r, revistas: {} }, r] : [r])).flatMap((r) => ler(g, r) ?? []);
+    const vinha = passos.findLast((y) => Math.abs(y.lugar - x.lugar) > 0.01);
+    return [{ ...x, tema: { grupo: g.id, nome: g.nome, em: rodadas.at(-1)!.fim!, hoje: x.hoje, antes: vinha?.hoje, lugar: x.lugar, vinha: vinha?.lugar } }];
   });
   if (!lidos.length) return null;
   const temas = lidos.map((x) => x.tema);

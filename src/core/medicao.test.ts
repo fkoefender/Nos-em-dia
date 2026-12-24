@@ -87,6 +87,20 @@ describe('medição de uma pessoa só', () => {
     x.pessoas.A.grupos[11].rodadas[0].respostas[s.id].cena = 0;
     expect(medirPessoa(x.pessoas.A)).toEqual(com);
   });
+  it('mostra de onde a bolinha saiu ao responder de novo ou rever, mesmo sem trocar de coluna', () => {
+    const e = vazio();
+    responder(e, 'A', 11, 2, 2, T0);
+    const tema = () => medirPessoa(e.pessoas.A)!.temas[0];
+    expect(tema()).toMatchObject({ hoje: 'perto', lugar: 1.5 });
+    expect(tema().vinha).toBeUndefined();
+    responder(e, 'A', 11, 1, 3, T0 + DIA);
+    expect(tema()).toMatchObject({ hoje: 'pratica_mais', antes: 'perto', vinha: 1.5 });
+    const r = e.pessoas.A.grupos[11].rodadas.at(-1)!;
+    const saiu = tema().lugar;
+    r.revistas[grupo(11).perguntas.find((q) => q.mede === 'sentimento' && !q.seguranca)!.id] = 2;
+    expect(tema()).toMatchObject({ hoje: 'pratica_mais', antes: 'pratica_mais', vinha: saiu });
+    expect(tema().lugar).toBeLessThan(saiu);
+  });
   it('com sinal de risco, a pergunta não puxa para perto do par', () => {
     const e = vazio();
     responder(e, 'A', 8, 3, 0, T0);

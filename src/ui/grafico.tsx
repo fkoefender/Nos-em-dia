@@ -86,7 +86,7 @@ const Rastro = ({ de, x, y }: { de: number; x: number; y: number }) => (
   </>
 );
 
-type Ponto<K extends string> = { quando: string; id: K; chave: string };
+type Ponto<K extends string> = { quando: string; id: K; chave: string; /** O ponto exato na pista, contado em colunas. Sem ele, o meio da coluna. */ onde?: number };
 /** Em tela estreita, a letra diminui para um nome não encostar no outro. */
 const Nomes = ({ colunas, aqui, largura }: { colunas: { id: string; nome: string }[]; aqui?: string; largura: number }) => {
   const tamanho = largura ? Math.max(9.5, Math.min(12.5, largura / colunas.length / (Math.max(...colunas.map((c) => c.nome.length)) * 0.51))) : 12.5;
@@ -102,7 +102,10 @@ function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, bot
   const { caixa, vista, largura, setLargura } = useNaTela();
   const x = (id: K) => (largura / colunas.length) * lugar(id);
   const p = pontos.at(-1);
-  const antes = pontos.findLast((m) => m.id !== p?.id);
+  const xDe = (m: Ponto<K>) => (m.onde === undefined ? x(m.id) : (largura / colunas.length) * m.onde);
+  const antes = pontos.findLast((m) => p && xDe(m) !== xDe(p));
+  /** Com três colunas, a data cabe inteira dentro da coluna dela. */
+  const larguraDaData = colunas.length > 3 ? 104 : largura / colunas.length;
   const aqui = atual && p?.id;
   const historico = !!dias && pontos.length > 1;
   const alt = historico ? 42 : pontos.length ? 56 : 60;
@@ -116,9 +119,9 @@ function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, bot
           {colunas.map((c) => <View key={c.id} style={{ flex: 1, borderRadius: 10, backgroundColor: aqui === c.id ? cor.solClaro : cor.cinza }} />)}
           {largura && p ? (
             <>
-              {antes ? <Rastro de={x(antes.id)} x={x(p.id)} y={21} /> : null}
-              {historico ? null : (antes ? [antes, p] : [p]).map((m) => <T key={m.chave} tipo="pequeno" style={{ ...naPista(m.id, 104), top: 35, fontSize: 12, lineHeight: 16 }}>{m.quando}</T>)}
-              <Bola de={antes && x(antes.id)} x={x(p.id)} y={21} viva={vista} vazia={!atual} />
+              {antes ? <Rastro de={xDe(antes)} x={xDe(p)} y={21} /> : null}
+              {historico ? null : (antes && antes.id !== p.id ? [antes, p] : [p]).map((m) => <T key={m.chave} tipo="pequeno" style={{ ...naPista(m.id, larguraDaData), top: 35, fontSize: larguraDaData < 90 ? 11 : 12, lineHeight: 16 }}>{m.quando}</T>)}
+              <Bola de={antes && xDe(antes)} x={xDe(p)} y={21} viva={vista} vazia={!atual} />
             </>
           ) : null}
         </View>
@@ -198,9 +201,9 @@ export function GraficoNiveis({ medicoes, agora, nome, atual, vazio = 'Ainda sem
 const EQUILIBRIOS = (['sente_mais', 'perto', 'pratica_mais'] as const).map((id) => ({ id, nome: SENTIR_FAZER_NOME[id][0] }));
 
 /** De um lado, o sentimento está melhor que as atitudes; do outro, o contrário. */
-export function GraficoMeu({ hoje, antes, em, agora, nome, botao }: { hoje?: Equilibrio; antes?: Equilibrio; em?: number; agora: number; nome: string; botao?: ReactNode }) {
-  const pontos = !hoje ? [] : [...(antes ? [{ quando: 'antes', id: antes, chave: 'antes' }] : []), { quando: semanaOuMais(em ?? agora, agora), id: hoje, chave: `${em}${hoje}` }];
-  return <Caminho colunas={EQUILIBRIOS} lugar={(id) => EQUILIBRIOS.findIndex((c) => c.id === id) + 0.5} pontos={pontos} atual={hoje} leitura={`${nome}: ${hoje ? SENTIR_FAZER_NOME[hoje][1] : 'Ainda sem medição'}${antes && antes !== hoje ? `, antes ${SENTIR_FAZER_NOME[antes][1]}` : ''}`} botao={botao} />;
+export function GraficoMeu({ hoje, antes, lugar, vinha, em, agora, nome, botao }: { hoje?: Equilibrio; antes?: Equilibrio; lugar?: number; vinha?: number; em?: number; agora: number; nome: string; botao?: ReactNode }) {
+  const pontos = !hoje ? [] : [...(antes ? [{ quando: 'antes', id: antes, chave: 'antes', onde: vinha }] : []), { quando: semanaOuMais(em ?? agora, agora), id: hoje, chave: `${em}${hoje}`, onde: lugar }];
+  return <Caminho colunas={EQUILIBRIOS} lugar={(id) => EQUILIBRIOS.findIndex((c) => c.id === id) + 0.5} pontos={pontos} atual={hoje} leitura={`${nome}: ${hoje ? SENTIR_FAZER_NOME[hoje][1] : 'Ainda sem medição'}${antes && antes !== hoje ? `, antes ${SENTIR_FAZER_NOME[antes][1]}` : antes ? ', e mudou um pouco desde a última posição' : ''}`} botao={botao} />;
 }
 
 /** Quantos temas em cada situação. O número vem escrito ao lado da barra. */

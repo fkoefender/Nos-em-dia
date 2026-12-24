@@ -5,6 +5,7 @@ import { CommonActions, type NavigationContainerRefWithCurrent } from '@react-na
 import { GRUPOS } from '../content/grupos';
 import * as A from '../core/acoes';
 import { recalcular, rodadaPronta } from '../core/casal';
+import { pontos, sentirPraticar } from '../core/niveis';
 import { marcarVisto } from '../core/descobertas';
 import { DIA } from '../core/seguranca';
 import type { Estado, Quem } from '../core/tipos';
@@ -44,6 +45,30 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
     });
     if (!e.pessoas[par].entrou) ir('Entrada');
     else ir('Casa');
+  };
+  /** Sete dias depois, os dois respondem de novo aos temas prontos, com outro resultado, para ver as bolinhas andarem. */
+  const responderDeNovo = () => {
+    agir((x) => {
+      x.relogio += 7 * DIA;
+      const em = Date.now() + x.relogio;
+      const pares = [[3, 2], [1, 2], [3, 3], [2, 3], [3, 1], [2, 2], [1, 3]] as const;
+      for (const { id } of GRUPOS) {
+        if (!rodadaPronta(x.pessoas.A.grupos[id]) || !rodadaPronta(x.pessoas.B.grupos[id])) continue;
+        const ativo = x.casal.ativo;
+        x.casal.ativo = false;
+        for (const q of ['A', 'B'] as Quem[]) {
+          const rodadas = x.pessoas[q].grupos[id].rodadas;
+          const antes = sentirPraticar(id, pontos(rodadaPronta(x.pessoas[q].grupos[id])!));
+          // Só resultados bem diferentes do anterior, para toda bolinha andar.
+          const outros = pares.filter(([s, f]) => Math.abs((s - f) * 33 - (antes.sentir - antes.praticar)) > 15);
+          A.preencherExemplo(x, q, id, 'alinhados', em, [...outros[(id + rodadas.length + (q === 'B' ? 2 : 0)) % outros.length]]);
+        }
+        x.casal.ativo = ativo;
+        recalcular(x, id, em);
+      }
+    });
+    setAberto(false);
+    ir('Casa');
   };
   const preencher = (perfil: A.Perfil) => {
     agir((x, em) => {
@@ -87,6 +112,7 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
                 <Botao key={p} jeito="contorno" texto={t} onPress={() => preencher(p)} />
               ))}
             </View>
+            <Botao jeito="contorno" texto="7 dias depois, responder de novo aos temas prontos" onPress={responderDeNovo} />
             <T tipo="forte">Passar o tempo:</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {[['20 minutos', 20 / 1440], ['7 dias', 7], ['31 dias', 31]].map(([t, d]) => (

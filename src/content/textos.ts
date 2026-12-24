@@ -112,7 +112,7 @@ export const CRUZAMENTO = {
 /** A diferença entre sentir e fazer, só para a própria pessoa. */
 export const SENTIR_FAZER = {
   sente_mais: 'O que você sente neste tema está melhor do que as suas atitudes. É como quem gosta, mas mostra pouco.',
-  perto: 'O que você sente e o que você faz neste tema estão parecidos.',
+  perto: 'Neste tema, você age como sente. Se está bom para você, isso aparece nas suas atitudes. Se algo incomoda, aparece também.',
   pratica_mais: 'Suas atitudes neste tema estão melhores do que o que você sente. É como quem faz a sua parte, mas ainda sente falta de algo.',
 };
 export const SENTIR_FAZER_COMO = 'Em cada tema, metade das perguntas é sobre o que você sente e metade sobre o que você faz. Aqui o app compara as duas.';

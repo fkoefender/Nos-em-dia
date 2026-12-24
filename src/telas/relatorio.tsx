@@ -17,6 +17,7 @@ import { lerCurso } from '../core/rascunhos';
 import { antesEHoje, fotoDoCasal, montarRelatorio, oQueMudou, sinaisDaSemana, type OQueMudou } from '../core/relatorio';
 import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
+import { Toque } from '../ui/toque';
 import { Contagem, GraficoMeu, GraficoNiveis, NOME_DIRECAO, TodosAndando } from '../ui/grafico';
 import { Descoberta } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
@@ -49,6 +50,28 @@ export function Relatorio() {
   );
 }
 
+/** Os dois extremos do que a pessoa sente, em um quadro só. Cada um abre as respostas dela naquele tema. */
+function MaisEMenosPerto({ mais, menos }: { mais: string; menos: string }) {
+  const nav = useNavigation();
+  const lado = (rotulo: string, nome: string, tom: string, cheio: boolean) => (
+    <Toque tipo="link" accessibilityRole="button" accessibilityLabel={`${rotulo}: ${nome}. Ver minhas respostas`} onPress={() => nav.navigate('Respostas', { g: GRUPOS.find((g) => g.nome === nome)!.id })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16, opacity: pressed ? 0.7 : 1 })}>
+      <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 4, borderColor: tom, backgroundColor: cheio ? tom : 'transparent' }} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <T tipo="forte" style={{ color: tom }}>{rotulo}</T>
+        <T tipo="titulo" style={{ color: cor.branco }}>{nome}</T>
+        <T tipo="pequeno" style={{ color: cor.branco, textDecorationLine: 'underline' }}>Ver minhas respostas</T>
+      </View>
+    </Toque>
+  );
+  return (
+    <Bloco fundo={cor.tinta} style={{ paddingVertical: 6, gap: 0 }}>
+      {lado('Você se sente mais perto em', mais, cor.sol, true)}
+      <View style={{ height: 1, backgroundColor: cor.texto2 }} />
+      {lado('E menos perto em', menos, cor.ceu, false)}
+    </Bloco>
+  );
+}
+
 function SoMeu() {
   const nav = useNavigation();
   const { p, agora } = useLoja();
@@ -73,7 +96,7 @@ function SoMeu() {
         <T>{SENTIR_FAZER_COMO}</T>
         <Contagem total={m.temas.length} linhas={(['perto', 'sente_mais', 'pratica_mais'] as const).map((q) => ({ nome: SENTIR_FAZER_NOME[q][1], n: m.contagem[q] }))} />
       </Bloco>
-      {m.extremos ? <T><T tipo="forte">Onde você se sente mais perto: </T>{m.extremos.mais}. <T tipo="forte">Onde menos: </T>{m.extremos.menos}.</T> : null}
+      {m.extremos ? <MaisEMenosPerto {...m.extremos} /> : null}
       <Bloco fundo={cor.sol}>
         <T tipo="forte">Olhar primeiro: {m.foco.nome}</T>
         <T>{SENTIR_FAZER[m.foco.hoje]}</T>
@@ -81,11 +104,11 @@ function SoMeu() {
         <Botao texto="Conversar em separado" onPress={() => nav.navigate('Separada', { g: m.foco.grupo })} />
       </Bloco>
       <Secao t="Os 15 temas, um por um" />
-      <T tipo="pequeno">A bolinha vai da sua última posição até a atual.</T>
+      <T tipo="pequeno">A bolinha sai da sua última posição e vai até a atual. O caminho aparece quando você responde de novo ou revê um tema.</T>
       {m.temas.map((t) => (
         <Bloco key={t.grupo}>
           <T tipo="sub">{t.nome}</T>
-          <GraficoMeu hoje={t.hoje} antes={t.antes} em={t.em} agora={agora} nome={t.nome} />
+          <GraficoMeu hoje={t.hoje} antes={t.antes} lugar={t.lugar} vinha={t.vinha} em={t.em} agora={agora} nome={t.nome} />
           <T>{SENTIR_FAZER[t.hoje]}</T>
           <Botao jeito="contorno" texto="Ver minhas respostas" leitura={`Ver minhas respostas de ${t.nome}`} onPress={() => nav.navigate('Respostas', { g: t.grupo })} />
         </Bloco>
