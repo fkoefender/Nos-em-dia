@@ -38,7 +38,7 @@ export function Voce() {
       <T tipo="grande">{p.apelido || 'Você'}</T>
       <View>
         <Linha titulo="Minha semana e notificações" detalhe={p.avisos.ligados ? 'Notificações ligadas' : 'Notificações desligadas'} onPress={() => nav.navigate('Momentos')} />
-        <Linha titulo="Lembretes" detalhe="O que importa para o par" onPress={() => nav.navigate('Lembretes')} />
+        <Linha titulo="Gestos para o seu par" detalhe="Momentos que você separou" onPress={() => nav.navigate('Lembretes')} />
         {p.logada ? null : <Linha titulo="Salvar meu caminho" detalhe="Entrar para usar em outro aparelho" onPress={() => nav.navigate('Login', {})} />}
         <Linha titulo="Cinco perguntas só suas" detalhe="Responder de novo, em privado" onPress={() => nav.navigate('Checagem', {})} />
         <Linha titulo="Contatos de ajuda" detalhe="190, 180, 100 e 188" onPress={() => nav.navigate('Contatos')} />
@@ -294,11 +294,11 @@ export function Lembretes() {
   const podePedir = e.casal.ativo && livre && e.casal.pausas.length === 0;
   const pedi = livre ? e.casal.pedidos.filter((x) => x.de === eu && x.tipo === 'lembrete' && x.situacao !== 'recusado' && (x.quando ?? 0) > agora) : [];
   return (
-    <Tela voltar titulo="Lembretes">
-      <T tipo="titulo">Lembrar do que importa para o outro</T>
-      {lista.length ? null : <T>Nenhum lembrete marcado.</T>}
+    <Tela voltar titulo="Gestos para o seu par">
+      <T tipo="titulo">O que importa para o seu par nos próximos dias?</T>
+      {lista.length ? null : <T>Nenhum momento separado ainda.</T>}
       {lista.map((l) => <CartaoLembrete key={l.id} l={l} salvar={salvar} />)}
-      <Campo rotulo="Novo lembrete" valor={texto} mudar={setTexto} dica="Perguntar como foi a entrevista" linhas={2} maximo={160} />
+      <Campo rotulo="Um momento ou um gesto" valor={texto} mudar={setTexto} dica="Perguntar como foi a entrevista" linhas={2} maximo={160} />
       <T tipo="pequeno">Evite escrever doenças ou segredos do seu par.</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {[1, 2, 3, 4, 5, 6, 7].map((d) => <Opcao key={d} marcado={dia === d} t={d === 1 ? 'Amanhã' : diaHora(inicioDoDia(agora) + d * 86_400_000).split(' às')[0]} f={() => setDia(d)} />)}
@@ -307,16 +307,16 @@ export function Lembretes() {
         {[8, 12, 18, 20].map((h) => <Opcao key={h} marcado={hora === h} t={`${h}h`} f={() => setHora(h)} />)}
       </View>
       {livre ? <EscolherGesto gesto={gesto} semanal={semanal} mudar={(g, s) => { setGesto(g); setSemanal(s); }} /> : null}
-      <Botao texto="Lembrar só a mim" desligado={!texto.trim()} onPress={() => criar(false)} />
+      <Botao texto="Separar este momento" desligado={!texto.trim()} onPress={() => criar(false)} />
       {podePedir ? (
         <>
-          <T tipo="sub" style={{ marginTop: 8 }}>Ou peça ao seu par</T>
+          <T tipo="sub" style={{ marginTop: 8 }}>Algo importante para você?</T>
           <Escolha quadrado marcado={autoriza} texto={CALENDARIO.autorizar} onPress={() => setAutoriza(!autoriza)} />
-          <Botao jeito="contorno" texto={`Pedir que ${e.pessoas[par].apelido} lembre`} desligado={!texto.trim()} onPress={() => criar(true)} />
-          <T tipo="pequeno">O pedido só vira lembrete se seu par aceitar. Quem recebe escolhe o gesto e a repetição. Ninguém vê se o outro marcou como feito.</T>
+          <Botao jeito="contorno" texto={`Contar para ${e.pessoas[par].apelido}`} desligado={!texto.trim()} onPress={() => criar(true)} />
+          <T tipo="pequeno">Seu par decide se quer estar presente. Quem aceita escolhe o gesto e a repetição. Ninguém vê se o outro marcou como feito.</T>
         </>
       ) : null}
-      {pedi.length ? <T tipo="sub" style={{ marginTop: 8 }}>O que eu pedi</T> : null}
+      {pedi.length ? <T tipo="sub" style={{ marginTop: 8 }}>O que eu contei</T> : null}
       {pedi.map((x) => (
         <Bloco key={x.id}>
           <T tipo="forte">{x.proposta ?? x.texto}</T>

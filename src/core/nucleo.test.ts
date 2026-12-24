@@ -621,4 +621,27 @@ describe('lembretes', () => {
     expect(e.pessoas.B.lembretes).toHaveLength(0);
     expect(e.casal.pedidos).toHaveLength(0);
   });
+
+  it('depois do prazo saem lembretes, pedidos sem acordo e o ritmo de tema pela metade', () => {
+    const e = casal();
+    A.criarLembrete(e, 'A', 'x', AGORA + H);
+    A.criarLembrete(e, 'A', 'toda semana', AGORA + H, undefined, true);
+    A.pedir(e, 'A', 'combinado', 'tarefa', AGORA);
+    A.responderPedido(e, 'B', e.casal.pedidos[0].id, 'aceito', AGORA);
+    A.pedir(e, 'A', 'sem resposta', 'tarefa', AGORA);
+    A.pedir(e, 'A', 'lembrete', 'lembrete', AGORA, AGORA + H);
+    A.responder(e, 'A', 2, GRUPOS[1].perguntas[0].id, { cena: 3, tipo: 'cena', posicao: 1, ms: 900 }, AGORA);
+    const resposta = Object.values(e.pessoas.A.grupos[2].rodadas[0].respostas)[0];
+    A.limparVencidos(e, AGORA + 29 * DIA);
+    expect([e.pessoas.A.lembretes.length, e.casal.pedidos.length, resposta.ms]).toEqual([2, 3, 900]);
+    A.limparVencidos(e, AGORA + 31 * DIA);
+    expect(e.pessoas.A.lembretes.map((l) => l.texto)).toEqual(['toda semana']);
+    expect(e.casal.pedidos.map((x) => x.texto)).toEqual(['combinado']);
+    expect([resposta.ms, resposta.posicao, resposta.cena]).toEqual([undefined, undefined, 3]);
+  });
+
+  it('os textos mostram cuidado, nunca falta de memória', () => {
+    const textos = [T.TITULO_LEMBRETE, ...Object.values(T.CALENDARIO), ...T.GESTOS.flatMap((g) => [g.nome, g.convite])].join(' ');
+    expect(textos).not.toMatch(/esque[cç]|atrasad|pendente/i);
+  });
 });

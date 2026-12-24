@@ -127,12 +127,15 @@ export const ATIVAR = {
   par: 'Seu par não vê essas respostas, e elas não mudam o nível do casal.',
 };
 
+/** Lembrete mostra cuidado, nunca falta de memória: sem "não esqueça", "atrasado" ou "pendente". */
+export const TITULO_LEMBRETE = 'Você separou este momento';
+
 /** Convites fixos: a IA não lê o lembrete. Nada aqui promete que a relação melhora. */
 export const GESTOS: { id: Gesto; nome: string; convite: string }[] = [
-  { id: 'perguntar', nome: 'Perguntar', convite: 'Pergunte como foi e deixe a resposta vir sem pressa.' },
-  { id: 'ouvir', nome: 'Ouvir', convite: 'Guarde o celular por 10 minutos e só escute.' },
-  { id: 'junto', nome: 'Estar junto', convite: 'Escolham algo simples para fazer lado a lado.' },
-  { id: 'agradecer', nome: 'Agradecer', convite: 'Diga uma coisa que você notou e gostou.' },
+  { id: 'perguntar', nome: 'Perguntar', convite: 'Quer perguntar como foi e ouvir sem pressa?' },
+  { id: 'ouvir', nome: 'Ouvir', convite: 'Que tal guardar o celular por 10 minutos e só escutar?' },
+  { id: 'junto', nome: 'Estar junto', convite: 'O que vocês gostariam de fazer lado a lado?' },
+  { id: 'agradecer', nome: 'Agradecer', convite: 'O que você notou no seu par e gostaria de agradecer?' },
 ];
 
 export const CALENDARIO = {

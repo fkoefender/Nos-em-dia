@@ -135,13 +135,13 @@ export function Proximo() {
     <Tela rodape={<><Botao texto="Pronto por hoje" onPress={guardar} /><Botao jeito="texto" texto="Decidir depois" onPress={() => nav.navigate('Casa')} /></>}>
       <T tipo="titulo">Qual é o próximo passo?</T>
       {opcoes.map((x) => <Escolha key={x} marcado={passo === x} texto={NOME_PASSO[x]} onPress={() => setPasso(x)} />)}
-      <T tipo="sub" style={{ marginTop: 8 }}>Quer um lembrete?</T>
+      <T tipo="sub" style={{ marginTop: 8 }}>Quer separar um horário?</T>
       <Escolha marcado={dias === null} texto="Não, eu volto quando quiser" onPress={() => setDias(null)} />
       {p.logada && p.avisos.ligados ? (
         [1, 2, 4].map((n) => <Escolha key={n} marcado={dias === n} texto={diaHora(emDias(n))} onPress={() => setDias(n)} />)
       ) : (
         <View style={{ gap: 8 }}>
-          <T tipo="pequeno">Para receber lembretes, ligue as notificações. Na tela do celular aparece só “Você tem um lembrete”.</T>
+          <T tipo="pequeno">Para receber o aviso, ligue as notificações. Na tela do celular aparece só “Você separou este momento”.</T>
           <Botao jeito="contorno" texto="Ligar notificações" onPress={() => nav.navigate('Momentos')} />
         </View>
       )}

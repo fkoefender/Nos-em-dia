@@ -5,7 +5,7 @@ import { DIA, lerSinais, temRisco } from './seguranca';
 import { inicioDaSemana, inicioDoDia, planejarDia, rotinaPadrao, seguidasSemResposta } from './momentos';
 import { limparPercurso } from './toques';
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
-import { esquecerRitmo } from './niveis';
+import { apagarRitmo, esquecerRitmo } from './niveis';
 import { guardarRelatorio, plano14 } from './plano';
 import { roteiro } from './trio';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
@@ -466,10 +466,16 @@ export function limparVencidos(e: Estado, agora: number) {
   for (const q of ['A', 'B'] as Quem[]) {
     const p = e.pessoas[q];
     for (const g of Object.keys(p.conversas)) if (agora - p.conversas[+g].em > config.retencao.conversaDias * DIA) delete p.conversas[+g];
-    for (const g of Object.keys(p.grupos)) for (const r of p.grupos[+g].rodadas) esquecerRitmo(+g, r);
+    for (const g of Object.keys(p.grupos)) for (const r of p.grupos[+g].rodadas) {
+      esquecerRitmo(+g, r);
+      if (!r.fim && agora - r.inicio > config.retencao.ritmoAbertoDias * DIA) apagarRitmo(r); // tema deixado pela metade
+    }
+    p.lembretes = p.lembretes.filter((l) => l.semanal || agora - l.quando <= config.retencao.lembreteDias * DIA);
     p.conferencias = p.conferencias?.filter((x) => agora - x.em <= config.retencao.conversaDias * DIA);
     for (const m of p.momentos) if (agora - m.em > config.retencao.horarioMomentoDias * DIA) m.em = inicioDoDia(m.em) + (new Date(m.em).getHours() < 12 ? 9 : new Date(m.em).getHours() < 18 ? 15 : 20) * 3_600_000;
   }
+  // Combinado aceito faz parte da história do casal; o resto sai depois do prazo.
+  e.casal.pedidos = e.casal.pedidos.filter((x) => (x.tipo === 'tarefa' && x.situacao === 'aceito') || agora - (x.quando ?? x.em) <= config.retencao.lembreteDias * DIA);
   const t = e.casal.trio;
   if (t && agora - t.em > config.retencao.conversaDias * DIA) e.casal.trio = undefined;
 }

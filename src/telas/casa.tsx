@@ -185,7 +185,7 @@ function Inicio() {
         <Bloco>
           <T tipo="pequeno">Próximo passo que você escolheu</T>
           <T tipo="sub">{NOME_PASSO[p.proximo.passo]}</T>
-          {p.proximo.quando ? <T tipo="pequeno">Lembrete: {diaHora(p.proximo.quando)}</T> : null}
+          {p.proximo.quando ? <T tipo="pequeno">Separado para {diaHora(p.proximo.quando)}</T> : null}
           <Botao jeito="contorno" texto="Mudar" onPress={() => nav.navigate('Proximo')} />
         </Bloco>
       ) : null}
@@ -281,13 +281,14 @@ function CartaoPedido({ id }: { id: string }) {
   const r = (v: 'aceito' | 'recusado' | 'outra_proposta', t?: string) => agir((s, em) => A.responderPedido(s, eu, id, v, em, t));
   return (
     <Bloco>
-      <T tipo="pequeno">{x.situacao === 'enviado' ? `${nome} pediu${x.tipo === 'lembrete' ? ' que você lembre' : ''}` : `${nome} propôs outra coisa`}</T>
+      <T tipo="pequeno">{x.situacao === 'enviado' ? (x.tipo === 'lembrete' ? `Algo importante para ${nome}` : `${nome} pediu`) : `${nome} propôs outra coisa`}</T>
       <T tipo="sub">{x.proposta ?? x.texto}</T>
+      {x.quando ? <T tipo="pequeno">{diaHora(x.quando)}</T> : null}
       {outra === null ? (
         <>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Botao style={{ flex: 1 }} texto="Aceitar" onPress={() => r('aceito')} />
-            <Botao style={{ flex: 1 }} jeito="contorno" texto="Recusar" onPress={() => r('recusado')} />
+            <Botao style={{ flex: 1 }} texto={x.tipo === 'lembrete' ? 'Quero estar presente' : 'Aceitar'} onPress={() => r('aceito')} />
+            <Botao style={{ flex: 1 }} jeito="contorno" texto={x.tipo === 'lembrete' ? 'Agora não' : 'Recusar'} onPress={() => r('recusado')} />
           </View>
           {x.situacao === 'enviado' ? <Botao jeito="texto" texto="Propor outra coisa" onPress={() => setOutra('')} /> : null}
         </>

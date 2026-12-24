@@ -52,7 +52,7 @@ export const CONFIG_PADRAO = {
   anuncio: { ligado: false, empresa: '', texto: '', link: '' },
   /** Dias do plano do período grátis e limites dos avisos dele. */
   plano: { segundoTema: 3, fraseBoa: 5, terceiroTema: 10, nossos14: 13, hora: 18, semRespostaPara: 2 },
-  retencao: { conversaDias: 30, horarioMomentoDias: 90, percursoDias: 30 },
+  retencao: { conversaDias: 30, horarioMomentoDias: 90, percursoDias: 30, ritmoAbertoDias: 30, lembreteDias: 30 },
 };
 
 export type Config = typeof CONFIG_PADRAO;

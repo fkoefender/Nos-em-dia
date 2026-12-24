@@ -89,6 +89,10 @@ export function esquecerRitmo(grupoId: number, r: Rodada) {
   if (!r.fim || r.ritmo !== undefined) return;
   const lista = grupo(grupoId).perguntas.filter((q) => !q.seguranca && r.respostas[q.id]?.cena != null).map((q) => r.respostas[q.id]);
   r.ritmo = lista.length ? lerRitmo(lista) : 0;
+  apagarRitmo(r);
+}
+
+export function apagarRitmo(r: Rodada) {
   for (const x of Object.values(r.respostas)) {
     delete x.ms;
     delete x.posicao;
