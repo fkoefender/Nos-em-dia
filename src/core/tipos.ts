@@ -68,6 +68,8 @@ export type Pessoa = {
   desejos: Desejo[];
   guardados: Guardado[];
   momentos: Momento[];
+  /** Aceitou o texto que inclui mostrar sol e nuvem por horário e dia. Quem aceitou só o texto antigo precisa aceitar este. */
+  horarios?: boolean;
   lembretes: Lembrete[];
   /** Notificações já marcadas no aparelho e ainda sem resposta. */
   agenda: { em: number; tipo: 'momento' | 'pergunta' | 'plano'; porque: 'sorteio' | 'ia'; momento?: string; /** Horário do primeiro envio, quando a pergunta foi adiada. */ adiadaDe?: number }[];

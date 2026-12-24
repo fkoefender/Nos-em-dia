@@ -68,11 +68,23 @@ export function AntesHoje({ m }: { m: Mudanca }) {
   );
 }
 
-export function SolENuvem({ sol, nuvem }: { sol: number; nuvem: number }) {
+/** A parte de cada um nas marcas da semana. O número de marcas vai junto, porque 100% de 2 não é o mesmo que 100% de 20. */
+function SemanaDeMarcas({ de, sol, nuvem }: { de: number; sol: number; nuvem: number }) {
+  const n = sol + nuvem;
+  const parteSol = Math.round((sol / n) * 100);
+  const partes = [{ nome: 'sol', arte: <Sol t={26} />, v: parteSol }, { nome: 'nuvem', arte: <Nuvem t={26} />, v: 100 - parteSol }];
   return (
-    <View accessible accessibilityLabel={`${sol} sol, ${nuvem} nuvem`} style={{ flexDirection: 'row', gap: 20, alignItems: 'center' }}>
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Sol t={26} /><T tipo="forte">{sol}</T></View>
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Nuvem t={26} /><T tipo="forte">{nuvem}</T></View>
+    <View accessible accessibilityLabel={`Semana de ${dataCurta(de)}: ${partes.map((x) => `${x.v}% ${x.nome}`).join(', ')}, em ${n} ${n === 1 ? 'marca' : 'marcas'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flex: 1 }}>
+        <T>Semana de {diaMes(de)}</T>
+        <T tipo="pequeno">{n} {n === 1 ? 'marca' : 'marcas'}</T>
+      </View>
+      {partes.map((x) => (
+        <View key={x.nome} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {x.arte}
+          <T tipo="forte" style={{ width: 48 }}>{x.v}%</T>
+        </View>
+      ))}
     </View>
   );
 }
@@ -144,12 +156,14 @@ function Pilula({ texto, marcada, onPress }: { texto: string; marcada: boolean; 
   );
 }
 
-function LinhaDoTempo({ marcos }: { marcos: Marco[] }) {
+/** Sempre a última parte da página, nos dois lados. */
+function LinhaDoTempo({ marcos, nota }: { marcos: Marco[]; nota?: string }) {
   const [tudo, setTudo] = useState(false);
   if (!marcos.length) return null;
   return (
     <>
       <T tipo="sub" style={{ marginTop: 10 }}>Linha do tempo</T>
+      {nota ? <T tipo="pequeno">{nota}</T> : null}
       <View>
         {marcos.slice(0, tudo ? undefined : 6).map((m, i, l) => (
           <View key={`${m.em}-${m.texto}`} style={{ flexDirection: 'row', gap: 14 }}>
@@ -197,7 +211,6 @@ export function Historia() {
       {lado === 'minha' ? (
         <>
           <Lembranca />
-          <LinhaDoTempo key="minha" marcos={linha} />
           <T tipo="sub" style={{ marginTop: 10 }}>Suas respostas, antes e hoje</T>
           {mudancas.length ? null : <T>Quando você responder um tema de novo, a diferença aparece aqui.</T>}
           {mudancas.slice(0, todas ? undefined : 3).map((m) => <AntesHoje key={m.pergunta} m={m} />)}
@@ -230,10 +243,7 @@ export function Historia() {
           )) : <T>Nas conversas, toque em Guardar para manter um trecho aqui.</T>}
           {semanas.length ? <T tipo="sub" style={{ marginTop: 10 }}>Sol e nuvem por semana</T> : null}
           {semanas.slice(0, 8).map((x) => (
-            <View key={x.de} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <T>Semana de {dataCurta(x.de)}</T>
-              <SolENuvem sol={x.sol} nuvem={x.nuvem} />
-            </View>
+            <SemanaDeMarcas key={x.de} de={x.de} sol={x.sol} nuvem={x.nuvem} />
           ))}
           {semanas.length ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Ver por horário e dia da semana" onPress={() => nav.navigate('Momentos')} /> : null}
           {frases.length ? <T tipo="sub" style={{ marginTop: 10 }}>Frases que você levou para o casal</T> : null}
@@ -243,6 +253,7 @@ export function Historia() {
               <Apagar tipo="frase" id={f.id} nome={f.texto} />
             </Bloco>
           ))}
+          <LinhaDoTempo key="minha" marcos={linha} />
         </>
       ) : fora ? (
         <>
@@ -256,8 +267,7 @@ export function Historia() {
           <T tipo="sub">O caminho de cada tema</T>
           {medicao ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
           <Caminhos medicao={medicao} />
-          <LinhaDoTempo key="nossa" marcos={linha} />
-          <T tipo="pequeno">Combinados, frases e sonhos que vocês dividirem também entram na linha do tempo.</T>
+          <LinhaDoTempo key="nossa" marcos={linha} nota="Combinados, frases e sonhos que vocês dividirem também entram aqui." />
         </>
       )}
     </Tela>

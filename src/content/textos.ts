@@ -1,6 +1,6 @@
 import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
-export const VERSAO_ACEITE = '2026-12-24.3';
+export const VERSAO_ACEITE = '2026-12-24.4';
 
 export const ACEITE = {
   titulo: 'O retrato é de vocês. A última palavra também.',
@@ -117,7 +117,7 @@ export const FALTA_CONFIRMAR = {
 };
 /** O que os níveis mostram quando são vistos juntos. Descreve e pergunta; quem conclui é o casal. */
 export const CRUZAMENTO = {
-  doisLados: (perto: string, longe: string, nivel: string) => ({ texto: `${perto} saiu como Alinhados. ${longe}, como ${nivel}.`, pergunta: `O que vocês fazem em ${perto} que gostariam de levar para ${longe}?` }),
+  doisLados: (perto: string, longe: string) => ({ texto: `${perto} está em Alinhados.`, pergunta: `O que vocês fazem em ${perto} que gostariam de levar para ${longe}?` }),
   perto: { texto: (n: number) => (n === 1 ? 'No tema medido, vocês contam a mesma história.' : 'Nos temas medidos, vocês contam a mesma história.'), pergunta: 'O que vocês fazem que mantém isso assim?' },
   base: { texto: 'Há base, e há pontos para conversar.', pergunta: 'O que vocês gostariam de fortalecer primeiro?' },
   subindo: { texto: 'O que ainda não está alinhado vem subindo.', pergunta: 'O que mudou entre vocês que gostariam de manter?' },
@@ -356,6 +356,7 @@ export const AVISOS_POR_DIA = (n: number, momentos: number) =>
 export const QUANDO = {
   titulo: 'Quando o sol e a nuvem aparecem',
   sobre: (dias: number) => `Suas marcas dos últimos ${dias} dias, por horário e dia da semana.`,
+  aceitar: 'O texto desta permissão mudou. Para ver em que horários e dias o sol e a nuvem aparecem, leia e aceite de novo. Sem isso, o resto continua como está.',
   cedo: 'Com mais algumas marcas, aqui aparece em que horários e dias o sol e a nuvem costumam vir.',
   nada: 'Por enquanto, nenhum horário ou dia se destaca dos outros.',
   frase: (d: { onde: { hora?: { nome: string }; dia?: 'fimDeSemana' | 'semana' }; valor: 'sol' | 'nuvem'; vezes: number; de: number; foraVezes: number; foraDe: number }) => {

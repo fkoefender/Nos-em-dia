@@ -46,7 +46,8 @@ describe('medição do casal', () => {
     expect(medirCasal(e, T0)!.cruzamento!.texto).toMatch(/^No tema medido, pelo menos um de vocês não está bem/);
     osDois(e, 8, 3);
     const m = medirCasal(e, T0)!;
-    expect(m.cruzamento!.texto).toBe('Afeto e admiração saiu como Alinhados. Dinheiro, como Desalinhados.');
+    expect(m.cruzamento!.texto).toBe('Afeto e admiração está em Alinhados.');
+    expect(m.cruzamento!.pergunta).toContain(`levar para ${m.foco!.nome}?`);
     expect(m.foco!.grupo).toBe(11);
     expect(JSON.stringify(m.cruzamento)).not.toMatch(/dist[âa]n/);
   });

@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { View } from 'react-native';
-import { QUANDO } from '../content/textos';
+import { mudarPermissao } from '../core/acoes';
+import { PERMISSAO_MOMENTOS, QUANDO } from '../content/textos';
 import { config } from '../core/config';
 import { quandoAparecem, type Conta } from '../core/momentos';
-import { Bloco, Nuvem, Sol, T } from './base';
+import { Bloco, Botao, Escolha, Nuvem, Sol, T } from './base';
 import { useLoja } from './loja';
 import { cor } from './tema';
 
@@ -26,7 +28,8 @@ function Faixa({ c, nome }: { c: Conta; nome: string }) {
 
 /** Sol e nuvem cruzados com o horário e o dia da semana. Só a própria pessoa vê. */
 export function QuandoAparecem() {
-  const { p, agora } = useLoja();
+  const { p, eu, agora, agir } = useLoja();
+  const [aceita, setAceita] = useState(false);
   const q = quandoAparecem(p, agora);
   const alto = Math.max(1, ...q.dias.map((d) => d.sol + d.nuvem));
   const px = (n: number) => (n / alto) * 72;
@@ -34,7 +37,13 @@ export function QuandoAparecem() {
   return (
     <View style={{ gap: 12, marginTop: 12 }}>
       <T tipo="titulo">{QUANDO.titulo}</T>
-      {q.mostra ? (
+      {!p.horarios ? (
+        <Bloco>
+          <T>{QUANDO.aceitar}</T>
+          <Escolha quadrado marcado={aceita} texto={PERMISSAO_MOMENTOS} onPress={() => setAceita(!aceita)} />
+          <Botao texto="Aceitar e ver" desligado={!aceita} onPress={() => agir((x, em) => mudarPermissao(x, eu, 'momentos', true, em))} />
+        </Bloco>
+      ) : q.mostra ? (
         <>
           <T tipo="pequeno">{QUANDO.sobre(config.quando.dias)}</T>
           {q.destaques.map((d) => {

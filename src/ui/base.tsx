@@ -7,7 +7,7 @@ import type { VisaoGrupo } from '../core/casal';
 import { cor, fonte, LARGURA } from './tema';
 import { Toque } from './toque';
 
-export function Tela({ children, fundo = cor.fundo, voltar, titulo, rodape, rolar = true }: { children: ReactNode; fundo?: string; voltar?: boolean | (() => void); titulo?: string; rodape?: ReactNode; rolar?: boolean }) {
+export function Tela({ children, fundo = cor.fundo, voltar, titulo, ajuda, rodape, rolar = true }: { /** Link para a Ajuda no alto, igual ao das abas. */ ajuda?: boolean; children: ReactNode; fundo?: string; voltar?: boolean | (() => void); titulo?: string; rodape?: ReactNode; rolar?: boolean }) {
   const nav = useNavigation();
   const topo = (voltar || titulo) && (
     <View style={[s.topo, !voltar && { paddingLeft: 20 }]}>
@@ -19,6 +19,11 @@ export function Tela({ children, fundo = cor.fundo, voltar, titulo, rodape, rola
         </Toque>
       ) : null}
       {titulo ? <T tipo="forte" style={{ flex: 1 }}>{titulo}</T> : null}
+      {ajuda ? (
+        <Toque sigiloso accessibilityRole="button" onPress={() => nav.navigate('Contatos')} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
+          <T tipo="forte" style={{ fontSize: 15 }}>Ajuda</T>
+        </Toque>
+      ) : null}
     </View>
   );
   return (

@@ -39,7 +39,7 @@ export function Relatorio() {
     <Tela>
       <T tipo="grande">Relatório</T>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        {(['nosso', 'meu'] as const).map((x) => (
+        {(['meu', 'nosso'] as const).map((x) => (
           <View key={x} style={{ flex: 1 }}>
             <Escolha marcado={lado === x} texto={x === 'nosso' ? 'Do casal' : 'Só meu'} onPress={() => setLado(x)} />
           </View>
@@ -214,21 +214,14 @@ function CartaoTema({ t }: { t: TemaMedido }) {
   );
 }
 
-/** Todos os relatórios guardados, do mais novo ao mais antigo. Eles moram só aqui. */
-function Guardados() {
-  const nav = useNavigation();
-  const { e } = useLoja();
-  const [todos, setTodos] = useState(false);
-  const lista = [...e.casal.relatorios].reverse();
-  if (!lista.length) return null;
+/** O que os níveis dizem quando são vistos juntos. Fica dentro do quadro "Olhar primeiro", quando há um. */
+function Juntos({ c, fundo = cor.branco }: { c: NonNullable<Medicao['cruzamento']>; fundo?: string }) {
   return (
-    <>
-      <Secao t="Relatórios guardados" />
-      <View>
-        {lista.slice(0, todos ? undefined : 3).map((em) => <Linha key={em} titulo={dataCurta(em)} detalhe="Como vocês estavam nesse dia" onPress={() => nav.navigate('Guardado', { em })} />)}
-      </View>
-      {lista.length > 3 && !todos ? <Botao jeito="texto" texto={`Ver os ${lista.length} relatórios`} onPress={() => setTodos(true)} /> : null}
-    </>
+    <Bloco fundo={fundo}>
+      <T tipo="pequeno">O que os níveis mostram juntos</T>
+      <T>{c.texto}</T>
+      <T tipo="forte">{c.pergunta}</T>
+    </Bloco>
   );
 }
 
@@ -287,7 +280,8 @@ function DoCasal() {
             <Botao jeito="contorno" texto="Agora não" onPress={() => { fazer('adiarOferta'); agir((x, em) => decidiuPlano(x, eu, 'recusou', em)); }} />
           </Bloco>
         )}
-        <Guardados />
+        {/* Sem assinatura, este é o único caminho até o relatório que o casal já recebeu. */}
+        {e.casal.relatorios.length ? <Linha titulo="Ver o último relatório" detalhe={dataCurta(e.casal.relatorios.at(-1)!)} onPress={() => nav.navigate('Guardado', { em: e.casal.relatorios.at(-1)! })} /> : null}
         <T tipo="pequeno">O que já foi salvo continua visível, com ou sem assinatura.</T>
       </>
     );
@@ -319,21 +313,15 @@ function DoCasal() {
         acao={(g) => { const s = m.temas.find((t) => t.grupo === g)!.situacao; return s === 'a_confirmar' ? tirarDuvida(g) : s === 'comecar' ? proximoPasso(g) : undefined; }}
         quadro={(g) => <CartaoTema t={m.temas.find((t) => t.grupo === g)!} />}
       />
-      {m.cruzamento ? (
-        <Bloco fundo={cor.solClaro}>
-          <T tipo="sub">O que os níveis mostram juntos</T>
-          <T>{m.cruzamento.texto}</T>
-          <T tipo="forte">{m.cruzamento.pergunta}</T>
-        </Bloco>
-      ) : null}
       {m.foco ? (
         <Bloco fundo={cor.sol}>
           <T tipo="forte">Olhar primeiro: {m.foco.nome}</T>
           <T>{m.foco.porque}{m.foco.desde ? ` É assim desde ${dataCurta(m.foco.desde)}.` : ''}</T>
           <T tipo="titulo">{m.foco.pergunta}</T>
+          {m.cruzamento ? <Juntos c={m.cruzamento} /> : null}
           <Botao texto={chamada(foco!)} leitura={`Olhar primeiro. ${chamada(foco!)}: ${foco!.nome}`} onPress={() => nav.navigate(foco!.situacao === 'a_confirmar' ? 'Separada' : 'Grupo', { g: foco!.grupo })} />
         </Bloco>
-      ) : null}
+      ) : m.cruzamento ? <Juntos c={m.cruzamento} fundo={cor.solClaro} /> : null}
       <Secao t="Combinados" />
       {r.tarefas.length || combinados(e).length ? null : <T>Nenhum pedido aceito ainda. Os combinados nascem de um pedido de vocês.</T>}
       {!r.tarefas.length && combinados(e).length ? <T>Nenhum combinado valendo agora. Vocês já criaram {combinados(e).length} desde o começo.</T> : null}
@@ -371,9 +359,8 @@ function DoCasal() {
       ))}
       <GuardarRelatorio />
       <T tipo="pequeno">
-        {planoGratis(e, eu, agora) ? 'O próximo relatório da semana chega 7 dias depois do primeiro.' : `O relatório da semana se guarda sozinho aos domingos, às ${config.plano.domingoHora}h, e aparece quando um de vocês abre o app.`}
+        {planoGratis(e, eu, agora) ? 'O próximo relatório da semana chega 7 dias depois do primeiro.' : `O relatório da semana sai sozinho aos domingos, às ${config.plano.domingoHora}h, quando um de vocês abre o app. O quadro “O que mudou” compara com o anterior.`}
       </T>
-      <Guardados />
     </>
   );
 }
@@ -409,9 +396,9 @@ export function Guardado() {
   const { em } = useRoute<RouteProp<Rotas, 'Guardado'>>().params;
   const { e } = useLoja();
   const f = fotoDoCasal(e, em);
-  if (!f) return <Tela voltar titulo="Relatório guardado"><T tipo="titulo">{NAO_DISPONIVEL}</T><T>{NAO_DISPONIVEL_EXPLICA}</T></Tela>;
+  if (!f) return <Tela voltar titulo="Último relatório"><T tipo="titulo">{NAO_DISPONIVEL}</T><T>{NAO_DISPONIVEL_EXPLICA}</T></Tela>;
   return (
-    <Tela voltar titulo="Relatório guardado">
+    <Tela voltar titulo="Último relatório">
       <T tipo="grande">{dataCurta(f.em)}</T>
       <T>Como vocês estavam nesse dia. O que alguém apagou depois não aparece.</T>
       <MudouNaSemana m={oQueMudou(e, em)!} />
@@ -440,8 +427,8 @@ function GuardarRelatorio() {
   const vez = podeRelatorio(e, agora);
   const hoje = e.casal.relatorios.find((r) => agora - r < DIA / 2);
   const guardar = (credito: boolean) => { fazer('relatorio', { credito }); nav.navigate('Proximo'); };
-  if (hoje) return <Bloco fundo={cor.ceuClaro}><T tipo="sub">O relatório de hoje já está guardado</T><T>Os números acima continuam se atualizando.</T></Bloco>;
-  if (vez.pode) return <Botao texto="Guardar relatório de hoje" onPress={() => guardar(false)} />;
+  if (hoje) return <Bloco fundo={cor.ceuClaro}><T tipo="sub">O relatório de hoje já foi gerado</T><T>Os números acima continuam se atualizando.</T></Bloco>;
+  if (vez.pode) return <Botao texto="Gerar relatório de hoje" onPress={() => guardar(false)} />;
   if (vez.motivo === 'plano') return <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />;
   const temCredito = !semFesta(e, eu, agora) && saldo(p) > 0 && !limiteDeUso(p, agora);
   return (

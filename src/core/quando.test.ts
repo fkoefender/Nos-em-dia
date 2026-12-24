@@ -57,6 +57,16 @@ describe('sol e nuvem por horário e dia', () => {
     for (let i = 0; i < 400; i++) falsos += quandoAparecem(pessoa(() => (r() < 0.45 ? null : r() < 0.65 ? 'sol' : 'nuvem')), fim).destaques.length ? 1 : 0;
     expect(falsos / 400).toBeLessThan(0.05);
   });
+  it('quem aceitou só o texto antigo não vê o cruzamento até aceitar o novo', () => {
+    const e = A.estadoInicial();
+    e.pessoas.A.permissoes.momentos = true;
+    A.completar(e);
+    expect(e.pessoas.A.horarios).toBeFalsy();
+    A.mudarPermissao(e, 'A', 'momentos', true, SEG);
+    expect(e.pessoas.A.horarios).toBe(true);
+    A.retirarMomentos(e, 'A', SEG);
+    expect(e.pessoas.A.horarios).toBe(false);
+  });
   it('uma da manhã conta como antes de dormir', () => {
     const p = A.novaPessoa();
     expect(momentoDe({ em: new Date(2026, 9, 6, 1).getTime(), valor: 'sol', origem: 'app' }, p.avisos.rotina)).toBe('dormir');

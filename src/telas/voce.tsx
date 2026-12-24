@@ -130,7 +130,7 @@ export function Momentos() {
     agendar(novo, eu).catch(() => {});
   };
   return (
-    <Tela voltar titulo="Minha semana a dois">
+    <Tela voltar ajuda titulo="Minha semana a dois">
       {p.permissoes.momentos ? null : (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">{ATIVAR.titulo}</T>

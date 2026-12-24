@@ -55,17 +55,18 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
   const melhoraram = bons.filter((t) => t.direcao === 'perto');
   const proximo = (melhoraram.length ? melhoraram : bons)[semana % (melhoraram.length || bons.length || 1)];
   const distantes = [...de('desalinhados'), ...de('afastando')];
-  const distante = distantes.find((t) => t.grupo !== 9);
   const n = distantes.length + de('alinhados').length;
   const abertos = quantos(['a_confirmar', 'sem_nivel']);
   const dizer = (x: { texto: string | ((n: number) => string); pergunta: string | ((n: number) => string) }, k: number) => ({ texto: typeof x.texto === 'string' ? x.texto : x.texto(k), pergunta: typeof x.pergunta === 'string' ? x.pergunta : x.pergunta(k) });
-  const cruzamento = proximo && distante ? CRUZAMENTO.doisLados(proximo.nome, distante.nome, NOME_NIVEL[distante.passo!])
+  const alvo = [...distantes].sort((a, b) => PESO[a.nivel!] - PESO[b.nivel!] || Number(b.passo === 'desalinhando') - Number(a.passo === 'desalinhando') || Number(b.direcao === 'longe') - Number(a.direcao === 'longe'))[0];
+  // O cruzamento fala do mesmo tema do foco, porque os dois ficam no mesmo quadro. Sobre a vida íntima, o app não sugere levar nada.
+  const distante = alvo?.grupo === 9 ? undefined : alvo;
+  const cruzamento = proximo && distante ? CRUZAMENTO.doisLados(proximo.nome, distante.nome)
     : proximo ? (distantes.length ? null : dizer(CRUZAMENTO.perto, n))
     : de('afastando').length && distantes.every((t) => t.direcao === 'perto') ? CRUZAMENTO.subindo
     : de('afastando').length ? (de('desalinhados').length ? CRUZAMENTO.baseEmParte : CRUZAMENTO.base)
     : distantes.length ? dizer(CRUZAMENTO.longe, n) : dizer(CRUZAMENTO.semNivel, abertos);
 
-  const alvo = [...distantes].sort((a, b) => PESO[a.nivel!] - PESO[b.nivel!] || Number(b.passo === 'desalinhando') - Number(a.passo === 'desalinhando') || Number(b.direcao === 'longe') - Number(a.direcao === 'longe'))[0];
   const rever = alvo ? undefined : temas.find((t) => t.situacao === 'a_confirmar') ?? temas.find((t) => t.valeAtualizar);
   const foco = alvo ?? rever;
   return {
@@ -75,7 +76,7 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
     foco: foco ? {
       grupo: foco.grupo,
       nome: foco.nome,
-      porque: alvo ? `Está em ${NOME_NIVEL[alvo.passo!]}${alvo.direcao === 'longe' ? ', mais longe que na medição anterior' : alvo.direcao === 'perto' ? ', mas mais perto que na medição anterior' : ''}.`
+      porque: alvo ? `Está em ${NOME_NIVEL[alvo.passo!]}${alvo.direcao === 'longe' ? ', mais longe que na medição anterior' : alvo.direcao === 'perto' ? `, ${alvo.passo === 'alinhando' ? 'e' : 'mas'} mais perto que na medição anterior` : ''}.`
         : foco.situacao === 'a_confirmar' ? FALTA_CONFIRMAR.texto : 'A medição tem mais de 30 dias.',
       desde: alvo?.medicoes.findLast((x, i, l) => l[i - 1]?.passo !== x.passo)?.em,
       pergunta: PROXIMO_PASSO[foco.grupo - 1][semana % 3],
