@@ -24,12 +24,15 @@ export type Rodada = {
 };
 export type GrupoPessoa = { rodadas: Rodada[]; versao: number };
 
-export type Permissoes = { resultado: boolean; estatisticas: boolean; percurso: boolean; ia: boolean; intimidade: boolean };
+export type Permissoes = { resultado: boolean; estatisticas: boolean; percurso: boolean; ia: boolean; intimidade: boolean; momentos: boolean };
 /** Só o estado e a data. As respostas da checagem são usadas na hora e descartadas. */
 export type Checagem = { em: number; risco: boolean };
 export type Desejo = { id: string; texto: string; em: number; situacao: 'aberto' | 'caminho' | 'realizado' | 'mudou'; doCasal: boolean };
 export type Guardado = { id: string; texto: string; em: number; escondido?: boolean };
-export type Momento = { em: number; valor: 'sol' | 'nuvem' | 'agora_nao' | 'sem_resposta'; origem: 'notificacao' | 'widget' | 'app'; enviadoEm?: number; porque?: 'sorteio' | 'ia' };
+export type Momento = { em: number; valor: 'sol' | 'nuvem' | 'pulou' | 'sem_resposta'; origem: 'notificacao' | 'widget' | 'app'; enviadoEm?: number; porque?: 'sorteio' | 'ia'; /** Momento da rotina em que o app perguntou. */ momento?: string; /** A pessoa pediu para perguntar de novo em 30 minutos. */ adiada?: boolean };
+export type RespostaAviso = 'sol' | 'nuvem' | 'pulou' | 'adiar';
+/** Um momento da rotina, com o nome e o horário que a pessoa deu. `hora` aceita meia hora: 7.5 = 7h30. */
+export type MomentoRotina = { id: string; nome: string; hora: number };
 export type Lembrete = { id: string; texto: string; quando: number; origem: 'proprio' | 'par' | 'tarefa' | 'plano'; feito?: boolean; adiado?: boolean };
 export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };
 
@@ -46,8 +49,9 @@ export type Pessoa = {
   momentos: Momento[];
   lembretes: Lembrete[];
   /** Notificações já marcadas no aparelho e ainda sem resposta. */
-  agenda: { em: number; tipo: 'momento' | 'pergunta' | 'plano'; porque: 'sorteio' | 'ia' }[];
-  avisos: { ligados: boolean; desde?: number; inicio: number; fim: number; aberto: boolean };
+  agenda: { em: number; tipo: 'momento' | 'pergunta' | 'plano'; porque: 'sorteio' | 'ia'; momento?: string; /** Horário do primeiro envio, quando a pergunta foi adiada. */ adiadaDe?: number }[];
+  /** `conferido`: última vez que a pessoa disse, no app, se quer receber menos ou continuar. */
+  avisos: { ligados: boolean; desde?: number; porDia: number; rotina: MomentoRotina[]; conferido?: number; /** Texto da notificação, escolhido na lista discreta. */ pergunta?: string };
   /** Próximo passo que a própria pessoa escolheu no fim da sessão. */
   proximo?: { passo: 'tema' | 'separada' | 'relatorio'; quando?: number };
   plano?: { feitas: string[]; temasNoInicio: number; semResposta: number };

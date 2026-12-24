@@ -2,7 +2,7 @@ import { config } from './config';
 import { embaralhar, semente, sorteador } from './acaso';
 import { recalcular, rodadaAberta, rodadaPronta, suspenso } from './casal';
 import { DIA, lerSinais, temRisco } from './seguranca';
-import { inicioDaSemana, inicioDoDia, planejarDia } from './momentos';
+import { inicioDaSemana, inicioDoDia, planejarDia, rotinaPadrao, seguidasSemResposta } from './momentos';
 import { limparPercurso } from './toques';
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
 import { esquecerRitmo } from './niveis';
@@ -10,7 +10,7 @@ import { guardarRelatorio, plano14 } from './plano';
 import { roteiro } from './trio';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
 import { VERSAO_ACEITE } from '../content/textos';
-import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Rodada } from './tipos';
+import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Rodada, RespostaAviso } from './tipos';
 import { outra } from './tipos';
 
 const novoId = () => Math.random().toString(36).slice(2, 10);
@@ -18,7 +18,7 @@ const novoId = () => Math.random().toString(36).slice(2, 10);
 export const novaPessoa = (): Pessoa => ({
   apelido: '',
   entrou: false,
-  permissoes: { resultado: false, estatisticas: false, percurso: false, ia: false, intimidade: false },
+  permissoes: { resultado: false, estatisticas: false, percurso: false, ia: false, intimidade: false, momentos: false },
   logada: false,
   grupos: {},
   checagens: [],
@@ -28,7 +28,7 @@ export const novaPessoa = (): Pessoa => ({
   momentos: [],
   lembretes: [],
   agenda: [],
-  avisos: { ligados: false, inicio: config.avisos.inicio, fim: config.avisos.fim, aberto: false },
+  avisos: { ligados: false, porDia: config.avisos.porDia, rotina: rotinaPadrao() },
   conversas: {},
 });
 
@@ -75,7 +75,7 @@ function registrarAceite(e: Estado, q: Quem, texto: string, aceito: boolean, ver
   e.aceites.push({ codigo: e.percurso[q].codigo, texto, aceito, versao, em });
 }
 
-export function mudarPermissao(e: Estado, q: Quem, chave: 'estatisticas' | 'percurso' | 'ia' | 'intimidade', valor: boolean, agora: number) {
+export function mudarPermissao(e: Estado, q: Quem, chave: 'estatisticas' | 'percurso' | 'ia' | 'intimidade' | 'momentos', valor: boolean, agora: number) {
   registrarAceite(e, q, chave, valor, VERSAO_ACEITE, agora);
   e.pessoas[q].permissoes[chave] = valor;
   if (chave === 'percurso' && !valor) e.percurso[q] = { codigo: novoCodigoUso(), eventos: [], toques: [] };
@@ -319,33 +319,64 @@ export function falarNoTrio(e: Estado, q: Quem, texto: string, agora: number): '
 
 // ---------- Momentos ----------
 
+/** Sol e nuvem só são guardados com a permissão própria. */
 export function marcarMomento(e: Estado, q: Quem, valor: Momento['valor'], origem: Momento['origem'], agora: number) {
+  if (!e.pessoas[q].permissoes.momentos) return;
   e.pessoas[q].momentos.push({ em: agora, valor, origem });
 }
 
-/** Resposta a uma notificação: guarda também o horário de envio e o motivo do horário. */
-export function responderAviso(e: Estado, q: Quem, enviadoEm: number, valor: 'sol' | 'nuvem' | 'agora_nao', agora: number) {
+/** Resposta a uma notificação: guarda também o primeiro envio, o motivo do horário e se foi adiada. */
+export function responderAviso(e: Estado, q: Quem, enviadoEm: number, valor: RespostaAviso, agora: number) {
   const p = e.pessoas[q];
+  if (!p.permissoes.momentos) return;
   const item = p.agenda.find((a) => a.em === enviadoEm);
+  const fechada = p.momentos.find((m) => m.valor === 'sem_resposta' && m.em === enviadoEm);
+  const de = item ?? (fechada && { ...fechada, porque: fechada.porque ?? 'sorteio', adiadaDe: fechada.adiada ? fechada.enviadoEm : undefined });
+  if (!de) return;
   p.agenda = p.agenda.filter((a) => a !== item);
-  p.momentos = p.momentos.filter((m) => !(m.enviadoEm === enviadoEm && m.valor === 'sem_resposta'));
-  p.momentos.push({ em: agora, valor, origem: 'notificacao', enviadoEm, porque: item?.porque ?? 'sorteio' });
+  p.momentos = p.momentos.filter((m) => m !== fechada);
+  if (valor === 'adiar') {
+    // Adia uma vez só. A volta não conta no limite do dia nem segue o intervalo mínimo.
+    if (!de.adiadaDe) p.agenda.push({ em: agora + config.avisos.adiarMinutos * 60_000, tipo: 'momento', porque: de.porque, momento: de.momento, adiadaDe: enviadoEm });
+    return;
+  }
+  p.momentos.push({ em: agora, valor, origem: 'notificacao', enviadoEm: de.adiadaDe ?? enviadoEm, porque: de.porque, momento: de.momento, adiada: !!de.adiadaDe || undefined });
+}
+
+/** Retira a permissão de sol e nuvem e apaga o mapa. As outras notificações continuam. */
+export function retirarMomentos(e: Estado, q: Quem, agora: number) {
+  mudarPermissao(e, q, 'momentos', false, agora);
+  e.pessoas[q].momentos = [];
+  atualizarAgenda(e, q, agora);
+}
+
+/** Dados salvos por uma versão anterior recebem os campos novos. */
+export function completar(e: Estado) {
+  for (const q of ['A', 'B'] as Quem[]) {
+    const nova = novaPessoa();
+    const p = e.pessoas[q];
+    p.permissoes = { ...nova.permissoes, ...p.permissoes };
+    p.avisos = { ...nova.avisos, ...p.avisos };
+    for (const m of p.momentos) if ((m.valor as string) === 'agora_nao') m.valor = 'pulou';
+  }
 }
 
 /** Fecha as notificações que passaram sem resposta e marca os próximos dias. */
 export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
   const p = e.pessoas[q];
   for (const a of p.agenda) {
-    if (a.em < agora && a.tipo === 'momento') p.momentos.push({ em: a.em, valor: 'sem_resposta', origem: 'notificacao', enviadoEm: a.em, porque: a.porque });
+    if (a.em < agora && a.tipo === 'momento') p.momentos.push({ em: a.em, valor: 'sem_resposta', origem: 'notificacao', enviadoEm: a.adiadaDe ?? a.em, porque: a.porque, momento: a.momento, adiada: !!a.adiadaDe || undefined });
   }
   if (p.plano) {
     for (const a of p.agenda.filter((x) => x.tipo === 'plano' && x.em < agora)) p.plano.semResposta = agora - a.em > DIA ? p.plano.semResposta + 1 : 0;
   }
   const hoje = inicioDoDia(agora);
   // O que já saiu hoje conta no limite do dia, mesmo depois de respondido.
-  const jaHoje = p.momentos.filter((m) => m.enviadoEm && m.enviadoEm >= hoje).map((m) => m.enviadoEm!);
+  const adiadas = p.agenda.filter((a) => a.adiadaDe && a.em >= agora);
+  const jaHoje = [...p.momentos.map((m) => m.enviadoEm), ...adiadas.map((a) => a.adiadaDe)].filter((t): t is number => !!t && t >= hoje);
   p.agenda = [];
   if (!p.avisos.ligados || !p.logada) return;
+  if (p.permissoes.momentos) p.agenda.push(...adiadas);
   const desde = p.avisos.desde ?? agora;
   const temPergunta = GRUPOS.some((g) => rodadaAberta(p.grupos[g.id]));
   const lembretes = lembretesVisiveis(e, q);
@@ -354,6 +385,8 @@ export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
   // quem não volta recebe cada vez menos avisos, e quem responde refaz a agenda.
   const supostos: Momento[] = [];
   const plano = plano14(e, q, agora);
+  const agendadas = new Set<string>();
+  const horas = p.avisos.rotina.map((r) => r.hora);
   let vagasPlano = p.plano ? config.plano.semRespostaPara - p.plano.semResposta : 0;
   for (let i = 0; i < dias; i++) {
     const d = new Date(hoje);
@@ -363,17 +396,20 @@ export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
     const ocupados = [...lembretes.filter((l) => !l.feito).map((l) => l.quando), ...(i === 0 ? jaHoje : [])]
       .filter((t) => inicioDoDia(t) === dia)
       .map((t) => (t - dia) / 3_600_000);
-    const etapa = plano?.etapas.find((x) => !x.feita && x.em === dia);
-    const horaPlano = Math.min(Math.max(config.plano.hora, p.avisos.inicio), p.avisos.fim);
-    if (etapa && vagasPlano > 0 && dia + horaPlano * 3_600_000 > agora && ocupados.length < config.avisos.porDia) {
+    const etapa = plano?.etapas.find((x) => !x.feita && x.em >= hoje && x.em <= dia && !agendadas.has(x.id)); // dia cheio: sai no seguinte
+    const horaPlano = Math.min(Math.max(config.plano.hora, Math.min(...horas)), Math.max(...horas));
+    if (etapa && vagasPlano > 0 && dia + horaPlano * 3_600_000 > agora && ocupados.length < p.avisos.porDia) {
       p.agenda.push({ em: dia + horaPlano * 3_600_000, tipo: 'plano', porque: 'sorteio' });
       ocupados.push(horaPlano);
+      agendadas.add(etapa.id);
       vagasPlano--;
     }
     const doDia = planejarDia({
-      semente: semente(`${q}-${dia}-${p.avisos.desde}`),
+      base: `${q}-${p.avisos.desde}`,
       diasDesdeInicio: Math.max(0, Math.round((dia - inicioDoDia(desde)) / DIA)),
-      janela: p.avisos,
+      porDia: p.permissoes.momentos ? p.avisos.porDia : 0,
+      rotina: p.avisos.rotina,
+      desde: p.avisos.conferido,
       ocupados,
       momentos: [...p.momentos, ...supostos],
       temPergunta,
@@ -382,9 +418,10 @@ export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
     for (const a of doDia.avisos) {
       const em = dia + a.hora * 3_600_000;
       if (em <= agora) continue;
+      if (a.tipo === 'momento' && seguidasSemResposta([...p.momentos, ...supostos], p.avisos.conferido) >= config.avisos.semRespostaPausa) break;
       if (a.tipo === 'pergunta') perguntas[semana] = (perguntas[semana] ?? 0) + 1;
-      p.agenda.push({ em, tipo: a.tipo, porque: a.porque });
-      supostos.push({ em, valor: 'sem_resposta', origem: 'notificacao' });
+      p.agenda.push({ em, tipo: a.tipo, porque: a.porque, momento: a.momento });
+      if (a.tipo === 'momento') supostos.push({ em, valor: 'sem_resposta', origem: 'notificacao', momento: a.momento });
     }
   }
 }
@@ -464,8 +501,9 @@ export function casalDeExemplo(agora: number): Estado {
   });
   e.pessoas.A.desejos.push({ id: novoId(), texto: 'Morar perto do mar', em: agora - 16 * DIA, situacao: 'aberto', doCasal: false });
   e.pessoas.A.avisos.ligados = true;
+  e.pessoas.A.permissoes.momentos = true;
   const marcas: [number, number, Momento['valor']][] = [
-    [13, 9, 'sol'], [12, 20, 'nuvem'], [11, 14, 'sol'], [10, 20, 'nuvem'], [9, 10, 'sol'], [8, 15, 'agora_nao'],
+    [13, 9, 'sol'], [12, 20, 'nuvem'], [11, 14, 'sol'], [10, 20, 'nuvem'], [9, 10, 'sol'], [8, 15, 'pulou'],
     [6, 20, 'nuvem'], [5, 9, 'sol'], [4, 13, 'sol'], [3, 20, 'nuvem'], [2, 10, 'sem_resposta'], [1, 19, 'sol'],
   ];
   marcas.forEach(([d, h, valor]) => {

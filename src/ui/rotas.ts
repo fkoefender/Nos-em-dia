@@ -5,7 +5,7 @@ export type Rotas = {
   Perguntas: { g: number };
   Checagem: { g?: number };
   Resumo: { g: number };
-  Login: { inicio?: boolean };
+  Login: { inicio?: boolean; volta?: boolean };
   Convite: undefined;
   Casa: { aba?: 'inicio' | 'relatorio' | 'historia' | 'voce' } | undefined;
   Grupo: { g: number };
@@ -16,6 +16,7 @@ export type Rotas = {
   Momentos: undefined;
   Lembretes: undefined;
   Contatos: undefined;
+  Ativar: { passo?: 2 } | undefined;
   Proximo: undefined;
   Bom: undefined;
   Nossos14: undefined;

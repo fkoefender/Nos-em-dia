@@ -15,9 +15,9 @@ import { cor } from '../ui/tema';
 
 export function Login() {
   const nav = useNavigation();
-  const inicio = useRoute<RouteProp<Rotas, 'Login'>>().params?.inicio;
+  const { inicio, volta } = useRoute<RouteProp<Rotas, 'Login'>>().params ?? {};
   const { eu, e, agir } = useLoja();
-  const depois = () => (inicio && !e.casal.ativo ? nav.navigate('Convite') : nav.navigate('Casa'));
+  const depois = () => volta ? nav.goBack() : (inicio && !e.casal.ativo ? nav.navigate('Convite') : nav.navigate('Casa'));
   return (
     <Tela
       voltar

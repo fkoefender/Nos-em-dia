@@ -115,3 +115,13 @@ export const CONTESTAR = {
 
 /** Aviso aprovado (24/12/2026): aparece antes da primeira pergunta e durante a espera. */
 export const ESPERA = 'O resultado do casal aparece quando os dois terminam. Cada um responde no seu tempo.';
+
+export const PERMISSAO_MOMENTOS = 'Aceito que o app guarde quando marco sol ou nuvem, para montar o meu mapa da semana. Posso retirar esta permissão quando quiser.';
+/** Sentido definido: notificações e widget mostram de forma mais fina o que a pessoa sente. Nunca prometer ajustar a relação. */
+export const ATIVAR = {
+  titulo: 'Cada toque ajuda a entender melhor o que você sente.',
+  texto: 'As perguntas mostram o geral. As notificações e o widget fazem o ajuste fino: mostram como o que você sente muda ao longo do dia e da semana.',
+  sol: 'estou me sentindo amado(a).',
+  nuvem: 'não estou me sentindo amado(a).',
+  par: 'Seu par não vê essas respostas, e elas não mudam o nível do casal.',
+};

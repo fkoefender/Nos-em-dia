@@ -8,7 +8,7 @@ import { anuncioAtual } from './anuncio';
 import { NAO_DISPONIVEL, recalcular, rotuloPara, visaoDoGrupo } from './casal';
 import { CONFIG_PADRAO, aplicarConfig, config } from './config';
 import { conferirLinha } from './linha';
-import { mapaDaSemana, padroes, planejarDia } from './momentos';
+import { conversaSobreAvisos, inicioDoDia, mapaDaSemana, padroes, perguntaDoAviso, planejarDia, rotinaPadrao } from './momentos';
 import { calcular, classificar, confianca, distancia, nota, type Pontos } from './niveis';
 import { montarRelatorio, precisaAssinar } from './relatorio';
 import { DIA, emRisco, lerSinais } from './seguranca';
@@ -57,7 +57,7 @@ describe('conteúdo', () => {
     const nomes = { A: 'Lua', B: 'Teo' };
     const trio = roteiro({ grupo: 1, convidou: 'A', em: 0, aceito: true, passo: 0, falas: [] }, nomes, 'Rotina').map((x) => x.pergunta);
     const { bomSaber: _limites, ...aceite } = T.ACEITE;
-    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, trio]).match(/"[^"]+"/g)!;
+    const textos = JSON.stringify([GRUPOS, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, trio]).match(/"[^"]+"/g)!;
     expect(textos.filter((t) => !conferirLinha(t).ok)).toEqual([]);
   });
 });
@@ -297,42 +297,98 @@ describe('relatório e cobrança', () => {
 });
 
 describe('momentos e notificações', () => {
-  const base = { janela: { inicio: 9, fim: 21 }, ocupados: [] as number[], momentos: [], temPergunta: true, perguntasNaSemana: 0 };
-  it('nunca passa de 2 por dia, respeita o horário e as 4 horas', () => {
-    for (let d = 0; d < 400; d++) {
-      const ocupados = d % 3 === 0 ? [14] : [];
-      const { avisos } = planejarDia({ ...base, ocupados, semente: d, diasDesdeInicio: d % 40 });
-      const todas = [...ocupados, ...avisos.map((a) => a.hora)].sort((a, b) => a - b);
-      expect(todas.length).toBeLessThanOrEqual(2);
-      expect(avisos.length).toBeGreaterThan(0);
-      for (const a of avisos) expect(a.hora >= 9 && a.hora <= 21).toBe(true);
-      if (todas[1]) expect(todas[1] - todas[0]).toBeGreaterThanOrEqual(4);
-      if (d % 40 >= 14 && avisos.length === 2) expect(avisos.map((a) => a.porque).sort()).toEqual(['ia', 'sorteio']);
-    }
+  const rotina = rotinaPadrao();
+  const base = { base: 'A-1', rotina, porDia: 3, ocupados: [] as number[], momentos: [], temPergunta: true, perguntasNaSemana: 0 };
+  it('nunca passa do número escolhido, fica perto do momento e respeita as 2 horas', () => {
+    for (const porDia of [2, 3, 4])
+      for (let d = 0; d < 200; d++) {
+        const ocupados = d % 3 === 0 ? [14] : [];
+        const { avisos } = planejarDia({ ...base, base: `x${d}`, porDia, ocupados, diasDesdeInicio: d % 40 });
+        const todas = [...ocupados, ...avisos.map((a) => a.hora)].sort((a, b) => a - b);
+        expect(todas).toHaveLength(porDia === 4 && ocupados.length ? 4 : porDia);
+        todas.slice(1).forEach((h, i) => expect(h - todas[i]).toBeGreaterThanOrEqual(2));
+        for (const a of avisos) expect(Math.abs(a.hora - rotina.find((m) => m.id === a.momento)!.hora)).toBeLessThanOrEqual(0.5);
+        if (d % 40 >= 14) expect(avisos.filter((a) => a.porque === 'sorteio').length).toBeGreaterThanOrEqual(avisos.length / 2);
+        else expect(avisos.every((a) => a.porque === 'sorteio')).toBe(true);
+      }
   });
-  it('reduz com 3 sem resposta e pausa com 7', () => {
+  it('em duas semanas com 3 por dia, cada momento recebe de 10 a 11 perguntas', () => {
+    const n: Record<string, number> = {};
+    for (let d = 0; d < 14; d++) for (const a of planejarDia({ ...base, diasDesdeInicio: d }).avisos) n[a.momento] = (n[a.momento] ?? 0) + 1;
+    expect(Object.values(n)).toHaveLength(4);
+    for (const x of Object.values(n)) expect(x >= 10 && x <= 11).toBe(true);
+  });
+  it('com 3 sem resposta só pergunta, com 7 pausa, e a resposta no app recomeça a conta', () => {
     const sem = (n: number) => Array.from({ length: n }, (_, i) => ({ em: AGORA - i * DIA, valor: 'sem_resposta' as const, origem: 'notificacao' as const }));
-    expect(planejarDia({ ...base, semente: 1, diasDesdeInicio: 3, momentos: sem(3) }).avisos).toHaveLength(1);
-    expect(planejarDia({ ...base, semente: 1, diasDesdeInicio: 3, momentos: sem(7) })).toEqual({ avisos: [], pausado: true });
+    expect(planejarDia({ ...base, diasDesdeInicio: 3, momentos: sem(3) }).avisos).toHaveLength(3);
+    expect(planejarDia({ ...base, diasDesdeInicio: 3, momentos: sem(7) })).toEqual({ avisos: [], pausado: true });
+    expect(planejarDia({ ...base, diasDesdeInicio: 3, momentos: sem(7), desde: AGORA + 1 }).avisos).toHaveLength(3);
+    const x = A.novaPessoa();
+    x.avisos.ligados = x.permissoes.momentos = true;
+    x.momentos = sem(3);
+    expect(conversaSobreAvisos(x)).toBe('menos');
+    x.momentos = sem(7);
+    expect(conversaSobreAvisos(x)).toBe('continuar');
+    x.avisos.conferido = AGORA + 1;
+    expect(conversaSobreAvisos(x)).toBeNull();
   });
-  it('a agenda marca 7 dias, guarda resposta e fecha o que ficou sem resposta', () => {
+  it('a notificação só usa um texto da lista discreta', () => {
+    const x = A.novaPessoa();
+    expect(perguntaDoAviso(x)).toBe('Como está o tempo aí?');
+    x.avisos.pergunta = 'Sol ou nuvem?';
+    expect(perguntaDoAviso(x)).toBe('Sol ou nuvem?');
+    x.avisos.pergunta = 'Está se sentindo amado(a)?';
+    expect(perguntaDoAviso(x)).toBe('Como está o tempo aí?');
+    aplicarConfig({ avisos: { perguntas: ['Tudo certo aí?'] } });
+    expect(perguntaDoAviso(x)).toBe('Tudo certo aí?');
+  });
+  it('o relógio adia uma vez por 30 minutos, e a volta não conta no limite', () => {
+    const e = casal();
+    const x = e.pessoas.A;
+    x.logada = x.permissoes.momentos = true;
+    Object.assign(x.avisos, { ligados: true, desde: AGORA });
+    A.atualizarAgenda(e, 'A', AGORA);
+    const [primeira, ...resto] = x.agenda.filter((a) => inicioDoDia(a.em) === inicioDoDia(AGORA));
+    const toque = primeira.em + 60_000;
+    A.responderAviso(e, 'A', primeira.em, 'adiar', toque);
+    A.atualizarAgenda(e, 'A', toque);
+    const volta = x.agenda.find((a) => a.adiadaDe)!;
+    expect(volta).toMatchObject({ em: toque + 30 * 60_000, adiadaDe: primeira.em, momento: primeira.momento });
+    expect(x.agenda.filter((a) => !a.adiadaDe && inicioDoDia(a.em) === inicioDoDia(AGORA)).length).toBeLessThanOrEqual(Math.max(resto.length, 2));
+    A.responderAviso(e, 'A', volta.em, 'adiar', volta.em + 1);
+    expect(x.agenda.some((a) => a.adiadaDe)).toBe(false);
+    x.agenda.push(volta);
+    A.responderAviso(e, 'A', volta.em, 'pulou', volta.em + 1);
+    expect(x.momentos).toHaveLength(1);
+    expect(x.momentos[0]).toMatchObject({ valor: 'pulou', adiada: true, enviadoEm: primeira.em });
+  });
+  it('sem a permissão própria, não pergunta nem guarda sol e nuvem', () => {
     const e = casal();
     Object.assign(e.pessoas.A, { logada: true });
     Object.assign(e.pessoas.A.avisos, { ligados: true, desde: AGORA });
     A.atualizarAgenda(e, 'A', AGORA);
+    A.marcarMomento(e, 'A', 'nuvem', 'app', AGORA);
+    expect([e.pessoas.A.agenda, e.pessoas.A.momentos]).toEqual([[], []]);
+  });
+  it('a agenda marca 7 dias, guarda resposta e fecha o que ficou sem resposta', () => {
+    const e = casal();
+    Object.assign(e.pessoas.A, { logada: true });
+    e.pessoas.A.permissoes.momentos = true;
+    Object.assign(e.pessoas.A.avisos, { ligados: true, desde: AGORA });
+    A.atualizarAgenda(e, 'A', AGORA);
     const agenda = [...e.pessoas.A.agenda];
-    expect(agenda).toHaveLength(7); // sem nenhuma resposta, a agenda diminui e pausa sozinha
+    expect(agenda).toHaveLength(7); // sem nenhuma resposta, a agenda pausa sozinha
     A.responderAviso(e, 'A', agenda[2].em, 'sol', agenda[2].em + 60_000);
     A.atualizarAgenda(e, 'A', agenda[3].em + 1);
     expect(e.pessoas.A.momentos.filter((m) => m.valor === 'sem_resposta').length).toBe(3);
-    expect(e.pessoas.A.momentos.find((m) => m.valor === 'sol')).toMatchObject({ enviadoEm: agenda[2].em, origem: 'notificacao' });
+    expect(e.pessoas.A.momentos.find((m) => m.valor === 'sol')).toMatchObject({ enviadoEm: agenda[2].em, origem: 'notificacao', momento: agenda[2].momento });
     expect(e.pessoas.B.agenda).toEqual([]);
   });
   it('só fala em padrão com 3 respostas em 2 semanas', () => {
     const e = A.casalDeExemplo(AGORA);
-    expect(padroes(e.pessoas.A.momentos)).toContainEqual({ periodo: 'noite', valor: 'nuvem', vezes: 4, de: 5 });
-    expect(padroes(e.pessoas.A.momentos.slice(-6).filter((m) => m.valor === 'nuvem'))).toEqual([]);
-    expect(mapaDaSemana(e.pessoas.A.momentos, AGORA)).toHaveLength(3);
+    expect(padroes(e.pessoas.A.momentos, rotina)).toContainEqual({ momento: rotina[2], valor: 'nuvem', vezes: 4, de: 5 });
+    expect(padroes(e.pessoas.A.momentos.slice(-6).filter((m) => m.valor === 'nuvem'), rotina)).toEqual([]);
+    expect(mapaDaSemana(e.pessoas.A.momentos, rotina, AGORA)).toHaveLength(4);
   });
 });
 
@@ -457,6 +513,7 @@ describe('plano dos 14 dias', () => {
     AMBOS.forEach((q) => responderTudo(e, q, 1, dez(3)));
     guardarRelatorio(e, AGORA);
     Object.assign(e.pessoas.A, { logada: true });
+    e.pessoas.A.permissoes.momentos = true;
     Object.assign(e.pessoas.A.avisos, { ligados: true, desde: AGORA });
     return e;
   };
@@ -471,13 +528,13 @@ describe('plano dos 14 dias', () => {
     A.alternarPausa(e, 'B');
     expect(plano14(e, 'A', AGORA)).toBeNull();
   });
-  it('no máximo 2 avisos do plano sem resposta e 2 avisos no dia', () => {
+  it('no máximo 2 avisos do plano sem resposta e o teto escolhido no dia', () => {
     const e = pronto();
     A.atualizarAgenda(e, 'A', AGORA, 14);
     expect(e.pessoas.A.agenda.filter((a) => a.tipo === 'plano')).toHaveLength(2);
     const porDia: Record<string, number> = {};
     for (const a of e.pessoas.A.agenda) porDia[new Date(a.em).toDateString()] = (porDia[new Date(a.em).toDateString()] ?? 0) + 1;
-    expect(Math.max(...Object.values(porDia))).toBeLessThanOrEqual(2);
+    expect(Math.max(...Object.values(porDia))).toBeLessThanOrEqual(e.pessoas.A.avisos.porDia);
     A.atualizarAgenda(e, 'A', AGORA + 12 * DIA, 7);
     expect(e.pessoas.A.agenda.filter((a) => a.tipo === 'plano')).toHaveLength(0);
     escolherPasso(e, 'A', 'tema', AGORA + 13 * DIA);

@@ -59,6 +59,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
         // Sem leitura, começa do zero em vez de travar na abertura.
       }
       if (!vivo) return;
+      A.completar(inicial);
       A.limparVencidos(inicial, Date.now() + inicial.relogio);
       A.atualizarAgenda(inicial, inicial.ativa, Date.now() + inicial.relogio);
       valor.aplicar(inicial);

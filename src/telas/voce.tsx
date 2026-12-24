@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ACEITE, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
+import { ACEITE, ATIVAR, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
-import { NOME_PERIODO, inicioDoDia, mapaDaSemana, padroes } from '../core/momentos';
+import { inicioDoDia, mapaDaSemana, padroes, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
-import { diaHora } from '../ui/tempo';
+import { diaHora, horaCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
 
 function Confirmar({ botao, aviso, sim, fazer }: { botao: string; aviso: string; sim: string; fazer: () => void }) {
@@ -92,8 +92,8 @@ export function Momentos() {
   const nav = useNavigation();
   const [semana, setSemana] = useState(0);
   const [texto, setTexto] = useState('');
-  const mapa = mapaDaSemana(p.momentos, agora - semana * 7 * 86_400_000);
-  const pad = padroes(p.momentos);
+  const mapa = mapaDaSemana(p.momentos, p.avisos.rotina, agora - semana * 7 * 86_400_000);
+  const pad = padroes(p.momentos, p.avisos.rotina);
   const mudar = async (campo: Partial<typeof p.avisos>) => {
     if (campo.ligados && !(await pedirPermissao())) return;
     const novo = agir((x, em) => {
@@ -107,31 +107,44 @@ export function Momentos() {
   };
   return (
     <Tela voltar titulo="Minha semana">
+      {p.permissoes.momentos ? null : (
+        <Bloco fundo={cor.solClaro}>
+          <T tipo="sub">{ATIVAR.titulo}</T>
+          <T>Marque sol ou nuvem com um toque e veja a sua semana. O app só guarda isso se você aceitar.</T>
+          <Botao texto="Saber mais" onPress={() => nav.navigate('Ativar')} />
+        </Bloco>
+      )}
       <T tipo="titulo">Só você vê este mapa</T>
       <T>Sol quer dizer “estou me sentindo amado(a)”. Nuvem quer dizer “não estou me sentindo amado(a)”.</T>
       <View accessibilityLabel="Mapa da semana" style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row' }}>
-          <View style={{ width: 56 }} />
+          <View style={{ width: 88 }} />
           {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((d, i) => <T key={i} tipo="pequeno" style={{ flex: 1, textAlign: 'center' }}>{d}</T>)}
         </View>
         {mapa.map((l) => (
-          <View key={l.periodo} style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <T tipo="pequeno" style={{ width: 56 }}>{NOME_PERIODO[l.periodo]}</T>
+          <View key={l.momento.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <T tipo="pequeno" style={{ width: 88 }}>{l.momento.nome}</T>
             {l.dias.map((v, i) => (
-              <View key={i} accessibilityLabel={v ? { sol: 'Sol', nuvem: 'Nuvem', agora_nao: 'Agora não', sem_resposta: 'Sem resposta' }[v] : 'Sem pergunta'} style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <View key={i} accessibilityLabel={v ? { sol: 'Sol', nuvem: 'Nuvem', pulou: 'Pulou', sem_resposta: 'Sem resposta' }[v] : 'Sem pergunta'} style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                 {v === 'sol' ? <Sol t={34} /> : v === 'nuvem' ? <Nuvem t={34} /> : <View style={{ width: v ? 14 : 5, height: v ? 14 : 5, borderRadius: 7, borderWidth: v ? 2 : 0, borderColor: cor.texto2, backgroundColor: v ? 'transparent' : cor.linha }} />}
               </View>
             ))}
           </View>
         ))}
       </View>
-      <T tipo="pequeno">Ponto: o app não perguntou. Círculo vazio: sem resposta ou “agora não”, e isso não conta como nuvem.</T>
+      <T tipo="pequeno">Ponto: o app não perguntou. Círculo vazio: sem resposta ou pulou, e isso não conta como nuvem.</T>
       <Botao jeito="texto" texto={semana ? 'Voltar para esta semana' : 'Ver a semana passada'} onPress={() => setSemana(semana ? 0 : 1)} />
       {pad.map((x) => (
-        <Bloco key={x.periodo + x.valor} fundo={x.valor === 'sol' ? cor.solClaro : cor.ceuClaro}>
-          <T>Você marcou {x.valor} em {x.vezes} das {x.de} respostas do período da {NOME_PERIODO[x.periodo].toLowerCase()}. O que costuma acontecer nesse horário?</T>
+        <Bloco key={x.momento.id + x.valor} fundo={x.valor === 'sol' ? cor.solClaro : cor.ceuClaro}>
+          <T>Você marcou {x.valor} em {x.vezes} das {x.de} vezes em que respondeu neste momento: {x.momento.nome.toLowerCase()}. O que costuma acontecer nessa hora?</T>
         </Bloco>
       ))}
+      {p.permissoes.momentos ? (
+        <Confirmar botao="Retirar a permissão de sol e nuvem" aviso="O app para de perguntar e apaga o seu mapa. Lembretes e outros avisos continuam como estão." sim="Retirar e apagar o mapa" fazer={() => {
+          const novo = agir((x, em) => { A.retirarMomentos(x, eu, em); return x; });
+          agendar(novo, eu).catch(() => {});
+        }} />
+      ) : null}
       <Campo rotulo="Anotação privada" valor={texto} mudar={setTexto} dica="Escrever só para mim" />
       <Botao jeito="contorno" texto="Guardar na minha história" desligado={!texto.trim()} onPress={() => {
         const s = agir((x, em) => {
@@ -147,20 +160,22 @@ export function Momentos() {
       <T tipo="sub" style={{ marginTop: 12 }}>Notificações</T>
       {p.logada ? (
         <>
-          <Escolha quadrado marcado={p.avisos.ligados} texto="Aceito receber até 2 notificações por dia, em horário discreto" onPress={() => mudar({ ligados: !p.avisos.ligados })} />
+          <Escolha quadrado marcado={p.avisos.ligados} texto={`Aceito receber até ${p.avisos.porDia} notificações por dia, com texto discreto`} onPress={() => mudar({ ligados: !p.avisos.ligados })} />
           {p.avisos.ligados ? (
             <>
-              <T tipo="forte">Horário permitido: das {p.avisos.inicio}h às {p.avisos.fim}h</T>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Botao style={{ flex: 1 }} jeito="contorno" texto={p.avisos.inicio >= 12 ? 'Começar às 7h' : `Começar às ${p.avisos.inicio + 1}h`} onPress={() => mudar({ inicio: p.avisos.inicio >= 12 ? 7 : p.avisos.inicio + 1 })} />
-                <Botao style={{ flex: 1 }} jeito="contorno" texto={p.avisos.fim <= 18 ? 'Terminar às 23h' : `Terminar às ${p.avisos.fim - 1}h`} onPress={() => mudar({ fim: p.avisos.fim <= 18 ? 23 : p.avisos.fim - 1 })} />
-              </View>
+              <T>Até {p.avisos.porDia} por dia: {p.avisos.rotina.map((m) => `${m.nome.toLowerCase()}, ${horaCurta(m.hora)}`).join('; ')}.</T>
               <T tipo="pequeno">Assim ela aparece na tela do celular:</T>
               <Bloco fundo={cor.tinta}>
-                <T tipo="forte" style={{ color: cor.branco }}>{p.avisos.aberto ? 'Está se sentindo amado(a) agora?' : 'Como está agora?'}</T>
-                <T style={{ color: cor.branco }}>{p.avisos.aberto ? 'Sim      Não      Agora não' : 'Sol      Nuvem      Agora não'}</T>
+                <T tipo="forte" style={{ color: cor.branco }}>{perguntaDoAviso(p)}</T>
+                <T style={{ color: cor.branco }}>{`☀ Sol      ☁ Nuvem      🕧 ${config.avisos.adiarMinutos} min`}</T>
               </Bloco>
-              <Escolha quadrado marcado={!p.avisos.aberto} texto="Modo discreto: quem olhar a tela não entende o assunto" onPress={() => mudar({ aberto: !p.avisos.aberto })} />
+              <T tipo="pequeno">O relógio adia a pergunta uma vez, por {config.avisos.adiarMinutos} minutos. Na volta, dá para pular.</T>
+              <T tipo="forte">Que pergunta deve aparecer?</T>
+              {config.avisos.perguntas.map((t) => (
+                <Escolha key={t} marcado={perguntaDoAviso(p) === t} texto={t} onPress={() => mudar({ pergunta: t })} />
+              ))}
+              <T tipo="pequeno">Todas são discretas: quem olhar a tela não entende o assunto.</T>
+              {p.permissoes.momentos ? <Botao jeito="contorno" texto="Mudar quantidade e momentos" onPress={() => nav.navigate('Ativar', { passo: 2 })} /> : null}
               {config.previa && p.agenda.length ? <T tipo="pequeno">Próximas, visíveis só na prévia: {p.agenda.slice(0, 3).map((a) => diaHora(a.em)).join('; ')}.</T> : null}
             </>
           ) : null}

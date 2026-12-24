@@ -14,6 +14,7 @@ import { Checagem, Contatos, Perguntas, Resumo } from './src/telas/perguntas';
 import { Contestar } from './src/telas/contestar';
 import { Respostas, Separada, Tema } from './src/telas/tema';
 import { Bom, Nossos14, Proximo } from './src/telas/plano';
+import { Ativar } from './src/telas/ativar';
 import { TelaTrio } from './src/telas/trio';
 import { Convite, Login } from './src/telas/vinculo';
 import { Lembretes, Momentos } from './src/telas/voce';
@@ -55,6 +56,7 @@ function Navegacao() {
           <Pilha.Screen name="Proximo" component={Proximo} />
           <Pilha.Screen name="Bom" component={Bom} />
           <Pilha.Screen name="Nossos14" component={Nossos14} />
+          <Pilha.Screen name="Ativar" component={Ativar} />
           <Pilha.Screen name="Contatos" component={Contatos} />
         </Pilha.Navigator>
       </NavigationContainer>

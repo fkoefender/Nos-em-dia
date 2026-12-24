@@ -1,13 +1,19 @@
 import { config } from './config';
-import { sorteador } from './acaso';
+import { embaralhar, semente, sorteador } from './acaso';
 import { DIA } from './seguranca';
-import type { Momento } from './tipos';
+import type { Momento, MomentoRotina, Pessoa } from './tipos';
 
-export type Periodo = 'manha' | 'tarde' | 'noite';
-export const PERIODOS: Periodo[] = ['manha', 'tarde', 'noite'];
-export const NOME_PERIODO: Record<Periodo, string> = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
-export const periodoDaHora = (h: number): Periodo => (h < 12 ? 'manha' : h < 18 ? 'tarde' : 'noite');
-export const periodoDe = (em: number) => periodoDaHora(new Date(em).getHours());
+export const NOMES_ROTINA = { acordar: 'Ao acordar', longe: 'Longe um do outro', reencontro: 'No reencontro', dormir: 'Antes de dormir' };
+export const rotinaPadrao = (): MomentoRotina[] =>
+  (Object.keys(NOMES_ROTINA) as (keyof typeof NOMES_ROTINA)[]).map((id) => ({ id, nome: NOMES_ROTINA[id], hora: config.rotina[id] }));
+
+const horaDe = (em: number) => (em - inicioDoDia(em)) / 3_600_000;
+/** O momento guardado no registro ou, se não houver, o mais próximo do horário da resposta. */
+export function momentoDe(m: Momento, rotina: MomentoRotina[]): string | undefined {
+  if (rotina.some((r) => r.id === m.momento)) return m.momento;
+  if (m.momento) return undefined;
+  return [...rotina].sort((a, b) => Math.abs(a.hora - horaDe(m.em)) - Math.abs(b.hora - horaDe(m.em)))[0]?.id;
+}
 
 export function inicioDoDia(em: number): number {
   const d = new Date(em);
@@ -23,97 +29,105 @@ export function inicioDaSemana(em: number): number {
 
 const respondido = (m: Momento) => m.valor === 'sol' || m.valor === 'nuvem';
 
-/** Só fala em padrão com 3 ou mais respostas iguais no mesmo período, em 2 semanas diferentes. */
-export function padroes(momentos: Momento[]): { periodo: Periodo; valor: 'sol' | 'nuvem'; vezes: number; de: number }[] {
-  return PERIODOS.flatMap((periodo) => {
-    const daqui = momentos.filter((m) => respondido(m) && m.origem === 'notificacao' && periodoDe(m.em) === periodo);
+/** Só fala em padrão com 3 ou mais respostas iguais no mesmo momento da rotina, em 2 semanas diferentes. */
+export function padroes(momentos: Momento[], rotina: MomentoRotina[]): { momento: MomentoRotina; valor: 'sol' | 'nuvem'; vezes: number; de: number }[] {
+  return rotina.flatMap((momento) => {
+    const daqui = momentos.filter((m) => respondido(m) && m.origem === 'notificacao' && momentoDe(m, rotina) === momento.id);
     return (['sol', 'nuvem'] as const).flatMap((valor) => {
       const iguais = daqui.filter((m) => m.valor === valor);
       const semanas = new Set(iguais.map((m) => inicioDaSemana(m.em))).size;
       const c = config.mapa;
       return iguais.length >= c.minimoRespostas && semanas >= c.minimoSemanas && iguais.length > daqui.length / 2
-        ? [{ periodo, valor, vezes: iguais.length, de: daqui.length }]
+        ? [{ momento, valor, vezes: iguais.length, de: daqui.length }]
         : [];
     });
   });
 }
 
-export function seguidasSemResposta(momentos: Momento[]): number {
+export function seguidasSemResposta(momentos: Momento[], desde = 0): number {
   let n = 0;
   for (const m of [...momentos].sort((a, b) => b.em - a.em)) {
-    if (m.origem !== 'notificacao') continue;
+    if (m.origem !== 'notificacao' || m.em < desde) continue;
     if (m.valor !== 'sem_resposta') break;
     n++;
   }
   return n;
 }
 
-export type Aviso = { hora: number; tipo: 'momento' | 'pergunta'; porque: 'sorteio' | 'ia' };
+export type Aviso = { hora: number; tipo: 'momento' | 'pergunta'; porque: 'sorteio' | 'ia'; momento: string };
 export type Plano = { avisos: Aviso[]; pausado: boolean };
 
 /**
- * Escolhe os horários de um dia. Lembretes e avisos de novidade já marcados entram em
- * `ocupados` e tomam o lugar dos momentos, para o dia não passar do limite.
+ * Escolhe os avisos de um dia. O número que a pessoa escolheu é o teto: lembretes e novidades
+ * já marcados entram em `ocupados` e tomam o lugar dos momentos.
  */
 export function planejarDia(p: {
-  semente: number;
+  base: string;
   diasDesdeInicio: number;
-  janela: { inicio: number; fim: number };
+  porDia: number;
+  rotina: MomentoRotina[];
   ocupados: number[];
   momentos: Momento[];
+  /** Desde quando contar as notificações sem resposta. */
+  desde?: number;
   temPergunta: boolean;
   perguntasNaSemana: number;
 }): Plano {
   const c = config.avisos;
-  const seguidas = seguidasSemResposta(p.momentos);
-  if (seguidas >= c.semRespostaPausa) return { avisos: [], pausado: true };
-  const limite = seguidas >= c.semRespostaReduz ? 1 : c.porDia;
-  const vagas = Math.max(0, limite - p.ocupados.length);
-  if (!vagas) return { avisos: [], pausado: false };
+  if (seguidasSemResposta(p.momentos, p.desde) >= c.semRespostaPausa) return { avisos: [], pausado: true };
+  const total = p.rotina.length;
+  const vagas = Math.min(total, p.porDia - p.ocupados.length);
+  if (vagas <= 0) return { avisos: [], pausado: false };
 
-  const r = sorteador(p.semente);
-  const horas: number[] = [];
-  for (let h = p.janela.inicio; h <= p.janela.fim; h += 0.5) if (p.ocupados.every((o) => Math.abs(o - h) >= c.horasEntre)) horas.push(h);
-  if (!horas.length) return { avisos: [], pausado: false };
-  const um = (l: number[]) => l[Math.floor(r() * l.length)];
+  // Sorteio em blocos: a cada volta, todos os momentos recebem a mesma quantidade de perguntas.
+  const quantos = Math.min(total, p.porDia);
+  const naVolta = p.diasDesdeInicio % total;
+  const roda = embaralhar(p.rotina, semente(`${p.base}-v${Math.floor(p.diasDesdeInicio / total)}`));
+  const sorteados = Array.from({ length: total }, (_, k) => roda[(naVolta * quantos + k) % total]);
 
   const fase1 = p.diasDesdeInicio < c.semanasSorteio * 7;
-  const sorteado: Periodo = PERIODOS[p.diasDesdeInicio % 3];
-  const doPeriodo = (per: Periodo, l = horas) => {
-    const f = l.filter((h) => periodoDaHora(h) === per);
-    return f.length ? f : l;
-  };
-  if (vagas === 1) return { avisos: [{ hora: um(doPeriodo(sorteado)), tipo: 'momento', porque: 'sorteio' }], pausado: false };
+  const doSorteio = fase1 ? vagas : Math.ceil(vagas / 2);
+  const nuvens = padroes(p.momentos, p.rotina).filter((x) => x.valor === 'nuvem').map((x) => x.momento.id);
+  const respostas = (id: string) => p.momentos.filter((m) => respondido(m) && momentoDe(m, p.rotina) === id).length;
+  const daIa = [...p.rotina].sort((a, b) => Number(nuvens.includes(b.id)) - Number(nuvens.includes(a.id)) || respostas(a.id) - respostas(b.id));
 
-  let segundo: Periodo = PERIODOS[(p.diasDesdeInicio + 1) % 3];
-  if (!fase1) {
-    const nuvem = padroes(p.momentos).find((x) => x.valor === 'nuvem');
-    const conta = (per: Periodo) => p.momentos.filter((m) => respondido(m) && periodoDe(m.em) === per).length;
-    segundo = nuvem?.periodo ?? [...PERIODOS].sort((a, b) => conta(a) - conta(b))[0];
-  }
-  const pares: [number, number][] = [];
-  const juntar = (l1: number[], l2: number[]) => l1.forEach((a) => l2.forEach((b) => Math.abs(a - b) >= c.horasEntre && pares.push([a, b])));
-  juntar(doPeriodo(sorteado), doPeriodo(segundo));
-  if (!pares.length) juntar(horas, doPeriodo(segundo));
-  if (!pares.length) juntar(horas, horas);
-  if (!pares.length) return { avisos: [{ hora: um(horas), tipo: 'momento', porque: 'sorteio' }], pausado: false };
-  const [h1, h2] = pares[Math.floor(r() * pares.length)];
-  const pergunta = p.temPergunta && p.perguntasNaSemana < c.perguntasPorSemana && p.diasDesdeInicio % 2 === 1;
-  const avisos: Aviso[] = [
-    { hora: h1, tipo: 'momento', porque: 'sorteio' },
-    { hora: h2, tipo: pergunta ? 'pergunta' : 'momento', porque: fase1 ? 'sorteio' : 'ia' },
-  ];
-  return { avisos: avisos.sort((a, b) => a.hora - b.hora), pausado: false };
+  const r = sorteador(semente(`${p.base}-d${p.diasDesdeInicio}`));
+  const avisos: Aviso[] = [];
+  const tentar = (m: MomentoRotina, porque: Aviso['porque']) => {
+    if (avisos.length >= vagas || avisos.some((a) => a.momento === m.id)) return;
+    const horas: number[] = [];
+    for (let h = Math.max(0, m.hora - c.folga); h <= Math.min(23.75, m.hora + c.folga); h += 0.25) {
+      if ([...p.ocupados, ...avisos.map((a) => a.hora)].every((o) => Math.abs(o - h) >= c.horasEntre)) horas.push(h);
+    }
+    if (horas.length) avisos.push({ hora: horas[Math.floor(r() * horas.length)], tipo: 'momento', porque, momento: m.id });
+  };
+  for (const m of sorteados) if (avisos.length < doSorteio) tentar(m, 'sorteio');
+  if (!fase1) for (const m of daIa) tentar(m, 'ia');
+  avisos.sort((a, b) => a.hora - b.hora);
+  const pergunta = p.temPergunta && p.perguntasNaSemana < c.perguntasPorSemana && p.diasDesdeInicio % 2 === 1 && avisos.length > 1;
+  if (pergunta) avisos[avisos.length - 1].tipo = 'pergunta';
+  return { avisos, pausado: false };
 }
 
-/** Semana de segunda a domingo, por período. Ponto = o app não perguntou. */
-export function mapaDaSemana(momentos: Momento[], agora: number) {
+/** Semana de segunda a domingo, por momento da rotina. Ponto = o app não perguntou. */
+export function mapaDaSemana(momentos: Momento[], rotina: MomentoRotina[], agora: number) {
   const seg = inicioDaSemana(agora);
-  return PERIODOS.map((periodo) => ({
-    periodo,
+  return rotina.map((momento) => ({
+    momento,
     dias: Array.from({ length: 7 }, (_, i) => {
-      const doDia = momentos.filter((m) => Math.round((inicioDoDia(m.em) - seg) / DIA) === i && periodoDe(m.em) === periodo);
+      const doDia = momentos.filter((m) => Math.round((inicioDoDia(m.em) - seg) / DIA) === i && momentoDe(m, rotina) === momento.id);
       return doDia.at(-1)?.valor ?? null;
     }),
   }));
+}
+
+/** A notificação é sempre discreta: só vale um texto da lista. */
+export const perguntaDoAviso = (p: Pessoa) => config.avisos.perguntas.find((t) => t === p.avisos.pergunta) ?? config.avisos.perguntas[0];
+
+/** O que perguntar no app a quem deixou notificações sem resposta. O app nunca reduz sozinho. */
+export function conversaSobreAvisos(p: Pessoa): 'menos' | 'continuar' | null {
+  if (!p.avisos.ligados || !p.permissoes.momentos) return null;
+  const n = seguidasSemResposta(p.momentos, p.avisos.conferido);
+  if (n >= config.avisos.semRespostaPausa) return 'continuar';
+  return n >= config.avisos.semRespostaPergunta && p.avisos.porDia > config.avisos.minimoPorDia ? 'menos' : null;
 }

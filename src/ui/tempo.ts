@@ -9,3 +9,5 @@ export const diaHora = (em: number) => {
   return `${DIAS[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1} às ${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}`;
 };
 export const mesDe = (em: number) => MESES[new Date(em).getMonth()];
+/** 7.5 vira 7h30. */
+export const horaCurta = (h: number) => `${Math.floor(h)}h${h % 1 ? String(Math.round((h % 1) * 60)).padStart(2, '0') : ''}`;

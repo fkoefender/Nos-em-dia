@@ -5,12 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GRUPOS, grupo } from '../content/grupos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { conversaSobreAvisos } from '../core/momentos';
+import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
 import { montarRelatorio, precisaAssinar } from '../core/relatorio';
 import { NOME_PASSO, guardarRelatorio } from '../core/plano';
 import { agradecer, combinados, contar, lembrancas, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
-import { ESPERA } from '../content/textos';
+import { ATIVAR, ESPERA } from '../content/textos';
 import { DESCOBERTAS } from '../content/descobertas';
 import type { Desejo } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
@@ -56,6 +58,15 @@ function CartaoMomento() {
   const nav = useNavigation();
   const ultimo = p.momentos.at(-1);
   const recente = ultimo && agora - ultimo.em < 60_000 && ultimo.valor !== 'sem_resposta';
+  if (!p.permissoes.momentos) {
+    return (
+      <Bloco>
+        <T tipo="sub">{ATIVAR.titulo}</T>
+        <T>Um toque por vez, o app conhece melhor os seus momentos.</T>
+        <Botao jeito="contorno" texto="Saber mais" onPress={() => nav.navigate('Ativar')} />
+      </Bloco>
+    );
+  }
   const marcar = (v: 'sol' | 'nuvem') => agir((x, em) => A.marcarMomento(x, eu, v, 'app', em));
   return (
     <Bloco>
@@ -187,6 +198,7 @@ function Inicio() {
         </Bloco>
       ) : null}
 
+      <SobreAvisos />
       <CartaoMomento />
       {A.muitasNuvens(p) ? (
         <Bloco fundo={cor.ceuClaro}>
@@ -221,6 +233,30 @@ function Inicio() {
         })}
       </View>
     </Tela>
+  );
+}
+
+/** Depois de notificações sem resposta, o app pergunta. Ele nunca reduz sozinho. */
+function SobreAvisos() {
+  const { p, eu, agir } = useLoja();
+  const caso = conversaSobreAvisos(p);
+  if (!caso) return null;
+  const menos = config.avisos.minimoPorDia;
+  const responder = (campo: Partial<typeof p.avisos>) => {
+    const novo = agir((x, em) => {
+      Object.assign(x.pessoas[eu].avisos, { conferido: em, ...campo });
+      A.atualizarAgenda(x, eu, em);
+      return x;
+    });
+    agendar(novo, eu).catch(() => {});
+  };
+  return (
+    <Bloco fundo={cor.ceuClaro}>
+      <T tipo="sub">{caso === 'menos' ? 'Quer receber menos notificações?' : 'As notificações estão em pausa. Quer continuar?'}</T>
+      <T>{caso === 'menos' ? `Hoje são até ${p.avisos.porDia} por dia.` : 'Paramos de enviar porque as últimas ficaram sem resposta, e tudo bem.'}</T>
+      <Botao jeito="contorno" texto={caso === 'menos' ? `Receber ${menos} por dia` : `Continuar com ${p.avisos.porDia} por dia`} onPress={() => responder(caso === 'menos' ? { porDia: menos } : {})} />
+      <Botao jeito="contorno" texto={caso === 'menos' ? `Manter ${p.avisos.porDia}` : 'Desligar as notificações'} onPress={() => responder(caso === 'menos' ? {} : { ligados: false })} />
+    </Bloco>
   );
 }
 

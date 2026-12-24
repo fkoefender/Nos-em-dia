@@ -19,16 +19,25 @@ export const CONFIG_PADRAO = {
   combinadoDias: 14,
   trio: { conviteHoras: 24, retomarDias: 7, pausaMinutos: 20 },
   seguranca: { respostasSemRisco: 2, diasEntre: 7 },
+  /** Decisão do produto (24/12/2026): a pessoa escolhe de 2 a 4 por dia, com 3 sugerido. */
   avisos: {
-    porDia: 2,
-    horasEntre: 4,
+    porDia: 3,
+    minimoPorDia: 2,
+    maximoPorDia: 4,
+    /** Textos discretos que a pessoa pode escolher. O primeiro é a sugestão. */
+    perguntas: ['Como está o tempo aí?', 'Como está agora?', 'Como vai o seu dia?', 'Sol ou nuvem?'],
+    horasEntre: 2,
+    /** Quanto o horário varia em volta do momento informado, em horas. */
+    folga: 0.5,
+    /** O botão de relógio adia a pergunta uma única vez. */
+    adiarMinutos: 30,
     perguntasPorSemana: 3,
-    inicio: 9,
-    fim: 21,
     semanasSorteio: 2,
-    semRespostaReduz: 3,
+    semRespostaPergunta: 3,
     semRespostaPausa: 7,
   },
+  /** Horário sugerido de cada momento da rotina, até a pessoa mudar. */
+  rotina: { acordar: 8, longe: 13, reencontro: 19, dormir: 22 },
   mapa: { minimoRespostas: 3, minimoSemanas: 2 },
   /** Decisão do produto (24/12/2026): a cobrança começa no segundo relatório, aos 14 dias. */
   assinatura: { ligada: false, diasGratis: 14 },
@@ -52,7 +61,9 @@ export function mesclarConfig(base: Config, mudancas: Parcial<Config>): Config {
   const copiar = (alvo: any, fonte: any) => {
     for (const chave of Object.keys(fonte ?? {})) {
       if (!(chave in alvo) || typeof fonte[chave] !== typeof alvo[chave]) continue;
-      if (typeof alvo[chave] === 'object') copiar(alvo[chave], fonte[chave]);
+      if (Array.isArray(alvo[chave])) {
+        if (Array.isArray(fonte[chave]) && fonte[chave].length) alvo[chave] = fonte[chave];
+      } else if (typeof alvo[chave] === 'object') copiar(alvo[chave], fonte[chave]);
       else alvo[chave] = fonte[chave];
     }
   };
