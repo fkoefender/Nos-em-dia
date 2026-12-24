@@ -24,8 +24,11 @@ export const CONFIG_PADRAO = {
     porDia: 3,
     minimoPorDia: 2,
     maximoPorDia: 4,
-    /** Textos discretos que a pessoa pode escolher. O primeiro é a sugestão. */
-    perguntas: ['Como está o tempo aí?', 'Como está agora?', 'Como vai o seu dia?', 'Sol ou nuvem?'],
+    /** Textos discretos. O primeiro é a sugestão. A pessoa também pode escrever o dela. */
+    perguntas: ['Como está o tempo aí?', 'Sol ou nuvem?'],
+    fraseMaximo: 40,
+    /** Começos de palavra que entregariam o assunto na tela bloqueada, sem acento. */
+    reveladoras: ['amad', 'amor', 'amar', 'ama', 'relac', 'casal', 'casament', 'casad', 'namor', 'marido', 'mulher', 'espos', 'parceir', 'conjuge', 'sentind', 'sentiment'],
     horasEntre: 2,
     /** Quanto o horário varia em volta do momento informado, em horas. */
     folga: 0.5,

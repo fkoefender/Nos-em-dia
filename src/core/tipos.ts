@@ -51,7 +51,7 @@ export type Pessoa = {
   /** Notificações já marcadas no aparelho e ainda sem resposta. */
   agenda: { em: number; tipo: 'momento' | 'pergunta' | 'plano'; porque: 'sorteio' | 'ia'; momento?: string; /** Horário do primeiro envio, quando a pergunta foi adiada. */ adiadaDe?: number }[];
   /** `conferido`: última vez que a pessoa disse, no app, se quer receber menos ou continuar. */
-  avisos: { ligados: boolean; desde?: number; porDia: number; rotina: MomentoRotina[]; conferido?: number; /** Texto da notificação, escolhido na lista discreta. */ pergunta?: string };
+  avisos: { ligados: boolean; desde?: number; porDia: number; rotina: MomentoRotina[]; conferido?: number; /** Texto da notificação: da lista ou escrito pela pessoa. Fica no aparelho e nunca vai para IA, servidor ou estatística. */ pergunta?: string };
   /** Próximo passo que a própria pessoa escolheu no fim da sessão. */
   proximo?: { passo: 'tema' | 'separada' | 'relatorio'; quando?: number };
   plano?: { feitas: string[]; temasNoInicio: number; semResposta: number };

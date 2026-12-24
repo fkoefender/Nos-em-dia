@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { ACEITE, ATIVAR, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
-import { inicioDoDia, mapaDaSemana, padroes, perguntaDoAviso } from '../core/momentos';
+import { inicioDoDia, mapaDaSemana, padroes, fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
@@ -92,6 +92,9 @@ export function Momentos() {
   const nav = useNavigation();
   const [semana, setSemana] = useState(0);
   const [texto, setTexto] = useState('');
+  const [frase, setFrase] = useState<string | null>(null);
+  const propria = !config.avisos.perguntas.includes(perguntaDoAviso(p));
+  const botoes = `☀ Sol      ☁ Nuvem      🕧 ${config.avisos.adiarMinutos} min`;
   const mapa = mapaDaSemana(p.momentos, p.avisos.rotina, agora - semana * 7 * 86_400_000);
   const pad = padroes(p.momentos, p.avisos.rotina);
   const mudar = async (campo: Partial<typeof p.avisos>) => {
@@ -167,14 +170,28 @@ export function Momentos() {
               <T tipo="pequeno">Assim ela aparece na tela do celular:</T>
               <Bloco fundo={cor.tinta}>
                 <T tipo="forte" style={{ color: cor.branco }}>{perguntaDoAviso(p)}</T>
-                <T style={{ color: cor.branco }}>{`☀ Sol      ☁ Nuvem      🕧 ${config.avisos.adiarMinutos} min`}</T>
+                <T style={{ color: cor.branco }}>{botoes}</T>
               </Bloco>
               <T tipo="pequeno">O relógio adia a pergunta uma vez, por {config.avisos.adiarMinutos} minutos. Na volta, dá para pular.</T>
               <T tipo="forte">Que pergunta deve aparecer?</T>
               {config.avisos.perguntas.map((t) => (
-                <Escolha key={t} marcado={perguntaDoAviso(p) === t} texto={t} onPress={() => mudar({ pergunta: t })} />
+                <Escolha key={t} marcado={frase === null && perguntaDoAviso(p) === t} texto={t} onPress={() => { setFrase(null); mudar({ pergunta: t }); }} />
               ))}
-              <T tipo="pequeno">Todas são discretas: quem olhar a tela não entende o assunto.</T>
+              <Escolha marcado={frase !== null || propria} texto={propria && frase === null ? `A minha: ${perguntaDoAviso(p)}` : 'Escrever a minha frase'} onPress={() => setFrase(propria ? perguntaDoAviso(p) : '')} />
+              {frase !== null ? (
+                <Bloco>
+                  <Campo rotulo="Minha frase" valor={frase} mudar={setFrase} dica="Escolha algo que só você entenda" linhas={1} maximo={config.avisos.fraseMaximo} />
+                  {frase.trim() ? (
+                    <Bloco fundo={cor.tinta}>
+                      <T tipo="forte" style={{ color: cor.branco }}>{frase.trim()}</T>
+                      <T style={{ color: cor.branco }}>{botoes}</T>
+                    </Bloco>
+                  ) : null}
+                  {fraseDiscreta(frase) ? null : <T tipo="forte">Quem olhar a tela pode entender o assunto. Tente outra frase.</T>}
+                  <Botao texto="Usar esta frase" desligado={!frase.trim() || !fraseDiscreta(frase)} onPress={() => { mudar({ pergunta: frase.trim() }); setFrase(null); }} />
+                  <T tipo="pequeno">Sua frase fica só neste aparelho.</T>
+                </Bloco>
+              ) : null}
               {p.permissoes.momentos ? <Botao jeito="contorno" texto="Mudar quantidade e momentos" onPress={() => nav.navigate('Ativar', { passo: 2 })} /> : null}
               {config.previa && p.agenda.length ? <T tipo="pequeno">Próximas, visíveis só na prévia: {p.agenda.slice(0, 3).map((a) => diaHora(a.em)).join('; ')}.</T> : null}
             </>

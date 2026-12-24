@@ -332,15 +332,12 @@ describe('momentos e notificações', () => {
     x.avisos.conferido = AGORA + 1;
     expect(conversaSobreAvisos(x)).toBeNull();
   });
-  it('a notificação só usa um texto da lista discreta', () => {
+  it('a frase da notificação é da lista ou da pessoa, e nunca entrega o assunto', () => {
     const x = A.novaPessoa();
+    const com = (t: string) => ((x.avisos.pergunta = t), perguntaDoAviso(x));
     expect(perguntaDoAviso(x)).toBe('Como está o tempo aí?');
-    x.avisos.pergunta = 'Sol ou nuvem?';
-    expect(perguntaDoAviso(x)).toBe('Sol ou nuvem?');
-    x.avisos.pergunta = 'Está se sentindo amado(a)?';
-    expect(perguntaDoAviso(x)).toBe('Como está o tempo aí?');
-    aplicarConfig({ avisos: { perguntas: ['Tudo certo aí?'] } });
-    expect(perguntaDoAviso(x)).toBe('Tudo certo aí?');
+    for (const t of ['Sol ou nuvem?', 'Já bebeu água?', 'Reclamar ou não?', 'Hora de regar a planta']) expect(com(t)).toBe(t);
+    for (const t of ['Está se sentindo amado?', 'E o AMOR?', 'Como vai o relacionamento?', 'Ele te ama?', 'x'.repeat(41), '  ']) expect(com(t)).toBe('Como está o tempo aí?');
   });
   it('o relógio adia uma vez por 30 minutos, e a volta não conta no limite', () => {
     const e = casal();
