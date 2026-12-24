@@ -21,6 +21,7 @@ export type Rotas = {
   Proximo: undefined;
   Bom: undefined;
   Balanco: undefined;
+  Planos: undefined;
 };
 declare global {
   namespace ReactNavigation {

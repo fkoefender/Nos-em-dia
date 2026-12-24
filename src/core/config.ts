@@ -1,3 +1,5 @@
+import type { PlanoId } from './tipos';
+
 /**
  * Todos os números que podem mudar sem publicar uma nova versão do app.
  * No lançamento, o servidor envia uma cópia destes valores e `aplicarConfig` a usa por cima dos padrões.
@@ -62,7 +64,20 @@ export const CONFIG_PADRAO = {
   rotina: { acordar: 8, longe: 13, reencontro: 19, dormir: 22 },
   mapa: { minimoRespostas: 3, minimoSemanas: 2 },
   /** Decisão do produto (24/12/2026): 7 dias grátis desde o primeiro relatório, que vão a 14 com a semana do convite. */
-  assinatura: { ligada: false, diasGratis: 7 },
+  assinatura: {
+    /** Na prévia a compra é simulada. Sem `previa`, assinar fica desligado até existirem os produtos nas lojas. */
+    ligada: true,
+    diasGratis: 7,
+    /** Valores e quantidades por casal; `separadas` vale para cada pessoa. */
+    planos: [
+      { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 190.9, separadas: 2, aTres: 2, relatoriosExtras: 0 },
+      { id: 'juntos', nome: 'Juntos', mes: 34.9, ano: 334.9, separadas: 4, aTres: 4, relatoriosExtras: 4 },
+      { id: 'completo', nome: 'Completo', mes: 69.9, ano: 670.9, separadas: 8, aTres: 8, relatoriosExtras: 8 },
+    ] as { id: PlanoId; nome: string; mes: number; ano: number; separadas: number; aTres: number; relatoriosExtras: number }[],
+    intervaloHoras: 5,
+    /** Dias antes do fim do plano anual. Ele não renova sozinho. */
+    avisosAnual: [30, 7],
+  },
   /**
    * Espaço de outras empresas, desligado até haver anunciante. Venda direta, sem rastreador:
    * o mesmo anúncio para todos, sem olhar respostas, nível ou uso. Só aparece na tela inicial.

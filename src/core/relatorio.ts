@@ -1,6 +1,6 @@
 import { config } from './config';
 import { DIA } from './seguranca';
-import { diasGratis, NOME_NIVEL, suspenso, visaoDoGrupo } from './casal';
+import { NOME_NIVEL, suspenso, visaoDoGrupo } from './casal';
 import { GRUPOS, grupo } from '../content/grupos';
 import { PROXIMO_PASSO } from '../content/textos';
 import type { Estado, Nivel } from './tipos';
@@ -50,13 +50,6 @@ export function montarRelatorio(e: Estado, agora: number): Relatorio | null {
     andouBem,
     proximoPasso: PROXIMO_PASSO[(foco?.grupo ?? 1) - 1],
   };
-}
-
-/** O primeiro relatório é grátis; a cobrança só pode começar no fim do período grátis. */
-export function precisaAssinar(e: Estado, agora: number): boolean {
-  if (!config.assinatura.ligada) return false;
-  const primeiro = e.casal.relatorios[0];
-  return primeiro !== undefined && agora - primeiro >= diasGratis(e) * DIA;
 }
 
 export const nomeGrupo = (g: number) => grupo(g).nome;

@@ -51,7 +51,7 @@ export function TelaTrio() {
           </>
         ) : (
           <>
-            <Botao texto="Aceitar e começar" onPress={() => agir((x, em) => { x.casal.trio!.aceito = true; x.casal.trio!.em = em; })} />
+            <Botao texto="Aceitar e começar" onPress={() => agir((x, em) => { x.casal.trio!.aceito = true; x.casal.trio!.em = em; x.casal.conversasATres = (x.casal.conversasATres ?? 0) + 1; })} />
             <Botao jeito="contorno" texto="Agora não" onPress={() => { agir((x) => void (x.casal.trio = undefined)); casa(); }} />
           </>
         )}

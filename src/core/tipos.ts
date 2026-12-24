@@ -39,6 +39,10 @@ export type Lembrete = { id: string; texto: string; quando: number; origem: 'pro
 export type Gesto = 'perguntar' | 'ouvir' | 'junto' | 'agradecer';
 export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };
 
+export type PlanoId = 'essencial' | 'juntos' | 'completo';
+export type Ciclo = 'mes' | 'ano';
+export type Assinatura = { plano: PlanoId; ciclo: Ciclo; em: number; resposta?: 'mais_um_ano' | 'nao'; avisoVisto?: number };
+
 export type Pessoa = {
   apelido: string;
   entrou: boolean;
@@ -58,6 +62,8 @@ export type Pessoa = {
   /** Próximo passo que a própria pessoa escolheu no fim da sessão. */
   proximo?: { passo: 'tema' | 'separada' | 'relatorio'; quando?: number };
   plano?: { feitas: string[]; temasNoInicio: number; semResposta: number };
+  /** De quem pagou. O par usa o mesmo plano. */
+  assinatura?: Assinatura;
   /** Hora da primeira cópia do link do convite. Só quem copiou vê. Não recomeça. */
   minuto?: { em: number; cumprido?: boolean };
   /** Dias grátis ganhos pelo convite, uma vez por pessoa. Nunca são retirados. */
@@ -121,6 +127,8 @@ export type Trio = {
 };
 
 export type Casal = {
+  ofertaAdiada?: boolean;
+  conversasATres?: number;
   convite?: { codigo: string; em: number; usado: boolean; de: Quem };
   /** O par tocou em Conectar; quem convidou confirmou que é a pessoa certa. */
   conectou: Record<Quem, boolean>;

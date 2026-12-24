@@ -16,6 +16,7 @@ import { Respostas, Separada, Tema } from './src/telas/tema';
 import { Bom, Balanco, Proximo } from './src/telas/plano';
 import { Ativar } from './src/telas/ativar';
 import { TelaTrio } from './src/telas/trio';
+import { Planos } from './src/telas/planos';
 import { Conectar, Convite, Login } from './src/telas/vinculo';
 import { Lembretes, Momentos } from './src/telas/voce';
 import { ProvedorLoja, useLoja } from './src/ui/loja';
@@ -46,6 +47,7 @@ function Navegacao() {
           <Pilha.Screen name="Resumo" component={Resumo} options={{ gestureEnabled: false }} />
           <Pilha.Screen name="Login" component={Login} />
           <Pilha.Screen name="Convite" component={Convite} />
+          <Pilha.Screen name="Planos" component={Planos} />
           <Pilha.Screen name="Conectar" component={Conectar} />
           <Pilha.Screen name="Grupo" component={Tema} />
           <Pilha.Screen name="Separada" component={Separada} />

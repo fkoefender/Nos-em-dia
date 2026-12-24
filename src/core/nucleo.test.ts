@@ -12,7 +12,8 @@ import { CONFIG_PADRAO, aplicarConfig, config } from './config';
 import { conferirLinha } from './linha';
 import { conversaSobreAvisos, inicioDoDia, mapaDaSemana, padroes, perguntaDoAviso, planejarDia, rotinaPadrao } from './momentos';
 import { calcular, classificar, confianca, distancia, nota, type Pontos } from './niveis';
-import { montarRelatorio, precisaAssinar } from './relatorio';
+import * as S from './assinatura';
+import { montarRelatorio } from './relatorio';
 import { DIA, emRisco, lerSinais } from './seguranca';
 import { escolherPasso, guardarRelatorio, planoGratis } from './plano';
 import { registrarToque } from './toques';
@@ -282,13 +283,14 @@ describe('relatório e cobrança', () => {
   it('a cobrança só começa 7 dias depois do primeiro relatório, e só se estiver ligada', () => {
     const e = casal();
     e.casal.relatorios = [AGORA];
-    expect(precisaAssinar(e, AGORA + 15 * DIA)).toBe(false);
-    aplicarConfig({ assinatura: { ligada: true } });
-    expect(precisaAssinar(e, AGORA + 7 * DIA - 1)).toBe(false);
-    expect(precisaAssinar(e, AGORA + 7 * DIA)).toBe(true);
+    aplicarConfig({ assinatura: { ligada: false } });
+    expect(S.precisaAssinar(e, AGORA + 15 * DIA)).toBe(false);
+    aplicarConfig({});
+    expect(S.precisaAssinar(e, AGORA + 7 * DIA - 1)).toBe(false);
+    expect(S.precisaAssinar(e, AGORA + 7 * DIA)).toBe(true);
     e.pessoas.B.semanaExtra = { dias: 7 };
-    expect(precisaAssinar(e, AGORA + 14 * DIA - 1)).toBe(false);
-    expect(precisaAssinar(e, AGORA + 14 * DIA)).toBe(true);
+    expect(S.precisaAssinar(e, AGORA + 14 * DIA - 1)).toBe(false);
+    expect(S.precisaAssinar(e, AGORA + 14 * DIA)).toBe(true);
   });
   it('apagar remove tudo da pessoa e preserva o que é do par', () => {
     const e = A.casalDeExemplo(AGORA);
@@ -797,5 +799,46 @@ describe('semana extra pelo convite', () => {
     A.cancelarConvite(e);
     expect(e.casal.conectou).toEqual({ A: false, B: false });
     expect(A.conferirUso(e, 'A', AGORA + DIA)).toBe(false);
+  });
+});
+
+describe('planos', () => {
+  const pronto = () => {
+    const e = casal();
+    e.casal.relatorios = [AGORA - 8 * DIA];
+    return e;
+  };
+  it('mostra o valor cobrado de uma vez, com as quantidades aprovadas', () => {
+    expect(S.planos().map((x) => [S.precoDe(x.id, 'mes'), S.precoDe(x.id, 'ano'), x.separadas, x.aTres, x.relatoriosExtras])).toEqual([
+      ['R$ 19,90 por mês', 'R$ 190,90 por ano', 2, 2, 0],
+      ['R$ 34,90 por mês', 'R$ 334,90 por ano', 4, 4, 4],
+      ['R$ 69,90 por mês', 'R$ 670,90 por ano', 8, 8, 8],
+    ]);
+  });
+  it('um assina, os dois usam, e o mensal segue até cancelar', () => {
+    const e = pronto();
+    expect(S.precisaAssinar(e, AGORA)).toBe(true);
+    S.assinar(e, 'B', 'juntos', 'mes', AGORA);
+    expect(S.precisaAssinar(e, AGORA + 400 * DIA)).toBe(false);
+    A.desfazerVinculo(e);
+    expect(S.planoDoCasal(e, AGORA)).toMatchObject({ plano: 'juntos', de: 'B' });
+  });
+  it('o anual termina sozinho e avisa só quem pagou, 30 e 7 dias antes', () => {
+    const e = pronto();
+    S.assinar(e, 'A', 'essencial', 'ano', AGORA);
+    const fim = AGORA + 365 * DIA;
+    expect(S.avisoDoAnual(e, 'A', fim - 31 * DIA)).toBeNull();
+    expect(S.avisoDoAnual(e, 'A', fim - 30 * DIA)?.qual).toBe(30);
+    expect(S.avisoDoAnual(e, 'B', fim - 30 * DIA)).toBeNull();
+    e.pessoas.A.assinatura!.avisoVisto = 30;
+    expect(S.avisoDoAnual(e, 'A', fim - 20 * DIA)).toBeNull();
+    expect(S.avisoDoAnual(e, 'A', fim - 7 * DIA)?.qual).toBe(7);
+    const outro = structuredClone(e);
+    S.assinar(outro, 'A', 'essencial', 'ano', fim - 7 * DIA);
+    expect(S.planoDoCasal(outro, fim + 364 * DIA)).not.toBeNull();
+    S.responderAnual(e, 'A', 'nao');
+    expect(S.avisoDoAnual(e, 'A', fim - DIA)).toBeNull();
+    expect(S.planoDoCasal(e, fim)).toBeNull();
+    expect(S.precisaAssinar(e, fim)).toBe(true);
   });
 });

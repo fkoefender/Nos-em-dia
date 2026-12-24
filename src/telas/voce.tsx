@@ -43,6 +43,7 @@ export function Voce() {
         <Linha titulo="Meus lembretes" detalhe="Momentos que você separou" onPress={() => nav.navigate('Lembretes', {})} />
         {p.logada ? null : <Linha titulo="Salvar meu caminho" detalhe="Entrar para usar em outro aparelho" onPress={() => nav.navigate('Login', {})} />}
         <Linha titulo="Cinco perguntas só suas" detalhe="Responder de novo, em privado" onPress={() => nav.navigate('Checagem', {})} />
+        <Linha titulo="Planos e preços" detalhe="Para os dois, com um só pagamento" onPress={() => nav.navigate('Planos')} />
         <Linha titulo="Contatos de ajuda" detalhe="190, 180, 100 e 188" onPress={() => nav.navigate('Contatos')} />
         <Linha titulo="Como protegemos você" onPress={() => nav.navigate('Protecao')} />
       </View>
@@ -87,7 +88,7 @@ export function Voce() {
       {['Empresa', 'CNPJ', 'Endereço', 'Atendimento, com resposta em até 5 dias', 'Encarregado de dados'].map((x) => (
         <T key={x} tipo="pequeno">{x}: ainda não definido</T>
       ))}
-      <T tipo="pequeno">Assinatura: desligada nesta versão. Nada é cobrado.</T>
+      <T tipo="pequeno">Nesta versão, nada é cobrado.</T>
     </Tela>
   );
 }

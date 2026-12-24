@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo } from '../content/grupos';
 import { AJUDA_LIMITE, CHECAGEM, CONTATOS, ESPERA, PERMISSAO_CHECAGEM } from '../content/textos';
 import * as A from '../core/acoes';
 import { rodadaAberta, rodadaPronta } from '../core/casal';
+import { config } from '../core/config';
 import type { Resposta } from '../core/tipos';
 import { Bloco, Botao, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
@@ -119,6 +120,7 @@ export function ListaContatos() {
   return (
     <View style={{ gap: 10 }}>
       <T tipo="pequeno">{AJUDA_LIMITE}</T>
+      {config.previa && Platform.OS === 'web' ? <T tipo="pequeno">Na prévia, tocar no número pode não abrir a ligação. No celular, abre.</T> : null}
       {CONTATOS.map((c) => (
         <Toque key={c.numero} accessibilityRole="link" accessibilityLabel={`Ligar para ${c.servico}, ${c.numero}`} onPress={() => Linking.openURL(`tel:${c.numero}`).catch(() => {})}>
           <Bloco style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
@@ -160,15 +162,27 @@ export function Checagem() {
       </Tela>
     );
   }
+  const faltam = r.filter((x) => x === null).length;
   const salvar = () => {
     agir((x, agora) => A.salvarChecagem(x, eu, r as boolean[], agora));
     setFim(true);
   };
   return (
-    <Tela rodape={aceita ? <Botao texto="Concluir" desligado={r.includes(null)} onPress={salvar} /> : <Botao jeito="contorno" texto="Responder depois" onPress={() => nav.navigate('Casa')} />}>
+    <Tela
+      rodape={
+        aceita ? (
+          <Botao texto={faltam ? `${faltam === 1 ? 'Falta 1 resposta' : `Faltam ${faltam} respostas`}` : 'Concluir'} desligado={faltam > 0} onPress={salvar} />
+        ) : (
+          <>
+            <Botao texto="Aceito, ver as perguntas" onPress={() => setAceita(true)} />
+            <Botao jeito="contorno" texto="Responder depois" onPress={() => nav.navigate('Casa')} />
+          </>
+        )
+      }
+    >
       <T tipo="titulo">Cinco perguntas só suas</T>
       <T>Todo mundo responde, em um momento privado. Seu par não vê as respostas.</T>
-      <Escolha quadrado marcado={aceita} texto={PERMISSAO_CHECAGEM} onPress={() => setAceita(!aceita)} />
+      {!aceita ? <Bloco fundo={cor.ceuClaro}><T>{PERMISSAO_CHECAGEM}</T></Bloco> : null}
       {!aceita ? <T tipo="pequeno">Sem estas respostas, o app funciona só para você, e o resultado do casal não aparece.</T> : null}
       {(aceita ? CHECAGEM : []).map((t, i) => (
         <View key={t} style={{ gap: 10, paddingTop: 8 }}>

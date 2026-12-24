@@ -1,0 +1,55 @@
+import { diasGratis } from './casal';
+import { config } from './config';
+import { DIA } from './seguranca';
+import type { Assinatura, Ciclo, Estado, PlanoId, Quem } from './tipos';
+
+const ANO = 365;
+
+export const planos = () => config.assinatura.planos;
+export const nomePlano = (id: PlanoId) => planos().find((x) => x.id === id)!.nome;
+export const reais = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
+/** O valor cobrado de uma vez é sempre o número da tela. No anual, nunca mostrar só a parcela. */
+export const precoDe = (id: PlanoId, ciclo: Ciclo) => `${reais(planos().find((x) => x.id === id)![ciclo])} por ${ciclo === 'mes' ? 'mês' : 'ano'}`;
+
+/** O anual não renova sozinho: sem um novo sim, termina e nada é cobrado. O mensal vai até cancelar. */
+export const fimDoPlano = (a: Assinatura) => (a.ciclo === 'ano' ? a.em + ANO * DIA : null);
+
+/** Um assina e os dois usam. A assinatura é de quem pagou e continua com a pessoa se o vínculo acabar. */
+export function planoDoCasal(e: Estado, agora: number): (Assinatura & { de: Quem }) | null {
+  for (const de of ['A', 'B'] as Quem[]) {
+    const a = e.pessoas[de].assinatura;
+    if (a && agora < (fimDoPlano(a) ?? Infinity)) return { ...a, de };
+  }
+  return null;
+}
+
+/** O valor pode ser visto a qualquer hora; a oferta só vem no fim do período grátis. */
+export function precisaAssinar(e: Estado, agora: number): boolean {
+  const primeiro = e.casal.relatorios[0];
+  if (!config.assinatura.ligada || primeiro === undefined) return false;
+  return agora - primeiro >= diasGratis(e) * DIA && !planoDoCasal(e, agora);
+}
+
+export function assinar(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agora: number) {
+  // Quem renova antes do fim não perde os dias que já pagou.
+  const antes = e.pessoas[q].assinatura;
+  const fim = antes && ciclo === 'ano' ? fimDoPlano(antes) : null;
+  e.pessoas[q].assinatura = { plano, ciclo, em: Math.max(agora, fim ?? 0) };
+  delete e.casal.ofertaAdiada;
+}
+
+/** Depois de "Agora não", a oferta só volta quando alguém pede outro relatório. Não guarda de quem foi. */
+export const adiarOferta = (e: Estado) => void (e.casal.ofertaAdiada = true);
+
+/** Só para quem paga: 30 dias antes do fim do anual e, sem resposta, de novo 7 dias antes. */
+export function avisoDoAnual(e: Estado, q: Quem, agora: number): { fim: number; qual: number } | null {
+  const a = e.pessoas[q].assinatura;
+  const fim = a && fimDoPlano(a);
+  if (!a || !fim || agora >= fim || a.resposta) return null;
+  const qual = [...config.assinatura.avisosAnual].sort((x, y) => x - y).find((d) => fim - agora <= d * DIA);
+  return qual === undefined || a.avisoVisto === qual ? null : { fim, qual };
+}
+
+export function responderAnual(e: Estado, q: Quem, resposta: 'mais_um_ano' | 'nao') {
+  e.pessoas[q].assinatura!.resposta = resposta;
+}

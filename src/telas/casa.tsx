@@ -9,7 +9,8 @@ import { conversaSobreAvisos } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
-import { montarRelatorio, precisaAssinar } from '../core/relatorio';
+import { adiarOferta, precisaAssinar } from '../core/assinatura';
+import { montarRelatorio } from '../core/relatorio';
 import { NOME_PASSO, guardarRelatorio, planoGratis } from '../core/plano';
 import { agradecer, combinados, contar, lembrancas, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
 import { ATIVAR, ESPERA, SEMANA_CONVITE } from '../content/textos';
@@ -23,6 +24,7 @@ import type { Rotas } from '../ui/rotas';
 import { dataCurta, diaHora, mesDe } from '../ui/tempo';
 import { cor, LARGURA } from '../ui/tema';
 import { CartaoPlano } from './plano';
+import { CartaoAnual } from './planos';
 import { CartaoUso } from './vinculo';
 import { Voce } from './voce';
 
@@ -155,6 +157,7 @@ function Inicio() {
         </Bloco>
       ) : null}
       {A.conferirUso(e, eu, agora) ? <CartaoUso /> : null}
+      <CartaoAnual />
 
       {p.checagemPendente || (!p.checagens.length && rodadaPronta(p.grupos[1])) ? (
         <Bloco>
@@ -340,10 +343,24 @@ function Relatorio() {
   if (precisaAssinar(e, agora)) {
     return (
       <Tela>
-        <T tipo="titulo">Querem continuar com os relatórios?</T>
-        <T>Os primeiros {diasGratis(e)} dias foram grátis. Nada é cobrado sem você escolher assinar.</T>
-        <T>R$ [valor] por mês, para os dois. Renova todo mês até você cancelar, nos ajustes da loja. Desistiu em até 7 dias? Devolvemos tudo.</T>
-        <T>O que já foi salvo continua visível, com ou sem assinatura.</T>
+        <T tipo="grande">O que mudou desde o primeiro relatório</T>
+        {r.niveis.map((n) => (
+          <View key={n.grupo}>
+            <T tipo="forte">{n.nome}</T>
+            <T>{n.frase[0].toUpperCase() + n.frase.slice(1)}</T>
+          </View>
+        ))}
+        {e.casal.ofertaAdiada ? (
+          <Botao jeito="contorno" texto="Gerar outro relatório" onPress={() => nav.navigate('Planos')} />
+        ) : (
+          <Bloco fundo={cor.solClaro}>
+            <T tipo="sub">Querem continuar com os relatórios e as conversas?</T>
+            <T>Os primeiros {diasGratis(e)} dias foram grátis. Nada é cobrado sem você escolher assinar.</T>
+            <Botao texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
+            <Botao jeito="contorno" texto="Agora não" onPress={() => agir((x) => adiarOferta(x))} />
+          </Bloco>
+        )}
+        <T tipo="pequeno">O que já foi salvo continua visível, com ou sem assinatura.</T>
       </Tela>
     );
   }
