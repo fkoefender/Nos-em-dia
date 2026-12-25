@@ -3,4 +3,4 @@ import type { Estado, Quem, RespostaAviso } from '../core/tipos';
 /** No navegador não há notificação com botões. A prévia mostra o cartão de Sol e Nuvem na tela inicial. */
 export const pedirPermissao = async () => true;
 export const agendar = async (_e: Estado, _q: Quem) => {};
-export const ouvirRespostas = (_: (enviadoEm: number, valor: RespostaAviso) => void) => () => {};
+export const ouvirRespostas = (_: (enviadoEm: number, valor: RespostaAviso) => void, _marcar: (vez: number) => void) => () => {};

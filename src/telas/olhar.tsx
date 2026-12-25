@@ -16,6 +16,20 @@ type Curso = { passo: number; textos: string[] };
 const NOVO: Curso = { passo: 0, textos: ['', '', ''] };
 const CHAVE = 'olhar';
 
+type Escrito = { id: string; em: number; textos: string[] };
+/** O que a pessoa quer lembrar vem primeiro: é a parte que serve para a próxima vez. */
+function Guardado({ o }: { o: Escrito }) {
+  const lembrar = o.textos.at(-1);
+  return (
+    <Bloco>
+      <T tipo="pequeno">{dataCurta(o.em)}</T>
+      {lembrar ? <Bloco fundo={cor.solClaro}><T tipo="forte">{OLHAR.lembrar}</T><T>{lembrar}</T></Bloco> : null}
+      {o.textos.slice(0, -1).map((t, i) => (t ? <View key={i} style={{ gap: 2 }}><T tipo="pequeno">{OLHAR.perguntas[i]}</T><T>{t}</T></View> : null))}
+      <Apagar tipo="olhar" id={o.id} nome={`o texto de ${dataCurta(o.em)}`} />
+    </Bloco>
+  );
+}
+
 /** Escrita curta, só da pessoa. Sem relógio, nenhuma IA lê, e nada sai do aparelho. */
 export function Olhar() {
   const nav = useNavigation();
@@ -38,19 +52,27 @@ export function Olhar() {
   if (!passo) {
     const antigos = [...(p.olhares ?? [])].reverse();
     return (
-      <Tela voltar ajuda titulo={OLHAR.nome} rodape={<Botao texto="Começar a escrever" onPress={() => { setGuardou(false); setC({ ...NOVO, passo: 1 }); }} />}>
-        {guardou ? <Bloco fundo={cor.solClaro}><T tipo="forte">Guardado, só para você.</T></Bloco> : null}
-        <T tipo="titulo">{OLHAR.abertura}</T>
-        <T>{OLHAR.total(total)} {OLHAR.privado}</T>
-        <T tipo="pequeno">{OLHAR.cuidado}</T>
-        {antigos.length ? <T tipo="sub" style={{ marginTop: 10 }}>O que você já escreveu</T> : null}
-        {antigos.map((o) => (
-          <Bloco key={o.id}>
-            <T tipo="pequeno">{dataCurta(o.em)}</T>
-            {o.textos.map((t, i) => (t ? <View key={i} style={{ gap: 2 }}><T tipo="pequeno">{OLHAR.perguntas[i]}</T><T>{t}</T></View> : null))}
-            <Apagar tipo="olhar" id={o.id} nome={`o texto de ${dataCurta(o.em)}`} />
-          </Bloco>
-        ))}
+      <Tela voltar ajuda titulo={OLHAR.nome} rodape={<Botao jeito={guardou && antigos.length ? 'contorno' : undefined} texto={guardou && antigos.length ? 'Escrever sobre outra' : 'Começar a escrever'} onPress={() => { setGuardou(false); setC({ ...NOVO, passo: 1 }); }} />}>
+        {guardou && antigos.length ? (
+          <>
+            <T tipo="titulo">{OLHAR.guardado}</T>
+            <T>{OLHAR.volta}</T>
+            <Guardado o={antigos[0]} />
+            <T tipo="pequeno">{OLHAR.cuidado}</T>
+          </>
+        ) : (
+          <>
+            <T tipo="titulo">{OLHAR.abertura}</T>
+            <T>{OLHAR.porque}</T>
+            <T tipo="sub" style={{ marginTop: 6 }}>{OLHAR.exemplo.titulo}</T>
+            <Bloco fundo={cor.ceuClaro}><T tipo="forte">{OLHAR.exemplo.seu[0]}</T><T>{OLHAR.exemplo.seu[1]}</T></Bloco>
+            <Bloco fundo={cor.solClaro}><T tipo="forte">{OLHAR.exemplo.amigo[0]}</T><T>{OLHAR.exemplo.amigo[1]}</T></Bloco>
+            <T>{OLHAR.total(total)} {OLHAR.privado}</T>
+            <T tipo="pequeno">{OLHAR.cuidado}</T>
+            {antigos.length ? <T tipo="sub" style={{ marginTop: 10 }}>O que você já escreveu</T> : null}
+            {antigos.map((o) => <Guardado key={o.id} o={o} />)}
+          </>
+        )}
       </Tela>
     );
   }
@@ -75,7 +97,7 @@ export function Olhar() {
     >
       <T tipo="pequeno">{OLHAR.onde(passo, total)}</T>
       <T tipo="titulo">{OLHAR.perguntas[passo - 1]}</T>
-      <Campo key={passo} rotulo={OLHAR.perguntas[passo - 1]} valor={texto} mudar={(t) => mudar({ textos: textos.map((y, i) => (i === passo - 1 ? t : y)) })} dica="Escreva do seu jeito" linhas={9} maximo={2000} />
+      <Campo key={passo} rotulo={OLHAR.perguntas[passo - 1]} valor={texto} mudar={(t) => mudar({ textos: textos.map((y, i) => (i === passo - 1 ? t : y)) })} dica={OLHAR.dicas[passo - 1]} linhas={9} maximo={2000} />
       <T tipo="pequeno">Se sair, o texto fica guardado aqui.</T>
     </Tela>
   );

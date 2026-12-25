@@ -1,8 +1,9 @@
-import { PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO } from '../content/juntos';
+import { O_QUE_MARCAR, PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO, VIRA_CONVITE } from '../content/juntos';
+import { pedidosAbertos } from './acoes';
 import { suspenso } from './casal';
 import { config } from './config';
 import { DIA, lerSinais } from './seguranca';
-import type { Casal, Estado, Junto, Quem } from './tipos';
+import type { AvisoJunto, Casal, Estado, Junto, Quem } from './tipos';
 import { outra } from './tipos';
 
 export type TipoJunto = Junto['tipo'];
@@ -23,6 +24,18 @@ const lista = (tipo: TipoJunto) => (tipo === 'pergunta' ? PERGUNTAS_JUNTOS : TEM
 const inteira = (x: Junto, q: Quem) => x.partes[q]?.texto !== undefined || x.partes[q]?.n !== undefined;
 export const completo = (x: Junto) => inteira(x, 'A') && inteira(x, 'B');
 export const textoDo = (x: Pick<Junto, 'tipo' | 'tema'>) => lista(x.tipo)[x.tema];
+
+export const oQueMarcar = (x: Pick<Junto, 'tema'>) => O_QUE_MARCAR[x.tema];
+/** Hora de fechar: domingo, ou uma semana que já passou. */
+export const horaDeFechar = (x: Pick<Junto, 'vez'>, agora: number) => x.vez < vezDe('cartao', agora) || new Date(agora).getDay() === 0;
+
+/** O começo do convite, quando a pergunta pode virar algo para fazer. */
+export const viraConvite = (x: Pick<Junto, 'tipo' | 'tema'>): string | undefined => (x.tipo === 'pergunta' ? VIRA_CONVITE[textoDo(x)] : undefined);
+/** O convite que nasceu desta pergunta, aceito ou à espera. Recusado ou vencido, dá para convidar de novo, e o app não diz por quê. */
+export const conviteDe = (e: Estado, x: Pick<Junto, 'id'>, agora: number) => {
+  const vivos = pedidosAbertos(e, agora);
+  return e.casal.pedidos.filter((p) => p.id.startsWith(`${x.id}-`) && (p.situacao === 'aceito' || vivos.includes(p))).at(-1);
+};
 
 /** O item de uma vez, mesmo que ninguém tenha começado. */
 export function juntoDa(e: Estado, tipo: TipoJunto, vez: number): Junto {
@@ -71,6 +84,8 @@ export function retirarParte(e: Estado, q: Quem, id: string) {
   const x = e.casal.juntos.find((y) => y.id === id);
   if (!x) return;
   delete x.partes[q];
+  // O convite que ainda não foi aceito pode repetir a resposta apagada.
+  e.casal.pedidos = e.casal.pedidos.filter((p) => !p.id.startsWith(`${id}-`) || p.situacao === 'aceito');
   if (!x.partes[outra(q)]) e.casal.juntos = e.casal.juntos.filter((y) => y !== x);
 }
 
@@ -80,6 +95,30 @@ export const juntosPara = (c: Casal, q: Quem): Junto[] =>
     const dele = x.partes[outra(q)];
     return completo(x) || !dele ? x : { ...x, partes: { ...x.partes, [outra(q)]: { em: 0 } } };
   });
+
+/** Uma marca a mais ou a menos na semana, enquanto a parte da pessoa está aberta. */
+export function marcarNaSemana(e: Estado, q: Quem, vez: number, d: 1 | -1, agora: number) {
+  const x = juntoDa(e, 'cartao', vez);
+  if (vez > vezDe('cartao', agora) || !aindaDa(x, agora) || x.partes[q]) return;
+  const c = (e.pessoas[q].contagens ??= {});
+  c[vez] = Math.max(0, Math.min(config.juntos.contagemMaxima, (c[vez] ?? 0) + d));
+}
+
+/** O aviso deste dia, se a pessoa ligou e ainda há o que fazer. `dia` é a meia-noite. */
+export function avisoDoDia(e: Estado, q: Quem, dia: number): { junto: AvisoJunto; hora: number; vez: number } | undefined {
+  const p = e.pessoas[q];
+  if (!e.casal.ativo || suspenso(e)) return;
+  const semana = new Date(dia).getDay();
+  const a = config.juntos.avisos;
+  const cabe = (qual: AvisoJunto, tipo: TipoJunto) => {
+    if (!p.avisos.juntos?.includes(tipo) || !a[qual].dias.includes(semana)) return;
+    const vez = vezDe(tipo, dia + 12 * 3_600_000);
+    if (juntoDa(e, tipo, vez).partes[q]) return;
+    // Sem nenhuma marca não há o que fechar: o domingo pergunta se houve algo.
+    return { junto: qual === 'fechar' && !p.contagens?.[vez] ? 'marcar' as const : qual, hora: a[qual].hora, vez };
+  };
+  return cabe('pergunta', 'pergunta') ?? cabe('fechar', 'cartao') ?? cabe('marcar', 'cartao');
+}
 
 export function limparJuntos(e: Estado, agora: number) {
   e.casal.juntos = e.casal.juntos.filter((x) => completo(x) || aindaDa(x, agora));

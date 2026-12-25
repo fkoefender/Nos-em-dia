@@ -11,6 +11,7 @@ import { perguntaDoAviso } from '../core/momentos';
 import { gravar, ler, recomecar } from '../nativo/guardar';
 import { Abrindo, NaoAbriu } from './naoabriu';
 import { configurarWidget, descartarToques, lerToques } from '../nativo/widget';
+import { avisoDoDia, marcarNaSemana } from '../core/juntos';
 import { agendar, ouvirRespostas } from '../nativo/avisos';
 import { criarSinc, esperandoPar, rodarAqui, SEM_REDE, type Nome, type Sinc } from './sinc';
 
@@ -161,6 +162,8 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       return x;
     });
     agendar(novo, novo.ativa).catch(() => {});
+  }, (vez) => {
+    if (atual.current) valor.agir((x, agora) => marcarNaSemana(x, x.ativa, vez, 1, agora));
   }), [valor]);
 
   useEffect(
@@ -210,15 +213,19 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
 
   // O aceite do par pode chegar pelo servidor: o horário do combinado passa a valer na hora, e sai quando ele acaba.
   const doCombinado = dono ? A.lembretesVisiveis(e, dono).filter((l) => l.origem === 'tarefa' && !l.feito && !l.semAviso).map((l) => `${l.id} ${l.quando}`).join() : '';
+  // Quem já respondeu ou fechou a semana não recebe o aviso daquilo.
+  const hoje = new Date().setHours(0, 0, 0, 0);
+  const deJuntos = dono && e.pessoas[dono].avisos.juntos?.length ? [0, 1, 2, 3, 4, 5, 6].map((d) => avisoDoDia(e, dono, new Date(hoje).setDate(new Date(hoje).getDate() + d))?.junto ?? '').join() : '';
+  const marca = `${doCombinado}|${deJuntos}`;
   const agendado = useRef<string | null>(null);
   useEffect(() => {
-    if (!dono || agendado.current === doCombinado) return;
+    if (!dono || agendado.current === marca) return;
     const primeira = agendado.current === null;
-    agendado.current = doCombinado;
+    agendado.current = marca;
     if (primeira) return;
     const novo = valor.agir((x, em) => { A.atualizarAgenda(x, x.ativa, em); return x; });
     agendar(novo, novo.ativa).catch(() => {});
-  }, [valor, dono, doCombinado]);
+  }, [valor, dono, marca]);
 
   const efeitos = !e || e.pessoas[e.ativa].efeitos !== false;
   useEffect(() => ligarVibracao(efeitos), [efeitos]);

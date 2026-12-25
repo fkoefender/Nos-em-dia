@@ -8,7 +8,7 @@ import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso } from './toqu
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
 import { apagarRitmo, esquecerRitmo, ladoDoMeio, lerRitmo, pontos } from './niveis';
 import { guardarRelatorio, planoGratis } from './plano';
-import { limparJuntos, retirarParte } from './juntos';
+import { avisoDoDia, limparJuntos, retirarParte } from './juntos';
 import { resumirDias } from './ano';
 import { juntosDeExemplo } from './exemplo';
 import { roteiro } from './trio';
@@ -701,6 +701,11 @@ export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
       ocupados.push(horaPlano);
       agendadas.add(etapa.id);
       vagasPlano--;
+    }
+    const junto = avisoDoDia(e, q, dia);
+    if (junto && ocupados.length < p.avisos.porDia) {
+      if (dia + junto.hora * 3_600_000 > agora) p.agenda.push({ em: dia + junto.hora * 3_600_000, tipo: 'junto', porque: 'sorteio', junto: junto.junto, vez: junto.vez });
+      ocupados.push(junto.hora);
     }
     const doDia = planejarDia({
       base: `${q}-${p.avisos.desde}`,

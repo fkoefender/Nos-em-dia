@@ -98,9 +98,9 @@ export type Pessoa = {
   rascunhos?: Record<string, { em: number; valor: unknown }>;
   lembretes: Lembrete[];
   /** Notificações já marcadas no aparelho e ainda sem resposta. */
-  agenda: { em: number; tipo: 'momento' | 'pergunta' | 'plano'; porque: 'sorteio' | 'ia'; momento?: string; /** Horário do primeiro envio, quando a pergunta foi adiada. */ adiadaDe?: number }[];
+  agenda: { em: number; tipo: 'momento' | 'pergunta' | 'plano' | 'junto'; porque: 'sorteio' | 'ia'; momento?: string; /** Qual aviso de "Um tempo para vocês", e de que semana. */ junto?: AvisoJunto; vez?: number; /** Horário do primeiro envio, quando a pergunta foi adiada. */ adiadaDe?: number }[];
   /** `conferido`: última vez que a pessoa disse, no app, se quer receber menos ou continuar. */
-  avisos: { ligados: boolean; desde?: number; porDia: number; rotina: MomentoRotina[]; conferido?: number; /** Texto da notificação: da lista ou escrito pela pessoa. Fica no aparelho e nunca vai para IA, servidor ou estatística. */ pergunta?: string };
+  avisos: { /** Avisos de "Um tempo para vocês", que a pessoa liga à parte. */ juntos?: Junto['tipo'][]; ligados: boolean; desde?: number; porDia: number; rotina: MomentoRotina[]; conferido?: number; /** Texto da notificação: da lista ou escrito pela pessoa. Fica no aparelho e nunca vai para IA, servidor ou estatística. */ pergunta?: string };
   /** Próximo passo que a própria pessoa escolheu no fim da sessão. */
   plano?: { feitas: string[]; temasNoInicio: number; semResposta: number };
   /** Conversas separadas com IA. Só a própria pessoa vê a conta. */
@@ -170,6 +170,7 @@ export type DiaDoAno = 'sol' | 'nuvem' | 'empate';
  * Algo que os dois fazem separados e abrem juntos. A parte de cada um só chega ao outro quando as duas existem:
  * antes disso, o servidor diz apenas que ela existe. `vez` conta as perguntas ou as semanas desde 1970.
  */
+export type AvisoJunto = 'pergunta' | 'marcar' | 'fechar';
 export type Junto = { id: string; tipo: 'pergunta' | 'cartao'; vez: number; /** Posição na lista de textos. */ tema: number; partes: Partial<Record<Quem, { em: number; texto?: string; n?: number }>> };
 export type Frase = { id: string; de: Quem; texto: string; em: number; grupo: number };
 

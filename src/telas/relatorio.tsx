@@ -208,9 +208,8 @@ const FRASE_MUDOU = {
   igual: (x: OQueMudou['temas'][number]) => `vocês responderam de novo, e continua em ${NOME_NIVEL[x.para]}.`,
   revista: (x: OQueMudou['temas'][number]) => (x.de === x.para ? `com as respostas revistas, continua em ${NOME_NIVEL[x.para]}.` : `com as respostas revistas, está em ${NOME_NIVEL[x.para]}.`),
 };
-/** O que há de novo desde o relatório anterior: temas, combinados e frases, nesta ordem. Sem novidade, o quadro não aparece. */
-export function MudouNaSemana({ m, abrir }: { m: OQueMudou; abrir?: (g: number) => void }) {
-  const longe = m.temas.find((x) => x.direcao === 'longe');
+/** No último retrato guardado: o que havia de novo naquele dia. No retrato de agora ele repetia o gráfico dos temas e os combinados. */
+function MudouNaSemana({ m }: { m: OQueMudou }) {
   if (semNovidade(m)) return null;
   return (
     <Bloco fundo={cor.solClaro}>
@@ -219,7 +218,6 @@ export function MudouNaSemana({ m, abrir }: { m: OQueMudou; abrir?: (g: number) 
       {m.temas.map((x) => <T key={x.grupo}><T tipo="forte">{x.nome}: </T>{FRASE_MUDOU[x.direcao](x)}</T>)}
       {m.combinados.map((t) => <T key={t}><T tipo="forte">Combinado novo: </T>{t}</T>)}
       {m.frases.map((f) => <T key={f.texto}><T tipo="forte">{f.de} trouxe: </T>“{f.texto}”</T>)}
-      {longe && abrir ? <Botao texto="Alinhar este tema" leitura={`Alinhar este tema: ${longe.nome}`} onPress={() => abrir(longe.grupo)} /> : null}
     </Bloco>
   );
 }
@@ -362,14 +360,13 @@ function DoCasal() {
       botao: c.tipo === 'pergunta' && foco ? <Botao texto={chamadaDoTema(foco)} leitura={`Olhar primeiro. ${chamadaDoTema(foco)}: ${foco.nome}`} onPress={() => nav.navigate(foco.situacao === 'a_confirmar' ? 'Separada' : 'Grupo', { g: foco.grupo })} /> : undefined,
     };
   });
-  // A frase que já apareceu em "O que mudou" não se repete, e as antigas ficam na História.
-  const importantes = r.importantes.filter((f) => agora - f.em < config.fraseNoRelatorioDias * DIA && !mudou?.frases.some((x) => x.texto === f.texto));
+  // As frases antigas ficam na História.
+  const importantes = r.importantes.filter((f) => agora - f.em < config.fraseNoRelatorioDias * DIA);
   return (
     <>
       <T>{dataCurta(agora - 6 * 86_400_000)} a {dataCurta(agora)}, com os últimos dados que vocês salvaram.</T>
       <ConviteRelatorio lado="nosso" />
       <Cartoes cartoes={cartoes} />
-      {mudou ? <MudouNaSemana m={mudou} abrir={(g) => nav.navigate('Grupo', { g })} /> : null}
       {!mudou || semNovidade(mudou) ? (
         <Descoberta
           o="relatorio"
@@ -427,7 +424,7 @@ function DoCasal() {
       ))}
       <GuardarRelatorio />
       <T tipo="pequeno">
-        {planoGratis(e, eu, agora) ? 'O próximo retrato da semana chega 7 dias depois do primeiro.' : `O retrato da semana sai sozinho aos domingos, às ${config.plano.domingoHora}h, quando um de vocês abre o app. O quadro “O que mudou” compara com o anterior.`}
+        {planoGratis(e, eu, agora) ? 'O próximo retrato da semana chega 7 dias depois do primeiro.' : `O retrato da semana sai sozinho aos domingos, às ${config.plano.domingoHora}h, quando um de vocês abre o app.`}
       </T>
     </>
   );

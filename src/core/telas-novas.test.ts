@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO } from '../content/juntos';
+import { AVISOS_JUNTOS, JUNTOS, O_QUE_MARCAR, PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO, VIRA_CONVITE } from '../content/juntos';
 import * as A from './acoes';
 import { chaveDoDia, quadroDoAno } from './ano';
 import { assinar } from './assinatura';
@@ -7,10 +7,11 @@ import { PASSOS } from './analise';
 import { cartoesDoRelatorio, destaquesMeus } from './cartoes';
 import { PedidoInvalido, rodar } from './comandos';
 import { aplicarConfig, config } from './config';
-import { abertos, abrirJunto, completo, emAberto, juntoDa, prontos, vezDe } from './juntos';
+import { abertos, abrirJunto, completo, conviteDe, emAberto, juntoDa, marcarNaSemana, prontos, vezDe } from './juntos';
 import { conferirLinha } from './linha';
 import { medirCasal, medirPessoa } from './medicao';
-import { inicioDoDia } from './momentos';
+import { suspenso } from './casal';
+import { fraseDiscreta, inicioDoDia } from './momentos';
 import { guardarRascunho, lerRascunho } from './rascunhos';
 import { montarRelatorio } from './relatorio';
 import { retrospectiva } from './retrospectiva';
@@ -33,7 +34,51 @@ beforeEach(() => aplicarConfig({}));
 describe('perguntas para abrir juntos', () => {
   it('são 104 por ano, sem repetir, e nenhuma cruza a linha', () => {
     expect(new Set(PERGUNTAS_JUNTOS).size).toBe(104);
-    expect([...PERGUNTAS_JUNTOS, ...TEMAS_DO_CARTAO].filter((t) => !conferirLinha(t).ok)).toEqual([]);
+    expect([...PERGUNTAS_JUNTOS, ...TEMAS_DO_CARTAO, ...O_QUE_MARCAR.map((x) => x.vale)].filter((t) => !conferirLinha(t).ok)).toEqual([]);
+  });
+  it('toda pergunta que vira convite está na lista', () => {
+    expect(Object.keys(VIRA_CONVITE).filter((x) => !PERGUNTAS_JUNTOS.includes(x))).toEqual([]);
+  });
+  it('cada tema do cartão diz o que marcar, no singular e no plural', () => {
+    expect(O_QUE_MARCAR).toHaveLength(TEMAS_DO_CARTAO.length);
+    expect(O_QUE_MARCAR.every((x) => /^uma? /.test(x.uma))).toBe(true);
+    const historia = O_QUE_MARCAR[TEMAS_DO_CARTAO.indexOf('As histórias que contamos')];
+    expect([1, 6].map((n) => JUNTOS.cartao.quantas(n, historia))).toEqual(['1 história', '6 histórias']);
+  });
+  it('o convite nasce da pergunta, espera o sim do par e some se a resposta for apagada', () => {
+    const e = exemplo();
+    AMBOS.forEach((q) => responder(e, q, `lugar ${q}`));
+    const x = e.casal.juntos[0];
+    const convidar = (fim: string) => rodar(e, 'A', 'pedir', { id: `${x.id}-${fim}`, texto: 'Conhecer juntos: lugar A', tipo: 'tarefa' }, QUARTA);
+    convidar('abcd');
+    expect(conviteDe(e, x, QUARTA)).toMatchObject({ de: 'A', situacao: 'enviado' });
+    rodar(e, 'B', 'responderPedido', { id: `${x.id}-abcd`, r: 'recusado' }, QUARTA);
+    expect(conviteDe(e, x, QUARTA)).toBeUndefined();
+    convidar('efgh');
+    rodar(e, 'A', 'apagarDoCasal', { tipo: 'junto', id: x.id }, QUARTA);
+    expect(JSON.stringify(e.casal)).not.toContain('lugar A');
+  });
+  it('o aviso só vem para quem ligou, no máximo um por dia, e para quando a parte está feita', () => {
+    const e = exemplo();
+    const a = e.pessoas.A;
+    a.logada = true;
+    Object.assign(a.avisos, { ligados: true, desde: QUARTA, conferido: QUARTA, porDia: 2 });
+    const marcados = () => { A.atualizarAgenda(e, 'A', QUARTA); return a.agenda.filter((x) => x.tipo === 'junto').map((x) => `${new Date(x.em).getDay()} ${new Date(x.em).getHours()}h ${x.junto}`); };
+    expect(marcados()).toEqual([]);
+    a.avisos.juntos = ['pergunta', 'cartao'];
+    expect(marcados()).toEqual(['3 20h marcar', '4 19h pergunta', '6 20h marcar', '0 18h marcar', '1 19h pergunta']);
+    const vez = vezDe('cartao', QUARTA);
+    marcarNaSemana(e, 'A', vez, 1, QUARTA);
+    expect(marcados()).toContain('0 18h fechar');
+    rodar(e, 'A', 'guardarJunto', { tipo: 'cartao', vez, n: 1 }, QUARTA);
+    expect(marcados()).toEqual(['4 19h pergunta', '1 19h pergunta']);
+    marcarNaSemana(e, 'A', vez, 1, QUARTA);
+    expect(a.contagens?.[vez]).toBe(1);
+    e.pessoas.B.checagemPendente = true;
+    expect(marcados().length === 0).toBe(suspenso(e));
+  });
+  it('o aviso não entrega o assunto na tela bloqueada', () => {
+    expect(Object.values(AVISOS_JUNTOS.titulos).every((t) => fraseDiscreta(t, 'Teo'))).toBe(true);
   });
   it('a pergunta troca na segunda e na quinta, e o cartão, na segunda', () => {
     const vezes = Array.from({ length: 14 }, (_, i) => new Date(2027, 0, 11 + i, 0, 5).getTime());

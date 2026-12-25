@@ -4,6 +4,7 @@ import { config } from '../core/config';
 import type { Estado, Quem, RespostaAviso } from '../core/tipos';
 import { outra } from '../core/tipos';
 import { perguntaDoAviso } from '../core/momentos';
+import { AVISOS_JUNTOS } from '../content/juntos';
 import { TITULO_LEMBRETE } from '../content/textos';
 import { horariosDoLembrete, lembretesVisiveis } from '../core/acoes';
 
@@ -19,6 +20,7 @@ async function preparar() {
   const semAbrir = { opensAppToForeground: false };
   await Notifications.setNotificationCategoryAsync('momento', [...sentir, { identifier: 'adiar', buttonTitle: `🕧 ${config.avisos.adiarMinutos} min`, options: semAbrir }]);
   await Notifications.setNotificationCategoryAsync('momento_volta', [...sentir, { identifier: 'pulou', buttonTitle: 'Pular', options: semAbrir }]);
+  await Notifications.setNotificationCategoryAsync('marcar', [{ identifier: 'marcar', buttonTitle: AVISOS_JUNTOS.sim, options: opcoes }, { identifier: 'nada', buttonTitle: AVISOS_JUNTOS.nao, options: semAbrir }]);
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CANAL, { name: 'Avisos do app', importance: Notifications.AndroidImportance.DEFAULT });
   }
@@ -42,7 +44,9 @@ export async function agendar(e: Estado, q: Quem) {
           ? { title: perguntaDoAviso(p, e.pessoas[outra(q)].apelido), categoryIdentifier: a.adiadaDe ? 'momento_volta' : 'momento', data: { enviadoEm: a.em } }
           : a.tipo === 'plano'
             ? { title: 'Você tem uma novidade no app' }
-            : { title: 'Você tem uma pergunta para continuar', data: { abrir: 'pergunta' } },
+            : a.tipo === 'junto'
+              ? { title: AVISOS_JUNTOS.titulos[a.junto!], ...(a.junto === 'marcar' ? { categoryIdentifier: 'marcar', data: { vez: a.vez } } : {}) }
+              : { title: 'Você tem uma pergunta para continuar', data: { abrir: 'pergunta' } },
       trigger: em(a.em),
     });
   }
@@ -51,11 +55,12 @@ export async function agendar(e: Estado, q: Quem) {
   }
 }
 
-export function ouvirRespostas(aoResponder: (enviadoEm: number, valor: RespostaAviso) => void) {
+export function ouvirRespostas(aoResponder: (enviadoEm: number, valor: RespostaAviso) => void, aoMarcar: (vez: number) => void) {
   const sub = Notifications.addNotificationResponseReceivedListener((r) => {
-    const enviadoEm = r.notification.request.content.data?.enviadoEm;
+    const { enviadoEm, vez } = r.notification.request.content.data ?? {};
     const v = r.actionIdentifier;
     if (typeof enviadoEm === 'number' && (v === 'sol' || v === 'nuvem' || v === 'pulou' || v === 'adiar')) aoResponder(enviadoEm, v);
+    if (typeof vez === 'number' && v === 'marcar') aoMarcar(vez);
   });
   return () => sub.remove();
 }

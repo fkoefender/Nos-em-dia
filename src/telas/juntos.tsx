@@ -6,13 +6,15 @@ import { JUNTOS, OLHAR } from '../content/juntos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, suspenso } from '../core/casal';
 import { config } from '../core/config';
-import { abertos, abrirJunto, completo, emAberto, fechou, juntoDa, prontos, proximaPergunta, textoDo, vezDe, type TipoJunto } from '../core/juntos';
+import { abertos, abrirJunto, completo, conviteDe, emAberto, fechou, horaDeFechar, juntoDa, marcarNaSemana, oQueMarcar, prontos, proximaPergunta, textoDo, vezDe, viraConvite, type TipoJunto } from '../core/juntos';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import type { Junto } from '../core/tipos';
 import { Bloco, Botao, Campo, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { useRascunho } from '../ui/rascunho';
-import { dataCurta } from '../ui/tempo';
+import { MeuHorario, Opcao } from '../ui/lembrar';
+import { AvisosDeJuntos } from '../ui/avisosJuntos';
+import { dataCurta, periodo } from '../ui/tempo';
 import { cor, fonte } from '../ui/tema';
 
 /** O que dizer na lista, sem cobrar ninguém. */
@@ -23,8 +25,10 @@ function useResumo(tipo: TipoJunto) {
   const nome = e.pessoas[par].apelido;
   if (prontos(e, eu).some((y) => y.tipo === tipo)) return tipo === 'pergunta' ? JUNTOS.pergunta.prontas : 'O desenho de vocês está pronto.';
   if (completo(x)) return tipo === 'pergunta' ? JUNTOS.pergunta.proxima(proximaPergunta(agora)) : 'O desta semana já está aberto.';
-  if (x.partes[eu]) return tipo === 'pergunta' ? 'Sua resposta está guardada' : 'Sua parte está fechada';
-  if (x.partes[par]) return `${nome} já ${tipo === 'pergunta' ? 'respondeu' : 'terminou'}`;
+  if (x.partes[eu]) return tipo === 'pergunta' ? 'Sua resposta está guardada' : 'A sua semana está fechada';
+  if (x.partes[par]) return `${nome} já ${tipo === 'pergunta' ? 'respondeu' : 'fechou a semana'}`;
+  const n = tipo === 'cartao' ? (e.pessoas[eu].contagens?.[x.vez] ?? 0) : 0;
+  if (n) return horaDeFechar(x, agora) ? JUNTOS.cartao.domingo : JUNTOS.cartao.noInicio(JUNTOS.cartao.quantas(n, oQueMarcar(x)));
   return JUNTOS[tipo].agora(textoDo(x));
 }
 
@@ -99,13 +103,18 @@ export function Juntos() {
   const antigas = abertos(e, eu, 'pergunta').filter((x) => x.id !== agoraMesmo[0]?.id);
   return (
     <Tela voltar={() => (atras.current ? atras.current() : nav.goBack())} ajuda titulo={JUNTOS.pergunta.nome}>
+      <Bloco fundo={cor.ceuClaro}>
+        <T tipo="sub">{JUNTOS.pergunta.titulo}</T>
+        <T>{JUNTOS.pergunta.como}</T>
+        <T tipo="pequeno">{JUNTOS.pergunta.quando(proximaPergunta(agora))}</T>
+      </Bloco>
       {[...agoraMesmo, ...outros].map((x, i) => (
         <View key={x.id} style={{ gap: 14 }}>
           {i ? <T tipo="sub" style={{ marginTop: 16 }}>De alguns dias atrás</T> : null}
           <UmaPergunta x={x} atras={atras} />
         </View>
       ))}
-      <T tipo="pequeno">{JUNTOS.pergunta.semana} {JUNTOS.pergunta.proxima(proximaPergunta(agora))}</T>
+      <AvisosDeJuntos tipo="pergunta" />
       {antigas.length ? <T tipo="sub" style={{ marginTop: 16 }}>As que vocês já abriram</T> : null}
       {antigas.slice(0, mais ? undefined : 3).map((x) => <Bloco key={x.id}><UmaPergunta x={x} curta /></Bloco>)}
       {antigas.length > 3 && !mais ? <Botao jeito="texto" texto={`Ver as ${antigas.length}`} onPress={() => setMais(true)} /> : null}
@@ -157,6 +166,7 @@ function UmaPergunta({ x, curta, atras }: { x: Junto; curta?: boolean; atras?: R
       <T tipo={curta ? 'forte' : 'titulo'}>{textoDo(x)}</T>
       {!escrevendo ? (
         <>
+          {curta ? null : <T tipo="sub">{J.respostas}</T>}
           {([eu, par] as const).map((q) => (
             <Bloco key={q} fundo={q === 'A' ? cor.solClaro : cor.ceuClaro} style={{ gap: 4 }}>
               <T tipo="forte">{e.pessoas[q].apelido}</T>
@@ -164,7 +174,8 @@ function UmaPergunta({ x, curta, atras }: { x: Junto; curta?: boolean; atras?: R
             </Bloco>
           ))}
           {pronta && !aberta ? <Botao texto="Abrir as duas" onPress={() => agir((y) => abrirJunto(y, eu, x.id))} /> : null}
-          {aberta && !curta ? <T tipo="sub">{J.conversa}</T> : null}
+          {aberta && !curta ? <View style={{ gap: 4 }}><T tipo="sub">{J.conversa}</T><T>{J.conversaComo}</T></View> : null}
+          {aberta ? <Combinar x={x} /> : null}
           {minha && !pronta ? <T>{J.espera}</T> : null}
           {minha ? (
             apagar ? (
@@ -176,7 +187,6 @@ function UmaPergunta({ x, curta, atras }: { x: Junto; curta?: boolean; atras?: R
             ) : <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={pronta ? J.apagar : J.retirar} onPress={() => setApagar(true)} />
           ) : (
             <>
-              <T>{J.comeca}</T>
               <Botao texto={texto.trim() ? 'Continuar minha resposta' : 'Responder'} onPress={() => setFase('escrever')} />
             </>
           )}
@@ -200,7 +210,78 @@ function UmaPergunta({ x, curta, atras }: { x: Junto; curta?: boolean; atras?: R
   );
 }
 
-/** Uma pessoa no centro e um risco para cada momento em que ela reparou. Os riscos variam de tamanho só para parecer feito à mão. */
+/** Da resposta para algo que os dois fazem: é um convite, e só vira combinado com o sim do par. O lembrete vem depois, um para cada. */
+function Combinar({ x }: { x: Junto }) {
+  const nav = useNavigation();
+  const { e, eu, par, p, agora, agir, fazer } = useLoja();
+  const C = JUNTOS.pergunta.combinar;
+  const comeco = viraConvite(x);
+  const chave = `convite-${x.id}`;
+  const salvo = lerRascunho<string>(p, chave) ?? '';
+  const [texto, setTexto] = useState(salvo);
+  const [fase, setFase] = useState<'ver' | 'escrever' | 'conferir'>(salvo ? 'escrever' : 'ver');
+  const [de, setDe] = useState(eu);
+  useRascunho<string>(fase !== 'ver' && texto.trim() ? texto : null, (v) => agir((y, em) => guardarRascunho(y, eu, chave, v, em)));
+  const nome = e.pessoas[par].apelido || 'Seu par';
+  const feito = conviteDe(e, x, agora);
+  if (feito?.situacao === 'aceito') return <Bloco fundo={cor.solClaro}><T tipo="forte">{C.feito}</T><T>{feito.proposta ?? feito.texto}</T><MeuHorario id={feito.id} /></Bloco>;
+  if (feito) {
+    const minhaVez = feito.situacao === 'outra_proposta' ? feito.de === eu : feito.de !== eu;
+    return (
+      <Bloco fundo={cor.solClaro}>
+        <T tipo="forte">{feito.proposta ?? feito.texto}</T>
+        <T>{!minhaVez ? C.enviado(nome) : feito.situacao === 'outra_proposta' ? C.proposta : C.recebido(nome)}</T>
+        {minhaVez ? <Botao texto={C.ver} onPress={() => nav.navigate('Casa')} /> : null}
+      </Bloco>
+    );
+  }
+  if (!comeco) return null;
+  const usar = (q: typeof eu) => {
+    setDe(q);
+    setTexto(`${comeco}: ${x.partes[q]!.texto}`.slice(0, 160));
+  };
+  if (fase === 'ver') return <Botao texto={C.botao} onPress={() => { usar(eu); setFase('escrever'); }} />;
+  const limpo = A.limparTexto(e, eu, texto);
+  /** O mesmo cuidado de tudo o que vai para o par. */
+  const conferir = () => {
+    const s = agir((y) => A.conferirTexto(y, eu, texto));
+    if (!s.violencia && !s.vida) return setFase('conferir');
+    setTexto('');
+    setFase('ver');
+    nav.navigate('Contatos');
+  };
+  const enviar = () => {
+    fazer('pedir', { id: `${x.id}-${A.novoId()}`, texto: limpo, tipo: 'tarefa' });
+    setTexto('');
+    setFase('ver');
+  };
+  return (
+    <Bloco fundo={cor.solClaro} style={{ gap: 12 }}>
+      {fase === 'escrever' ? (
+        <>
+          <T tipo="sub">{C.titulo}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Opcao marcado={de === eu} t={C.minha} f={() => usar(eu)} />
+            <Opcao marcado={de === par} t={C.dele(nome)} f={() => usar(par)} />
+          </View>
+          <Campo rotulo={C.titulo} valor={texto} mudar={setTexto} linhas={3} maximo={160} />
+          <T tipo="pequeno">{C.explica(nome)}</T>
+          <Botao texto="Continuar" desligado={!texto.trim()} onPress={conferir} />
+          <Botao jeito="texto" texto="Voltar" onPress={() => { setTexto(''); setFase('ver'); }} />
+        </>
+      ) : (
+        <>
+          <T tipo="forte">{JUNTOS.pergunta.confere(nome)}</T>
+          <T>“{limpo}”</T>
+          <Botao texto="Enviar convite" onPress={enviar} />
+          <Botao jeito="contorno" texto="Mudar" onPress={() => setFase('escrever')} />
+        </>
+      )}
+    </Bloco>
+  );
+}
+
+/** Uma pessoa no centro e um risco para cada marca dela. Os riscos variam de tamanho só para parecer feito à mão. */
 function Riscos({ nome, n, tom, letra, x, y, r = 32 }: { nome: string; n: number; tom: string; letra: string; x: number; y: number; r?: number }) {
   return (
     <>
@@ -220,19 +301,20 @@ function DesenhoDosDois({ x }: { x: Junto }) {
   const { e } = useLoja();
   const [a, b] = [e.pessoas.A.apelido, e.pessoas.B.apelido];
   const [n, m] = [x.partes.A!.n!, x.partes.B!.n!];
+  const frase = JUNTOS.cartao.cada(a, JUNTOS.cartao.quantas(n, oQueMarcar(x)), b, JUNTOS.cartao.quantas(m, oQueMarcar(x)));
   return (
     <>
-      <Svg width="100%" height={230} viewBox="0 0 320 230" accessibilityLabel={JUNTOS.cartao.cada(a, n, b, m)}>
+      <Svg width="100%" height={230} viewBox="0 0 320 230" accessibilityLabel={frase}>
         <Riscos nome={a} n={n} tom={cor.coral} letra={cor.tinta} x={98} y={84} />
         <Riscos nome={b} n={m} tom={AZUL} letra={cor.branco} x={222} y={146} />
       </Svg>
-      <T>{JUNTOS.cartao.cada(a, n, b, m)}</T>
+      <T>{frase}</T>
       <T tipo="sub">{JUNTOS.cartao.pergunta}</T>
     </>
   );
 }
 
-/** Cada um conta no próprio celular o que reparou na semana. O desenho dos dois só aparece quando os dois fecham. */
+/** Cada um marca no próprio celular o que aconteceu de bom na semana. O desenho dos dois só aparece quando os dois fecham. */
 export function Cartao() {
   const { e, eu, p, agora } = useLoja();
   if (!e.casal.ativo || suspenso(e)) return <Fora titulo={JUNTOS.cartao.nome} />;
@@ -248,6 +330,7 @@ export function Cartao() {
       <T>{JUNTOS.cartao.serve}</T>
       {lista.map((x) => <UmCartao key={x.id} x={x} />)}
       <T tipo="pequeno">{JUNTOS.cartao.aviso}</T>
+      <AvisosDeJuntos tipo="cartao" />
       {antigos.length ? <T tipo="sub" style={{ marginTop: 16 }}>Os que vocês já abriram</T> : null}
       {antigos.slice(0, 8).map((x) => <UmCartao key={x.id} x={x} />)}
     </Tela>
@@ -257,19 +340,37 @@ export function Cartao() {
 /** A segunda-feira da semana contada desde 1970, no calendário do aparelho. */
 const segundaDa = (vez: number) => { const d = new Date(1970, 0, 1); d.setDate(d.getDate() + vez * 7 - 3); return d.getTime(); };
 
+/** Os três passos, com o de agora em destaque. */
+function Passos({ agora }: { agora: number }) {
+  const J = JUNTOS.cartao;
+  return (
+    <View style={{ gap: 8 }}>
+      {J.passos.map((texto, i) => (
+        <View key={i} accessible accessibilityLabel={`${i === agora ? `${J.hoje}. ` : ''}${texto}`} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 10, borderRadius: 14, backgroundColor: i === agora ? cor.branco : 'transparent' }}>
+          <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: i === agora ? cor.sol : cor.branco, alignItems: 'center', justifyContent: 'center' }}><T tipo="forte" style={{ fontSize: 15, lineHeight: 20 }}>{i + 1}</T></View>
+          <T tipo={i === agora ? 'forte' : undefined} style={{ flex: 1 }}>{i === agora ? `${J.hoje}: ${texto[0].toLowerCase()}${texto.slice(1)}` : texto}</T>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function UmCartao({ x }: { x: Junto }) {
-  const { e, eu, p, agir, fazer } = useLoja();
+  const { e, eu, p, agora, agir, fazer } = useLoja();
   const J = JUNTOS.cartao;
   const minha = x.partes[eu];
   const pronto = completo(x);
   const aberto = pronto && !fechou(e, eu, x);
   const n = p.contagens?.[x.vez] ?? 0;
-  const contar = (d: 1 | -1) => agir((y) => { const c = (y.pessoas[eu].contagens ??= {}); c[x.vez] = Math.max(0, Math.min(config.juntos.contagemMaxima, (c[x.vez] ?? 0) + d)); });
+  const item = oQueMarcar(x);
+  const fechar = horaDeFechar(x, agora);
+  const contar = (d: 1 | -1) => agir((y, em) => marcarNaSemana(y, eu, x.vez, d, em));
   const [tom, letra] = eu === 'A' ? [cor.coral, cor.tinta] : [AZUL, cor.branco];
   return (
     <Bloco fundo={cor.solClaro} style={{ gap: 12 }}>
-      <T tipo="pequeno">Semana de {dataCurta(segundaDa(x.vez))}</T>
+      <T tipo="pequeno">Semana de {periodo(segundaDa(x.vez), segundaDa(x.vez + 1) - 1)}</T>
       <T tipo="titulo">{textoDo(x)}</T>
+      {pronto ? null : <T>{J.vale(item.vale)}</T>}
       {aberto ? <DesenhoDosDois x={x} /> : pronto ? (
         <>
           <T>Vocês dois fecharam a semana.</T>
@@ -284,14 +385,15 @@ function UmCartao({ x }: { x: Junto }) {
             <>
               <T>{J.espera}</T>
               <Botao jeito="texto" texto={J.voltar} onPress={() => fazer('apagarDoCasal', { tipo: 'junto', id: x.id })} />
+              <Passos agora={2} />
             </>
           ) : (
             <>
-              <T>{J.sozinho(n)}</T>
-              <Botao texto={J.reparei} desligado={n >= config.juntos.contagemMaxima} onPress={() => contar(1)} />
+              <T>{n ? J.marcou(J.quantas(n, item)) : J.vazio}</T>
+              <Botao jeito={fechar && n ? 'contorno' : 'cheio'} texto={J.marcar(item.uma, !!n)} desligado={n >= config.juntos.contagemMaxima} onPress={() => contar(1)} />
               {n ? <Botao jeito="texto" texto={J.tirar} onPress={() => contar(-1)} /> : null}
-              <Botao jeito="contorno" texto={J.terminei} desligado={!n} onPress={() => fazer('guardarJunto', { tipo: 'cartao', vez: x.vez, n })} />
-              <T tipo="pequeno">{J.comeca}</T>
+              <Passos agora={fechar && n ? 1 : 0} />
+              <Botao jeito={fechar && n ? 'cheio' : 'contorno'} texto={J.fechar} desligado={!n} onPress={() => fazer('guardarJunto', { tipo: 'cartao', vez: x.vez, n })} />
             </>
           )}
         </>

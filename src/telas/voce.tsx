@@ -15,6 +15,7 @@ import { porNoCalendario, temCalendario } from '../nativo/calendario';
 import { fixarWidget, podeFixar, temWidget } from '../nativo/widget';
 import { Bloco, Botao, Campo, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { DiaEHora, Opcao } from '../ui/lembrar';
+import { EscolhasDeJuntos } from '../ui/avisosJuntos';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import type { Rotas } from '../ui/rotas';
@@ -277,6 +278,7 @@ export function Momentos() {
               </Bloco>
               <T tipo="pequeno">O relógio adia a pergunta uma vez, por {config.avisos.adiarMinutos} minutos. Na volta, dá para pular.</T>
               {p.permissoes.momentos ? <Botao jeito="contorno" texto="Mudar quantidade e momentos" onPress={() => nav.navigate('Ativar', { passo: 2 })} /> : null}
+              {e.casal.ativo && !suspenso(e) ? <EscolhasDeJuntos /> : null}
               {config.previa && p.agenda.length ? <T tipo="pequeno">Próximas, visíveis só na prévia: {p.agenda.slice(0, 3).map((a) => diaHora(a.em)).join('; ')}.</T> : null}
             </>
           ) : null}
