@@ -12,7 +12,7 @@ export type Rotas = {
   /** `sol`: abre o Retrato em Só meu, já nesta parte do sol e nuvem. */
   Casa: { aba?: 'inicio' | 'relatorio' | 'historia' | 'voce'; sol?: ParteDoSol } | undefined;
   Grupo: { g: number };
-  Separada: { g: number; /** Abre já nas 5 perguntas, sem perguntar o jeito. */ direto?: boolean };
+  Separada: { g: number; /** Abre já nas 5 perguntas, sem perguntar o jeito. */ direto?: boolean; /** Vai para a conversa com a IA, sem mostrar as 5 perguntas como opção. */ ia?: boolean };
   Trio: { g?: number } | undefined;
   Creditos: undefined;
   Contestar: undefined;

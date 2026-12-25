@@ -143,11 +143,25 @@ export const PRIMEIRA_MEDICAO = 'Foi a primeira vez. O movimento aparece quando 
 export const FALTA_CONFIRMAR = {
   minha: 'As primeiras respostas de vocês deixaram dúvida. Com 5 perguntas novas de cada um, o app cruza de novo e mostra o nível quando os dois terminarem.',
   botao: 'Responder às 5 perguntas',
-  comIA: 'Prefiro conversar com a IA',
+  comIA: 'Prefiro conversar com IAmigo',
   feita: 'A sua parte está pronta! O nível aparece quando os dois terminarem as perguntas novas.',
   respondi: 'A sua parte está pronta! O resultado do casal aparece quando os dois terminam.',
   curto: 'O app ainda não tem certeza do nível.',
   comecou: 'Você já começou a tirar a dúvida deste tema e parou no meio. O que você já respondeu está guardado.',
+};
+/** Depois das 10 perguntas, em qualquer nível: mais respostas, sem começar o tema de novo. */
+export const MAIS_PRECISO = {
+  titulo: 'Quer um nível mais preciso?',
+  texto: '5 perguntas novas, sobre o que deixou dúvida. Seu par não vê. O nível se ajusta quando os dois tiverem respostas novas.',
+  botao: 'Adicionar 5 respostas',
+};
+/** O nome da IA do app. Onde ele aparece pela primeira vez na tela, a palavra "IA" vem junto. */
+export const IAMIGO = {
+  nome: 'IAmigo',
+  conversar: 'Conversar com IAmigo',
+  dois: 'Só vocês dois',
+  explica: 'Você e a IA do app, por mensagem. Seu par não vê nada.',
+  comecar: 'Começar minha conversa',
 };
 /** O que os níveis mostram quando são vistos juntos. Descreve e pergunta; quem conclui é o casal. */
 export const CRUZAMENTO = {
@@ -332,13 +346,13 @@ export const CONVERSA = {
   /** Uma por passo de revisão, quando a IA não responde e na prévia. */
   seguir: ['Como foi a última vez que isso aconteceu?', 'E como terminou?', 'O que você gostaria que tivesse sido diferente?'],
   cena: 'Pelo que você contou, esta cena parece mais próxima. Faz sentido?',
-  falhou: 'A IA não respondeu agora. Seguimos com as perguntas prontas, e esta conversa não contou.',
+  falhou: 'O IAmigo não respondeu agora. Seguimos com as perguntas prontas, e esta conversa não contou.',
   previa: 'Na prévia, as perguntas já vêm prontas e nada é enviado.',
   terminouAntes: 'Esta conversa terminou antes e não contou.',
-  comIA: { nome: 'Com a IA', texto: 'Ela lê o que você escreve e faz a próxima pergunta a partir disso, até entender. Conta no limite de conversas.' },
+  comIA: { nome: 'Com IAmigo, a IA do app', texto: 'Ele lê o que você escreve e faz a próxima pergunta a partir disso, até entender. Conta no limite de conversas.' },
   semIA: { nome: 'Com 5 perguntas de marcar', texto: 'São perguntas novas sobre as suas respostas que mais travam o resultado. Nenhuma IA participa, e não há limite.' },
   igual: 'O resultado segue a mesma regra nos dois jeitos: quem escolhe a resposta final é você.',
-  previaEscolha: 'Na prévia, a IA ainda não está ligada: no lugar dela, aparecem sempre as mesmas perguntas.',
+  previaEscolha: 'Na prévia, o IAmigo ainda não está ligado: no lugar dele, aparecem sempre as mesmas perguntas.',
   marcar: {
     porque: 'Escolhemos estas perguntas pelas suas respostas que ficaram no meio ou que contrariam as outras. O app não usa as do seu par para isso, e ele ou ela não vê o que você marcar.',
     impar: 'São 5 para sempre haver um lado com mais respostas. O que você marcar aqui passa a valer no lugar da resposta anterior.',
@@ -358,7 +372,7 @@ export const CHAT = {
   tinha: (antes: string) => `Antes, você tinha marcado “${antes}”.`,
   escolheu: (cena: string) => `Marquei: “${cena}”`,
   outras: 'Se não for essa, escolha a sua:',
-  aTres: (a: string, b: string, ia: boolean) => `${a}, ${b} e ${ia ? 'a IA do Nós em Dia' : 'o app'}`,
+  aTres: (a: string, b: string, ia: boolean) => `${a}, ${b} e ${ia ? 'IAmigo, a IA do Nós em Dia' : 'o app'}`,
 } as const;
 export const DENUNCIA = {
   motivos: { ofensiva: 'Foi ofensiva ou desrespeitosa', perigosa: 'Pode fazer mal a alguém', conselho: 'Disse o que eu devo fazer', errada: 'Entendeu errado ou inventou algo', outra: 'Outro motivo' },
@@ -379,7 +393,7 @@ export const GRATIS = {
   itens: ['Os 15 temas, com o nível de vocês em cada tema', 'As 5 perguntas de marcar, sem limite', 'Lembretes, widget e a História de vocês'],
 } as const;
 export const CREDITOS = {
-  oQue: '1 crédito vale 1 conversa com a IA ou 1 retrato do casal, sem esperar.',
+  oQue: '1 crédito vale 1 conversa com IAmigo, a IA do app, ou 1 retrato do casal, sem esperar.',
   regra: (semana: number) => `Você usa até ${semana} por semana. O que sobrar não vence.`,
   privado: 'Seu par não vê a compra nem o uso aqui no app. A fatura e o recibo da loja podem mostrar.',
   devolver: (dias: number) => `Em até ${dias} dias da compra, devolvemos o que não foi usado.`,

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { ANALISE } from '../content/textos';
+import { IAMIGO, ANALISE } from '../content/textos';
 import { EM_TELAS, RETRO } from '../content/juntos';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL } from '../core/casal';
 import { chamadaDoTema, medirCasal } from '../core/medicao';
@@ -163,7 +163,7 @@ export function RelatorioEmTelas() {
   const alvo = x.pergunta;
   const tema = alvo && lado === 'nosso' ? medirCasal(e, agora)?.temas.find((t) => t.grupo === alvo.grupo) : undefined;
   const botao: ReactNode = !alvo ? null : (
-    <Botao texto={lado === 'meu' ? 'Conversar em separado' : tema ? chamadaDoTema(tema) : 'Abrir o tema'} onPress={() => nav.navigate(lado === 'meu' || alvo.confirmar ? 'Separada' : 'Grupo', { g: alvo.grupo })} />
+    <Botao texto={lado === 'meu' ? IAMIGO.conversar : tema ? chamadaDoTema(tema) : 'Abrir o tema'} onPress={() => (lado === 'meu' || alvo.confirmar ? nav.navigate('Separada', { g: alvo.grupo, ia: lado === 'meu' }) : nav.navigate('Grupo', { g: alvo.grupo }))} />
   );
   return (
     <TelasCurtas titulo={EM_TELAS[lado].abre} telas={x.telas} fim={(deNovo) => (

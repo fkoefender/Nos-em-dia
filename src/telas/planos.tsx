@@ -32,8 +32,8 @@ const continua = (p: Plano, antes?: Plano) => [
 const extras = (p: Plano, antes?: Plano) => {
   const era = (n?: number) => (n ? `, no lugar de ${n}` : '');
   return [
-    `${vezes(p.separadas, 'conversa com a IA', 'conversas com a IA')} por mês para cada um${era(antes?.separadas)}`,
-    `${vezes(p.aTres, 'conversa a três com a IA', 'conversas a três com a IA')} por mês${era(antes?.aTres)}`,
+    `${vezes(p.separadas, 'conversa com IAmigo, a IA do app,', 'conversas com IAmigo, a IA do app,')} por mês para cada um${era(antes?.separadas)}`,
+    `${vezes(p.aTres, 'conversa a três com IAmigo', 'conversas a três com IAmigo')} por mês${era(antes?.aTres)}`,
     ...(antes ? [] : ['Retrato do casal toda semana']),
     ...(p.relatoriosExtras ? [`Mais ${p.relatoriosExtras} retratos por mês, quando quiserem${era(antes?.relatoriosExtras)}`] : []),
     ...(p.historicoDias === (antes?.historicoDias ?? graficoDepois) ? [] : [`${grafico(p.historicoDias)}${era(antes?.historicoDias)}`]),
@@ -52,8 +52,8 @@ function Itens({ lista, extra }: { lista: readonly string[]; extra?: boolean }) 
   ));
 }
 const LINHAS: [string, (p: Plano) => string][] = [
-  ['Conversas com a IA, para cada um', (p) => `${p.separadas} por mês`],
-  ['Conversas a três com a IA', (p) => `${p.aTres} por mês`],
+  ['Conversas com IAmigo, a IA do app, para cada um', (p) => `${p.separadas} por mês`],
+  ['Conversas a três com IAmigo', (p) => `${p.aTres} por mês`],
   ['Retratos além do semanal', (p) => (p.relatoriosExtras ? `${p.relatoriosExtras} por mês` : 'Não')],
   ['O que o gráfico mostra', (p) => `Últimos ${p.historicoDias} dias`],
   ['Retrospectiva, depois de 3 meses', (p) => (p.id === config.retrospectiva.plano ? 'Sim' : 'Não')],
@@ -125,8 +125,8 @@ export function Planos() {
         {oferta ? null : (
           <Itens
             lista={[
-              `${vezes(gratis.separadas, 'conversa com a IA', 'conversas com a IA')} por semana para cada um`,
-              `${vezes(gratis.aTres, 'conversa a três com a IA', 'conversas a três com a IA')} por semana`,
+              `${vezes(gratis.separadas, 'conversa com IAmigo, a IA do app,', 'conversas com IAmigo, a IA do app,')} por semana para cada um`,
+              `${vezes(gratis.aTres, 'conversa a três com IAmigo', 'conversas a três com IAmigo')} por semana`,
               'Retrato do casal quando quiserem',
               grafico(config.assinatura.historicoGratisDias),
               ...GRATIS.itens,
@@ -168,7 +168,7 @@ export function Planos() {
       <Botao jeito="texto" texto="Não sabe qual escolher?" onPress={() => setAjuda(!ajuda)} />
       {ajuda ? (
         <Bloco fundo={cor.ceuClaro}>
-          <T tipo="forte">De quanto em quanto tempo vocês querem conversar com a IA?</T>
+          <T tipo="forte">De quanto em quanto tempo vocês querem conversar com IAmigo, a IA do app?</T>
           {RITMOS.map(([t], i) => <Escolha key={t} marcado={ritmo === i} texto={t} onPress={() => setRitmo(i)} />)}
           {ritmo !== null ? <T>Esse ritmo cabe no {S.nomePlano(RITMOS[ritmo][1])}. O app não guarda esta resposta.</T> : null}
         </Bloco>
