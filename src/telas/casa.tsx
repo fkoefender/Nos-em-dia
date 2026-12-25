@@ -139,7 +139,7 @@ function LegendaPrazo({ recentes: n, total }: { /** Quantos dos temas com nível
   const c = config.temaAtualizado;
   const frase = total >= config.analise.minimoTemas ? PRAZO.recentes(n, total, c.amarelo) : '';
   return (
-    <View accessible accessibilityLabel={`A cor mostra há quantos dias o tema não é atualizado. Amarelo, mais de ${c.amarelo}. Laranja, mais de ${c.laranja}. Vermelho, mais de ${c.vermelho}. ${PRAZO.vale} ${frase}`} style={{ gap: 6, marginBottom: 4 }}>
+    <View accessible accessibilityLabel={`A cor mostra há quantos dias o tema não é atualizado. Amarelo: mais de ${c.amarelo}. Laranja: mais de ${c.laranja}. Vermelho: mais de ${c.vermelho}. ${PRAZO.vale} ${frase}`} style={{ gap: 6, marginBottom: 4 }}>
       <T tipo="pequeno">{PRAZO.legenda}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4 }}>
         {(['amarelo', 'laranja', 'vermelho'] as const).map((t) => (

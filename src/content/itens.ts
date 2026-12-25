@@ -28,7 +28,7 @@ export const ITENS: Record<ItemId, Item> = {
   },
   conversa: {
     nome: `Conversar com ${NOME_IA}`,
-    como: `${NOME_IA} é a IA do app. Você escreve, e ela responde, sobre um tema que você já respondeu. Seu par não vê nada.`,
+    como: `${NOME_IA} é a IA do app. Você escreve, e ela responde sobre um tema que você já respondeu. Seu par não vê nada.`,
     ajuste: 'O app pede a sua permissão antes da primeira conversa.',
     onde: 'Página de cada tema',
   },
@@ -41,7 +41,7 @@ export const ITENS: Record<ItemId, Item> = {
   combinados: {
     nome: COMBINADOS.nome,
     como: 'Escreva o que você quer fazer com seu par. A resposta pode ser sim, não ou outra ideia. Com o sim, vira um combinado.',
-    ajuste: 'Em cada combinado, você marca o seu dia e a hora, e escolhe se quer a notificação do app ou o calendário do celular. Seu par escolhe à parte.',
+    ajuste: 'Em cada combinado, você marca o seu dia e a hora e escolhe se quer a notificação do app ou o calendário do celular. Seu par escolhe à parte.',
     onde: UM_TEMPO,
   },
   jogo: { nome: QUEM.nome, como: QUEM.serve, ajuste: QUEM.naoConta, onde: UM_TEMPO },

@@ -375,7 +375,7 @@ function DoCasal() {
   const importantes = r.importantes.filter((f) => agora - f.em < config.fraseNoRelatorioDias * DIA);
   return (
     <>
-      <T>{dataCurta(agora - 6 * 86_400_000)} a {dataCurta(agora)}, com os últimos dados que vocês salvaram.{noGratis(e, agora) ? ` ${ESCOLHER.retrato(m.temas.filter((t) => t.passo).length)}` : ''}</T>
+      {noGratis(e, agora) ? <T>{ESCOLHER.retrato(m.temas.filter((t) => t.passo).length)}</T> : null}
       <ConviteRelatorio lado="nosso" />
       <Recente a={a} />
       <Cartoes cartoes={cartoes} />
@@ -400,7 +400,7 @@ function DoCasal() {
         quadro={(g) => <CartaoTema t={m.temas.find((t) => t.grupo === g)!} />}
       />
       {importantes.length || !r.importantes.length ? <Secao t="Importante para nós" /> : null}
-      {r.importantes.length ? null : <T>Só entra aqui o que cada um liberou com Pode levar.</T>}
+      {r.importantes.length ? null : <T>Só entra aqui o que cada um liberou com “Pode levar”.</T>}
       {importantes.map((f) => (
         <View key={f.id}>
           <T>“{f.texto}”</T>

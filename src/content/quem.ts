@@ -14,7 +14,7 @@ export const RODADAS: { nome: string; cartas: readonly string[] }[] = [
   { nome: 'No mercado', cartas: ['segue a lista?', 'escolhe a fruta mais bonita?', 'para na parte dos doces?', 'sabe onde fica tudo?', 'escolhe a fila que anda mais devagar?'] },
   { nome: 'Numa ilha deserta', cartas: ['faria a fogueira?', 'daria nome para o coqueiro?', 'construiria a cabana?', 'faria amizade com um papagaio?', 'acharia o melhor lugar para ver o pôr do sol?'] },
   { nome: 'Na hora do jogo', cartas: ['lê as regras?', 'comemora mais alto?', 'inventa uma regra nova?', 'pede revanche?', 'ganha no par ou ímpar?'] },
-  { nome: 'Nas palavras', cartas: ['inventa mais apelidos?', 'dá bom dia primeiro?', 'ri da própria piada?', 'conta a mesma história duas vezes?', 'canta a letra errada?'] },
+  { nome: 'Nas palavras', cartas: ['inventa mais apelidos?', 'dá bom-dia primeiro?', 'ri da própria piada?', 'conta a mesma história duas vezes?', 'canta a letra errada?'] },
 ];
 
 export const QUEM = {

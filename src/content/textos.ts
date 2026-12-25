@@ -160,7 +160,7 @@ export const FALTA_CONFIRMAR = {
 /** Em "Falta confirmar" e "Sem nível", depois de a pessoa fazer a sua parte: mais respostas, sem começar o tema de novo. */
 export const MAIS_PRECISO = {
   titulo: 'Quer um nível mais preciso?',
-  texto: '5 perguntas novas, sobre o que deixou dúvida. Elas se somam às que você já deu. Seu par não vê. O nível se ajusta quando os dois tiverem respostas novas.',
+  texto: '5 perguntas novas sobre o que deixou dúvida. Elas se somam às que você já deu. Seu par não vê. O nível se ajusta quando os dois tiverem respostas novas.',
   botao: 'Adicionar 5 respostas',
 };
 /** O nome da IA do app. Onde ele aparece pela primeira vez na tela, a palavra "IA" vem junto. */
@@ -340,7 +340,7 @@ export const CONTESTAR = {
       resposta: 'Seus dados, suas permissões e a exclusão ficam em Você. Nesta versão, nada é cobrado.',
     },
   },
-  outraCoisa: 'É outra coisa, quero escrever',
+  outraCoisa: 'É outra coisa: quero escrever',
   regra: 'A regra é a mesma para todos: o nível junta como cada um está no tema e quanto as respostas dos dois se distanciam. Ele continua igual até os dois terem respostas novas ou revistas. As respostas de cada um são privadas.',
   fim: 'Que bom. Se algo mais não parecer certo, volte aqui quando quiser.',
   aberta: (dias: number) => `Sua conversa fica aberta. O agente confere de novo e responde em até ${dias} dias.`,
@@ -362,7 +362,7 @@ export const CONVERSA = {
   igual: 'O resultado segue a mesma regra nos dois jeitos: quem escolhe a resposta final é você.',
   previaEscolha: `Na prévia, a IA ainda não está ligada: no lugar dela, aparecem sempre as mesmas perguntas.`,
   marcar: {
-    porque: 'Escolhemos estas perguntas pelas suas respostas que ficaram em branco, no meio ou que contrariam as outras. O app não usa as do seu par para isso, e ele ou ela não vê o que você marcar.',
+    porque: 'Escolhemos estas perguntas pelas suas respostas que ficaram em branco ou no meio, ou que contrariam as outras. O app não usa as do seu par para isso, e ele ou ela não vê o que você marcar.',
     impar: 'São 5 para sempre haver um lado com mais respostas. O que você marcar aqui também entra na conta.',
     perto: (n: number, de: number) => `${n} de ${de} respostas puxaram para perto.`,
     longe: (n: number, de: number) => `${n} de ${de} respostas puxaram para longe.`,
@@ -434,7 +434,7 @@ export const CONFIGURAR = {
   texto: 'Aqui está tudo o que o app tem e como cada coisa funciona. Marque o que você quer usar.',
   livre: 'Nada é obrigatório. Seu par não vê o que você marcou, e dá para mudar tudo depois, na aba Você.',
   chamada: 'Veja tudo o que o app tem, marque o que quer usar e escolha as notificações.',
-  horarios: 'O horário é aproximado. A pergunta só aparece no app perto dessas horas, e some depois que você responde.',
+  horarios: 'O horário é aproximado. A pergunta só aparece no app perto dessas horas e some depois que você responde.',
   widget: 'Pôr também um botão de sol e nuvem na tela inicial do celular',
   avisosComSol: (n: number) => `Até ${n} por dia: a pergunta de sol e nuvem, novidades e perguntas para continuar.`,
   avisosSemSol: 'Só novidades do app e perguntas que você deixou para continuar.',
@@ -534,6 +534,9 @@ export const SOL_E_NUVEM = {
   meu: 'Seu sol e nuvem',
   diaADia: 'Seu sol e nuvem, dia a dia',
   noInicio: 'Mostrar “Seu sol e nuvem” no Início',
+  ocultar: 'Ocultar os números de sol e nuvem',
+  mostrar: 'Mostrar os números de sol e nuvem',
+  oculto: 'Números ocultos',
   sobre: 'Só você vê. Abre fechado, para ninguém ler ao passar. Toque no que quer ver.',
   soEscritos: 'Só você vê.',
   partes: {

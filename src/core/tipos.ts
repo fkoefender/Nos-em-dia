@@ -121,6 +121,8 @@ export type Pessoa = {
   avisosFechados?: string[];
   /** Falso quando a pessoa não quer o próprio sol e nuvem no Início. */
   solNoInicio?: boolean;
+  /** Verdadeiro quando a pessoa escondeu os números desse quadro. Vale até ela mostrar de novo. Fica no aparelho. */
+  solOculto?: boolean;
   /** De quem pagou. O par usa o mesmo plano. */
   assinatura?: Assinatura;
   /** Hora da primeira cópia do link do convite. Só quem copiou vê. Não recomeça. */

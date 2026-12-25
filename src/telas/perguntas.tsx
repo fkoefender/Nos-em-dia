@@ -240,7 +240,7 @@ export function Checagem() {
           </>
         ) : (
           <>
-            <Botao texto={jaAceitou ? 'Ver as perguntas' : 'Aceito, ver as perguntas'} onPress={() => setAceita(true)} />
+            <Botao texto={jaAceitou ? 'Ver as perguntas' : 'Aceito. Ver as perguntas'} onPress={() => setAceita(true)} />
             <Botao jeito="contorno" texto="Agora não" onPress={seguir} />
           </>
         )

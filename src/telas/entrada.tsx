@@ -105,7 +105,7 @@ export function Permissoes() {
           <Campo rotulo="Seu nome ou apelido" valor={nome} mudar={setNome} dica="Seu nome ou apelido" linhas={1} maximo={20} />
         </>
       ) : null}
-      <T tipo="titulo">Três permissões, você escolhe</T>
+      <T tipo="titulo">Três permissões: você escolhe</T>
       <T>Só a primeira é necessária. Quem não marcar as outras usa o app normalmente.</T>
       <T tipo="forte">Necessária</T>
       <Escolha quadrado marcado={m.resultado} texto={PERMISSOES.resultado} onPress={() => setM({ ...m, resultado: !m.resultado })} />

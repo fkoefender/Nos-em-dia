@@ -158,7 +158,7 @@ function PedirDeNovo() {
       <T>Vocês podem combinar de novo, mudar ou deixar para trás.</T>
       {abrir ? (
         <>
-          <T>{nome} vai ler: “{texto}”. E pode aceitar, propor outra coisa ou dizer não.</T>
+          <T>{nome} vai ler “{texto}” e pode aceitar, propor outra coisa ou dizer não.</T>
           <Botao texto={`Enviar para ${nome}`} onPress={() => fazer('pedir', { id: A.novoId(), texto, tipo: 'tarefa' })} />
           <Botao jeito="texto" texto="Voltar" onPress={() => setAbrir(false)} />
         </>
