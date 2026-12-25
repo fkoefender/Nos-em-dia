@@ -61,9 +61,11 @@ function montar(r: Retro, agora: number, cartao: ReactNode): TelaCurta[] {
       <>
         <Entra ms={400}><T tipo="titulo">{RETRO.diaTeaser}</T></Entra>
         <Entra espera={1200} ms={400} de="dentro"><T tipo="grande" style={{ fontSize: 64, lineHeight: 72 }}>{RETRO.dias[r.dia.qual]}</T></Entra>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 24, height: 176 }}>
+        <Entra espera={1500} ms={400}><T>{RETRO.diaVezes(r.dia.vezes[r.dia.qual], r.dia.vezes.reduce((a, b) => a + b))}</T></Entra>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 24, height: 200 }}>
           {r.dia.vezes.map((n, d) => (
-            <Entra key={d} espera={500 + d * 90} ms={350} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+            <Entra key={d} espera={500 + d * 90} ms={350} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+              <T tipo="forte" style={{ fontSize: 17, lineHeight: 22 }}>{n}</T>
               <View style={{ alignSelf: 'stretch', height: 10 + (130 * n) / Math.max(...r.dia!.vezes), borderRadius: 8, backgroundColor: d === r.dia!.qual ? cor.tinta : cor.branco }} />
               <T tipo="forte" style={{ fontSize: 14, lineHeight: 20 }}>{RETRO.dias[d][0]}</T>
             </Entra>

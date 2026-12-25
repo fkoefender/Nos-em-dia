@@ -111,7 +111,7 @@ function SoMeu({ solNuvem }: { solNuvem: ReactNode }) {
         <T><T tipo="forte">Hoje: </T>{mudou.hoje}</T>
       </View>
     ) }] : []),
-    ...(andou ? [{ id: 'andou', nome: 'O que se aproximou', fundo: cor.ceu, titulo: `Em ${andou.nome}, o que você sente e o que você faz ficaram parecidos`, texto: SENTIR_FAZER_ANTES[andou.antes as 'sente_mais' | 'pratica_mais'] }] : []),
+    ...(andou ? [{ id: 'andou', nome: 'O que se aproximou', fundo: cor.ceu, titulo: `Em ${andou.nome}, o que você sente passou a aparecer no que você faz`, texto: SENTIR_FAZER_ANTES[andou.antes as 'sente_mais' | 'pratica_mais'] }] : []),
     { id: 'olhar', nome: 'Olhar primeiro', fundo: cor.sol, titulo: m.foco.nome, texto: SENTIR_FAZER[m.foco.hoje] },
     // Sempre a última: depois de ver tudo, a pergunta leva à conversa.
     { id: 'pergunta', nome: `Uma pergunta para você, sobre ${m.foco.nome}`, fundo: cor.ceuClaro, titulo: m.foco.pergunta, botao: <Botao texto={IAMIGO.conversar} onPress={() => nav.navigate('Separada', { g: m.foco.grupo, ia: true })} /> },

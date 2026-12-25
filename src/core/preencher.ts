@@ -58,7 +58,10 @@ export function oQuePreenchi(e: Estado, q: Quem, agora: number): Record<Preenchi
   };
 }
 
-/** Um 0 ou 1 por coisa e por ação, neste aparelho. Sem texto, data, quantidade, tema nem código. */
+/**
+ * Um 0 ou 1 por coisa e por ação, neste aparelho. Sem texto, data, quantidade, tema nem código.
+ * Nada daqui é enviado. Antes de ligar qualquer envio, conferir as condições combinadas para ele, a política e as frases das telas.
+ */
 export function contarAcao(e: Estado, q: Quem, nome: AcaoContada) {
   if (!foraDoAr(e, q)) (e.contador ??= { A: {}, B: {} })[q][nome] = 1;
 }

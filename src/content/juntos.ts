@@ -700,6 +700,8 @@ export const RETRO = {
   combinadosTeaser: 'O que nasceu das conversas',
   ultimo: 'O mais recente:',
   diaTeaser: 'O dia em que vocês mais aparecem por aqui',
+  /** Conta o que os dois fizeram: retratos, combinados, frases, perguntas, brincadeiras e rodadas. */
+  diaVezes: (n: number, total: number) => `${n} das ${total} vezes em que vocês fizeram algo juntos aqui`,
   dias: ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'],
   cuidando: 'cuidando de nós',
   combinados: (n: number) => `${n} ${n === 1 ? 'combinado' : 'combinados'}`,
@@ -724,12 +726,12 @@ export const EM_TELAS = {
   meu: {
     abre: 'O seu retrato',
     soVoce: 'Só você vê.',
-    parecidos: 'Em quantos temas o que você sente e o que você faz estão parecidos?',
+    parecidos: 'Em quantos temas você sente e demonstra?',
     mais: 'Onde você se sente mais perto?',
     menos: 'E onde se sente menos perto?',
     respostas: 'Quantas respostas suas mudaram?',
     comparadas: (n: number) => `de ${n} que dá para comparar`,
-    andou: 'O que você sente e o que você faz ficaram parecidos em',
+    andou: 'O que você sente passou a aparecer no que você faz em',
     fim: 'E agora, uma pergunta para você',
     semPergunta: 'O que você quer olhar primeiro?',
   },

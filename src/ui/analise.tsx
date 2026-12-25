@@ -68,8 +68,8 @@ function Areas({ areas, itens, direita, legenda, falta }: { /** No lugar da lege
       {vazios.length ? <T tipo="pequeno">{ANALISE.area.vazios(vazios)}</T> : null}
       {areas.map((a) => (
         <View key={a.nome} accessible accessibilityLabel={`${a.nome}. ${a.temas.map((t) => `${t.nome}: ${t.lugar === undefined ? falta : itens[t.lugar].nome}`).join('. ')}`} style={{ gap: 6, marginTop: 6 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <T tipo="forte" style={{ flex: 1 }}>{a.nome}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 8 }}>
+            <T tipo="forte">{a.nome}</T>
             {a.total ? <T tipo="pequeno">{direita(a)}</T> : null}
           </View>
           <View style={{ flexDirection: 'row', gap: 2, height: 16 }}>
@@ -182,7 +182,7 @@ export function AnaliseMinha({ a }: { a: ReturnType<typeof analisarPessoa> }) {
       {a.areas.length ? (
         <Bloco>
           <T tipo="forte">{ANALISE.equilibrio.titulo}</T>
-          <Areas areas={a.areas} itens={EQUILIBRIO} falta={ANALISE.area.semResposta} legenda={<LegendaSentirFazer tons={TOM_SENTIR_FAZER} />} direita={(x) => `Parecidos: ${dizer(x.partes[0], x.total)}`} />
+          <Areas areas={a.areas} itens={EQUILIBRIO} falta={ANALISE.area.semResposta} legenda={<LegendaSentirFazer tons={TOM_SENTIR_FAZER} />} direita={(x) => `${SENTIR_FAZER_NOME.perto[0]}: ${dizer(x.partes[0], x.total)}`} />
         </Bloco>
       ) : null}
     </>

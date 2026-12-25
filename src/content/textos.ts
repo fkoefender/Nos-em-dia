@@ -184,27 +184,27 @@ export const CRUZAMENTO = {
 };
 /** A diferença entre sentir e fazer, só para a própria pessoa. */
 export const SENTIR_FAZER = {
-  sente_mais: 'Neste tema, você mostra menos do que sente. O que é bom para você ainda aparece pouco nas suas atitudes.',
-  perto: 'Neste tema, você age como sente. Se está bom para você, isso aparece nas suas atitudes. Se algo incomoda, aparece também.',
-  pratica_mais: 'Neste tema, você faz a sua parte, mas ainda sente falta de algo. Suas atitudes estão melhores do que o que você sente.',
+  sente_mais: 'Neste tema, você demonstra menos do que sente. O que é bom para você ainda aparece pouco nas suas atitudes.',
+  perto: 'Neste tema, você demonstra o que sente. Se está bom para você, isso aparece nas suas atitudes. Se algo incomoda, aparece também.',
+  pratica_mais: 'Neste tema, você demonstra, mas ainda sente falta de algo. Suas atitudes estão melhores do que o que você sente.',
 };
 export const SENTIR_FAZER_COMO = 'Em cada tema, 5 perguntas são sobre o que você sente com seu par e 5 sobre o que você faz por vocês dois. O app compara as duas partes, e cada tema fica em um destes três grupos:';
 /** Os nomes das três colunas e, na contagem, a frase inteira. */
 export const SENTIR_FAZER_NOME = {
-  sente_mais: ['Sentimento maior', 'Sentimento maior que a atitude'],
-  perto: ['Parecidos', 'Sentimento e atitude parecidos'],
-  pratica_mais: ['Atitude maior', 'Atitude maior que o sentimento'],
+  sente_mais: ['Sente', 'Você sente mais do que demonstra'],
+  perto: ['Sente e demonstra', 'Você sente e demonstra'],
+  pratica_mais: ['Demonstra', 'Você demonstra, mas sente falta de algo'],
 } as const;
 /** Como era antes de sentir e fazer ficarem parecidos. */
 export const SENTIR_FAZER_ANTES = {
-  sente_mais: 'Antes, você sentia mais do que mostrava.',
-  pratica_mais: 'Antes, você fazia a sua parte, mas sentia falta de algo.',
+  sente_mais: 'Antes, você sentia mais do que demonstrava.',
+  pratica_mais: 'Antes, você demonstrava, mas sentia falta de algo.',
 } as const;
 /** O que cada nome curto quer dizer, com um exemplo do mesmo assunto nos três. */
 export const SENTIR_FAZER_LEGENDA = {
-  sente_mais: ['Você sente mais do que mostra.', 'Exemplo: admira seu par, mas quase não diz.'],
+  sente_mais: ['Você sente mais do que demonstra.', 'Exemplo: admira seu par, mas quase não diz.'],
   perto: ['O que você sente aparece no que você faz.', 'Exemplo: admira seu par e diz.'],
-  pratica_mais: ['Você faz a sua parte, mas sente falta de algo.', 'Exemplo: elogia seu par, mas sente falta de ouvir também.'],
+  pratica_mais: ['Você demonstra, mas sente falta de algo.', 'Exemplo: elogia seu par, mas sente falta de ouvir também.'],
 } as const;
 export const PERGUNTA_MEDICAO = {
   sente_mais: 'Como seu par poderia perceber isso que você sente?',
