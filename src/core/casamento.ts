@@ -54,6 +54,9 @@ export const tentativasHoje = (c: Casamento | undefined, q: Quem, agora: number)
   return v && v.dia === diaDe(agora) ? v.n : 0;
 };
 
+/** Basta os dois estarem conectados: a data não depende da permissão de ver os níveis. */
+export const conectados = (c: Casal) => c.conectou.A && c.conectou.B && !c.desfeito;
+
 export function dizerCasamento(e: Estado, q: Quem, x: DiaEMes, agora: number) {
   const c: Casamento = (e.casal.casamento ??= { partes: {}, ate: 0 });
   const n = tentativasHoje(c, q, agora);

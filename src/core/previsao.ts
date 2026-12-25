@@ -1,6 +1,6 @@
 import { GRUPOS } from '../content/grupos';
 import { suspenso, visaoDoGrupo } from './casal';
-import { BODAS_NAO, bodasDoPar } from './casamento';
+import { BODAS_NAO, bodasDoPar, conectados } from './casamento';
 import { config } from './config';
 import { retratoFechado, semFesta } from './descobertas';
 import { inicioDoDia } from './momentos';
@@ -46,7 +46,7 @@ export function previsaoDoDia(e: Estado, q: Quem, dia: number, agora: number): {
 export function uniaoDoDia(e: Estado, q: Quem, dia: number, agora: number): number | null {
   const c = e.casal.casamento;
   const p = e.pessoas[q];
-  if (!e.casal.ativo || suspenso(e) || !c?.partes[outra(q)] || c.partes[q] || semFesta(e, q, agora)) return null;
+  if (!conectados(e.casal) || suspenso(e) || !c?.partes[outra(q)] || c.partes[q] || semFesta(e, q, agora)) return null;
   if (p.avisosFechados?.some((x) => x === BODAS_NAO || x === bodasDoPar(c))) return null;
   return horariosDaPrevisao(c.ate - config.casamento.guardarDias * DIA).find((t) => inicioDoDia(t) === dia) ?? null;
 }

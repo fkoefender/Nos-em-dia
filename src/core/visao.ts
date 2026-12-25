@@ -1,4 +1,4 @@
-import { casamentoPara } from './casamento';
+import { casamentoPara, conectados } from './casamento';
 import { pergunta } from '../content/grupos';
 import { novaPessoa, novoCasal } from './acoes';
 import { osDoisEscolheram } from './gratis';
@@ -94,7 +94,7 @@ export function visaoPara(e: Estado, q: Quem, agora: number): Visao {
       frases: fora ? [] : c.frases,
       // Enquanto o plano dividido não abre, ninguém fica sabendo se o par já pagou.
       dividido: c.dividido && (c.dividido.abriu === undefined ? { ...c.dividido, pagou: c.dividido.pagou[q] ? { [q]: c.dividido.pagou[q] } : {} } : c.dividido),
-      casamento: fora || !c.ativo ? undefined : casamentoPara(c, q),
+      casamento: fora || !conectados(c) ? undefined : casamentoPara(c, q),
       juntos: fora || !c.ativo ? [] : juntosPara(c, q),
       // "Feito" é privado de quem recebeu o pedido.
       pedidos: fora ? [] : c.pedidos.map((x) => (x.de === q ? { ...x, feitaEm: undefined } : x)),

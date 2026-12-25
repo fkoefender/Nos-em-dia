@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { BODAS, CARTOES_DO_ANO, diaPorExtenso, MESES, porExtenso } from '../content/bodas';
 import { suspenso } from '../core/casal';
-import { BODAS_NAO as NAO, bodasDoPar, cartoesAbertos, CARTOES, diaEMes, DIAS_DO_MES, diasDosCartoes, lerDiaEMes, tentativasHoje, type Casamento } from '../core/casamento';
+import { BODAS_NAO as NAO, bodasDoPar, cartoesAbertos, CARTOES, conectados, diaEMes, DIAS_DO_MES, diasDosCartoes, lerDiaEMes, tentativasHoje, type Casamento } from '../core/casamento';
 import { config } from '../core/config';
 import { semFesta } from '../core/descobertas';
 import type { Estado, Pessoa, Quem } from '../core/tipos';
@@ -132,7 +132,7 @@ export function Bodas() {
   const { e, eu, par, agora, fazer } = useLoja();
   const [mudando, setMudando] = useState(false);
   const [apagando, setApagando] = useState(false);
-  if (!e.casal.ativo || suspenso(e)) return <Fora titulo={BODAS.nome} />;
+  if (!conectados(e.casal) || suspenso(e)) return <Fora titulo={BODAS.nome} />;
   const c = e.casal.casamento;
   const minha = c?.partes[eu];
   const acabou = tentativasHoje(c, eu, agora) >= config.casamento.tentativasPorDia;
@@ -189,7 +189,7 @@ export function AvisoDasBodas() {
   const nav = useNavigation();
   const { e, eu, par, p, agora } = useLoja();
   const { fechou, fechar } = useFechados();
-  if (!e.casal.ativo || suspenso(e) || semFesta(e, eu, agora)) return null;
+  if (!conectados(e.casal) || suspenso(e) || semFesta(e, eu, agora)) return null;
   const x = oQueAvisar(e, eu, par, p, agora);
   if (!x || fechou(x.chave)) return null;
   return (

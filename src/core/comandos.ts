@@ -3,7 +3,7 @@ import { adiarOferta } from './assinatura';
 import { suspenso } from './casal';
 import { comecarConversa, encerrarConversa, podeRelatorio, usarCredito } from './conversas';
 import { agradecer } from './descobertas';
-import { diaEMesValido, dizerCasamento, tirarCasamento } from './casamento';
+import { conectados, diaEMesValido, dizerCasamento, tirarCasamento } from './casamento';
 import { config } from './config';
 import { cancelarInicio, confirmarInicio, diaValido, proporInicio, tirarInicio } from './inicioJuntos';
 import { cartasDe, guardarParte, temaDaRodada, TIPOS_JUNTOS } from './juntos';
@@ -87,7 +87,7 @@ export const COMANDOS = {
   confirmarInicio: doCasal(({ e, q, a }) => confirmarInicio(e, q, texto(a, 'dia', 10))),
   cancelarInicio: ({ e, q }) => cancelarInicio(e, q),
   tirarInicio: ({ e }) => tirarInicio(e),
-  dizerCasamento: doCasal(({ e, q, a, agora }) => dizerCasamento(e, q, diaEMesValido(a.dia) ? a.dia : falhar('dia'), agora)),
+  dizerCasamento: ({ e, q, a, agora }) => (conectados(e.casal) && !suspenso(e) ? dizerCasamento(e, q, diaEMesValido(a.dia) ? a.dia : falhar('dia'), agora) : undefined),
   tirarCasamento: ({ e }) => tirarCasamento(e),
   adiarOferta: ({ e }) => adiarOferta(e),
   responderPresente: doCasal(({ e, q, a, agora }) => responderPresente(e, q, sim(a, 'valor'), agora)),

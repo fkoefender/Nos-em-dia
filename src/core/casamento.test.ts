@@ -88,6 +88,17 @@ describe('o primeiro ano dos recém-casados', () => {
     dizerCasamento(e, 'B', '09-10', HOJE);
     expect(avisos('B')).toEqual([]);
   });
+  it('vale assim que os dois se conectam, mesmo sem a permissão dos níveis, e nunca antes', () => {
+    const e = casal();
+    e.casal.ativo = false;
+    e.casal.confirmou = { A: true, B: false };
+    rodar(e, 'A', 'dizerCasamento', { dia: '09-10' }, HOJE);
+    expect(visaoPara(e, 'B', HOJE).casal.casamento?.partes).toEqual({ A: 'guardada' });
+    e.casal.conectou.B = false;
+    rodar(e, 'B', 'dizerCasamento', { dia: '09-10' }, HOJE);
+    expect(e.casal.casamento?.data).toBeUndefined();
+    expect(visaoPara(e, 'B', HOJE).casal.casamento).toBeUndefined();
+  });
   it('antes de bater, nenhum texto conta qual é a surpresa', () => {
     expect([BODAS.chamada, BODAS.presente, BODAS.falta, BODAS.faltaComo('Teo'), BODAS.como, BODAS.espera, BODAS.antes, BODAS.linha, BODAS.notificacao, BODAS.naoBateuComo].join(' ')).not.toMatch(/cart(ão|ões)|bodas|por mês/i);
   });
