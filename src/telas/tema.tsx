@@ -113,7 +113,12 @@ export function Tema() {
       </View>
 
       {alinhado ? <Recompensa key={v.em} g={g} em={v.em!} /> : v.situacao === 'nivel' && !G.opcional ? <Passinho g={g} em={v.em!} /> : null}
-      {atualizar ? <Botao jeito="contorno" texto="Atualizar este tema" leitura={`Atualizar este tema: ${G.nome}, 10 perguntas`} onPress={() => nav.navigate('Perguntas', { g })} /> : null}
+      {atualizar ? (
+        <View style={{ gap: 6 }}>
+          <Botao jeito="contorno" texto={`Atualizar ${G.nome}`} onPress={() => nav.navigate('Perguntas', { g })} />
+          <T tipo="pequeno" style={{ textAlign: 'center' }}>São 10 perguntas, para ver como este tema está hoje.</T>
+        </View>
+      ) : null}
       {v.situacao === 'nivel' ? <Parece g={g} em={v.em!} /> : null}
       {p.visoes?.[g] ? (
         <Bloco fundo={cor.solClaro}>
