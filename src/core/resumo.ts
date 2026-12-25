@@ -10,7 +10,8 @@ import type { Estado, Passo, Quem } from './tipos';
 
 /**
  * O relatório em telas que passam sozinhas: o mais importante, em poucos segundos. Não traz nenhum dado que o relatório já não mostre.
- * A vida íntima fica de fora, porque a tela pode ser vista por mais alguém. Em relato de sofrimento ou violência, as telas não aparecem.
+ * A vida íntima fica de fora, porque a tela pode ser vista por mais alguém.
+ * Com sinal de risco, as telas do casal somem para os dois ao mesmo tempo, junto com o resto do resultado. Nunca só para um: o par perceberia a diferença.
  */
 const INTIMIDADE = GRUPOS.find((g) => g.id === 9)!;
 
@@ -28,7 +29,7 @@ export type ResumoCasal = {
 };
 
 export function resumoDoCasal(e: Estado, q: Quem, agora: number): ResumoCasal | null {
-  if (!e.casal.ativo || suspenso(e) || precisaAssinar(e, agora) || semFesta(e, q, agora)) return null;
+  if (!e.casal.ativo || suspenso(e) || precisaAssinar(e, agora)) return null;
   const m = medirCasal(e, agora);
   const r = montarRelatorio(e, agora);
   if (!m || !r) return null;
@@ -64,7 +65,7 @@ export type ResumoMeu = {
   pergunta?: { grupo: number; nome: string; texto: string };
 };
 
-/** Só com as respostas da própria pessoa, como a tela promete. */
+/** Só com as respostas da própria pessoa, como a tela promete. Some em relato de sofrimento ou violência, e ninguém além dela vê este lado. */
 export function resumoMeu(e: Estado, q: Quem, agora: number): ResumoMeu | null {
   const p = e.pessoas[q];
   const m = medirPessoa(p);

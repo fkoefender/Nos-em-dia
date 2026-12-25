@@ -33,7 +33,13 @@ describe('relatório em telas', () => {
   it('some na pausa e em relato de risco, e a vida íntima nunca aparece', () => {
     const e = casal();
     e.pessoas.A.checagemPendente = true;
-    expect([resumoDoCasal(e, 'A', T0), resumoMeu(e, 'A', T0)]).toEqual([null, null]);
+    expect([resumoDoCasal(e, 'A', T0), resumoDoCasal(e, 'B', T0), resumoMeu(e, 'A', T0)]).toEqual([null, null, null]);
+    // O que é só de uma pessoa não muda as telas do casal: a diferença entre os aparelhos daria uma pista ao par.
+    const n = casal();
+    n.pessoas.A.momentos = [1, 2, 3, 4].map((k) => ({ em: T0 - k * DIA, valor: 'nuvem', origem: 'app' }));
+    expect(resumoMeu(n, 'A', T0)).toBeNull();
+    expect(resumoDoCasal(n, 'A', T0)).not.toBeNull();
+    expect(resumoDoCasal(n, 'B', T0)).not.toBeNull();
     const f = casal();
     A.alternarPausa(f, 'B');
     expect(resumoDoCasal(f, 'A', T0)).toBeNull();
