@@ -439,6 +439,22 @@ export const ANALISE = {
   equilibrio: { titulo: 'Sentir e fazer, por área' },
 };
 
+export const SONHOS = {
+  titulo: 'Sonhos e desejos',
+  sobre: 'Uma viagem, uma mudança, um desejo pequeno. Só você vê, até escolher dividir.',
+  criar: 'Guardar um sonho',
+  continuar: 'Continuar o sonho que comecei',
+  pergunta: 'Qual é o seu sonho?',
+  dica: 'Escreva do seu jeito. Uma frase já basta.',
+  comecos: 'Se quiser, comece por aqui:',
+  /** Cada um vira o começo da frase no campo. */
+  ideias: ['Conhecer', 'Aprender', 'Morar', 'Fazer juntos'],
+  hoje: 'Como está hoje?',
+  dividir: (nome: string) => `Mostrar em Nossa história, para ${nome} ver`,
+  soVoce: 'só você vê',
+  osDois: 'os dois veem',
+} as const;
+
 /** São menos perguntas do que momentos: a frase precisa dizer que o app escolhe alguns a cada dia. */
 export const AVISOS_POR_DIA = (n: number, momentos: number) =>
   n < momentos ? `Até ${n} perguntas por dia. A cada dia, o app escolhe ${n} destes ${momentos} momentos, perto da hora marcada:` : `Até ${momentos} ${momentos === 1 ? 'pergunta' : 'perguntas'} por dia, perto da hora marcada:`;

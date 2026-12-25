@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, pergunta, RETOMADA } from '../content/grupos';
@@ -14,7 +14,7 @@ import type { Cena, CursoConversa, Etapa } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
 import { GraficoNiveis } from '../ui/grafico';
 import { Descoberta, Entra } from '../ui/prazer';
-import { abrirRetrato, retratoFechado, semFesta } from '../core/descobertas';
+import { abrirRetrato, retratoFechado } from '../core/descobertas';
 import { Exemplo } from '../ui/exemplo';
 import { OpcoesDeLembrar, SEM_LEMBRAR, useGuardarLembrar } from '../ui/lembrar';
 import { SEM_REDE, useLoja } from '../ui/loja';
@@ -56,14 +56,11 @@ export function Tema() {
   const temConversa = !!pronta && !pronta.pulada;
   const curso = lerCurso(p, g);
   const perguntas = curso?.fila ? quantas(curso.fila) : 3;
-  if (retratoFechado(p, g, v) && !semFesta(e, eu, agora)) {
-    return (
-      <Tela voltar titulo={G.nome} fundo={cor.ceuClaro} rodape={<Botao texto="Ver o retrato" onPress={() => agir((x) => abrirRetrato(x.pessoas[eu], g, v.em))} />}>
-        <View style={{ alignItems: 'center', paddingVertical: 24 }}><Circulos visao={{ situacao: 'comecar' }} largura={260} /></View>
-        <Descoberta o="nivel" dados={{ tema: G.nome }} fundo={cor.branco} />
-      </Tela>
-    );
-  }
+  // O resultado abre direto. A marca só tira o "Retrato novo" deste tema no Início.
+  const novo = retratoFechado(p, g, v);
+  useEffect(() => {
+    if (novo) agir((x) => abrirRetrato(x.pessoas[eu], g, v.em));
+  }, [novo, g, v.em]);
 
   const conversas = (
     <>
@@ -106,7 +103,7 @@ export function Tema() {
         {v.em ? <T tipo="pequeno" style={{ textAlign: 'center' }}>{prazo?.medido ? `${prazo.texto}.${prazo.tom ? ` ${PRAZO.vale}` : ''}` : `${prazo ? `${prazo.texto}. ` : ''}Último retrato em ${dataCurta(v.em)}`}</T> : null}
         {temConversa ? (
           <View style={{ alignSelf: 'stretch', gap: 10 }}>
-            <Botao jeito="contorno" texto={vendo ? 'Esconder minhas respostas' : 'Ver minhas respostas'} leitura={`${vendo ? 'Esconder' : 'Ver'} minhas respostas de ${G.nome}`} style={{ paddingHorizontal: 12 }} onPress={() => setVendo(!vendo)} />
+            <Botao jeito="contorno" texto={vendo ? 'Esconder minhas respostas' : 'Ver minhas respostas'} embaixo={G.nome} leitura={`${vendo ? 'Esconder' : 'Ver'} minhas respostas de ${G.nome}`} style={{ paddingHorizontal: 12 }} onPress={() => setVendo(!vendo)} />
             {vendo ? <Bloco fundo={cor.branco}><MinhasRespostas g={g} /></Bloco> : null}
           </View>
         ) : null}

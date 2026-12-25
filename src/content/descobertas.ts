@@ -60,13 +60,6 @@ export const DESCOBERTAS = {
     '{apelidoA} + {apelidoB}. O espaço de vocês está aberto.',
     'Vocês dois chegaram. As perguntas são nossas, e a história é de vocês.',
   ],
-  nivel: [
-    'O retrato de vocês em {tema} está pronto.',
-    'Duas visões, um retrato. Vejam como {tema} aparece hoje.',
-    'Este é o momento de vocês em {tema}. Ele muda quando vocês mudam.',
-    'Um retrato novo de {tema}. O que vocês enxergam nele?',
-    '{tema}, visto pelos dois. Tirem vocês as conclusões.',
-  ],
   combinado: [
     'Combinado! {apelidoA} e {apelidoB} toparam.',
     'Vocês criaram este combinado juntos.',

@@ -149,7 +149,7 @@ function SoMeu({ solNuvem }: { solNuvem: ReactNode }) {
               <T tipo="sub">{t.nome}</T>
               <GraficoMeu hoje={t.hoje} antes={t.antes} lugar={t.lugar} vinha={t.vinha} em={t.em} agora={agora} nome={t.nome} />
               <T>{SENTIR_FAZER[t.hoje]}</T>
-              <Botao jeito="contorno" texto="Ver minhas respostas" leitura={`Ver minhas respostas de ${t.nome}`} onPress={() => nav.navigate('Respostas', { g: t.grupo })} />
+              <Botao jeito="contorno" texto="Ver minhas respostas" embaixo={t.nome} leitura={`Ver minhas respostas de ${t.nome}`} onPress={() => nav.navigate('Respostas', { g: t.grupo })} />
             </Bloco>
           );
         }}

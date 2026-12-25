@@ -55,7 +55,7 @@ export function T({ tipo = 'corpo', children, style }: { tipo?: Tipo; children: 
   );
 }
 
-export function Botao({ texto, onPress, jeito = 'cheio', desligado, style, leitura, sigiloso }: { /** O toque não entra no registro. */ sigiloso?: boolean; texto: string; onPress: () => void; jeito?: 'cheio' | 'contorno' | 'texto'; desligado?: boolean; /** Nome para leitor de tela, quando o texto sozinho não basta. */ leitura?: string; style?: StyleProp<ViewStyle> }) {
+export function Botao({ texto, embaixo, onPress, jeito = 'cheio', desligado, style, leitura, sigiloso }: { /** Uma segunda linha, pequena: de qual tema o botão fala. */ embaixo?: string; /** O toque não entra no registro. */ sigiloso?: boolean; texto: string; onPress: () => void; jeito?: 'cheio' | 'contorno' | 'texto'; desligado?: boolean; /** Nome para leitor de tela, quando o texto sozinho não basta. */ leitura?: string; style?: StyleProp<ViewStyle> }) {
   return (
     <Toque
       sigiloso={sigiloso}
@@ -67,15 +67,17 @@ export function Botao({ texto, onPress, jeito = 'cheio', desligado, style, leitu
       style={({ pressed }) => [s.botao, jeito === 'cheio' && s.cheio, jeito === 'contorno' && s.contorno, jeito === 'texto' && s.soTexto, desligado && { opacity: 0.4 }, pressed && { opacity: 0.75 }, style]}
     >
       <Text style={[tipos.forte, { textAlign: 'center', color: jeito === 'cheio' ? cor.branco : cor.tinta }, jeito === 'texto' && { textDecorationLine: 'underline' }]}>{texto}</Text>
+      {embaixo ? <Text style={[tipos.pequeno, { textAlign: 'center', color: jeito === 'cheio' ? cor.branco : cor.texto2 }]}>{embaixo}</Text> : null}
     </Toque>
   );
 }
 
-export function Campo({ valor, mudar, dica, rotulo, linhas = 3, maximo = 600 }: { valor: string; mudar: (t: string) => void; dica?: string; rotulo: string; linhas?: number; maximo?: number }) {
+export function Campo({ valor, mudar, dica, rotulo, linhas = 3, maximo = 600, foco: jaComFoco }: { /** Já abre com o teclado, quando a pessoa tocou para escrever. */ foco?: boolean; valor: string; mudar: (t: string) => void; dica?: string; rotulo: string; linhas?: number; maximo?: number }) {
   const [foco, setFoco] = useState(false);
   return (
     <TextInput
       accessibilityLabel={rotulo}
+      autoFocus={jaComFoco}
       value={valor}
       onChangeText={mudar}
       placeholder={dica}

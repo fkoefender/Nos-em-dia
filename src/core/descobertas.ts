@@ -79,7 +79,7 @@ export const combinados = (e: Estado) => e.casal.pedidos.filter((p) => p.tipo ==
 export const contar = (n: number, um: string, varios: string) => (n ? `${n} ${n === 1 ? um : varios}` : undefined);
 export const seloNovo = (e: Estado, q: Quem) => combinados(e).find((x) => !e.pessoas[q].selos?.includes(x.id));
 
-/** O retrato de um tema abre uma vez para cada pessoa, igual para os três níveis. */
+/** Há um resultado que a pessoa ainda não abriu. No Início, o tema diz "Retrato novo". */
 export const retratoFechado = (p: Pessoa, g: number, v: { situacao: string; em?: number }) => v.situacao === 'nivel' && p.abertos?.[g] !== v.em;
 export function abrirRetrato(p: Pessoa, g: number, em?: number) {
   if (em) (p.abertos ??= {})[g] = em;
