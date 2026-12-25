@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { GRUPOS } from '../content/grupos';
+import { grupo, GRUPOS } from '../content/grupos';
 import { IAMIGO, ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME, SIGNIFICADO } from '../content/textos';
 import * as A from '../core/acoes';
 import { analisarCasal, analisarPessoa, EQUILIBRIOS, PASSOS, percentuais } from '../core/analise';
@@ -13,7 +13,8 @@ import { cincoNovas, diasGratis, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NI
 import { diasDesde, haDias, tomDosDias } from '../core/dias';
 import { limiteDeUso, podeRelatorio, saldo } from '../core/conversas';
 import { contar, semFesta } from '../core/descobertas';
-import { planoGratis, proximoDeDomingo } from '../core/plano';
+import { inicioDoDia } from '../core/momentos';
+import { proximoDeDomingo } from '../core/plano';
 import { chamadaDoTema, medirCasal, medirPessoa, type Medicao, type TemaMedido } from '../core/medicao';
 import { lerCurso } from '../core/rascunhos';
 import { fotoDoCasal, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, type OQueMudou } from '../core/relatorio';
@@ -25,6 +26,7 @@ import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import { Contagem, GraficoMeu, GraficoNiveis, fraseDoCaminho, LegendaSentirFazer, MinhasPistas, TodosAndando } from '../ui/grafico';
 import { Descoberta } from '../ui/prazer';
+import { DISTANCIA, DoisCirculos } from '../ui/telas';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta, diaMes } from '../ui/tempo';
 import { cor } from '../ui/tema';
@@ -270,6 +272,34 @@ function Juntos({ c, de, para }: { c: NonNullable<Medicao['cruzamento']>; de?: T
   );
 }
 
+/** O tema que está bom: os círculos andam de onde estavam até onde estão, e o caminho fica escrito embaixo. */
+function OQueEstaBom({ t }: { t: TemaMedido }) {
+  const antes = t.medicoes.at(-2);
+  const subiu = t.direcao === 'perto' && antes && antes.passo !== t.passo ? antes : undefined;
+  const chip = (texto: string, cheio: boolean) => (
+    <View style={{ borderRadius: 18, borderWidth: 1.5, borderColor: cor.tinta, backgroundColor: cheio ? cor.tinta : 'transparent', paddingHorizontal: 14, paddingVertical: 6 }}>
+      <T tipo="forte" style={{ fontSize: 15, lineHeight: 20, color: cheio ? cor.branco : cor.tinta }}>{texto}</T>
+    </View>
+  );
+  const raios = Array.from({ length: 28 }, (_, i) => (i * Math.PI) / 14);
+  return (
+    <View style={{ flexGrow: 1, justifyContent: 'space-between', gap: 12 }}>
+      <View style={{ backgroundColor: cor.branco, borderRadius: 22, height: 148, justifyContent: 'center', overflow: 'hidden' }}>
+        <Svg width="100%" height="100%" viewBox="0 0 300 178" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute' }}>
+          {raios.map((a, i) => <Path key={i} d={`M150 89L${150 + Math.cos(a - 0.056) * 260} ${89 + Math.sin(a - 0.056) * 260}L${150 + Math.cos(a + 0.056) * 260} ${89 + Math.sin(a + 0.056) * 260}z`} fill={cor.solClaro} />)}
+        </Svg>
+        <DoisCirculos de={DISTANCIA[(subiu ?? t).passo!]} para={DISTANCIA[t.passo!]} raio={46} />
+      </View>
+      <T tipo="titulo" style={{ fontSize: 32, lineHeight: 36 }}>{t.nome}</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        {subiu ? <>{chip(NOME_NIVEL[subiu.passo], false)}<Svg width={22} height={16} viewBox="0 0 26 18" accessibilityLabel="passou para"><Path d="M2 9h20M15 2l7 7-7 7" stroke={cor.tinta} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg></> : null}
+        {chip(NOME_NIVEL[t.passo!], true)}
+      </View>
+      {grupo(t.grupo).opcional ? null : <T>{SIGNIFICADO[t.passo!].split('. ')[0].replace(/\.?$/, '.')}</T>}
+    </View>
+  );
+}
+
 function DoCasal() {
   const nav = useNavigation();
   const { e, eu, p, agora, agir, fazer } = useLoja();
@@ -336,6 +366,8 @@ function DoCasal() {
   const cartoes = cartoesDoRelatorio(e, eu, m, r, agora).map((c): CartaoNaTela => {
     const base = { id: c.tipo, ...CARA[c.tipo], ...(c.tipo === 'pergunta' && foco ? { nome: `Uma pergunta sobre ${foco.nome}` } : {}) };
     if (c.tipo === 'juntos') return { ...base, corpo: <Juntos c={m.cruzamento!} de={m.temas.find((t) => t.grupo === m.cruzamento?.de)} para={m.temas.find((t) => t.grupo === m.cruzamento?.para)} /> };
+    const bom = m.temas.find((t) => t.passo && t.grupo === c.grupo);
+    if (bom) return { ...base, corpo: <OQueEstaBom t={bom} />, botao: <Botao texto="Ver como vocês chegaram aqui" leitura={`Ver como vocês chegaram aqui: ${bom.nome}`} onPress={() => nav.navigate('Grupo', { g: bom.grupo })} /> };
     return {
       ...base,
       titulo: c.titulo,
@@ -419,23 +451,27 @@ function GuardarRelatorio() {
   const nav = useNavigation();
   const { e, eu, p, agora, fazer } = useLoja();
   const vez = podeRelatorio(e, agora);
-  const hoje = e.casal.relatorios.find((r) => agora - r < DIA / 2);
   const guardar = (credito: boolean) => fazer('relatorio', { credito });
   const temCredito = !semFesta(e, eu, agora) && saldo(p) > 0 && !limiteDeUso(p, agora);
-  const tirar = <Botao texto="Tirar o retrato de hoje" onPress={() => guardar(false)} />;
-  if (!e.casal.relatorios.length) return tirar;
-  // Um quadro só, com duas datas: a deste retrato e a do próximo.
+  if (!e.casal.relatorios.length) return <Botao texto="Tirar o retrato de hoje" onPress={() => guardar(false)} />;
+  // Um quadro só, com duas datas: a deste retrato e a do próximo. Um por dia, e o quadro diz quando o botão volta.
+  const ultimo = Math.max(...e.casal.relatorios);
+  const amanha = inicioDoDia(agora) + DIA;
+  const hoje = ultimo >= inicioDoDia(agora);
+  const depois = podeRelatorio(e, amanha);
   const proximo = proximoDeDomingo(e, agora);
+  const volta = 'quando' in depois ? depois.quando : undefined;
   return (
     <Bloco fundo={cor.ceuClaro}>
-      <T tipo="sub">Retrato atualizado em: {diaMes(Math.max(...e.casal.relatorios))}</T>
-      {proximo ? <T>O próximo sai sozinho no domingo, {diaMes(proximo)}, às {config.plano.domingoHora}h.</T> : planoGratis(e, eu, agora) ? <T>Nos dias grátis, dá para tirar um por dia.</T> : null}
-      {hoje ? null : vez.pode ? tirar : vez.motivo === 'plano' ? (
+      <T tipo="sub">Retrato atualizado em: {diaMes(ultimo)}</T>
+      {proximo ? <T>O próximo sai sozinho no domingo, {diaMes(proximo)}, às {config.plano.domingoHora}h.</T> : null}
+      {hoje && depois.pode ? <T>Ele já foi atualizado hoje. O botão para atualizar volta amanhã.</T> : null}
+      {hoje && (depois.pode || depois.motivo === 'plano') ? null : vez.pode && !hoje ? <Botao texto="Atualizar o retrato" onPress={() => guardar(false)} /> : !vez.pode && vez.motivo === 'plano' ? (
         <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
       ) : (
         <>
-          {proximo && vez.quando < proximo - DIA ? <T>Antes disso, dá para tirar outro a partir de {diaMes(vez.quando)}.</T> : null}
-          {temCredito ? <Botao jeito="contorno" texto="Usar 1 crédito agora" onPress={() => guardar(true)} /> : null}
+          {proximo && volta && volta < proximo - DIA ? <T>Antes disso, dá para atualizar a partir de {diaMes(volta)}.</T> : null}
+          {temCredito && !hoje ? <Botao jeito="contorno" texto="Usar 1 crédito agora" onPress={() => guardar(true)} /> : null}
         </>
       )}
     </Bloco>

@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#DDF0FD",
+    "backgroundColor": "#FDE4EC",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "br.com.nosemdia.app",
@@ -23,7 +23,7 @@
       "package": "br.com.nosemdia.app",
       "allowBackup": false,
       "adaptiveIcon": {
-        "backgroundColor": "#DDF0FD",
+        "backgroundColor": "#FDE4EC",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "blockedPermissions": [
@@ -56,7 +56,7 @@
       [
         "expo-notifications",
         {
-          "color": "#12263F"
+          "color": "#521436"
         }
       ],
       [

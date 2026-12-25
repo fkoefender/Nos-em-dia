@@ -8,7 +8,7 @@ import { horaDoRelogio } from './tempo';
 import { cor, fonte, LARGURA } from './tema';
 import { Toque } from './toque';
 
-const PAPEL = '#E3EDF5';
+const PAPEL = '#F6E6EB';
 const centro = { width: '100%', maxWidth: LARGURA, alignSelf: 'center' } as const;
 
 /** Tela de mensagens: nome no alto, balões no meio e o campo sempre embaixo. Quem lê com a IA vê que é uma IA o tempo todo. */

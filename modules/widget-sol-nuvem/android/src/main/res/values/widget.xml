@@ -7,7 +7,7 @@
   <string name="widget_nuvem">Nuvem</string>
   <string name="widget_anotado">Anotado</string>
   <string name="widget_comecar">Abra o app para começar</string>
-  <color name="widget_fundo">#DDF0FD</color>
-  <color name="widget_tinta">#12263F</color>
+  <color name="widget_fundo">#FDE4EC</color>
+  <color name="widget_tinta">#521436</color>
   <color name="widget_botao">#FFFFFF</color>
 </resources>

@@ -7,7 +7,7 @@ module.exports = (config) => ({
   // Botões em widget existem a partir do iOS 17. O app continua aceitando versões anteriores.
   deploymentTarget: '17.0',
   frameworks: ['SwiftUI', 'WidgetKit', 'AppIntents'],
-  colors: { fundo: '#DDF0FD', tinta: '#12263F', botao: '#FFFFFF', sol: '#FFC93C', ceu: '#5CB6F2' },
+  colors: { fundo: '#FDE4EC', tinta: '#521436', botao: '#FFFFFF', sol: '#FFC766', ceu: '#F59BB9' },
   entitlements: {
     'com.apple.security.application-groups': config.ios.entitlements['com.apple.security.application-groups'],
   },

@@ -14,7 +14,7 @@ import { Toque } from '../ui/toque';
 import { Seta } from './historia';
 
 const COLUNAS = 19;
-const VAZIO = '#E6ECF2';
+const VAZIO = '#F1E7EB';
 
 /** Metade sol, metade nuvem, quando o dia teve a mesma quantidade dos dois. */
 const Quadrado = ({ v, lado, marcado }: { v?: Quadradinho['valor']; lado: number; marcado?: boolean }) => (

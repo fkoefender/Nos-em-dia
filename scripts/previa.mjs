@@ -30,11 +30,11 @@ writeFileSync(
 <meta name="claude:search" content="Prévia navegável de um aplicativo de celular para casais, em português. A pessoa responde perguntas com cenas do dia a dia, vê o nível de cada tema em dois círculos que se aproximam ou se afastam, conversa em separado ou a três, abre o retrato e a história. Respostas inventadas, guardadas só no navegador.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-html,body{height:100%;margin:0;background:#fff;color:#12263F;color-scheme:light}
+html,body{height:100%;margin:0;background:#fff;color:#521436;color-scheme:light}
 body{overflow:hidden;font:16px/1.5 system-ui,sans-serif}
 #root{display:flex;height:100%}
 #abrindo{margin:auto;padding:24px}
-:focus-visible{outline:3px solid #FF6B5B;outline-offset:2px}
+:focus-visible{outline:3px solid #FF8A7A;outline-offset:2px}
 textarea:focus-visible,input:focus-visible{outline:none}
 </style>
 </head>

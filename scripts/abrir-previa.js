@@ -12,7 +12,7 @@
   function botao(texto, cheio, f) {
     var b = document.createElement('button');
     b.textContent = texto;
-    b.style.cssText = 'font:600 17px system-ui,sans-serif;min-height:52px;border-radius:26px;border:1.5px solid #12263F;padding:0 20px;cursor:pointer;' + (cheio ? 'background:#12263F;color:#fff' : 'background:#fff;color:#12263F');
+    b.style.cssText = 'font:600 17px system-ui,sans-serif;min-height:52px;border-radius:26px;border:1.5px solid #521436;padding:0 20px;cursor:pointer;' + (cheio ? 'background:#521436;color:#fff' : 'background:#fff;color:#521436');
     b.onclick = f;
     return b;
   }

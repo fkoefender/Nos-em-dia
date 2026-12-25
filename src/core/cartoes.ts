@@ -9,6 +9,8 @@ import type { Estado, Pessoa, Quem } from './tipos';
 export type Cartao = {
   tipo: 'bom' | 'olhar' | 'pergunta' | 'juntos' | 'dividiram' | 'combinado';
   titulo: string;
+  /** O tema do cartão "O que está bom". */
+  grupo?: number;
   /** `em`: a data que completa a frase. */
   detalhe?: { texto: string; em?: number };
 };
@@ -26,8 +28,8 @@ export function cartoesDoRelatorio(e: Estado, q: Quem, m: Medicao, r: Relatorio,
     const antes = bom.medicoes.at(-2);
     const subiu = peso(bom) >= 2 && antes && antes.passo !== bom.passo;
     l.push(subiu
-      ? { tipo: 'bom', titulo: bom.passo === 'alinhados' ? `${bom.nome} chegou a Alinhados` : `${bom.nome} está em ${NOME_NIVEL[bom.passo!]}`, detalhe: { texto: `Era ${NOME_NIVEL[antes.passo]} em`, em: antes.em } }
-      : { tipo: 'bom', titulo: `${bom.nome} está em ${NOME_NIVEL[bom.passo!]}`, detalhe: { texto: 'Última vez em', em: ultima(bom) } });
+      ? { tipo: 'bom', grupo: bom.grupo, titulo: bom.passo === 'alinhados' ? `${bom.nome} chegou a Alinhados` : `${bom.nome} está em ${NOME_NIVEL[bom.passo!]}`, detalhe: { texto: `Era ${NOME_NIVEL[antes.passo]} em`, em: antes.em } }
+      : { tipo: 'bom', grupo: bom.grupo, titulo: `${bom.nome} está em ${NOME_NIVEL[bom.passo!]}`, detalhe: { texto: 'Última vez em', em: ultima(bom) } });
   }
 
   const frase = r.importantes.filter((f) => recente(f.em)).at(-1);

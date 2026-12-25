@@ -193,7 +193,7 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
         </View>
       ) : null}
       <Modal visible={aberto} transparent animationType="fade" onRequestClose={() => setAberto(false)}>
-        <Pressable accessibilityLabel="Fechar" onPress={() => setAberto(false)} style={{ flex: 1, backgroundColor: 'rgba(18,38,63,0.55)' }} />
+        <Pressable accessibilityLabel="Fechar" onPress={() => setAberto(false)} style={{ flex: 1, backgroundColor: 'rgba(82,20,54,0.55)' }} />
         <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, maxHeight: '88%', backgroundColor: cor.fundo, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
           <ScrollView contentContainerStyle={{ width: '100%', maxWidth: LARGURA, alignSelf: 'center', padding: 20, paddingBottom: 24 + margem.bottom, gap: 10 }}>
             <T tipo="titulo">Atalhos da prévia</T>

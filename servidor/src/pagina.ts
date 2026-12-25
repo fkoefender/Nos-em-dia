@@ -40,15 +40,15 @@ function moldura(meio: string): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${NOME_APP}</title>
 <style>
-body{margin:0;background:#E3F1FB;color:#12263F;font:18px/1.55 system-ui,sans-serif}
+body{margin:0;background:#FDE4EC;color:#521436;font:18px/1.55 system-ui,sans-serif}
 main{max-width:30rem;margin:auto;padding:2.5rem 1.25rem}
 h1{font-size:1.9rem;line-height:1.15;text-wrap:balance}
 h2{font-size:1.2rem;margin-top:2rem}
 a{color:inherit}
 .botao{color:#fff}
-.aviso{background:#FFF3CF;border-radius:1rem;padding:1rem}
-.botao{display:block;background:#12263F;color:#fff;text-align:center;text-decoration:none;font-weight:700;border-radius:2rem;padding:1rem;margin:1.5rem 0}
-.botao:focus-visible{outline:3px solid #FF6B5B;outline-offset:3px}
+.aviso{background:#FFF0D2;border-radius:1rem;padding:1rem}
+.botao{display:block;background:#521436;color:#fff;text-align:center;text-decoration:none;font-weight:700;border-radius:2rem;padding:1rem;margin:1.5rem 0}
+.botao:focus-visible{outline:3px solid #FF8A7A;outline-offset:3px}
 .codigo{font-size:2rem;font-weight:700;letter-spacing:.3em}
 </style>
 </head>
