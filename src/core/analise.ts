@@ -2,6 +2,7 @@ import { GRUPOS } from '../content/grupos';
 import { diasDeHistorico } from './assinatura';
 import { medidasDe } from './casal';
 import { config } from './config';
+import { diasDesde, tomDosDias } from './dias';
 import type { Equilibrio, Medicao, MedicaoMinha } from './medicao';
 import { DIA } from './seguranca';
 import type { Estado, Passo, Pessoa } from './tipos';
@@ -55,7 +56,7 @@ export function analisarCasal(e: Estado, m: Medicao, agora: number) {
     const l = comNivel.filter((t) => a.temas.includes(t.grupo));
     return l.length ? [{ nome: a.nome, total: l.length, partes: PASSOS.map((n) => l.filter((t) => t.passo === n).length), alinhados: l.filter((t) => t.passo === 'alinhados').length }] : [];
   });
-  const recentes = comNivel.filter((t) => agora - t.medicoes.at(-1)!.em < config.diasValeAtualizar * DIA).length;
+  const recentes = comNivel.filter((t) => !tomDosDias(diasDesde(t.medicoes.at(-1)!.em, agora))).length;
   return {
     comNivel: comNivel.length,
     /** Na ordem de PASSOS. */

@@ -182,6 +182,34 @@ export const PARECE = {
   contar: 'Contar o que não bate',
 } as const;
 
+/** Tema Alinhado: comemora e dá uma surpresa. É brincadeira para os dois: nunca toque, intimidade, dinheiro, tarefa de um para o outro nem conselho. */
+export const RECOMPENSA = {
+  mantem: 'Vocês mantêm este tema alinhado!',
+  chegou: 'Vocês chegaram a Alinhados!',
+  primeira: 'Vocês começaram alinhados aqui!',
+  conta: (n: number, dia: string) => (n > 1 ? `${n} medições seguidas em Alinhados, desde ${dia}.` : 'Os dois estão perto neste tema. Isso merece uma festa.'),
+  abrir: 'Abrir a surpresa',
+  vale: 'Para vocês dois',
+  guardada: 'É só uma brincadeira. Ela fica aqui até a próxima medição.',
+  vales: [
+    'Vale sobremesa antes do jantar',
+    'Vale dançar uma música inteira na cozinha',
+    'Vale rever a primeira foto de vocês',
+    'Vale uma selfie com a pior careta',
+    'Vale contar a piada mais sem graça que cada um sabe',
+    'Vale um apelido novo, só por hoje',
+    'Vale cantar alto a música de vocês',
+    'Vale cinco minutos sem fazer nada, juntos',
+    'Vale um piquenique no chão da sala',
+    'Vale trocar de lugar na mesa',
+    'Vale lembrar a história mais engraçada de vocês',
+    'Vale inventar um brinde com o que tiver no copo',
+    'Vale ver o céu por um minuto, lado a lado',
+    'Vale cada um escolher uma música, e o outro ouvir até o fim',
+    'Vale imitar um ao outro até alguém rir',
+  ],
+} as const;
+
 /** Um quadradinho por dia. Sem conta do ano, média, sequência nem frase sobre padrão. */
 export const ANO = {
   titulo: 'Meu ano na relação',

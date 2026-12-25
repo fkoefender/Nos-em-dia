@@ -134,7 +134,7 @@ export const SENTIR_FAZER = {
   perto: 'Neste tema, você age como sente. Se está bom para você, isso aparece nas suas atitudes. Se algo incomoda, aparece também.',
   pratica_mais: 'Neste tema, você faz a sua parte, mas ainda sente falta de algo. Suas atitudes estão melhores do que o que você sente.',
 };
-export const SENTIR_FAZER_COMO = 'Em cada tema, metade das perguntas é sobre o que você sente e metade sobre o que você faz. Aqui o app compara as duas.';
+export const SENTIR_FAZER_COMO = 'Em cada tema, 5 perguntas são sobre o que você sente com seu par e 5 sobre o que você faz por vocês dois. O app compara as duas partes, e cada tema fica em um destes três grupos:';
 /** Os nomes das três colunas e, na contagem, a frase inteira. */
 export const SENTIR_FAZER_NOME = {
   sente_mais: ['Sentimento maior', 'Sentimento maior que a atitude'],
@@ -384,7 +384,7 @@ export const ANALISE = {
   antes: (total: number, dia: string, antes: string, hoje: string) => `Olhando só os ${total} temas que já tinham nível em ${dia}: eram ${antes} e agora são ${hoje}.`,
   area: { titulo: 'Por área da relação' },
   refez: { titulo: 'Para onde os temas andaram', sobre: (n: number) => (n === 1 ? 'Em um tema, dá para comparar a medição de agora com a de antes. Hoje, ele está:' : `Em ${n} temas, dá para comparar a medição de agora com a de antes. Hoje, eles estão:`), nomes: ['Mais perto', 'Igual', 'Mais longe'] },
-  emDia: { titulo: 'O que é recente neste retrato', sobre: (n: number, total: number, dias: number) => `${n} de ${total} temas foram medidos nos últimos ${dias} dias. Os outros mostram como vocês estavam na última vez que responderam.` },
+  emDia: { titulo: 'O que é recente neste retrato', sobre: (n: number, total: number, dias: number) => (n ? `${n} de ${total} temas ${n === 1 ? 'foi medido' : 'foram medidos'} nos últimos ${dias} dias. Os outros mostram` : `Nenhum tema foi medido nos últimos ${dias} dias. O retrato mostra`) + ' como vocês estavam na última vez que responderam.' },
   respostas: { titulo: 'O que mudou para você', sobre: (n: number) => `Em ${n} perguntas, dá para comparar a sua resposta de agora com a de antes. Hoje, você está:`, ver: 'Ver o que mudou', nomes: ['Mais perto', 'Igual', 'Mais longe'] },
   equilibrio: { titulo: 'Sentir e fazer, por área' },
 };

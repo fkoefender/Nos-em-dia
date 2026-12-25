@@ -71,13 +71,13 @@ describe('medição do casal', () => {
   it('só diz a direção entre medições das mesmas perguntas', () => {
     const e = vazio();
     osDois(e, 11, 0);
-    expect(medirCasal(e, T0)!.temas[10].direcao).toBe('primeira');
+    expect(medirCasal(e, T0)!.temas.find((t) => t.grupo === 11)!.direcao).toBe('primeira');
     responder(e, 'A', 11, 3, 3, T0 + DIA);
-    expect(medirCasal(e, T0 + DIA)!.temas[10]).toMatchObject({ nivel: 'desalinhados', direcao: 'primeira' });
+    expect(medirCasal(e, T0 + DIA)!.temas.find((t) => t.grupo === 11)!).toMatchObject({ nivel: 'desalinhados', direcao: 'primeira' });
     responder(e, 'B', 11, 3, 3, T0 + DIA);
-    expect(medirCasal(e, T0 + DIA)!.temas[10]).toMatchObject({ nivel: 'alinhados', direcao: 'perto' });
+    expect(medirCasal(e, T0 + DIA)!.temas.find((t) => t.grupo === 11)!).toMatchObject({ nivel: 'alinhados', direcao: 'perto' });
     e.casal.historico[0].versao = 1;
-    expect(medirCasal(e, T0 + DIA)!.temas[10].direcao).toBeUndefined();
+    expect(medirCasal(e, T0 + DIA)!.temas.find((t) => t.grupo === 11)!.direcao).toBeUndefined();
   });
 });
 

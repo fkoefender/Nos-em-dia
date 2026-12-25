@@ -21,7 +21,8 @@ export const CONFIG_PADRAO = {
   quedaTendencia: 15,
   /** Quanto o alinhamento precisa subir ou cair, dentro do nível do meio, para a bolinha mudar de lado. Uma única resposta vizinha já move uns 6 pontos. */
   rumoPontos: 15,
-  diasValeAtualizar: 30,
+  /** Dias sem atualizar um tema. Acima de cada número, o quadro dele muda de cor na tela inicial. */
+  temaAtualizado: { amarelo: 7, laranja: 9, vermelho: 12 },
   /** Até quando uma mudança ainda aparece em "O que mudou" se nada mais novo aconteceu. */
   mudouAteDias: 30,
   /** Até quando uma frase aparece em "Importante para nós". Depois, ela fica só na História. */

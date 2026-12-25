@@ -4,7 +4,7 @@ import { LADOS } from '../content/textos';
 import { config } from '../core/config';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
-import { GRUPOS } from '../content/grupos';
+import { TEMAS } from '../content/grupos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, suspenso } from '../core/casal';
 import { lembrancas } from '../core/descobertas';
@@ -99,7 +99,7 @@ function Caminhos({ medicao }: { medicao: ReturnType<typeof medirCasal> }) {
   const nav = useNavigation();
   const { e, agora } = useLoja();
   const [tocada, setTocada] = useState<number | null>(null);
-  const temas = medicao?.temas ?? GRUPOS.map((g) => ({ grupo: g.id, nome: g.nome, medicoes: [] }));
+  const temas = medicao?.temas ?? TEMAS.map((g) => ({ grupo: g.id, nome: g.nome, medicoes: [] }));
   const { fins, mudancas } = colunasDoTempo(temas, agora, diasDeHistorico(e, agora));
   // O Essencial compara só com o último relatório, e isso já está em "O que mudou", no Relatório.
   const livre = !!datasParaComparar(e, agora).length && planoDoCasal(e, agora)?.plano !== 'essencial';

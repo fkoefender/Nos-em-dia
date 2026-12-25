@@ -13,6 +13,8 @@ export type Pergunta = {
 export type Grupo = {
   id: number;
   nome: string;
+  /** Do que o tema trata, em uma frase. Só descreve: não diz o que é bom nem o que fazer. */
+  sobre: string;
   par: number[];
   opcional: boolean;
   perguntas: Pergunta[];
@@ -26,5 +28,8 @@ export type Grupo = {
  */
 export const RETOMADA = retomada as Record<string, { tela: string; cenas: string[] }>;
 export const GRUPOS = dados as Grupo[];
+/** Toda lista de temas na tela segue a ordem alfabética. A ordem de `GRUPOS` é a dos números e serve para escolher o próximo tema. */
+export const porNome = (a: { nome: string }, b: { nome: string }) => a.nome.localeCompare(b.nome, 'pt-BR');
+export const TEMAS = [...GRUPOS].sort(porNome);
 export const grupo = (id: number): Grupo => GRUPOS[id - 1];
 export const pergunta = (id: number): Pergunta => GRUPOS[Math.floor((id - 1) / 10)].perguntas[(id - 1) % 10];

@@ -96,7 +96,7 @@ describe('o nível destrava', () => {
     const e = casal();
     marcar(e, 'A', 1, T0 + 1);
     marcar(e, 'B', 1, T0 + 2);
-    const tema = (em: number) => medirCasal(e, em)!.temas[0];
+    const tema = (em: number) => medirCasal(e, em)!.temas.find((t) => t.grupo === 1)!;
     expect(tema(T0 + 2)).toMatchObject({ direcao: 'primeira' });
     marcar(e, 'A', 3, T0 + 3);
     marcar(e, 'B', 3, T0 + 4);

@@ -2,6 +2,7 @@
  {
   "id": 1,
   "nome": "Momento do casal",
+  "sobre": "Como a relação está agora: o que você sente quando pensa em vocês dois e o que faz para cuidar dela.",
   "par": [
    8,
    10
@@ -158,6 +159,7 @@
  {
   "id": 2,
   "nome": "Comunicação",
+  "sobre": "As conversas do dia a dia: contar, ouvir, pedir e entender o que o outro quis dizer.",
   "par": [
    12,
    13
@@ -314,6 +316,7 @@
  {
   "id": 3,
   "nome": "Conflitos",
+  "sobre": "O que acontece quando vocês discordam: como a conversa começa, o que é dito e como ela termina.",
   "par": [
    29,
    30
@@ -470,6 +473,7 @@
  {
   "id": 4,
   "nome": "Reparação e perdão",
+  "sobre": "O que acontece depois da briga: o pedido de desculpas, as pazes e o que ainda fica guardado.",
   "par": [
    32,
    35
@@ -626,6 +630,7 @@
  {
   "id": 5,
   "nome": "Confiança e honestidade",
+  "sobre": "Acreditar no que o outro diz, contar a verdade, cumprir os combinados e respeitar os limites do casal.",
   "par": [
    41,
    42
@@ -782,6 +787,7 @@
  {
   "id": 6,
   "nome": "Contar um com o outro",
+  "sobre": "O apoio nas horas difíceis: quem procura, quem escuta e quem fica por perto.",
   "par": [
    51,
    53
@@ -938,6 +944,7 @@
  {
   "id": 7,
   "nome": "Respeito e liberdade",
+  "sobre": "Ser do seu jeito dentro da relação: ter planos próprios, dizer não e dar opinião nas decisões.",
   "par": [
    61,
    62
@@ -1094,6 +1101,7 @@
  {
   "id": 8,
   "nome": "Afeto e admiração",
+  "sobre": "O valor que um dá ao outro: elogiar, agradecer, admirar e fazer pequenos gestos no dia a dia.",
   "par": [
    72,
    74
@@ -1250,6 +1258,7 @@
  {
   "id": 9,
   "nome": "Carinho e intimidade",
+  "sobre": "A vontade de estar perto, os carinhos de que cada um gosta e o que cada um aceita.",
   "par": [
    86,
    89
@@ -1406,6 +1415,7 @@
  {
   "id": 10,
   "nome": "Rotina e tarefas",
+  "sobre": "O trabalho da casa e do dia a dia: quem faz, quem lembra e como vocês dividem.",
   "par": [
    91,
    92
@@ -1562,6 +1572,7 @@
  {
   "id": 11,
   "nome": "Dinheiro",
+  "sobre": "Como vocês lidam com o dinheiro: contas, compras, dívidas, planos e quem decide.",
   "par": [
    106,
    109
@@ -1718,6 +1729,7 @@
  {
   "id": 12,
   "nome": "Família, filhos e amizades",
+  "sobre": "O lugar das outras pessoas na relação: a família de cada um, os filhos ou a ideia de ter, e as amizades.",
   "par": [
    112,
    115
@@ -1874,6 +1886,7 @@
  {
   "id": 13,
   "nome": "Tempo juntos e lazer",
+  "sobre": "Os momentos só de vocês: quanto tempo sobra, o que fazem juntos e onde está a atenção de cada um.",
   "par": [
    121,
    123
@@ -2030,6 +2043,7 @@
  {
   "id": 14,
   "nome": "Vida de cada um",
+  "sobre": "O que cada um vive fora da relação: planos, conquistas, dias difíceis e tempo para si.",
   "par": [
    133,
    137
@@ -2186,6 +2200,7 @@
  {
   "id": 15,
   "nome": "Futuro e compromisso",
+  "sobre": "Para onde vocês querem ir: os planos a dois, os próximos anos e a vontade de continuar.",
   "par": [
    141,
    143

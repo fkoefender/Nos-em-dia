@@ -1,5 +1,6 @@
 import { grupo } from '../content/grupos';
 import { config } from './config';
+import { diasDesde, haDias, tomDosDias, type Tom } from './dias';
 import { alinhamento, calcular, confianca, emComum, ladoDoMeio, lerRevisao, nota, pontos, destravar } from './niveis';
 import { DIA, emRisco } from './seguranca';
 import type { Estado, GrupoPessoa, Nivel, Passo, Pessoa, Publicado, Quem, Rodada } from './tipos';
@@ -140,7 +141,7 @@ export function visaoDoGrupo(e: Estado, g: number, agora: number): VisaoGrupo {
     nivel: p.nivel,
     passo,
     podeMudar: p.estado === 'pode_mudar',
-    valeAtualizar: agora - p.em > config.diasValeAtualizar * DIA,
+    valeAtualizar: !!tomDosDias(diasDesde(p.em, agora)),
     palpavel: p.palpavel,
     em: p.em,
   };
@@ -151,6 +152,22 @@ export const rotuloPara = (e: Estado, q: Quem, g: number, v: VisaoGrupo): string
   const r = rodadaPronta(e.pessoas[q].grupos[g]);
   return e.casal.ativo && v.situacao === 'comecar' && r && !r.pulada ? 'Falta confirmar' : v.rotulo;
 };
+
+/**
+ * Há quantos dias o tema não muda, com a cor do prazo. Quem já respondeu de novo e espera a medição vê a própria resposta, e não uma cobrança.
+ * Nada aqui diz quem falta: cada pessoa vê a data da medição do casal ou a da própria resposta.
+ */
+export function atualizacaoPara(e: Estado, q: Quem, g: number, v: VisaoGrupo, agora: number): { texto: string; tom?: Tom; /** Fala da medição do casal, e não da própria resposta. */ medido: boolean } | undefined {
+  if (e.casal.ativo && v.situacao !== 'nivel') return undefined;
+  const r = rodadaPronta(e.pessoas[q].grupos[g]);
+  const minha = r && !r.pulada ? r.fim! : 0;
+  // Uma hora de folga: o relógio do celular e o do servidor podem não bater.
+  const medido = !!v.em && minha - v.em < 3_600_000;
+  const em = medido ? v.em! : minha;
+  if (!em) return undefined;
+  const n = diasDesde(em, agora);
+  return { texto: `${medido ? 'Atualizado' : 'Você respondeu'} ${haDias(n)}`, tom: tomDosDias(n), medido };
+}
 
 export const temNivel = (e: Estado, agora: number) =>
   Object.keys(e.casal.niveis).some((g) => visaoDoGrupo(e, +g, agora).situacao === 'nivel');

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { Animated, Dimensions, Easing, Platform, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
+import { porNome } from '../content/grupos';
 import { SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME } from '../content/textos';
 import { diasDeHistorico, naJanela } from '../core/assinatura';
 import { NOME_NIVEL } from '../core/casal';
@@ -34,7 +35,7 @@ const quando = (em: number, proxima: number | undefined, agora: number, janela: 
 };
 
 /** Diz se o meio do gráfico está à vista. Fora da tela nada se mexe. */
-function useNaTela() {
+export function useNaTela() {
   const naFrente = useIsFocused();
   const caixa = useRef<ComponentRef<typeof View>>(null);
   const [vista, setVista] = useState(false);
@@ -378,14 +379,14 @@ export function GraficoNiveis({ medicoes, agora, nome, atual, vazio = 'Ainda sem
 
 const EQUILIBRIOS = (['sente_mais', 'perto', 'pratica_mais'] as const).map((id) => ({ id, nome: SENTIR_FAZER_NOME[id][0] }));
 
-/** O que quer dizer cada nome. Com `tons`, vale também como legenda das cores, e sem os exemplos. */
+/** O que quer dizer cada nome. Com `tons`, vale também como legenda das cores. Os exemplos ficam no quadro do alto do relatório, uma vez só. */
 export function LegendaSentirFazer({ tons }: { tons?: Record<Equilibrio, string> }) {
   return (
     <View style={{ gap: 8 }}>
       {EQUILIBRIOS.map(({ id, nome }) => (
         <View key={id} accessible style={{ flexDirection: 'row', gap: 8 }}>
           {tons ? <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 5, backgroundColor: tons[id] }} /> : null}
-          <T style={{ flex: 1, fontSize: 15, lineHeight: 21 }}><T tipo="forte" style={{ fontSize: 15, lineHeight: 21 }}>{nome}: </T>{SENTIR_FAZER_LEGENDA[id][0]}{tons ? '' : ` ${SENTIR_FAZER_LEGENDA[id][1]}`}</T>
+          <T style={{ flex: 1, fontSize: 15, lineHeight: 21 }}><T tipo="forte" style={{ fontSize: 15, lineHeight: 21 }}>{nome}: </T>{SENTIR_FAZER_LEGENDA[id][0]}</T>
         </View>
       ))}
     </View>
@@ -401,7 +402,7 @@ export function MinhasPistas({ temas, faltam, acao, quadro }: { temas: { grupo: 
       pistas={[
         ...temas.map((t) => ({ grupo: t.grupo, nome: t.nome, nota: diaMes(t.em), id: t.hoje, lugar: t.lugar, de: t.vinha, leitura: `${SENTIR_FAZER_NOME[t.hoje][1]}, ${diaMes(t.em)}` })),
         ...faltam.map((t) => ({ ...t, nota: '', leitura: 'ainda sem medição', acao: acao(t.grupo) })),
-      ]}
+      ].sort(porNome)}
     />
   );
 }
@@ -413,11 +414,11 @@ export function GraficoMeu({ hoje, antes, lugar, vinha, em, agora, nome, botao }
 }
 
 /** Quantos temas em cada situação. O número vem escrito ao lado da barra. */
-export function Contagem({ linhas, total }: { linhas: { nome: string; n: number; /** Quando existe, vem antes do número. */ pct?: number; detalhe?: string; neutra?: boolean }[]; total: number }) {
+export function Contagem({ linhas, total }: { linhas: { nome: string; n: number; /** Quando existe, vem antes do número. */ pct?: number; detalhe?: string; /** O que o nome quer dizer e um exemplo. Aparece mesmo sem nenhum tema na situação. */ explica?: readonly [string, string]; neutra?: boolean }[]; total: number }) {
   return (
     <View style={{ gap: 12 }}>
       {linhas.map((l) => (
-        <View key={l.nome} accessible accessibilityLabel={`${l.nome}: ${l.n} de ${total}${l.pct === undefined ? '' : `, ${l.pct}%`}. ${l.detalhe ?? ''}`} style={{ gap: 4 }}>
+        <View key={l.nome} accessible accessibilityLabel={`${l.nome}: ${l.n} de ${total}${l.pct === undefined ? '' : `, ${l.pct}%`}. ${l.explica?.join(' ') ?? l.detalhe ?? ''}`} style={{ gap: 4 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8 }}>
             <T tipo="forte" style={{ flex: 1 }}>{l.nome}</T>
             {l.pct === undefined ? <T tipo="forte">{l.n}</T> : <T tipo="forte">{l.pct}%<T tipo="pequeno">  {l.n} de {total}</T></T>}
@@ -425,6 +426,7 @@ export function Contagem({ linhas, total }: { linhas: { nome: string; n: number;
           <View style={{ height: 12, borderRadius: 4, backgroundColor: cor.branco }}>
             {l.n ? <View style={{ height: 12, borderRadius: 4, width: `${(l.n / total) * 100}%`, backgroundColor: l.neutra ? cor.neutro : cor.tinta }} /> : null}
           </View>
+          {l.explica ? <T style={{ fontSize: 15, lineHeight: 21 }}>{l.explica[0]} <T tipo="pequeno">{l.explica[1]}</T></T> : null}
           {l.detalhe && l.n ? <T tipo="pequeno">{l.detalhe}</T> : null}
         </View>
       ))}

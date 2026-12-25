@@ -315,6 +315,7 @@ export function desfazerVinculo(e: Estado) {
     delete e.pessoas[q].juntosAbertos;
     delete e.pessoas[q].contagens;
     delete e.pessoas[q].parece;
+    delete e.pessoas[q].surpresas;
     delete e.pessoas[q].vistos?.chegada;
   }
 }

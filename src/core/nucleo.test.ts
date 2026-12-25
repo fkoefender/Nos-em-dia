@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as T from '../content/textos';
 import { GRUPOS, RETOMADA } from '../content/grupos';
-import { ANO, EM_TELAS, JUNTOS, OLHAR, PARECE, PERGUNTAS_JUNTOS, RETRO, TEMAS_DO_CARTAO } from '../content/juntos';
+import { ANO, EM_TELAS, JUNTOS, OLHAR, PARECE, PERGUNTAS_JUNTOS, RECOMPENSA, RETRO, TEMAS_DO_CARTAO } from '../content/juntos';
 import { minhasParaEnviar } from './visao';
 import { DESCOBERTAS } from '../content/descobertas';
 import * as A from './acoes';
@@ -62,7 +62,7 @@ describe('conteúdo', () => {
     const nomes = { A: 'Lua', B: 'Teo' };
     const trio = roteiro({ grupo: 1, convidou: 'A', em: 0, aceito: true, passo: 0, falas: [] }, nomes, 'Rotina').map((x) => x.pergunta);
     const { bomSaber: _limites, ...aceite } = T.ACEITE;
-    const textos = JSON.stringify([GRUPOS, RETOMADA, T.CONVERSA.marcar, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.FALTA_CONFIRMAR, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.SENTIR_FAZER_LEGENDA, T.SENTIR_FAZER_ANTES, T.PERGUNTA_MEDICAO, T.WIDGET, T.CONFIGURAR, T.CONFIGURAR.avisosComSol(3), T.LEMBRAR, T.LEMBRAR.espera('Teo'), T.LEMBRAR.abreDepois('Teo'), T.LEMBRAR.discreta(T.TITULO_LEMBRETE), T.CONVERSA.sobre, T.CONVERSA.comIA, T.CONVERSA.semIA, T.CONVERSA.igual, trio, PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO, JUNTOS, OLHAR, PARECE, ANO, RETRO, RETRO.semanasDe(13, 14), RETRO.tema('Dinheiro', 'Desalinhando', 'Alinhados'), RETRO.assistir(6), EM_TELAS, EM_TELAS.nosso.mesmos(14), EM_TELAS.nosso.combinado(3), EM_TELAS.meu.comparadas(49)]).match(/"[^"]+"/g)!;
+    const textos = JSON.stringify([GRUPOS, RETOMADA, T.CONVERSA.marcar, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.FALTA_CONFIRMAR, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.SENTIR_FAZER_LEGENDA, T.SENTIR_FAZER_COMO, T.SENTIR_FAZER_ANTES, T.PERGUNTA_MEDICAO, T.WIDGET, T.CONFIGURAR, T.CONFIGURAR.avisosComSol(3), T.LEMBRAR, T.LEMBRAR.espera('Teo'), T.LEMBRAR.abreDepois('Teo'), T.LEMBRAR.discreta(T.TITULO_LEMBRETE), T.CONVERSA.sobre, T.CONVERSA.comIA, T.CONVERSA.semIA, T.CONVERSA.igual, trio, PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO, JUNTOS, OLHAR, PARECE, RECOMPENSA, RECOMPENSA.conta(2, '7 de dezembro'), ANO, RETRO, RETRO.semanasDe(13, 14), RETRO.tema('Dinheiro', 'Desalinhando', 'Alinhados'), RETRO.assistir(6), EM_TELAS, EM_TELAS.nosso.mesmos(14), EM_TELAS.nosso.combinado(3), EM_TELAS.meu.comparadas(49)]).match(/"[^"]+"/g)!;
     expect(textos.filter((t) => !conferirLinha(t).ok)).toEqual([]);
   });
 });
@@ -167,10 +167,11 @@ describe('casal', () => {
     responderTudo(e, 'B', 1, [3, 3, 3, 3, 3, 2, 2, 2, 2, 2], AGORA + DIA);
     expect(visaoDoGrupo(e, 1, AGORA + DIA).nivel).toBe('afastando');
   });
-  it('30 dias depois, vale atualizar', () => {
+  it('sem atualizar por mais de 7 dias, vale atualizar', () => {
     const e = casal();
     AMBOS.forEach((q) => responderTudo(e, q, 1, dez(3)));
-    expect(visaoDoGrupo(e, 1, AGORA + 31 * DIA).valeAtualizar).toBe(true);
+    expect(visaoDoGrupo(e, 1, AGORA + 7 * DIA).valeAtualizar).toBe(false);
+    expect(visaoDoGrupo(e, 1, AGORA + 8 * DIA).valeAtualizar).toBe(true);
   });
   it('convite vale 7 dias, serve uma vez e o novo cancela o anterior', () => {
     const e = A.estadoInicial();

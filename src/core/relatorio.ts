@@ -1,11 +1,12 @@
 import { config } from './config';
+import { diasDesde, tomDosDias } from './dias';
 import { diasDeHistorico, precisaAssinar, planoDoCasal } from './assinatura';
 import { DIA } from './seguranca';
 import { medidasDe, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from './casal';
 import { temaLiberado } from './acoes';
 import { combinados } from './descobertas';
 import { inicioDaSemana } from './momentos';
-import { GRUPOS, grupo } from '../content/grupos';
+import { GRUPOS, grupo, TEMAS } from '../content/grupos';
 import type { Estado, Nivel, Passo, Pessoa, Quem, Rodada } from './tipos';
 
 export type Relatorio = {
@@ -24,7 +25,7 @@ export function montarRelatorio(e: Estado, agora: number): Relatorio | null {
   const guardado = e.casal.relatorios.filter((r) => r < agora).at(-1);
   const desde = guardado ?? 0;
 
-  const niveis = GRUPOS.map((g) => ({ g, v: visaoDoGrupo(e, g.id, agora) }))
+  const niveis = TEMAS.map((g) => ({ g, v: visaoDoGrupo(e, g.id, agora) }))
     .filter(({ v }) => v.situacao !== 'comecar')
     .map(({ g, v }) => {
       const h = medidasDe(e, g.id);
@@ -55,7 +56,7 @@ export type Comparado = { grupo: number; nome: string; antes?: Passo; hoje?: Pas
 /** Como cada tema estava naquele dia e como está hoje. Entram todos, mesmo os que ainda não têm nível. */
 export function compararCom(e: Estado, em: number, agora: number): Comparado[] {
   if (!e.casal.ativo || suspenso(e)) return [];
-  return GRUPOS.map((g) => {
+  return TEMAS.map((g) => {
     const v = visaoDoGrupo(e, g.id, agora);
     const medidas = v.situacao === 'nivel' ? medidasDe(e, g.id) : [];
     const antes = em === COMECO ? medidas[0] : medidas.findLast((m) => m.em <= em);
@@ -85,7 +86,7 @@ export const relatorioAnterior = (e: Estado, em: number) => e.casal.relatorios.f
 export function oQueMudou(e: Estado, em: number, desde = relatorioAnterior(e, em)): OQueMudou | null {
   if (!e.casal.ativo || suspenso(e)) return null;
   const novo = (x: { em: number }) => x.em > (desde ?? -Infinity) && x.em <= em;
-  const temas = GRUPOS.flatMap((g): MudouTema[] => {
+  const temas = TEMAS.flatMap((g): MudouTema[] => {
     if (visaoDoGrupo(e, g.id, em).situacao === 'comecar') return [];
     const h = medidasDe(e, g.id, em);
     const ultimo = h.at(-1);
@@ -126,7 +127,7 @@ export function fotoDoCasal(e: Estado, em: number): Foto | null {
   const ate = (x: { em: number }) => x.em <= em;
   return {
     em,
-    niveis: GRUPOS.flatMap((g) => {
+    niveis: TEMAS.flatMap((g) => {
       const passo = passoEm(e, g.id, em);
       return passo ? [{ grupo: g.id, nome: g.nome, passo }] : [];
     }),
@@ -139,7 +140,7 @@ const valeu = (r: Rodada, id: number) => r.revistas[id] ?? r.respostas[id]?.cena
 export type Mudanca = { grupo: number; pergunta: string; antes: string; hoje: string; em: number; /** A resposta de agora está mais perto que a de antes. */ perto: boolean };
 /** Respostas que mudaram entre as duas últimas rodadas de cada tema, só quando a pergunta era a mesma. As de segurança nunca voltam. */
 export function antesEHoje(p: Pessoa): Mudanca[] {
-  return GRUPOS.flatMap((g) => {
+  return TEMAS.flatMap((g) => {
     const [antes, hoje] = (p.grupos[g.id]?.rodadas ?? []).filter((r) => r.fim && !r.pulada).slice(-2);
     if (!hoje) return [];
     return g.perguntas.flatMap((q) => {
@@ -174,8 +175,8 @@ export function temaParaRefazer(e: Estado, q: Quem, agora: number): { grupo: num
   }).sort((a, b) => a.fim - b.fim);
   if (!prontos.length) return null;
   const { g, fim } = prontos[0];
-  const em = fim + config.diasValeAtualizar * DIA;
-  return { grupo: g.id, nome: g.nome, dias: Math.floor((agora - fim) / DIA), em, vale: agora > em };
+  const dias = diasDesde(fim, agora);
+  return { grupo: g.id, nome: g.nome, dias, em: fim + (config.temaAtualizado.amarelo + 1) * DIA, vale: !!tomDosDias(dias) };
 }
 
 export const nomeGrupo = (g: number) => grupo(g).nome;

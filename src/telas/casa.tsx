@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GRUPOS, grupo } from '../content/grupos';
+import { GRUPOS, grupo, porNome } from '../content/grupos';
 import * as A from '../core/acoes';
-import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { atualizacaoPara, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { conversaSobreAvisos, perguntaAberta } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
+import { haDias } from '../core/dias';
 import { NOME_PASSO, relatorioDeDomingo } from '../core/plano';
 import { temaParaRefazer } from '../core/relatorio';
 import { DIA } from '../core/seguranca';
@@ -21,7 +22,7 @@ import { Toque } from '../ui/toque';
 import { Celebracao, Descoberta, Encontro } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta, diaHora } from '../ui/tempo';
-import { cor, LARGURA } from '../ui/tema';
+import { cor, LARGURA, tomPrazo } from '../ui/tema';
 import { PodeFaltar } from './perguntas';
 import { CartaoConfigurar } from './configurar';
 import { CartaoPlano } from './plano';
@@ -121,9 +122,27 @@ function CartaoMomento() {
 
 /** Ordem alfabética de cima para baixo: a primeira coluna inteira, depois a segunda. */
 function emDuasColunas<X extends { g: { nome: string } }>(l: X[]): X[][] {
-  const ordem = [...l].sort((a, b) => a.g.nome.localeCompare(b.g.nome, 'pt-BR'));
+  const ordem = [...l].sort((a, b) => porNome(a.g, b.g));
   const n = Math.ceil(ordem.length / 2);
   return ordem.slice(0, n).map((x, i) => [x, ...ordem.slice(n + i, n + i + 1)]);
+}
+
+/** O que cada cor de fundo quer dizer, em uma linha. */
+function LegendaPrazo() {
+  const c = config.temaAtualizado;
+  return (
+    <View accessible accessibilityLabel={`A cor mostra há quantos dias o tema não é atualizado. Amarelo, mais de ${c.amarelo}. Laranja, mais de ${c.laranja}. Vermelho, mais de ${c.vermelho}.`} style={{ gap: 6, marginBottom: 4 }}>
+      <T tipo="pequeno">Dias sem atualizar o tema:</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4 }}>
+        {(['amarelo', 'laranja', 'vermelho'] as const).map((t) => (
+          <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 16, height: 16, borderRadius: 5, borderWidth: 1, borderColor: tomPrazo[t][1], backgroundColor: tomPrazo[t][0] }} />
+            <T tipo="pequeno" style={{ color: cor.tinta }}>mais de {c[t]}</T>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
 }
 
 function Inicio() {
@@ -251,10 +270,10 @@ function Inicio() {
         </Bloco>
       ) : null}
 
-      {refazer && (refazer.vale || !proximo) ? (
+      {refazer && (refazer.dias > config.temaAtualizado.vermelho || !proximo) ? (
         <Bloco>
-          <T tipo="sub">{refazer.vale ? `Vale atualizar: ${refazer.nome}` : 'Seus temas estão em dia'}</T>
-          <T>{refazer.vale ? `Você respondeu há ${refazer.dias} dias. ${ativo && !fora ? 'Quando os dois respondem de novo, a bolinha mostra para onde o tema andou.' : 'Responder de novo mostra o que mudou para você.'}` : `O próximo a atualizar é ${refazer.nome}, a partir de ${dataCurta(refazer.em)}.`}</T>
+          <T tipo="sub">{refazer.vale ? `Para atualizar: ${refazer.nome}` : 'Seus temas estão em dia'}</T>
+          <T>{refazer.vale ? `Você respondeu ${haDias(refazer.dias)}. ${ativo && !fora ? 'Quando os dois respondem de novo, a bolinha mostra para onde o tema andou.' : 'Responder de novo mostra o que mudou para você.'}` : `O próximo a atualizar é ${refazer.nome}, a partir de ${dataCurta(refazer.em)}.`}</T>
           {refazer.vale ? <Botao jeito="contorno" texto="Responder de novo" leitura={`Responder de novo: ${refazer.nome}`} onPress={() => nav.navigate('Perguntas', { g: refazer.grupo })} /> : null}
         </Bloco>
       ) : null}
@@ -277,11 +296,14 @@ function Inicio() {
       <Anuncio />
       <View style={{ gap: 8 }}>
         <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>Os 15 temas</T>
+        {visoes.some((x) => !fechado(x) && atualizacaoPara(e, eu, x.g.id, x.v, agora)?.tom) ? <LegendaPrazo /> : null}
         {emDuasColunas(visoes).map((par) => (
           <View key={par[0].g.id} style={{ flexDirection: 'row', gap: 8 }}>
             {par.map(({ g, v }) => {
               const novo = fechado({ g, v });
-              const detalhe = [novo ? 'Retrato novo' : ativo ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.podeMudar && 'ainda pode mudar', v.valeAtualizar && 'vale atualizar', g.opcional && 'opcional'].filter(Boolean).join(', ');
+              const prazo = novo ? undefined : atualizacaoPara(e, eu, g.id, v, agora);
+              const tom = prazo?.tom && tomPrazo[prazo.tom];
+              const detalhe = [novo ? 'Retrato novo' : ativo ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.podeMudar && 'ainda pode mudar', g.opcional && 'opcional'].filter(Boolean).join(', ');
               return (
                 <Toque
                   key={g.id}
@@ -291,13 +313,14 @@ function Inicio() {
                     setVer(g.id);
                     nav.navigate('Grupo', { g: g.id });
                   }}
-                  style={({ pressed }) => ({ flex: 1, borderWidth: 1, borderColor: cor.linha, borderRadius: 16, padding: 10, gap: 6, justifyContent: 'space-between', backgroundColor: pressed ? cor.ceuClaro : cor.branco })}
+                  style={({ pressed }) => ({ flex: 1, borderWidth: 1, borderColor: tom ? tom[1] : cor.linha, borderRadius: 16, padding: 10, gap: 6, justifyContent: 'space-between', backgroundColor: pressed ? cor.ceuClaro : tom ? tom[0] : cor.branco })}
                 >
                   <T tipo="forte" style={{ fontSize: 15, lineHeight: 19 }}>{g.nome}</T>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Circulos visao={novo ? { situacao: 'comecar' } : v} largura={42} />
                     <T tipo="pequeno" style={{ flex: 1, fontSize: 13, lineHeight: 16 }}>{detalhe}</T>
                   </View>
+                  {prazo ? <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 16, color: cor.tinta }}>{prazo.texto.replace(/há (\d+) dias/, 'há\u00a0$1\u00a0dias')}</T> : null}
                 </Toque>
               );
             })}

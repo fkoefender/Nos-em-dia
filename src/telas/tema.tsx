@@ -5,7 +5,7 @@ import { grupo, pergunta, RETOMADA } from '../content/grupos';
 import { PARECE } from '../content/juntos';
 import { CONVERSA, ESPERA, FALTA_CONFIRMAR, LEMBRAR, PERMISSAO_INTIMIDADE, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
-import { medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { atualizacaoPara, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
 import { conversaAberta, podeConversar } from '../core/conversas';
 import { disseNao, guardarCurso, lerCurso } from '../core/rascunhos';
@@ -18,6 +18,7 @@ import { abrirRetrato, retratoFechado, semFesta } from '../core/descobertas';
 import { Exemplo } from '../ui/exemplo';
 import { OpcoesDeLembrar, SEM_LEMBRAR, useGuardarLembrar } from '../ui/lembrar';
 import { SEM_REDE, useLoja } from '../ui/loja';
+import { Recompensa } from '../ui/recompensa';
 import { useRascunho } from '../ui/rascunho';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
@@ -38,6 +39,11 @@ export function Tema() {
   const [aviso, setAviso] = useState('');
   const [vendo, setVendo] = useState(false);
   const liberado = A.temaLiberado(e, g);
+  const alinhado = v.nivel === 'alinhados';
+  /** Tema Alinhado não pede conversa. Ela fica guardada em um botão, e já aberta para quem parou no meio de uma. */
+  const [conversando, setConversando] = useState(() => !!lerCurso(p, g));
+  const prazo = atualizacaoPara(e, eu, g, v, agora);
+  const atualizar = !!prazo?.tom && !!pronta && !pronta.pulada && !aberta && liberado;
   const explica = {
     comecar: ESPERA,
     a_confirmar: FALTA_CONFIRMAR.texto,
@@ -57,40 +63,8 @@ export function Tema() {
     );
   }
 
-  return (
-    <Tela voltar titulo={G.nome}>
-      <View style={{ backgroundColor: cor.ceuClaro, borderRadius: 28, padding: 22, gap: 10, alignItems: 'center' }}>
-        <Entra key={`${v.situacao}${v.em}`} de="dentro" ms={900}><Circulos visao={v} largura={260} /></Entra>
-        <T tipo="grande" style={{ textAlign: 'center' }}>{rotuloPara(e, eu, g, v)}</T>
-        <T style={{ textAlign: 'center' }}>{explica}</T>
-        {v.nivel ? <View style={{ alignSelf: 'stretch', backgroundColor: cor.branco, borderRadius: 16, padding: 12 }}><GraficoNiveis medicoes={medidasDe(e, g)} agora={agora} nome={G.nome} atual={v.passo} /></View> : null}
-        {v.podeMudar ? <T tipo="forte">Ainda pode mudar</T> : null}
-        {v.nivel === 'alinhados' && temConversa ? <T tipo="forte">{v.palpavel ? 'Revisto pelos dois' : 'Revisão dos dois: a confirmar'}</T> : null}
-        {v.em ? <T tipo="pequeno">Dados de {dataCurta(v.em)}{v.valeAtualizar ? '. Vale atualizar' : ''}</T> : null}
-      </View>
-
-      {v.situacao === 'nivel' ? <Parece g={g} em={v.em!} /> : null}
-      {p.visoes?.[g] ? (
-        <Bloco fundo={cor.solClaro}>
-          <T tipo="sub">Sua visão</T>
-          <T>“{p.visoes[g].texto}” ({dataCurta(p.visoes[g].em)})</T>
-          <T tipo="pequeno">Só você vê. O resultado acima não muda por causa dela.</T>
-          <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Apagar minha visão" onPress={() => agir((x) => void delete x.pessoas[eu].visoes?.[g])} />
-        </Bloco>
-      ) : null}
-
-      {G.opcional ? (
-        <Bloco>
-          <T tipo="sub">Este tema abre com o sim dos dois</T>
-          <T>{e.casal.ativo ? 'As perguntas falam do carinho e da intimidade do casal. Elas abrem quando vocês dois aceitarem, e cada um pode retirar quando quiser.' : 'As perguntas falam do carinho e da intimidade do casal. Elas abrem depois que seu par estiver vinculado.'}</T>
-          {e.casal.ativo ? <Escolha quadrado marcado={p.permissoes.intimidade} texto={PERMISSAO_INTIMIDADE} onPress={() => agir((x, em) => A.mudarPermissao(x, eu, 'intimidade', !p.permissoes.intimidade, em))} /> : null}
-        </Bloco>
-      ) : null}
-
-      {aberta || !pronta ? (
-        <Botao texto={aberta ? 'Continuar de onde parei' : 'Responder às 10 perguntas'} desligado={!liberado} onPress={() => nav.navigate('Perguntas', { g })} />
-      ) : null}
-
+  const conversas = (
+    <>
       {temConversa ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">Conversar em separado</T>
@@ -114,13 +88,56 @@ export function Tema() {
           {aviso ? <T tipo="forte">{aviso}</T> : null}
         </Bloco>
       ) : null}
+    </>
+  );
+  return (
+    <Tela voltar titulo={G.nome}>
+      <T>{G.sobre}</T>
+      <View style={{ backgroundColor: cor.ceuClaro, borderRadius: 28, padding: 22, gap: 10, alignItems: 'center' }}>
+        <Entra key={`${v.situacao}${v.em}`} de="dentro" ms={900}><Circulos visao={v} largura={260} /></Entra>
+        <T tipo="grande" style={{ textAlign: 'center' }}>{rotuloPara(e, eu, g, v)}</T>
+        <T style={{ textAlign: 'center' }}>{explica}</T>
+        {v.nivel ? <View style={{ alignSelf: 'stretch', backgroundColor: cor.branco, borderRadius: 16, padding: 12 }}><GraficoNiveis medicoes={medidasDe(e, g)} agora={agora} nome={G.nome} atual={v.passo} /></View> : null}
+        {v.podeMudar ? <T tipo="forte">Ainda pode mudar</T> : null}
+        {v.nivel === 'alinhados' && temConversa && v.palpavel ? <T tipo="forte">Revisto pelos dois</T> : null}
+        {v.em ? <T tipo="pequeno" style={{ textAlign: 'center' }}>{prazo?.medido ? prazo.texto : `${prazo ? `${prazo.texto}. ` : ''}Medição de ${dataCurta(v.em)}`}</T> : null}
+      </View>
+
+      {alinhado ? <Recompensa key={v.em} g={g} em={v.em!} /> : null}
+      {atualizar ? <Botao jeito="contorno" texto="Atualizar este tema" leitura={`Atualizar este tema: ${G.nome}, 10 perguntas`} onPress={() => nav.navigate('Perguntas', { g })} /> : null}
+      {v.situacao === 'nivel' ? <Parece g={g} em={v.em!} /> : null}
+      {p.visoes?.[g] ? (
+        <Bloco fundo={cor.solClaro}>
+          <T tipo="sub">Sua visão</T>
+          <T>“{p.visoes[g].texto}” ({dataCurta(p.visoes[g].em)})</T>
+          <T tipo="pequeno">Só você vê. O resultado acima não muda por causa dela.</T>
+          <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Apagar minha visão" onPress={() => agir((x) => void delete x.pessoas[eu].visoes?.[g])} />
+        </Bloco>
+      ) : null}
+
+      {G.opcional ? (
+        <Bloco>
+          <T tipo="sub">Este tema abre com o sim dos dois</T>
+          <T>{e.casal.ativo ? 'As perguntas abrem quando vocês dois aceitarem, e cada um pode retirar quando quiser.' : 'As perguntas abrem depois que seu par estiver vinculado.'}</T>
+          {e.casal.ativo ? <Escolha quadrado marcado={p.permissoes.intimidade} texto={PERMISSAO_INTIMIDADE} onPress={() => agir((x, em) => A.mudarPermissao(x, eu, 'intimidade', !p.permissoes.intimidade, em))} /> : null}
+        </Bloco>
+      ) : null}
+
+      {aberta || !pronta ? (
+        <Botao texto={aberta ? 'Continuar de onde parei' : 'Responder às 10 perguntas'} desligado={!liberado} onPress={() => nav.navigate('Perguntas', { g })} />
+      ) : null}
+
+      {alinhado ? (
+        <Botao jeito="contorno" texto={conversando ? 'Fechar as conversas' : 'Conversar'} leitura={conversando ? 'Fechar as conversas' : `Conversar sobre ${G.nome}`} onPress={() => setConversando(!conversando)} />
+      ) : null}
+      {!alinhado || conversando ? conversas : null}
       {temConversa ? (
         <>
           <Botao jeito="contorno" texto={vendo ? 'Esconder minhas respostas' : 'Ver minhas respostas'} leitura={`${vendo ? 'Esconder' : 'Ver'} minhas respostas de ${G.nome}`} onPress={() => setVendo(!vendo)} />
           {vendo ? <Bloco><MinhasRespostas g={g} /></Bloco> : null}
         </>
       ) : null}
-      {pronta && !aberta ? <Botao jeito="texto" texto={pronta.pulada ? 'Responder este tema' : 'Refazer as 10 perguntas'} desligado={!liberado} onPress={() => nav.navigate('Perguntas', { g })} /> : null}
+      {pronta && !aberta && !atualizar ? <Botao jeito="texto" texto={pronta.pulada ? 'Responder este tema' : 'Refazer as 10 perguntas'} desligado={!liberado} onPress={() => nav.navigate('Perguntas', { g })} /> : null}
     </Tela>
   );
 }

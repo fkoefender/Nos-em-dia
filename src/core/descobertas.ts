@@ -1,6 +1,7 @@
 import { DESCOBERTAS, type Ocasiao } from '../content/descobertas';
 import { grupo, RETOMADA } from '../content/grupos';
-import { rodadaPronta } from './casal';
+import { RECOMPENSA } from '../content/juntos';
+import { rodadaPronta, type Medida } from './casal';
 import { DIA, emRisco, lerSinais } from './seguranca';
 import type { Cena, Estado, Guardado, Pessoa, Quem } from './tipos';
 
@@ -87,4 +88,21 @@ export function agradecer(e: Estado, q: Quem, pedido: string, texto: string, ago
   const x = combinados(e).find((y) => y.id === pedido);
   if (!x || x.de !== q || x.obrigado) return;
   x.obrigado = { texto, em: agora };
+}
+
+/** Quantas medições seguidas terminam em Alinhados, desde quando, e se o tema subiu até lá. Rever respostas não conta como outra medição. */
+export function seguidasEmAlinhados(medidas: Medida[]): { vezes: number; desde?: number; chegou: boolean } {
+  const fora = medidas.findLastIndex((m) => m.passo !== 'alinhados');
+  const l = medidas.slice(fora + 1);
+  return { vezes: Math.max(l.length ? 1 : 0, l.filter((m) => !m.revisao).length), desde: l[0]?.em, chegou: fora >= 0 && !!l.length };
+}
+
+/** Uma surpresa por medição, sem repetir as que estão abertas nos outros temas. */
+export function abrirSurpresa(p: Pessoa, g: number, em: number, acaso = Math.random()) {
+  if (p.surpresas?.[g]?.em === em) return;
+  const usadas = Object.values(p.surpresas ?? {}).map((x) => x.i);
+  const todas = RECOMPENSA.vales.map((_, i) => i);
+  const novas = todas.filter((i) => !usadas.includes(i));
+  const lista = novas.length ? novas : todas.filter((i) => i !== p.surpresas?.[g]?.i);
+  (p.surpresas ??= {})[g] = { em, i: lista[Math.min(lista.length - 1, Math.floor(acaso * lista.length))] };
 }

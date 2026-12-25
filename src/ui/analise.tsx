@@ -97,7 +97,7 @@ export function AnaliseDoCasal({ a }: { a: ReturnType<typeof analisarCasal> }) {
         <Bloco>
           <T tipo="forte">{ANALISE.emDia.titulo}: {Math.round((a.recentes / a.comNivel) * 100)}%</T>
           <Faixa partes={[a.recentes, a.comNivel - a.recentes]} tons={[cor.tinta, cor.linha]} />
-          <T>{ANALISE.emDia.sobre(a.recentes, a.comNivel, config.diasValeAtualizar)}</T>
+          <T>{ANALISE.emDia.sobre(a.recentes, a.comNivel, config.temaAtualizado.amarelo)}</T>
         </Bloco>
       ) : null}
     </>

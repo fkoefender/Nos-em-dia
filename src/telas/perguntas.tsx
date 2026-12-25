@@ -59,7 +59,8 @@ export function Perguntas() {
     return (
       <Tela voltar titulo={G.nome} rodape={<><Botao texto="Responder" onPress={() => setComecou(true)} /><Botao jeito="contorno" texto="Pular este tema" onPress={() => terminar(true)} /></>}>
         <T tipo="titulo">Este tema é opcional</T>
-        <T>São 10 perguntas sobre carinho, intimidade e o que cada um aceita. Você pode pular sem dizer o motivo, e o app não avisa seu par.</T>
+        <T>{G.sobre}</T>
+        <T>São 10 perguntas. Você pode pular sem dizer o motivo, e o app não avisa seu par.</T>
       </Tela>
     );
   }
@@ -82,6 +83,7 @@ export function Perguntas() {
 
   return (
     <Tela voltar={() => (i > 0 ? setI(i - 1) : nav.navigate('Casa'))} titulo={G.nome}>
+      {i === 0 && !G.opcional ? <T>{G.sobre}</T> : null}
       <T tipo="pequeno" style={{ minHeight: 20 }}>
         {i === 0 ? '10 perguntas, cerca de 10 minutos. São 15 temas, um por vez.' : i === 5 ? '' : i === 7 ? 'Faltam 3.' : i === 8 ? 'Faltam 2.' : i === 9 ? 'Última pergunta.' : ''}
       </T>

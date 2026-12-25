@@ -12,5 +12,7 @@ export const cor = {
   fundo: '#FFFFFF',
   branco: '#FFFFFF',
 };
+/** Fundo e borda de um tema sem atualizar, sempre clarinhos: a cor fala do prazo, e não do nível. */
+export const tomPrazo = { amarelo: ['#FFF1C9', '#EBD48A'], laranja: ['#FFDDB8', '#EDB27C'], vermelho: ['#FBC7C1', '#E99A92'] } as const;
 export const fonte = { titulo: 'Outfit_600SemiBold', corpo: 'Figtree_400Regular', forte: 'Figtree_600SemiBold' };
 export const LARGURA = 520;

@@ -139,7 +139,8 @@ describe('três meses sem beco sem saída', () => {
     expect(temaParaRefazer(e, 'A', T0)).toBeNull();
     A.preencherExemplo(e, 'A', 4, 'alinhados', T0);
     A.preencherExemplo(e, 'A', 2, 'alinhados', T0 + DIA);
-    expect(temaParaRefazer(e, 'A', T0 + 10 * DIA)).toMatchObject({ grupo: 4, vale: false });
+    expect(temaParaRefazer(e, 'A', T0 + 7 * DIA)).toMatchObject({ grupo: 4, vale: false });
+    expect(temaParaRefazer(e, 'A', T0 + 8 * DIA)).toMatchObject({ grupo: 4, vale: true });
     expect(temaParaRefazer(e, 'A', T0 + 40 * DIA)).toMatchObject({ grupo: 4, vale: true, dias: 40 });
     A.preencherExemplo(e, 'A', 4, 'alinhados', T0 + 40 * DIA);
     expect(temaParaRefazer(e, 'A', T0 + 41 * DIA)).toMatchObject({ grupo: 2, vale: true });

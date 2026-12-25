@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { grupo, GRUPOS } from '../content/grupos';
+import { grupo, TEMAS } from '../content/grupos';
 import { CONTESTAR, CONVERSA, type Motivo } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL_EXPLICA, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
@@ -55,7 +55,7 @@ export function Contestar() {
   };
   const perguntas = g ? grupo(g).perguntas.filter((x) => !x.seguranca && rodadaPronta(p.grupos[g])?.respostas[x.id]) : [];
   const Q = perguntas.find((x) => x.id === q);
-  const respondidos = GRUPOS.filter((x) => rodadaPronta(p.grupos[x.id]) && !rodadaPronta(p.grupos[x.id])!.pulada);
+  const respondidos = TEMAS.filter((x) => rodadaPronta(p.grupos[x.id]) && !rodadaPronta(p.grupos[x.id])!.pulada);
   const temas = motivo === 'mantenho' ? respondidos.filter((x) => !['comecar', 'indisponivel'].includes(visaoDoGrupo(e, x.id, agora).situacao)) : respondidos;
   const escrever = c.detalhe === -1;
 
