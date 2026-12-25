@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { RETRO } from '../content/juntos';
 import { LADOS } from '../content/textos';
 import { config } from '../core/config';
-import { retrospectiva } from '../core/retrospectiva';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { GRUPOS } from '../content/grupos';
 import * as A from '../core/acoes';
@@ -18,9 +16,11 @@ import type { Desejo } from '../core/tipos';
 import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
 import { useLoja } from '../ui/loja';
+import { ConviteRetrospectiva } from './retrospectiva';
 import { Descoberta } from '../ui/prazer';
 import { dataCurta, diaMes, mesDe } from '../ui/tempo';
 import { cor } from '../ui/tema';
+import type { Rotas } from '../ui/rotas';
 import { Toque } from '../ui/toque';
 
 export function Apagar({ tipo, id, nome }: { tipo: Parameters<typeof A.apagarItem>[2]; id: string; nome: string }) {
@@ -190,7 +190,7 @@ function LinhaDoTempo({ marcos, nota }: { marcos: Marco[]; nota?: string }) {
 export function Historia() {
   const { e, eu, par, p, agir, agora } = useLoja();
   const nav = useNavigation();
-  const [lado, setLado] = useState<'minha' | 'nossa'>(e.casal.ativo && !suspenso(e) ? 'nossa' : 'minha');
+  const [lado, setLado] = useState<'minha' | 'nossa'>(useRoute<RouteProp<Rotas, 'Casa'>>().params?.lado ?? (e.casal.ativo && !suspenso(e) ? 'nossa' : 'minha'));
   const [texto, setTexto] = useState('');
   const fora = !e.casal.ativo || suspenso(e);
   const linha = lado === 'minha' ? minhaLinha(e, eu) : nossaLinha(e, eu, agora);
@@ -270,7 +270,7 @@ export function Historia() {
           <T tipo="sub">O caminho de cada tema</T>
           {medicao ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
           <Caminhos medicao={medicao} />
-          {retrospectiva(e, agora, config.previa) ? <Linha titulo={RETRO.titulo} detalhe="Um cartão para guardar ou compartilhar" onPress={() => nav.navigate('Retrospectiva')} /> : null}
+          <ConviteRetrospectiva />
           <LinhaDoTempo key="nossa" marcos={linha} nota="Combinados, frases e sonhos que vocês dividirem também entram aqui." />
         </>
       )}

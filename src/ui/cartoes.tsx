@@ -1,21 +1,26 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
-import type { Cartao } from '../core/cartoes';
 import { T } from './base';
-import { dataCurta } from './tempo';
 import { cor } from './tema';
 import { Toque } from './toque';
 
-const CARA: Record<Cartao['tipo'], { nome: string; fundo: string }> = {
-  bom: { nome: 'O que está bom', fundo: cor.ceu },
-  conversa: { nome: 'O que pede conversa', fundo: cor.sol },
-  dividiram: { nome: 'O que vocês dividiram', fundo: cor.solClaro },
-  pergunta: { nome: 'Uma pergunta', fundo: cor.ceuClaro },
-  combinado: { nome: 'Um combinado', fundo: cor.coral },
+export type CartaoNaTela = {
+  id: string;
+  /** A linha pequena do alto. */
+  nome: string;
+  fundo: string;
+  titulo?: string;
+  texto?: string;
+  /** Fica ao lado do nome, como os dois círculos do tema. */
+  arte?: ReactNode;
+  /** O miolo, quando título e texto não bastam. */
+  corpo?: ReactNode;
+  /** Fora da área que passa o cartão, para o toque nele não virar a página. */
+  botao?: ReactNode;
 };
 
 /** O resumo do relatório, um cartão por vez. Passar o dedo ou tocar leva ao próximo; no último, o toque volta ao primeiro. */
-export function Cartoes({ cartoes }: { cartoes: Cartao[] }) {
+export function Cartoes({ cartoes }: { cartoes: CartaoNaTela[] }) {
   const [largura, setLargura] = useState(0);
   // Todos ficam da altura do maior, para o marcador de baixo cair sempre dentro do cartão.
   const [altura, setAltura] = useState(300);
@@ -26,27 +31,44 @@ export function Cartoes({ cartoes }: { cartoes: Cartao[] }) {
     setI(k);
     rolo.current?.scrollTo({ x: k * largura, animated: true });
   };
+  const varios = cartoes.length > 1;
+  const escuro = (k: number) => cartoes[k]?.fundo === cor.tinta;
   return (
     <View style={{ gap: 6 }}>
       <View onLayout={(x) => setLargura(x.nativeEvent.layout.width)} style={{ borderRadius: 28, overflow: 'hidden' }}>
         <ScrollView ref={rolo} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32}
           onScroll={(x) => largura && setI(Math.max(0, Math.min(cartoes.length - 1, Math.round(x.nativeEvent.contentOffset.x / largura))))}>
-          {cartoes.map((c, k) => (
-            <Toque key={c.tipo} tipo="link" accessibilityRole="button" accessibilityHint={cartoes.length > 1 ? 'Toque para ver o próximo cartão' : undefined} disabled={cartoes.length < 2} onLayout={(x) => { const h = Math.ceil(x.nativeEvent.layout.height); setAltura((a) => Math.max(a, h)); }} onPress={() => ir((k + 1) % cartoes.length)}
-              style={{ width: largura || 300, minHeight: altura, padding: 22, paddingBottom: 44, justifyContent: 'space-between', gap: 18, backgroundColor: CARA[c.tipo].fundo }}>
-              <T tipo="forte">{CARA[c.tipo].nome}</T>
-              <T tipo="titulo" style={{ fontSize: c.titulo.length > 90 ? 22 : 29, lineHeight: c.titulo.length > 90 ? 28 : 35 }}>{c.titulo}</T>
-              <T>{c.detalhe.texto}{c.detalhe.em ? ` ${dataCurta(c.detalhe.em)}.` : ''}</T>
-            </Toque>
-          ))}
+          {cartoes.map((c, k) => {
+            const tinta = escuro(k) ? { color: cor.branco } : undefined;
+            const longo = (c.titulo?.length ?? 0) > 90;
+            const miolo = (
+              <>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 24 }}>
+                  <T tipo="forte" style={[{ flex: 1 }, tinta]}>{c.nome}</T>
+                  {c.arte}
+                </View>
+                {c.titulo ? <T tipo="titulo" style={[{ fontSize: longo ? 22 : 29, lineHeight: longo ? 28 : 35 }, tinta]}>{c.titulo}</T> : null}
+                {c.corpo}
+                {c.texto ? <T style={tinta}>{c.texto}</T> : null}
+              </>
+            );
+            const arruma = { flexGrow: 1, justifyContent: 'space-between', gap: 16 } as const;
+            return (
+              <View key={c.id} onLayout={(x) => { const h = Math.ceil(x.nativeEvent.layout.height); setAltura((a) => Math.max(a, h)); }}
+                style={{ width: largura || 300, minHeight: altura, padding: 22, paddingBottom: 44, gap: 16, backgroundColor: c.fundo }}>
+                {varios ? <Toque tipo="link" accessibilityRole="button" accessibilityHint="Toque para ver o próximo cartão" onPress={() => ir((k + 1) % cartoes.length)} style={arruma}>{miolo}</Toque> : <View style={arruma}>{miolo}</View>}
+                {c.botao}
+              </View>
+            );
+          })}
         </ScrollView>
-        {cartoes.length > 1 ? (
+        {varios ? (
           <View pointerEvents="none" accessible accessibilityLabel={`Cartão ${i + 1} de ${cartoes.length}`} style={{ position: 'absolute', left: 22, right: 22, bottom: 20, flexDirection: 'row', gap: 6 }}>
-            {cartoes.map((c, k) => <View key={c.tipo} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: cor.tinta, opacity: k === i ? 1 : 0.2 }} />)}
+            {cartoes.map((c, k) => <View key={c.id} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: escuro(i) ? cor.branco : cor.tinta, opacity: k === i ? 1 : 0.25 }} />)}
           </View>
         ) : null}
       </View>
-      {cartoes.length > 1 ? <T tipo="pequeno">Passe para o lado ou toque para ver o próximo. O relatório completo está abaixo.</T> : null}
+      {varios ? <T tipo="pequeno">Passe para o lado ou toque para ver o próximo. O relatório completo está abaixo.</T> : null}
     </View>
   );
 }

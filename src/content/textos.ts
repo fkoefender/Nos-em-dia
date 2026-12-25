@@ -141,6 +141,17 @@ export const SENTIR_FAZER_NOME = {
   perto: ['Parecidos', 'Sentimento e atitude parecidos'],
   pratica_mais: ['Atitude maior', 'Atitude maior que o sentimento'],
 } as const;
+/** Como era antes de sentir e fazer ficarem parecidos. */
+export const SENTIR_FAZER_ANTES = {
+  sente_mais: 'Antes, você sentia mais do que mostrava.',
+  pratica_mais: 'Antes, você fazia a sua parte, mas sentia falta de algo.',
+} as const;
+/** O que cada nome curto quer dizer, com um exemplo do mesmo assunto nos três. */
+export const SENTIR_FAZER_LEGENDA = {
+  sente_mais: ['Você sente mais do que mostra.', 'Exemplo: admira seu par, mas quase não diz.'],
+  perto: ['O que você sente aparece no que você faz.', 'Exemplo: admira seu par e diz.'],
+  pratica_mais: ['Você faz a sua parte, mas sente falta de algo.', 'Exemplo: elogia seu par, mas sente falta de ouvir também.'],
+} as const;
 export const PERGUNTA_MEDICAO = {
   sente_mais: 'Como seu par poderia perceber isso que você sente?',
   pratica_mais: 'Do que você sente falta neste tema?',
@@ -355,9 +366,9 @@ export const ANALISE = {
   titulo: (n: number, total: number) => ` dos temas com nível estão em Alinhados: ${n} de ${total}.`,
   antes: (total: number, dia: string, antes: string, hoje: string) => `Olhando só os ${total} temas que já tinham nível em ${dia}: eram ${antes} e agora são ${hoje}.`,
   area: { titulo: 'Por área da relação', mais: 'Mais alinhados em ', menos: 'Menos em ' },
-  refez: { titulo: 'Quando vocês refazem um tema', sobre: (n: number) => (n === 1 ? 'Um tema foi respondido de novo pelos dois.' : `${n} temas foram respondidos de novo pelos dois. Para onde cada um foi na última vez:`), nomes: ['Mais perto', 'Igual', 'Mais longe'] },
+  refez: { titulo: 'Para onde os temas andaram', sobre: (n: number) => (n === 1 ? 'Em um tema, dá para comparar a medição de agora com a de antes. Hoje, ele está:' : `Em ${n} temas, dá para comparar a medição de agora com a de antes. Hoje, eles estão:`), nomes: ['Mais perto', 'Igual', 'Mais longe'] },
   emDia: { titulo: 'O que é recente neste retrato', sobre: (n: number, total: number, dias: number) => `${n} de ${total} temas foram medidos nos últimos ${dias} dias. Os outros mostram como vocês estavam na última vez que responderam.` },
-  respostas: { titulo: 'O que você respondeu de novo', sobre: (n: number) => `${n} perguntas que você já respondeu duas vezes. Veja se a resposta mais nova mostra você mais perto ou mais longe do que antes:`, nomes: ['Mais perto', 'Igual', 'Mais longe'] },
+  respostas: { titulo: 'O que mudou para você', sobre: (n: number) => `Em ${n} perguntas, dá para comparar a sua resposta de agora com a de antes. Hoje, você está:`, ver: 'Ver o que mudou', nomes: ['Mais perto', 'Igual', 'Mais longe'] },
   equilibrio: { titulo: 'Sentir e fazer, por área' },
 };
 

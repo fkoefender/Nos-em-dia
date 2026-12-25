@@ -197,7 +197,17 @@ export const ANO = {
 /** O cartão para compartilhar não leva tema, nível, nome nem frase. */
 export const RETRO = {
   titulo: 'Retrospectiva de vocês',
-  aviso: 'O cartão vai exatamente como aparece aqui: sem tema, sem nível e sem nome.',
+  aviso: 'Só este cartão pode sair daqui, e só se você tocar em Compartilhar. Ele não leva tema, nível nem nome.',
+  assistir: (n: number) => `Assistir, ${n} telas curtas`,
+  deNovo: 'Ver de novo',
+  semanasTeaser: 'Em quantas semanas vocês fizeram algo a dois?',
+  semanasDe: (n: number, total: number) => (n >= total ? 'Todas, desde o começo.' : `de ${total} desde o começo`),
+  temaTeaser: 'O tema que mais se aproximou',
+  tema: (nome: string, de: string, para: string) => `${nome}: de ${de} para ${para}.`,
+  combinadosTeaser: 'O que nasceu das conversas',
+  ultimo: 'O mais recente:',
+  diaTeaser: 'O dia em que vocês mais aparecem por aqui',
+  dias: ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'],
   cuidando: 'cuidando de nós',
   combinados: (n: number) => `${n} ${n === 1 ? 'combinado' : 'combinados'}`,
   sonhos: (n: number) => (n === 1 ? '1 sonho realizado' : `${n} sonhos realizados`),

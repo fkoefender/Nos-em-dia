@@ -62,7 +62,7 @@ export function Casa() {
       <View style={{ borderTopWidth: 1, borderTopColor: cor.linha, paddingBottom: margem.bottom }}>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', width: '100%', maxWidth: LARGURA, alignSelf: 'center' }}>
           {ABAS.map(([id, nome]) => (
-            <Toque key={id} tipo="aba" accessibilityRole="tab" accessibilityState={{ selected: aba === id }} onPress={() => nav.setParams({ aba: id } as never)} style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+            <Toque key={id} tipo="aba" accessibilityRole="tab" accessibilityState={{ selected: aba === id }} onPress={() => nav.setParams({ aba: id, lado: undefined } as never)} style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 5 }}>
               <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: aba === id ? cor.coral : 'transparent' }} />
               <T tipo={aba === id ? 'forte' : 'pequeno'} style={{ fontSize: 14, lineHeight: 18 }}>{nome}</T>
             </Toque>
@@ -112,6 +112,13 @@ function CartaoMomento() {
       )}
     </Bloco>
   );
+}
+
+/** Ordem alfabética de cima para baixo: a primeira coluna inteira, depois a segunda. */
+function emDuasColunas<X extends { g: { nome: string } }>(l: X[]): X[][] {
+  const ordem = [...l].sort((a, b) => a.g.nome.localeCompare(b.g.nome, 'pt-BR'));
+  const n = Math.ceil(ordem.length / 2);
+  return ordem.slice(0, n).map((x, i) => [x, ...ordem.slice(n + i, n + i + 1)]);
 }
 
 function Inicio() {
@@ -257,23 +264,35 @@ function Inicio() {
 
       <UmTempo />
       <Anuncio />
-      <View>
+      <View style={{ gap: 8 }}>
         <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>Os 15 temas</T>
-        {visoes.map(({ g, v }) => {
-          const novo = fechado({ g, v });
-          return (
-          <Linha
-            key={g.id}
-            esquerda={<Circulos visao={novo ? { situacao: 'comecar' } : v} largura={58} />}
-            titulo={g.nome}
-            detalhe={[novo ? 'Retrato novo' : ativo ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.podeMudar && 'ainda pode mudar', v.valeAtualizar && 'vale atualizar', g.opcional && 'opcional'].filter(Boolean).join(', ')}
-            onPress={() => {
-              setVer(g.id);
-              nav.navigate('Grupo', { g: g.id });
-            }}
-          />
-          );
-        })}
+        {emDuasColunas(visoes).map((par) => (
+          <View key={par[0].g.id} style={{ flexDirection: 'row', gap: 8 }}>
+            {par.map(({ g, v }) => {
+              const novo = fechado({ g, v });
+              const detalhe = [novo ? 'Retrato novo' : ativo ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.podeMudar && 'ainda pode mudar', v.valeAtualizar && 'vale atualizar', g.opcional && 'opcional'].filter(Boolean).join(', ');
+              return (
+                <Toque
+                  key={g.id}
+                  tipo="link"
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setVer(g.id);
+                    nav.navigate('Grupo', { g: g.id });
+                  }}
+                  style={({ pressed }) => ({ flex: 1, borderWidth: 1, borderColor: cor.linha, borderRadius: 16, padding: 10, gap: 6, justifyContent: 'space-between', backgroundColor: pressed ? cor.ceuClaro : cor.branco })}
+                >
+                  <T tipo="forte" style={{ fontSize: 15, lineHeight: 19 }}>{g.nome}</T>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Circulos visao={novo ? { situacao: 'comecar' } : v} largura={42} />
+                    <T tipo="pequeno" style={{ flex: 1, fontSize: 13, lineHeight: 16 }}>{detalhe}</T>
+                  </View>
+                </Toque>
+              );
+            })}
+            {par.length < 2 ? <View style={{ flex: 1, padding: 11 }} /> : null}
+          </View>
+        ))}
       </View>
     </Tela>
   );

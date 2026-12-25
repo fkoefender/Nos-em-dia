@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { Animated, Dimensions, Easing, Platform, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
-import { SENTIR_FAZER_NOME } from '../content/textos';
+import { SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME } from '../content/textos';
 import { diasDeHistorico, naJanela } from '../core/assinatura';
 import { NOME_NIVEL } from '../core/casal';
 import { config } from '../core/config';
@@ -377,6 +377,20 @@ export function GraficoNiveis({ medicoes, agora, nome, atual, vazio = 'Ainda sem
 }
 
 const EQUILIBRIOS = (['sente_mais', 'perto', 'pratica_mais'] as const).map((id) => ({ id, nome: SENTIR_FAZER_NOME[id][0] }));
+
+/** O que quer dizer cada nome. Com `tons`, vale também como legenda das cores, e sem os exemplos. */
+export function LegendaSentirFazer({ tons }: { tons?: Record<Equilibrio, string> }) {
+  return (
+    <View style={{ gap: 8 }}>
+      {EQUILIBRIOS.map(({ id, nome }) => (
+        <View key={id} accessible style={{ flexDirection: 'row', gap: 8 }}>
+          {tons ? <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 5, backgroundColor: tons[id] }} /> : null}
+          <T style={{ flex: 1, fontSize: 15, lineHeight: 21 }}><T tipo="forte" style={{ fontSize: 15, lineHeight: 21 }}>{nome}: </T>{SENTIR_FAZER_LEGENDA[id][0]}{tons ? '' : ` ${SENTIR_FAZER_LEGENDA[id][1]}`}</T>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 /** Os temas da própria pessoa, entre o que ela sente e o que ela faz. */
 export function MinhasPistas({ temas, faltam, acao, quadro }: { temas: { grupo: number; nome: string; hoje: Equilibrio; antes?: Equilibrio; lugar: number; vinha?: number; em: number }[]; faltam: { grupo: number; nome: string }[]; acao: (g: number) => Pista['acao']; quadro: (g: number) => ReactNode }) {

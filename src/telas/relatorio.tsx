@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { DESCOBERTAS } from '../content/descobertas';
 import { GRUPOS } from '../content/grupos';
-import { ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_COMO, SENTIR_FAZER_NOME, SIGNIFICADO } from '../content/textos';
+import { ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_NOME, SIGNIFICADO } from '../content/textos';
 import * as A from '../core/acoes';
 import { analisarCasal, analisarPessoa, EQUILIBRIOS, PASSOS, percentuais } from '../core/analise';
 import { precisaAssinar } from '../core/assinatura';
@@ -16,13 +17,13 @@ import { planoGratis } from '../core/plano';
 import { medirCasal, medirPessoa, type Medicao, type TemaMedido } from '../core/medicao';
 import { lerCurso } from '../core/rascunhos';
 import { fotoDoCasal, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, type OQueMudou } from '../core/relatorio';
-import { cartoesDoRelatorio } from '../core/cartoes';
-import { Cartoes } from '../ui/cartoes';
+import { cartoesDoRelatorio, destaquesMeus, type Cartao } from '../core/cartoes';
+import { Cartoes, type CartaoNaTela } from '../ui/cartoes';
 import { AnaliseDoCasal, AnaliseMinha } from '../ui/analise';
 import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
-import { Contagem, GraficoMeu, GraficoNiveis, fraseDoCaminho, MinhasPistas, TodosAndando } from '../ui/grafico';
+import { Contagem, GraficoMeu, GraficoNiveis, fraseDoCaminho, LegendaSentirFazer, MinhasPistas, TodosAndando } from '../ui/grafico';
 import { Descoberta } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
@@ -41,7 +42,11 @@ export function Relatorio() {
   const [lado, setLado] = useState<'nosso' | 'meu'>(temNosso ? 'nosso' : 'meu');
   return (
     <Tela>
-      <T tipo="grande">Relatório</T>
+      {/* A frase fica ao lado do título e desce só quando a tela é estreita demais. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 4 }}>
+        <T tipo="grande">Relatório</T>
+        <T tipo="pequeno" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 165, fontSize: 13, lineHeight: 17 }}><T tipo="forte" style={{ fontSize: 13, lineHeight: 17 }}>{LADOS.relatorio[lado][0]}</T>{LADOS.relatorio[lado][1]}</T>
+      </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {(['meu', 'nosso'] as const).map((x) => (
           <View key={x} style={{ flex: 1 }}>
@@ -49,13 +54,12 @@ export function Relatorio() {
           </View>
         ))}
       </View>
-      <T><T tipo="forte">{LADOS.relatorio[lado][0]}</T>{LADOS.relatorio[lado][1]}</T>
       {lado === 'nosso' ? <DoCasal /> : <SoMeu />}
     </Tela>
   );
 }
 
-/** Os dois extremos do que a pessoa sente, em um quadro só. Cada um abre as respostas dela naquele tema. */
+/** Os dois extremos do que a pessoa sente, em um cartão só. Cada um abre as respostas dela naquele tema. */
 function MaisEMenosPerto({ mais, menos }: { mais: string; menos: string }) {
   const nav = useNavigation();
   const lado = (rotulo: string, nome: string, tom: string, cheio: boolean) => (
@@ -69,11 +73,11 @@ function MaisEMenosPerto({ mais, menos }: { mais: string; menos: string }) {
     </Toque>
   );
   return (
-    <Bloco fundo={cor.tinta} style={{ paddingVertical: 6, gap: 0 }}>
+    <View style={{ flexGrow: 1, justifyContent: 'center' }}>
       {lado('Você se sente mais perto em', mais, cor.sol, true)}
       <View style={{ height: 1, backgroundColor: cor.texto2 }} />
       {lado('E menos perto em', menos, cor.ceu, false)}
-    </Bloco>
+    </View>
   );
 }
 
@@ -94,23 +98,31 @@ function SoMeu() {
   }
   const a = analisarPessoa(p, m);
   const pct = percentuais(EQUILIBRIOS.map((q) => m.contagem[q]));
+  const { andou, mudou } = destaquesMeus(p, m);
+  const cartoes: CartaoNaTela[] = [
+    ...(m.extremos ? [{ id: 'extremos', nome: 'O que você sente', fundo: cor.tinta, corpo: <MaisEMenosPerto {...m.extremos} /> }] : []),
+    { id: 'olhar', nome: 'Olhar primeiro', fundo: cor.sol, titulo: m.foco.nome, texto: SENTIR_FAZER[m.foco.hoje] },
+    { id: 'pergunta', nome: 'Uma pergunta para você', fundo: cor.ceuClaro, titulo: m.foco.pergunta, botao: <Botao texto="Conversar em separado" onPress={() => nav.navigate('Separada', { g: m.foco.grupo })} /> },
+    ...(andou ? [{ id: 'andou', nome: 'O que se aproximou', fundo: cor.ceu, titulo: `Em ${andou.nome}, o que você sente e o que você faz ficaram parecidos`, texto: SENTIR_FAZER_ANTES[andou.antes as 'sente_mais' | 'pratica_mais'] }] : []),
+    ...(mudou ? [{ id: 'mudou', nome: 'Uma resposta que mudou', fundo: cor.solClaro, titulo: mudou.pergunta, corpo: (
+      <View style={{ gap: 6 }}>
+        <T><T tipo="forte">Em {dataCurta(mudou.em)}: </T>{mudou.antes}</T>
+        <T><T tipo="forte">Hoje: </T>{mudou.hoje}</T>
+      </View>
+    ) }] : []),
+  ];
   return (
     <>
       <T>Medição de hoje, com {m.temas.length} de {GRUPOS.length} temas.</T>
+      <Cartoes cartoes={cartoes} />
       <Bloco fundo={cor.ceuClaro}>
         <T tipo="titulo">O que você sente e o que você faz</T>
         <T>{SENTIR_FAZER_COMO}</T>
         <Contagem total={m.temas.length} linhas={EQUILIBRIOS.map((q, i) => ({ nome: SENTIR_FAZER_NOME[q][1], n: m.contagem[q], pct: a.percentual ? pct[i] : undefined }))} />
       </Bloco>
-      {m.extremos ? <MaisEMenosPerto {...m.extremos} /> : null}
-      <Bloco fundo={cor.sol}>
-        <T tipo="forte">Olhar primeiro: {m.foco.nome}</T>
-        <T>{SENTIR_FAZER[m.foco.hoje]}</T>
-        <T tipo="titulo">{m.foco.pergunta}</T>
-        <Botao texto="Conversar em separado" onPress={() => nav.navigate('Separada', { g: m.foco.grupo })} />
-      </Bloco>
       <AnaliseMinha a={a} />
       <Secao t="Entre o que você sente e o que você faz" />
+      <LegendaSentirFazer />
       <T tipo="pequeno">Ao lado de cada tema, o dia da sua última resposta. O traço mostra de onde a bolinha saiu. Toque no tema para abrir.</T>
       <MinhasPistas
         temas={m.temas}
@@ -227,14 +239,37 @@ function CartaoTema({ t }: { t: TemaMedido }) {
   );
 }
 
-/** O que os níveis dizem quando são vistos juntos. Fica dentro do quadro "Olhar primeiro", quando há um. */
-function Juntos({ c, fundo = cor.branco }: { c: NonNullable<Medicao['cruzamento']>; fundo?: string }) {
+const CARA: Record<Cartao['tipo'], { nome: string; fundo: string }> = {
+  bom: { nome: 'O que está bom', fundo: cor.ceu },
+  olhar: { nome: 'Olhar primeiro', fundo: cor.sol },
+  pergunta: { nome: 'Uma pergunta', fundo: cor.ceuClaro },
+  juntos: { nome: 'O que os níveis mostram juntos', fundo: cor.solClaro },
+  dividiram: { nome: 'O que vocês dividiram', fundo: cor.tinta },
+  combinado: { nome: 'Um combinado', fundo: cor.coral },
+};
+
+/** O que os níveis dizem quando são vistos juntos. Com um tema alinhado de exemplo, os dois aparecem lado a lado, com a seta de um para o outro. */
+function Juntos({ c, de, para }: { c: NonNullable<Medicao['cruzamento']>; de?: TemaMedido; para?: TemaMedido }) {
+  const lado = (t: TemaMedido) => (
+    <View style={{ flex: 1, alignItems: 'center', gap: 4, borderRadius: 16, alignSelf: 'stretch', backgroundColor: cor.branco, padding: 10 }}>
+      <Circulos visao={{ situacao: t.situacao, passo: t.passo }} largura={76} />
+      <T tipo="forte" style={{ textAlign: 'center', fontSize: 15, lineHeight: 19 }}>{t.nome}</T>
+      <T tipo="pequeno" style={{ textAlign: 'center' }}>{t.passo ? NOME_NIVEL[t.passo] : ''}</T>
+    </View>
+  );
   return (
-    <Bloco fundo={fundo}>
-      <T tipo="pequeno">O que os níveis mostram juntos</T>
-      <T>{c.texto}</T>
-      <T tipo="forte">{c.pergunta}</T>
-    </Bloco>
+    <View style={{ gap: 14 }}>
+      {de && para ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {lado(de)}
+          <Svg width={26} height={18} viewBox="0 0 26 18" accessibilityLabel="pode ajudar em">
+            <Path d="M2 9h20M15 2l7 7-7 7" stroke={cor.tinta} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+          {lado(para)}
+        </View>
+      ) : <T>{c.texto}</T>}
+      <T tipo="sub">{c.pergunta}</T>
+    </View>
   );
 }
 
@@ -302,12 +337,24 @@ function DoCasal() {
   }
   const mudou = mudouPorUltimo(e, agora);
   const foco = m.temas.find((t) => t.grupo === m.foco?.grupo);
+  const cartoes = cartoesDoRelatorio(e, eu, m, r, agora).map((c): CartaoNaTela => {
+    const base = { id: c.tipo, ...CARA[c.tipo] };
+    if (c.tipo === 'juntos') return { ...base, corpo: <Juntos c={m.cruzamento!} de={m.temas.find((t) => t.grupo === m.cruzamento?.de)} para={foco} /> };
+    return {
+      ...base,
+      titulo: c.titulo,
+      texto: c.detalhe ? `${c.detalhe.texto}${c.detalhe.em ? ` ${dataCurta(c.detalhe.em)}.` : ''}` : undefined,
+      // No amarelo, o círculo amarelo só aparece sobre o branco.
+      arte: c.tipo === 'olhar' && foco ? <View style={{ backgroundColor: cor.branco, borderRadius: 18, paddingVertical: 8, paddingHorizontal: 4 }}><Circulos visao={{ situacao: foco.situacao, passo: foco.passo }} largura={112} /></View> : undefined,
+      botao: c.tipo === 'pergunta' && foco ? <Botao texto={chamada(foco)} leitura={`Olhar primeiro. ${chamada(foco)}: ${foco.nome}`} onPress={() => nav.navigate(foco.situacao === 'a_confirmar' ? 'Separada' : 'Grupo', { g: foco.grupo })} /> : undefined,
+    };
+  });
   // A frase que já apareceu em "O que mudou" não se repete, e as antigas ficam na História.
   const importantes = r.importantes.filter((f) => agora - f.em < config.fraseNoRelatorioDias * DIA && !mudou?.frases.some((x) => x.texto === f.texto));
   return (
     <>
       <T>{dataCurta(agora - 6 * 86_400_000)} a {dataCurta(agora)}, com os últimos dados que vocês salvaram.</T>
-      <Cartoes cartoes={cartoesDoRelatorio(e, eu, m, r, agora)} />
+      <Cartoes cartoes={cartoes} />
       {mudou ? <MudouNaSemana m={mudou} abrir={(g) => nav.navigate('Grupo', { g })} /> : null}
       {!mudou || semNovidade(mudou) ? (
         <Descoberta
@@ -329,15 +376,6 @@ function DoCasal() {
         acao={(g) => { const s = m.temas.find((t) => t.grupo === g)!.situacao; return s === 'a_confirmar' ? tirarDuvida(g) : s === 'comecar' ? proximoPasso(g) : undefined; }}
         quadro={(g) => <CartaoTema t={m.temas.find((t) => t.grupo === g)!} />}
       />
-      {m.foco ? (
-        <Bloco fundo={cor.sol}>
-          <T tipo="forte">Olhar primeiro: {m.foco.nome}</T>
-          <T>{m.foco.porque}{m.foco.desde ? ` É assim desde ${dataCurta(m.foco.desde)}.` : ''}</T>
-          <T tipo="titulo">{m.foco.pergunta}</T>
-          <Botao texto={chamada(foco!)} leitura={`Olhar primeiro. ${chamada(foco!)}: ${foco!.nome}`} onPress={() => nav.navigate(foco!.situacao === 'a_confirmar' ? 'Separada' : 'Grupo', { g: foco!.grupo })} />
-          {m.cruzamento ? <Juntos c={m.cruzamento} /> : null}
-        </Bloco>
-      ) : m.cruzamento ? <Juntos c={m.cruzamento} fundo={cor.solClaro} /> : null}
       <Secao t="Combinados" />
       {r.tarefas.length || combinados(e).length ? null : <T>Nenhum pedido aceito ainda. Os combinados nascem de um pedido de vocês.</T>}
       {!r.tarefas.length && combinados(e).length ? <T>Nenhum combinado valendo agora. Vocês já criaram {combinados(e).length} desde o começo.</T> : null}

@@ -26,7 +26,8 @@ export type TemaMedido = {
 export type Medicao = {
   temas: TemaMedido[];
   contagem: Record<Passo | 'a_confirmar' | 'sem', number>;
-  cruzamento: { texto: string; pergunta: string } | null;
+  /** `de`: o tema alinhado que serve de exemplo para o tema do foco. */
+  cruzamento: { texto: string; pergunta: string; de?: number } | null;
   foco: { grupo: number; nome: string; porque: string; /** Quando o tema chegou ao nível em que está. */ desde?: number; pergunta: string } | null;
 };
 
@@ -61,7 +62,7 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
   const alvo = [...distantes].sort((a, b) => PESO[a.nivel!] - PESO[b.nivel!] || Number(b.passo === 'desalinhando') - Number(a.passo === 'desalinhando') || Number(b.direcao === 'longe') - Number(a.direcao === 'longe'))[0];
   // O cruzamento fala do mesmo tema do foco, porque os dois ficam no mesmo quadro. Sobre a vida íntima, o app não sugere levar nada.
   const distante = alvo?.grupo === 9 ? undefined : alvo;
-  const cruzamento = proximo && distante ? CRUZAMENTO.doisLados(proximo.nome, distante.nome)
+  const cruzamento = proximo && distante ? { ...CRUZAMENTO.doisLados(proximo.nome, distante.nome), de: proximo.grupo }
     : proximo ? (distantes.length ? null : dizer(CRUZAMENTO.perto, n))
     : de('afastando').length && distantes.every((t) => t.direcao === 'perto') ? CRUZAMENTO.subindo
     : de('afastando').length ? (de('desalinhados').length ? CRUZAMENTO.baseEmParte : CRUZAMENTO.base)

@@ -1,15 +1,18 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { ANALISE, SENTIR_FAZER_NOME } from '../content/textos';
 import { PASSOS, percentuais, type analisarCasal, type analisarPessoa } from '../core/analise';
 import { NOME_NIVEL } from '../core/casal';
 import { config } from '../core/config';
-import { Bloco, T } from './base';
-import { BARRA } from './grafico';
+import { Bloco, Botao, T } from './base';
+import { BARRA, LegendaSentirFazer } from './grafico';
 import { cor } from './tema';
 
 const NIVEIS = PASSOS.map((p) => ({ nome: NOME_NIVEL[p], tom: BARRA[p].tom }));
 const RUMO = [BARRA.alinhados.tom, cor.neutro, BARRA.desalinhando.tom];
-const EQUILIBRIO = [{ nome: SENTIR_FAZER_NOME.perto[0], tom: cor.ceu }, { nome: SENTIR_FAZER_NOME.sente_mais[0], tom: cor.sol }, { nome: SENTIR_FAZER_NOME.pratica_mais[0], tom: cor.coral }];
+const TOM_SENTIR_FAZER = { sente_mais: cor.sol, perto: cor.ceu, pratica_mais: cor.coral };
+const EQUILIBRIO = (['perto', 'sente_mais', 'pratica_mais'] as const).map((id) => ({ nome: SENTIR_FAZER_NOME[id][0], tom: TOM_SENTIR_FAZER[id] }));
 const juntar = (l: readonly string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l.at(-1)}` : l[0]);
 /** Com poucos casos, só a contagem: um percentual de 2 parece mais do que é. */
 const dizer = (n: number, total: number) => (total >= config.analise.minimoTemas ? `${Math.round((n / total) * 100)}%, ${n} de ${total}` : `${n} de ${total}`);
@@ -53,10 +56,10 @@ function Partes({ nomes, partes, tons }: { nomes: readonly string[]; partes: num
   );
 }
 
-function Areas({ areas, itens, direita }: { areas: { nome: string; total: number; partes: number[] }[]; itens: { nome: string; tom: string }[]; direita: (a: { total: number; partes: number[] }) => string }) {
+function Areas({ areas, itens, direita, legenda }: { /** No lugar da legenda curta. */ legenda?: ReactNode; areas: { nome: string; total: number; partes: number[] }[]; itens: { nome: string; tom: string }[]; direita: (a: { total: number; partes: number[] }) => string }) {
   return (
     <>
-      <Legenda itens={itens} />
+      {legenda ?? <Legenda itens={itens} />}
       {areas.map((a) => (
         <View key={a.nome} accessible accessibilityLabel={`${a.nome}: ${a.partes.flatMap((n, i) => (n ? [`${n} em ${itens[i].nome}`] : [])).join(', ')}`} style={{ gap: 4 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
@@ -105,6 +108,7 @@ export function AnaliseDoCasal({ a }: { a: ReturnType<typeof analisarCasal> }) {
 
 /** Só a própria pessoa vê. */
 export function AnaliseMinha({ a }: { a: ReturnType<typeof analisarPessoa> }) {
+  const nav = useNavigation();
   if (!a.respostas && !a.areas.length) return null;
   return (
     <>
@@ -114,12 +118,13 @@ export function AnaliseMinha({ a }: { a: ReturnType<typeof analisarPessoa> }) {
           <T tipo="forte">{ANALISE.respostas.titulo}</T>
           <T>{ANALISE.respostas.sobre(a.respostas.total)}</T>
           <Partes nomes={ANALISE.respostas.nomes} partes={a.respostas.partes} tons={RUMO} />
+          <Botao jeito="contorno" texto={ANALISE.respostas.ver} onPress={() => nav.navigate('Casa', { aba: 'historia', lado: 'minha' })} />
         </Bloco>
       ) : null}
       {a.areas.length ? (
         <Bloco>
           <T tipo="forte">{ANALISE.equilibrio.titulo}</T>
-          <Areas areas={a.areas} itens={EQUILIBRIO} direita={(x) => `Parecidos: ${dizer(x.partes[0], x.total)}`} />
+          <Areas areas={a.areas} itens={EQUILIBRIO} legenda={<LegendaSentirFazer tons={TOM_SENTIR_FAZER} />} direita={(x) => `Parecidos: ${dizer(x.partes[0], x.total)}`} />
         </Bloco>
       ) : null}
     </>

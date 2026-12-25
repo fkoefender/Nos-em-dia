@@ -136,7 +136,7 @@ export function fotoDoCasal(e: Estado, em: number): Foto | null {
 }
 
 const valeu = (r: Rodada, id: number) => r.revistas[id] ?? r.respostas[id]?.cena;
-export type Mudanca = { grupo: number; pergunta: string; antes: string; hoje: string; em: number };
+export type Mudanca = { grupo: number; pergunta: string; antes: string; hoje: string; em: number; /** A resposta de agora está mais perto que a de antes. */ perto: boolean };
 /** Respostas que mudaram entre as duas últimas rodadas de cada tema, só quando a pergunta era a mesma. As de segurança nunca voltam. */
 export function antesEHoje(p: Pessoa): Mudanca[] {
   return GRUPOS.flatMap((g) => {
@@ -147,7 +147,7 @@ export function antesEHoje(p: Pessoa): Mudanca[] {
       // A pergunta de marcar é outra pergunta, então não dá para comparar.
       if (antes.marcadas?.includes(q.id) || hoje.marcadas?.includes(q.id)) return [];
       if (q.seguranca || a == null || h == null || a === h || antes.respostas[q.id]?.versao !== hoje.respostas[q.id]?.versao) return [];
-      return [{ grupo: g.id, pergunta: q.tela, antes: q.cenas[a], hoje: q.cenas[h], em: antes.fim! }];
+      return [{ grupo: g.id, pergunta: q.tela, antes: q.cenas[a], hoje: q.cenas[h], em: antes.fim!, perto: h > a }];
     });
   });
 }

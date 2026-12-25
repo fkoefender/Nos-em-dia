@@ -3,12 +3,13 @@ import { PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO } from '../content/juntos';
 import * as A from './acoes';
 import { chaveDoDia, quadroDoAno } from './ano';
 import { assinar } from './assinatura';
-import { cartoesDoRelatorio } from './cartoes';
+import { PASSOS } from './analise';
+import { cartoesDoRelatorio, destaquesMeus } from './cartoes';
 import { PedidoInvalido, rodar } from './comandos';
 import { aplicarConfig, config } from './config';
 import { abertos, abrirJunto, completo, emAberto, juntoDa, prontos, vezDe } from './juntos';
 import { conferirLinha } from './linha';
-import { medirCasal } from './medicao';
+import { medirCasal, medirPessoa } from './medicao';
 import { inicioDoDia } from './momentos';
 import { guardarRascunho, lerRascunho } from './rascunhos';
 import { montarRelatorio } from './relatorio';
@@ -158,14 +159,22 @@ describe('relatório em cartões e retrospectiva', () => {
   it('começa pelo que está bom e não tem cartão vazio', () => {
     const e = exemplo();
     const l = cartoesDoRelatorio(e, 'A', medirCasal(e, QUARTA)!, montarRelatorio(e, QUARTA)!, QUARTA);
-    expect(l.map((c) => c.tipo)).toEqual(['bom', 'conversa', 'dividiram', 'pergunta', 'combinado']);
-    expect(l.every((c) => c.titulo && c.detalhe.texto && conferirLinha(c.titulo).ok)).toBe(true);
+    expect(l.map((c) => c.tipo)).toEqual(['bom', 'olhar', 'pergunta', 'juntos', 'dividiram', 'combinado']);
+    expect(l.every((c) => c.titulo && c.detalhe?.texto !== '' && conferirLinha(c.titulo).ok)).toBe(true);
   });
   it('sem nada alinhado, o cartão do que está bom não aparece', () => {
     const e = exemplo();
     const m = medirCasal(e, QUARTA)!;
     m.temas = m.temas.filter((t) => t.passo !== 'alinhados' && t.passo !== 'alinhando');
-    expect(cartoesDoRelatorio(e, 'A', m, montarRelatorio(e, QUARTA)!, QUARTA)[0].tipo).toBe('conversa');
+    expect(cartoesDoRelatorio(e, 'A', m, montarRelatorio(e, QUARTA)!, QUARTA).map((c) => c.tipo)).not.toContain('bom');
+  });
+  it('em Só meu, os destaques saem das respostas da pessoa e somem com sinal de risco', () => {
+    const e = exemplo();
+    const p = e.pessoas.A;
+    const m = medirPessoa(p)!;
+    m.temas = [{ ...m.temas[0], antes: 'sente_mais', hoje: 'perto' }];
+    expect(destaquesMeus(p, m).andou?.nome).toBe(m.temas[0].nome);
+    expect(destaquesMeus({ ...p, checagemPendente: true }, m)).toEqual({});
   });
   it('a retrospectiva pede 90 dias e o plano, e não leva nome, tema nem sonho privado', () => {
     const e = exemplo();
@@ -176,6 +185,9 @@ describe('relatório em cartões e retrospectiva', () => {
     const r = retrospectiva(e, em)!;
     expect(r).toMatchObject({ titulo: '3 meses', combinados: 2, sonhos: 1 });
     expect(r.semanas).toBeGreaterThan(1);
+    expect(r.semanas).toBeLessThanOrEqual(r.totalSemanas);
+    if (r.dia) expect(r.dia.vezes[r.dia.qual]).toBe(Math.max(...r.dia.vezes));
+    if (r.tema) expect(PASSOS.indexOf(r.tema.para)).toBeGreaterThan(PASSOS.indexOf(r.tema.de));
     expect(retrospectiva(e, QUARTA + 380 * DIA, true)!.titulo).toBe('Um ano');
   });
 });
