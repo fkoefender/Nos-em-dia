@@ -351,7 +351,8 @@ export const CONVERSA = {
 };
 /** A conversa com a IA em forma de mensagens. O nome e o "IA" ficam sempre no alto, para ninguém achar que fala com uma pessoa. */
 export const CHAT = {
-  sub: 'IA do Nós em Dia. Só você vê.',
+  sub: 'IA do Nós em Dia. Seu par não vê.',
+  digitando: 'IA do Nós em Dia, digitando…',
   escreva: 'Mensagem',
   cena: 'Qual destas respostas parece mais com o que você contou?',
   tinha: (antes: string) => `Antes, você tinha marcado “${antes}”.`,
@@ -371,7 +372,9 @@ export const GRATIS = {
   para: 'Para os dois, sem cartão.',
   aqui: 'Vocês estão aqui.',
   comeco: (dias: number) => `Nos primeiros ${dias} dias`,
+  acabou: (dias: number) => `Os ${dias} dias grátis já terminaram.`,
   sempre: 'Sempre',
+  grafico: (dias: number, antesDoFim: boolean) => `${antesDoFim ? 'Depois dos dias grátis, o' : 'O'} gráfico mostra os últimos ${dias} dias`,
   itens: ['Os 15 temas, com o nível de vocês em cada tema', 'As 5 perguntas de marcar, sem limite', 'Lembretes, widget e a História de vocês'],
 } as const;
 export const CREDITOS = {

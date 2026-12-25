@@ -91,7 +91,7 @@ export function Dialogo({ titulo, voltar, historia, pular, g, passo, inicio, ant
   return (
     <Chat
       titulo={titulo}
-      sub={espera ? 'digitando…' : CHAT.sub}
+      sub={espera ? CHAT.digitando : CHAT.sub}
       voltar={voltar}
       rodape={longe ? <ForaDoTema voltar={() => setLonge(false)} sair={sair} /> : espera ? null : (
         <>

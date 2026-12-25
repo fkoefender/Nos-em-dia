@@ -35,11 +35,12 @@ const LINHAS: [string, (p: Plano) => string][] = [
 /** O que não custa nada hoje, na mesma ordem de `LINHAS`. Os números vêm da configuração. */
 const { gratis } = config.conversas;
 const noComeco = (dias: number) => `nos ${dias} primeiros dias`;
+const graficoDepois = Math.min(...S.planos().map((x) => x.historicoDias));
 const LINHAS_GRATIS: ((dias: number) => string)[] = [
   (d) => `${gratis.separadas} por semana, ${noComeco(d)}`,
   (d) => `${gratis.aTres} por semana, ${noComeco(d)}`,
   (d) => `Livres ${noComeco(d)}`,
-  (d) => `Últimos ${config.assinatura.historicoGratisDias} dias, ${noComeco(d)}. Depois, ${Math.min(...S.planos().map((x) => x.historicoDias))}`,
+  (d) => `Últimos ${config.assinatura.historicoGratisDias} dias, ${noComeco(d)}. Depois, ${graficoDepois}`,
   () => 'Não',
   () => 'Sim',
 ];
@@ -94,12 +95,18 @@ export function Planos() {
         <T tipo="sub">{GRATIS.nome}</T>
         <T tipo="titulo">{S.reais(0)}</T>
         <T tipo="pequeno">{GRATIS.para}{atual ? '' : ` ${GRATIS.aqui}`}</T>
-        <T tipo="forte">{GRATIS.comeco(gratisAte)}</T>
-        <T>{vezes(gratis.separadas, 'conversa separada', 'conversas separadas')} por semana para cada um</T>
-        <T>{vezes(gratis.aTres, 'conversa a três', 'conversas a três')} por semana</T>
-        <T>Retrato do casal quando quiserem</T>
+        <T tipo="forte">{oferta ? GRATIS.acabou(gratisAte) : GRATIS.comeco(gratisAte)}</T>
+        {oferta ? null : (
+          <>
+            <T>{vezes(gratis.separadas, 'conversa separada', 'conversas separadas')} por semana para cada um</T>
+            <T>{vezes(gratis.aTres, 'conversa a três', 'conversas a três')} por semana</T>
+            <T>Retrato do casal quando quiserem</T>
+            <T>O gráfico mostra os últimos {config.assinatura.historicoGratisDias} dias</T>
+          </>
+        )}
         <T tipo="forte">{GRATIS.sempre}</T>
         {GRATIS.itens.map((t) => <T key={t}>{t}</T>)}
+        <T>{GRATIS.grafico(graficoDepois, !oferta)}</T>
       </Bloco>
       {S.planos().map((x) => (
         <Bloco key={x.id} fundo={plano === x.id ? cor.solClaro : undefined}>
@@ -110,7 +117,7 @@ export function Planos() {
           {escolher ? <Escolha marcado={plano === x.id} texto={`Escolher ${x.nome}`} onPress={() => setPlano(x.id)} /> : null}
         </Bloco>
       ))}
-      <T>Em todos os planos, há um intervalo de {horas} horas entre conversas do mesmo tipo.</T>
+      <T>Nos dias grátis e em todos os planos, há um intervalo de {horas} horas entre conversas do mesmo tipo.</T>
       <T>O plano muda só o que o gráfico mostra. Os registros de vocês continuam completos e grátis para ver.</T>
 
       {escolher ? (
