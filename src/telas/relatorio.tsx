@@ -20,7 +20,7 @@ import { fotoDoCasal, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, t
 import { cartoesDoRelatorio, destaquesMeus, type Cartao } from '../core/cartoes';
 import { Cartoes, type CartaoNaTela } from '../ui/cartoes';
 import { AnaliseDoCasal, AnaliseMinha } from '../ui/analise';
-import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
+import { Bloco, Botao, Circulos, DoisLados, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import { Contagem, GraficoMeu, GraficoNiveis, fraseDoCaminho, LegendaSentirFazer, MinhasPistas, TodosAndando } from '../ui/grafico';
@@ -49,18 +49,7 @@ export function Relatorio() {
   const aoMedir = (y: number) => { if (sol && Date.now() - chegou.current < 1500) rolagem.current?.scrollTo({ y: Math.max(0, y - 8), animated: false }); };
   return (
     <Tela rolagem={rolagem}>
-      {/* A frase fica ao lado do título e desce só quando a tela é estreita demais. */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 4 }}>
-        <T tipo="grande">Retrato</T>
-        <T tipo="pequeno" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 165, fontSize: 13, lineHeight: 17 }}><T tipo="forte" style={{ fontSize: 13, lineHeight: 17 }}>{LADOS.relatorio[lado][0]}</T>{LADOS.relatorio[lado][1]}</T>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {(['meu', 'nosso'] as const).map((x) => (
-          <View key={x} style={{ flex: 1 }}>
-            <Escolha marcado={lado === x} texto={x === 'nosso' ? 'Do casal' : 'Só meu'} onPress={() => setLado(x)} />
-          </View>
-        ))}
-      </View>
+      <DoisLados titulo="Retrato" frase={LADOS.relatorio[lado]} lados={[['meu', 'Só meu'], ['nosso', 'Do casal']]} lado={lado} mudar={setLado} />
       {lado === 'nosso' ? <DoCasal /> : <SoMeu solNuvem={<View onLayout={(x) => aoMedir(x.nativeEvent.layout.y)}><SolENuvem inicial={sol} /></View>} />}
     </Tela>
   );

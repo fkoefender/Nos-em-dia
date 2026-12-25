@@ -14,7 +14,7 @@ import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { antesEHoje, compararCom, datasParaComparar, type Mudanca } from '../core/relatorio';
 import { diasDeHistorico, planoDoCasal } from '../core/assinatura';
 import type { Desejo } from '../core/tipos';
-import { Bloco, Botao, Campo, Escolha, Linha, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, DoisLados, Escolha, Linha, T, Tela } from '../ui/base';
 import { Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
 import { useLoja } from '../ui/loja';
 import { ConviteRetrospectiva } from './retrospectiva';
@@ -276,15 +276,7 @@ export function Historia() {
   const frases = fora ? e.casal.frases.filter((f) => f.de === eu) : [];
   return (
     <Tela>
-      <T tipo="grande">História da relação</T>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {(['minha', 'nossa'] as const).map((x) => (
-          <View key={x} style={{ flex: 1 }}>
-            <Escolha marcado={lado === x} texto={x === 'minha' ? 'Só minha' : 'Nossa'} onPress={() => setLado(x)} />
-          </View>
-        ))}
-      </View>
-      <T><T tipo="forte">{LADOS.historia[lado][0]}</T>{LADOS.historia[lado][1]}</T>
+      <DoisLados titulo="História" frase={LADOS.historia[lado]} lados={[['minha', 'Só meu'], ['nossa', 'Do casal']]} lado={lado} mudar={setLado} />
       {lado === 'minha' ? (
         <>
           <Lembranca />
@@ -305,7 +297,7 @@ export function Historia() {
       ) : fora ? (
         <>
           <T tipo="titulo">{e.casal.ativo ? NAO_DISPONIVEL : 'A história de vocês começa quando os dois permitirem os níveis'}</T>
-          <T>{e.casal.ativo ? NAO_DISPONIVEL_EXPLICA : 'Aqui vão aparecer os retratos de cada tema, os combinados, as frases e os sonhos que vocês escolherem dividir. Até lá, a sua parte está em Só minha.'}</T>
+          <T>{e.casal.ativo ? NAO_DISPONIVEL_EXPLICA : 'Aqui vão aparecer os retratos de cada tema, os combinados, as frases e os sonhos que vocês escolherem dividir. Até lá, a sua parte está em “Só meu”.'}</T>
           {e.casal.ativo || !e.casal.conectou[eu] && !e.casal.conectou[par] ? null : <Botao jeito="contorno" texto="Ver o que falta" onPress={() => nav.navigate('Convite')} />}
         </>
       ) : (

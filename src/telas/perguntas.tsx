@@ -82,7 +82,6 @@ export function Perguntas() {
       <T tipo="pequeno" style={{ minHeight: 20 }}>
         {i === 0 ? '10 perguntas. São 15 temas, um por vez.' : i === 6 ? 'Faltam 4.' : i === 7 ? 'Faltam 3.' : i === 8 ? 'Faltam 2.' : i === 9 ? 'Última pergunta.' : ''}
       </T>
-      {i === 0 ? <T tipo="forte">{ESPERA}</T> : null}
       {i === 5 ? <Metade /> : null}
       <Entra key={q.id} de="lado" style={{ gap: 16 }}>
       <T tipo="titulo" style={{ marginTop: 8, marginBottom: 4 }}>{q.tela}</T>
@@ -98,6 +97,7 @@ export function Perguntas() {
       </View>
       {/* Fica fora da pergunta sem registro: ao lado de uma pergunta de segurança, um exemplo leve não cabe. */}
       {sigilosa ? null : <Exemplo vez={i} />}
+      <T tipo="pequeno" style={{ textAlign: 'center', color: cor.tinta }}>{ESPERA}</T>
       <T tipo="pequeno" style={{ textAlign: 'center' }}>
         {p.logada ? 'Responda no seu ritmo. Suas respostas ficam salvas, e você continua de onde parou.' : 'Responda no seu ritmo. Suas respostas ficam neste aparelho até você entrar.'}
       </T>

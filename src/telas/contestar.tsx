@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { grupo, TEMAS } from '../content/grupos';
@@ -43,8 +43,13 @@ export function Contestar() {
   const [longe, setLonge] = useState(false);
   const { passo, motivo, g, q, texto, relato, falas } = c;
   const comIA = sinc.ligado && p.permissoes.ia;
-  const mudar = (x: Partial<Curso>) => setC((y) => ({ ...y, ...x }));
-  useRascunho<Curso>(passo === 'motivo' || passo === 'fim' || passo === 'aberta' ? null : c, (x) => agir((y, em) => guardarContestacao(y, eu, x, em)));
+  /** Depois de um sinal de risco, nem o começo da contestação fica guardado: a tela fecha antes de o rascunho saber. */
+  const parou = useRef(false);
+  const mudar = (x: Partial<Curso>) => {
+    parou.current = false;
+    setC((y) => ({ ...y, ...x }));
+  };
+  useRascunho<Curso>(passo === 'motivo' || passo === 'fim' || passo === 'aberta' ? null : c, (x) => agir((y, em) => guardarContestacao(y, eu, parou.current ? null : x, em)));
 
   const M = motivo && CONTESTAR.motivos[motivo];
   const caminho = CAMINHO[motivo ?? 'mantenho'];
@@ -72,7 +77,9 @@ export function Contestar() {
     mudar({ passo: antes, falas: antes === 'contar' ? [] : falas });
   };
   const sair = () => {
+    parou.current = true;
     setC(NOVO);
+    agir((x, em) => guardarContestacao(x, eu, null, em));
     nav.navigate('Contatos');
   };
   /** Medo ou violência interrompe a contestação e leva à ajuda. Nada chega ao par. */

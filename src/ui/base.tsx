@@ -92,7 +92,7 @@ export function Campo({ valor, mudar, dica, rotulo, linhas = 3, maximo = 600, fo
   );
 }
 
-export function Escolha({ marcado, texto, onPress, quadrado, sigiloso }: { sigiloso?: boolean; marcado: boolean; texto: string; onPress: () => void; quadrado?: boolean }) {
+export function Escolha({ marcado, texto, onPress, quadrado, sigiloso, centro }: { centro?: boolean; sigiloso?: boolean; marcado: boolean; texto: string; onPress: () => void; quadrado?: boolean }) {
   return (
     <Toque tipo="escolha" sigiloso={sigiloso} accessibilityRole={quadrado ? 'checkbox' : 'radio'} accessibilityState={{ checked: marcado }} aria-checked={marcado} onPress={onPress} style={({ pressed }) => [s.escolha, marcado && s.escolhaMarcada, pressed && { opacity: 0.8 }]}>
       {quadrado ? (
@@ -104,8 +104,24 @@ export function Escolha({ marcado, texto, onPress, quadrado, sigiloso }: { sigil
           ) : null}
         </View>
       ) : null}
-      <T style={{ flex: 1 }}>{texto}</T>
+      <T style={[{ flex: 1 }, centro && { textAlign: 'center' }]}>{texto}</T>
     </Toque>
+  );
+}
+
+/** O alto de Retrato e de História: o título, o que o lado escolhido mostra e os dois lados. */
+export function DoisLados<L extends string>({ titulo, frase, lados, lado, mudar }: { titulo: string; frase: readonly string[]; lados: readonly (readonly [L, string])[]; lado: L; mudar: (l: L) => void }) {
+  return (
+    <>
+      {/* A frase fica ao lado do título e desce só quando a tela é estreita demais. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 4 }}>
+        <T tipo="grande">{titulo}</T>
+        <T tipo="pequeno" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 165, fontSize: 13, lineHeight: 17 }}><T tipo="forte" style={{ fontSize: 13, lineHeight: 17 }}>{frase[0]}</T>{frase[1]}</T>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {lados.map(([x, nome]) => <View key={x} style={{ flex: 1 }}><Escolha centro marcado={lado === x} texto={nome} onPress={() => mudar(x)} /></View>)}
+      </View>
+    </>
   );
 }
 

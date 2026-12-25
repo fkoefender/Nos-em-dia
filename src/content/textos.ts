@@ -447,8 +447,8 @@ export const LADOS = {
     meu: ['Só meu', ' usa apenas as suas respostas e compara o que você sente com o que você faz em cada tema. Seu par não vê.'],
   },
   historia: {
-    nossa: ['Nossa', ' mostra como cada tema andou e o que vocês dividiram. Os dois podem ver.'],
-    minha: ['Só minha', ' mostra o que mudou nas suas respostas e o que você guardou. Seu par não vê.'],
+    nossa: ['Do casal', ' mostra como cada tema andou e o que vocês dividiram. Os dois podem ver.'],
+    minha: ['Só meu', ' mostra o que mudou nas suas respostas e o que você guardou. Seu par não vê.'],
   },
 };
 
@@ -495,7 +495,7 @@ export const SONHOS = {
   /** Cada um vira o começo da frase no campo. */
   ideias: ['Conhecer', 'Aprender', 'Morar', 'Fazer juntos'],
   hoje: 'Como está hoje?',
-  dividir: (nome: string) => `Mostrar em Nossa história, para ${nome} ver`,
+  dividir: (nome: string) => `Mostrar na história do casal, para ${nome} ver`,
   soVoce: 'só você vê',
   osDois: 'os dois veem',
 } as const;
