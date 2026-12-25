@@ -1,93 +1,117 @@
 import { DIAS } from '../content/dias';
-import { paraTela } from './inicioJuntos';
-import { DADOS } from '../content/dados';
 import { grupo, RETOMADA, TEMAS } from '../content/grupos';
-import { ANO, OLHAR } from '../content/juntos';
+import { OLHAR } from '../content/juntos';
 import { RODADAS } from '../content/quem';
 import { NOME_IA } from '../content/textos';
-import { NAO_DISPONIVEL, suspenso, visaoDoGrupo } from './casal';
+import { quadroDoAno } from './ano';
+import { naJanela } from './assinatura';
+import { medidasDe, NAO_DISPONIVEL, suspenso, visaoDoGrupo } from './casal';
+import { paraTela } from './inicioJuntos';
 import { textoDo } from './juntos';
+import { inicioDoDia } from './momentos';
 import { tipoDe } from './olhar';
-import type { Trecho } from './pdf';
+import type { Bloco, Cartao, Marca } from './pdf';
+import { DIA } from './seguranca';
 import type { Desejo, Estado, Quem, Resposta, Rodada } from './tipos';
 
-const doisDigitos = (n: number) => String(n).padStart(2, '0');
-const data = (em: number) => { const d = new Date(em); return `${doisDigitos(d.getDate())}/${doisDigitos(d.getMonth() + 1)}/${d.getFullYear()}`; };
-const hora = (em: number) => { const d = new Date(em); return `${d.getHours()}h${d.getMinutes() ? doisDigitos(d.getMinutes()) : ''}`; };
-const SITUACAO: Record<Desejo['situacao'], string> = { aberto: 'em aberto', caminho: 'a caminho', realizado: 'realizado', mudou: 'mudou', passou: 'não faz mais sentido' };
-const PARECE = { muito: 'parece com vocês', pouco: 'parece um pouco', nada: 'não parece' };
-
 const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const data = (em: number) => { const d = new Date(em); return `${d.getDate() === 1 ? '1º' : d.getDate()} ${MES[d.getMonth()].slice(0, 3).toLowerCase()} ${d.getFullYear()}`; };
+const hora = (em: number) => { const d = new Date(em); return `${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}`; };
+const SITUACAO: Record<Desejo['situacao'], string> = { aberto: 'Em aberto', caminho: 'A caminho', realizado: 'Realizado', mudou: 'Mudou', passou: 'Não faz mais sentido' };
+const PARECE = { muito: 'Para você, parece com vocês', pouco: 'Para você, parece um pouco', nada: 'Para você, não parece' };
 const resposta = (cenas: string[], x: Resposta | undefined) => (x?.cena != null ? cenas[x.cena] : x?.tipo === 'nao_sei' ? 'Não sei ou não se aplica' : x?.tipo === 'prefiro_nao' ? 'Prefiro não responder' : 'Sem resposta');
 
+/** O primeiro dia que o PDF mostra, com os dias do plano. Zero: desde o começo. */
+export const desdeQuando = (dias: number | null, agora: number) => (dias === null ? 0 : inicioDoDia(agora - dias * DIA));
+
+export type Dados = { /** Uma seção por assunto, cada uma com os quadros dela. */ secoes: { nome: string; blocos: Bloco[] }[]; temas: number; escritos: number; marcas: number; combinados: number };
 /**
- * O que é da própria pessoa, em texto que se lê. Nunca traz o que o par respondeu, escreveu ou fez sozinho.
+ * O que é da própria pessoa, nos quadros do app. Nunca traz o que o par respondeu, escreveu ou fez sozinho.
  * Respostas de segurança e de Carinho e intimidade ficam fora sempre, iguais para todos, para o arquivo não expor ninguém.
- * `tudo` é a versão para ler dentro do app, com as conversas com a IA.
+ * `desde`: só o que tem data daí em diante. O nível de hoje aparece sempre. `tudo` é a versão para ler dentro do app, com as conversas com a IA.
  */
-export function meusDados(e: Estado, q: Quem, agora: number, tudo = false): Trecho[] {
+export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo = false }: { desde?: number; tudo?: boolean } = {}): Dados {
   const p = e.pessoas[q];
-  const r: Trecho[] = [];
-  const secao = (titulo: string, itens: Trecho[]) => { if (itens.length) r.push({ tipo: 'secao', texto: titulo }, ...itens); };
-  const texto = (t: string): Trecho => ({ tipo: 'texto', texto: t });
-  const par = (titulo: string, sob: string): Trecho[] => [{ tipo: 'forte', texto: titulo }, texto(sob)];
+  const secoes: Dados['secoes'] = [];
+  const secao = (nome: string, blocos: Bloco[]) => { if (blocos.some((b) => !('itens' in b) || b.itens.length)) secoes.push({ nome, blocos }); };
+  const cartoes = (itens: Cartao[]): Bloco => ({ tipo: 'cartoes', itens });
+  const nosDias = <X extends { em: number }>(l: X[]) => l.filter((x) => x.em >= desde).sort((a, b) => b.em - a.em);
   const temas = TEMAS.filter((g) => !g.opcional);
+  let combinados = 0;
+  let frases = 0;
 
   if (e.casal.ativo) {
-    if (suspenso(e)) secao('De vocês dois', [texto(NAO_DISPONIVEL)]);
+    if (suspenso(e)) secao('De vocês dois', [cartoes([{ texto: NAO_DISPONIVEL }])]);
     else {
-      const niveis = temas.map((g) => ({ g, v: visaoDoGrupo(e, g.id, agora) })).filter((x) => x.v.situacao !== 'comecar');
-      secao('Os temas de vocês dois hoje', niveis.map(({ g, v }) => texto(`${g.nome}: ${v.rotulo}${v.em ? `, em ${data(v.em)}` : ''}${p.parece?.[g.id] ? `. Para você, ${PARECE[p.parece[g.id].valor]}` : ''}.`)));
-      if (e.casal.inicioJuntos) secao(DIAS.nome, [texto(DIAS.desde(paraTela(e.casal.inicioJuntos)))]);
-      secao('Combinados', e.casal.pedidos.filter((x) => x.tipo === 'tarefa' && x.situacao === 'aceito').map((x) => texto(`${data(x.em)}: ${x.texto}`)));
-      secao('Um tempo para vocês, a sua parte', e.casal.juntos.flatMap((x) => {
-        const minha = x.partes[q];
-        if (!minha) return [];
-        if (x.tipo === 'jogo') return [{ tipo: 'forte' as const, texto: `Quem de nós dois? ${RODADAS[x.tema].nome}, ${data(minha.em)}` }, ...(minha.cartas ?? []).map((c, i) => texto(`${RODADAS[x.tema].cartas[i]} ${c === 2 ? 'Os dois' : (c === 0) === (q === 'A') ? 'Você' : 'Seu par'}`))];
-        return par(`${textoDo(x)}, ${data(minha.em)}`, minha.texto ?? `Você marcou ${minha.n ?? 0}.`);
-      }));
-      secao('Frases que você trouxe', e.casal.frases.filter((f) => f.de === q && !grupo(f.grupo).opcional).map((f) => texto(`${data(f.em)}, ${grupo(f.grupo).nome}: “${f.texto}”`)));
+      secao('Os temas de vocês dois hoje', [{ tipo: 'niveis', itens: temas.flatMap((g) => {
+        const v = visaoDoGrupo(e, g.id, agora);
+        if (v.situacao === 'comecar') return [];
+        const caminho = naJanela(medidasDe(e, g.id), desde);
+        const minha = p.parece?.[g.id];
+        return [{ nome: g.nome, nivel: v.rotulo, passo: v.passo, de: caminho.findLast((m) => m.passo !== v.passo)?.passo, data: v.em ? data(v.em) : undefined, parece: minha && PARECE[minha.valor] }];
+      }) }]);
+      if (e.casal.inicioJuntos) secao(DIAS.nome, [cartoes([{ texto: DIAS.desde(paraTela(e.casal.inicioJuntos)), tom: 'sol' }])]);
+      const feitos = nosDias(e.casal.pedidos.filter((x) => x.tipo === 'tarefa' && x.situacao === 'aceito'));
+      combinados = feitos.length;
+      secao('Combinados', [cartoes(feitos.map((x) => ({ alto: data(x.em), texto: x.texto, tom: 'ceu' })))]);
+      const minhas = nosDias(e.casal.juntos.flatMap((x) => (x.partes[q] ? [{ x, em: x.partes[q].em, minha: x.partes[q] }] : [])));
+      secao('Um tempo para vocês, a sua parte', [
+        { tipo: 'perguntas', itens: minhas.flatMap(({ x, em, minha }) => (x.tipo === 'pergunta' ? [{ pergunta: textoDo(x), resposta: minha.texto ?? '', data: data(em) }] : [])) },
+        cartoes(minhas.flatMap(({ x, em, minha }) => (x.tipo === 'cartao' ? [{ alto: data(em), texto: textoDo(x), baixo: `Você marcou ${minha.n ?? 0}`, tom: 'sol' as const }] : []))),
+        ...minhas.flatMap(({ x, em, minha }): Bloco[] => (x.tipo === 'jogo' ? [{ tipo: 'jogo', nome: `Quem de nós dois? ${RODADAS[x.tema].nome}`, data: data(em), cartas: (minha.cartas ?? []).map((c, i) => ({ texto: RODADAS[x.tema].cartas[i], escolha: c === 2 ? 2 : (c === 0) === (q === 'A') ? 0 : 1 })) }] : [])),
+      ]);
+      const levadas = nosDias(e.casal.frases.filter((f) => f.de === q && !grupo(f.grupo).opcional));
+      frases = levadas.length;
+      secao('Frases que você trouxe', [cartoes(levadas.map((f) => ({ alto: `${data(f.em)} · ${grupo(f.grupo).nome}`, texto: `“${f.texto}”`, tom: 'sol' })))]);
     }
   }
 
-  const rodada = (g: number, x: Rodada): Trecho[] => [
-    { tipo: 'sub', texto: `${grupo(g).nome}, ${data(x.fim!)}` },
-    ...(x.pulada ? [texto('Você preferiu não responder este tema.')] : grupo(g).perguntas.filter((k) => !k.seguranca).flatMap((k) => {
+  const rodada = (g: number, x: Rodada): Bloco[] => [
+    { tipo: 'tema', nome: grupo(g).nome, data: data(x.fim!) },
+    x.pulada ? cartoes([{ texto: 'Você preferiu não responder este tema.' }]) : { tipo: 'perguntas', itens: grupo(g).perguntas.filter((k) => !k.seguranca).map((k) => {
       const [era, nova] = [x.respostas[k.id], x.revistas[k.id]];
-      const l = par(k.tela, resposta(k.cenas, era));
-      if (nova === undefined) return l;
-      if (x.marcadas?.includes(k.id)) return [...l, { tipo: 'pequeno' as const, texto: `Pergunta nova: ${RETOMADA[k.id].tela}` }, texto(RETOMADA[k.id].cenas[nova])];
-      return nova === era?.cena ? l : [...l, { tipo: 'pequeno' as const, texto: 'Depois você mudou para:' }, texto(k.cenas[nova])];
-    })),
+      const nela = { pergunta: k.tela, resposta: resposta(k.cenas, era) };
+      if (nova === undefined) return nela;
+      if (x.marcadas?.includes(k.id)) return { ...nela, mudou: { rotulo: 'Pergunta nova', pergunta: RETOMADA[k.id].tela, resposta: RETOMADA[k.id].cenas[nova] } };
+      return nova === era?.cena ? nela : { ...nela, mudou: { rotulo: 'Depois você mudou para', resposta: k.cenas[nova] } };
+    }) },
   ];
-  secao('Suas respostas', temas.flatMap((g) => (p.grupos[g.id]?.rodadas ?? []).filter((x) => x.fim).flatMap((x) => rodada(g.id, x))));
+  const prontas = temas.map((g) => ({ g: g.id, l: (p.grupos[g.id]?.rodadas ?? []).filter((x) => x.fim && Math.max(x.fim, x.revisadoEm ?? 0) >= desde) }));
+  secao('Suas respostas', prontas.flatMap(({ g, l }) => l.flatMap((x) => rodada(g, x))));
 
-  secao('Seus sonhos e desejos', p.desejos.map((d) => texto(`${data(d.em)}: ${d.texto} (${SITUACAO[d.situacao]})`)));
-  secao('Suas frases guardadas', p.guardados.map((x) => texto(`${data(x.em)}: ${x.texto}`)));
-  secao(OLHAR.nome, (p.olhares ?? []).flatMap((m) => {
+  const [sonhos, guardados, olhares] = [nosDias(p.desejos), nosDias(p.guardados), nosDias(p.olhares ?? [])];
+  secao('Seus sonhos e desejos', [cartoes(sonhos.map((d) => ({ alto: data(d.em), texto: d.texto, baixo: SITUACAO[d.situacao], tom: 'sol' })))]);
+  secao('Suas frases guardadas', [cartoes(guardados.map((x) => ({ alto: data(x.em), texto: x.texto, tom: 'ceu' })))]);
+  secao(OLHAR.nome, olhares.flatMap((m): Bloco[] => {
     const t = OLHAR.tipos[tipoDe(m)];
-    return [{ tipo: 'sub' as const, texto: `${t.nome}, ${data(m.em)}` }, ...m.textos.flatMap((x, i) => (x.trim() ? par(t.perguntas[i], x) : []))];
+    return [{ tipo: 'tema', nome: t.nome, data: data(m.em) }, { tipo: 'perguntas', itens: m.textos.flatMap((x, i) => (x.trim() ? [{ pergunta: t.perguntas[i], resposta: x }] : [])) }];
   }));
-  secao('Seus lembretes', p.lembretes.filter((l) => l.origem !== 'par').map((l) => texto(`${data(l.quando)}, ${hora(l.quando)}: ${l.texto}${l.feito ? ' (feito)' : ''}`)));
+  const lembretes = p.lembretes.filter((l) => l.origem !== 'par' && l.quando >= desde).sort((a, b) => b.quando - a.quando);
+  secao('Seus lembretes', [cartoes(lembretes.map((l) => ({ alto: `${data(l.quando)}, ${hora(l.quando)}`, texto: l.texto, baixo: l.feito ? 'Feito' : undefined })))]);
 
-  const dias = new Map<string, string[]>();
-  for (const m of p.momentos) if (m.valor === 'sol' || m.valor === 'nuvem') dias.set(data(m.em), [...(dias.get(data(m.em)) ?? []), `${m.valor} às ${hora(m.em)}`]);
-  secao('Seu sol e nuvem', [...dias].map(([d, x]) => texto(`${d}: ${x.join(', ')}`)));
-  const meses = new Map<string, Record<'sol' | 'nuvem' | 'empate', number[]>>();
-  for (const [dia, v] of Object.entries(p.ano ?? {}).sort()) {
-    const [a, m, d] = dia.split('-').map(Number);
-    const nome = `${MES[m - 1]} de ${a}`;
-    if (!meses.has(nome)) meses.set(nome, { sol: [], nuvem: [], empate: [] });
-    meses.get(nome)![v].push(d);
-  }
-  secao('Meu ano', [...meses].flatMap(([nome, x]) => par(nome, [['Sol', x.sol], ['Nuvem', x.nuvem], [ANO.empate, x.empate]].filter(([, d]) => d.length).map(([n, d]) => `${n}: ${(d as number[]).join(', ')}`).join('. '))));
+  // Um dia de cada vez: com a hora enquanto ela está guardada, e depois só com o resultado do dia.
+  const dias = quadroDoAno(p, agora).filter((d) => d.em >= desde);
+  const marcas = dias.flatMap((d) => d.marcas);
+  const comMarca = dias.filter((d) => d.valor);
+  const conta = (v: Marca) => marcas.filter((m) => m.valor === v).length;
+  const meses = new Map<string, Date>();
+  for (const d of comMarca) { const x = new Date(d.em); meses.set(`${MES[x.getMonth()]} de ${x.getFullYear()}`, new Date(x.getFullYear(), x.getMonth(), 1)); }
+  const valorDe = new Map(dias.map((d) => [d.em, d.valor]));
+  if (comMarca.length) secao('Seu sol e nuvem', [
+    ...(marcas.length ? [{ tipo: 'solENuvem' as const, sol: conta('sol'), nuvem: conta('nuvem') }] : []),
+    { tipo: 'meses', itens: [...meses].map(([nome, d]) => ({ nome, comeca: d.getDay(), dias: Array.from({ length: new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() }, (_, i) => {
+      const em = new Date(d.getFullYear(), d.getMonth(), i + 1).getTime();
+      return { valor: valorDe.get(em), dentro: valorDe.has(em) };
+    }) })) },
+    { tipo: 'horas', itens: dias.filter((d) => d.marcas.length).reverse().map((d) => ({ dia: data(d.em).slice(0, -5), marcas: d.marcas.map((m) => ({ valor: m.valor, hora: hora(m.em) })) })) },
+  ]);
 
   if (tudo) {
-    secao(`Suas conversas com ${NOME_IA}`, temas.flatMap((g) => {
+    secao(`Suas conversas com ${NOME_IA}`, temas.flatMap((g): Bloco[] => {
       const c = p.conversas[g.id];
-      return c?.falas.length ? [{ tipo: 'sub' as const, texto: `${g.nome}, ${data(c.em)}` }, ...c.falas.map((f) => texto(`${f.de === 'app' ? NOME_IA : 'Você'}: ${f.texto}`))] : [];
+      return c?.falas.length ? [{ tipo: 'tema', nome: g.nome, data: data(c.em) }, cartoes(c.falas.map((f) => ({ alto: f.de === 'app' ? `${NOME_IA}, a IA do app` : 'Você', texto: f.texto, tom: f.de === 'app' ? 'ceu' : 'sol' })))] : [];
     }));
-    secao('Como você vê um resultado', temas.filter((g) => p.visoes?.[g.id]).map((g) => texto(`${g.nome}, ${data(p.visoes![g.id].em)}: ${p.visoes![g.id].texto}`)));
+    secao('Como você vê um resultado', [cartoes(temas.flatMap((g) => (p.visoes?.[g.id] ? [{ alto: `${g.nome}, ${data(p.visoes[g.id].em)}`, texto: p.visoes[g.id].texto }] : [])))]);
   }
-  return r.length ? r : [texto(DADOS.vazio)];
+  return { secoes, temas: prontas.filter((x) => x.l.length).length, escritos: sonhos.length + guardados.length + olhares.length + frases, marcas: marcas.length || comMarca.length, combinados };
 }

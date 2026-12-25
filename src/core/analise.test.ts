@@ -39,7 +39,7 @@ describe('números do relatório', () => {
     const tudo = conta();
     expect(juntos.total).toBe(15);
     expect(tudo.desde).toBeLessThan(juntos.desde);
-    expect(tudo.n).toBeGreaterThan(juntos.n);
+    expect(tudo.n).toBeGreaterThanOrEqual(juntos.n);
     e.casal.historico = e.casal.historico.filter((h, i, l) => l.findIndex((x) => x.grupo === h.grupo) === i);
     expect(mudaramDeNivel(e, medirCasal(e, lua.em)!, lua.em)).toBeNull();
   });

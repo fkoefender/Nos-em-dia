@@ -5,12 +5,20 @@ export const DADOS = {
   nome: 'Gerar PDF dos seus dados',
   arquivo: 'meus-dados.pdf',
   curto: 'Um arquivo com o que você guardou',
-  serve: 'Um arquivo para você guardar onde quiser, com o que é seu no app. É grátis, em qualquer plano.',
-  entra: ['Suas respostas em cada tema, com a data', 'Seus sonhos, frases, lembretes e momentos escritos', 'Seu sol e nuvem', 'O que vocês dois já veem: níveis e combinados'],
-  tituloEntra: 'O que entra',
-  tituloFora: 'O que não entra',
-  par: 'Nada que seu par respondeu ou escreveu para você entra no arquivo.',
-  fora: `Respostas de segurança e de Carinho e intimidade não entram aqui, nem as conversas com ${NOME_IA} e as contestações. Você pode pedir a cópia completa em Ajuda.`,
+  serve: 'Um arquivo com os quadros do app, para você guardar onde quiser. É grátis, em qualquer plano.',
+  /** O nome diz quantos dias aparecem, para ninguém achar que o arquivo traz tudo. */
+  ultimos: (dias: number | null) => (dias === null ? 'Desde o começo' : `Últimos ${dias} dias`),
+  titulo: (dias: number | null) => (dias === null ? 'Seus dados desde o começo' : `Seus últimos ${dias} dias`),
+  noPlano: (dias: number | null, plano: string | undefined) => `${plano ? `No plano ${plano}, o PDF` : 'O PDF'} mostra ${dias === null ? 'desde o começo' : `os últimos ${dias} dias`}. O plano não apaga nada: o que é seu continua em Meus dados, na aba Você.`,
+  semNada: 'Nada nestes dias',
+  quadros: { respostas: 'Suas respostas', escritos: 'Seus escritos', solENuvem: 'Sol e nuvem', casal: 'Níveis e combinados' },
+  conta: { temas: (n: number) => `${n} ${n === 1 ? 'tema' : 'temas'}`, escritos: (n: number) => `${n} ${n === 1 ? 'texto' : 'textos'}`, marcas: (n: number) => `${n} ${n === 1 ? 'marca' : 'marcas'}`, casal: (n: number) => `Os níveis de hoje${n ? ` e ${n} ${n === 1 ? 'combinado' : 'combinados'}` : ''}` },
+  /** No alto do PDF, embaixo de cada número. */
+  numeros: { temas: (n: number) => (n === 1 ? 'tema respondido' : 'temas respondidos'), escritos: (n: number) => (n === 1 ? 'texto seu' : 'textos seus'), marcas: (n: number) => (n === 1 ? 'marca de sol e nuvem' : 'marcas de sol e nuvem'), combinados: (n: number) => (n === 1 ? 'combinado' : 'combinados') },
+  tituloFora: 'Fica fora do arquivo',
+  fora: `O que seu par respondeu ou escreveu para você, respostas de segurança e de Carinho e intimidade, conversas com ${NOME_IA} e contestações.`,
+  pedir: 'A cópia completa dos seus dados, sem limite de dias, é grátis. Para pedir, abra Ajuda no app.',
+  querCopia: 'Quero a cópia completa, grátis',
   /** Em Meus dados, onde as conversas aparecem. */
   foraDaTela: 'Respostas de segurança e de Carinho e intimidade não aparecem aqui. Você pode pedir a cópia completa em Ajuda.',
   aviso: 'Depois de salvo, o arquivo sai da proteção do app. Quem abrir lê tudo. Se alguém mexe no seu celular ou nas suas contas, pense antes onde guardar.',
@@ -20,14 +28,13 @@ export const DADOS = {
   naoSalvou: 'O arquivo não foi salvo.',
   semSenha: 'Para gerar o PDF, desbloqueie o celular.',
   desbloquear: 'Gerar o PDF dos seus dados',
-  titulo: 'Seus dados no Nós em Dia',
   rodape: 'Este é um registro do que você marcou no app. Não é laudo nem avaliação psicológica.',
   vazio: 'Você ainda não guardou nada.',
   /** Em Ajuda. */
   copia: {
     titulo: 'Cópia completa dos seus dados',
-    detalhe: 'Tudo o que o app guarda sobre você, inclusive o que não entra no PDF.',
-    como: 'O pedido é grátis, e a resposta chega em até 15 dias.',
+    detalhe: 'Tudo o que o app guarda sobre você, sem limite de dias, inclusive o que não entra no PDF.',
+    como: 'O pedido é grátis em qualquer plano, e a resposta chega em até 15 dias.',
     semContato: 'Nesta versão de teste, o contato para pedir ainda não foi definido.',
   },
 };

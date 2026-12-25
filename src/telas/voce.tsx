@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
@@ -6,13 +6,14 @@ import { ACEITE, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, GESTO
 import { DADOS } from '../content/dados';
 import { PREENCHI } from '../content/juntos';
 import * as A from '../core/acoes';
-import { meusDados } from '../core/meusDados';
-import { montarPdf, type Trecho } from '../core/pdf';
+import { desdeQuando, meusDados } from '../core/meusDados';
+import { montarPdf } from '../core/pdf';
+import { letrasDoApp } from '../nativo/letras';
 import { entregarPdf, limparPdf } from '../nativo/pdf';
 import { GRUPOS } from '../content/grupos';
 import { NAO_DISPONIVEL, suspenso, visaoDoGrupo } from '../core/casal';
 import { querPrevisao, retratoParaVer } from '../core/previsao';
-import { planoDoCasal } from '../core/assinatura';
+import { diasDoPlano, planoDoCasal } from '../core/assinatura';
 import { config } from '../core/config';
 import { contarAcao } from '../core/preencher';
 import type { Estado, Gesto, Lembrete } from '../core/tipos';
@@ -20,13 +21,15 @@ import { fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { porNoCalendario, temCalendario } from '../nativo/calendario';
 import { fixarWidget, podeFixar, temWidget } from '../nativo/widget';
-import { Bloco, Botao, Campo, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Circulos, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Cadeado } from '../ui/fechado';
 import { DiaEHora, Opcao } from '../ui/lembrar';
 import { EscolhasDeJuntos } from '../ui/avisosJuntos';
+import { QuadrosDosDados } from '../ui/dados';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import type { Rotas } from '../ui/rotas';
-import { diaHora, diaMes, horaCurta } from '../ui/tempo';
+import { diaHora, diaMes, horaCurta, periodo } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { AceiteIA } from './limite';
 
@@ -178,32 +181,76 @@ function NossoVinculo() {
   );
 }
 
-const TIPO_DO_TRECHO = { secao: 'titulo', sub: 'sub', forte: 'forte', texto: undefined, pequeno: 'pequeno' } as const;
-function Trechos({ l }: { l: Trecho[] }) {
-  return <View style={{ gap: 6 }}>{l.map((x, i) => <T key={i} tipo={TIPO_DO_TRECHO[x.tipo]} style={x.tipo === 'secao' ? { marginTop: 18 } : x.tipo === 'sub' || x.tipo === 'forte' ? { marginTop: 6 } : undefined}>{x.texto}</T>)}</View>;
-}
+const Desenhado = ({ d }: { d: string }) => (
+  <Svg width={34} height={34} viewBox="0 0 24 24">
+    <Path d={d} stroke={cor.tinta} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
 
 function GerarPdf() {
+  const nav = useNavigation();
   const { e, eu, agora } = useLoja();
   const [recado, setRecado] = useState('');
   const [gerando, setGerando] = useState(false);
+  const dias = diasDoPlano(e, agora);
+  const desde = desdeQuando(dias, agora);
+  const plano = planoDoCasal(e, agora);
+  const noPlano = DADOS.noPlano(dias, plano ? config.assinatura.planos.find((x) => x.id === plano.plano)!.nome : undefined);
+  const dados = useMemo(() => meusDados(e, eu, agora, { desde }), [e, eu, agora, desde]);
+  const mostra = `${DADOS.ultimos(dias)}${dias === null ? '' : `: ${periodo(desde, agora)}`}`;
   const gerar = async () => {
     setGerando(true);
     setRecado('');
-    setRecado(await entregarPdf(() => montarPdf({ titulo: DADOS.titulo, sob: `Gerado em ${diaMes(agora)} de ${new Date(agora).getFullYear()}`, rodape: DADOS.rodape, trechos: [{ tipo: 'pequeno', texto: `${DADOS.par} ${DADOS.fora}` }, ...meusDados(e, eu, agora)] })));
+    const letras = await letrasDoApp();
+    const { numeros } = DADOS;
+    setRecado(await entregarPdf(() => montarPdf({
+      titulo: DADOS.titulo(dias),
+      sob: `Nós em Dia, ${diaMes(agora)} de ${new Date(agora).getFullYear()}`,
+      dias: mostra,
+      numeros: ([[dados.temas, numeros.temas], [dados.escritos, numeros.escritos], [dados.marcas, numeros.marcas], [dados.combinados, numeros.combinados]] as const).flatMap(([n, nome]) => (n ? [[n, nome(n)] as [number, string]] : [])),
+      recado: `${noPlano} ${DADOS.tituloFora}: ${DADOS.fora[0].toLowerCase()}${DADOS.fora.slice(1)} ${DADOS.pedir}`,
+      rodape: DADOS.rodape,
+      blocos: dados.secoes.length ? dados.secoes.flatMap((s) => [{ tipo: 'secao' as const, texto: s.nome }, ...s.blocos]) : [{ tipo: 'cartoes', itens: [{ texto: DADOS.vazio }] }],
+    }, letras)));
     setGerando(false);
   };
+  const { quadros, conta } = DADOS;
+  const semNada = (n: number, texto: (n: number) => string) => (n ? texto(n) : DADOS.semNada);
+  const itens: [string, string, string, ReactNode][] = [
+    [quadros.respostas, semNada(dados.temas, conta.temas), cor.ceuClaro, <Desenhado key="r" d="M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5" />],
+    [quadros.escritos, semNada(dados.escritos, conta.escritos), cor.solClaro, <Desenhado key="e" d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />],
+    [quadros.solENuvem, semNada(dados.marcas, conta.marcas), cor.solClaro, <View key="s" style={{ flexDirection: 'row' }}><Sol t={34} /><Nuvem t={34} /></View>],
+    [quadros.casal, !e.casal.ativo ? DADOS.semNada : suspenso(e) ? NAO_DISPONIVEL : conta.casal(dados.combinados), cor.ceuClaro, <Circulos key="c" visao={{ situacao: 'nivel', passo: 'alinhados' }} largura={58} />],
+  ];
   return (
     <>
       <T>{DADOS.serve}</T>
-      <T tipo="sub">{DADOS.tituloEntra}</T>
-      {DADOS.entra.map((x) => <T key={x}>• {x}</T>)}
-      <T tipo="sub">{DADOS.tituloFora}</T>
-      <T>{DADOS.par}</T>
-      <T>{DADOS.fora}</T>
+      <Bloco fundo={cor.sol}>
+        <T tipo="titulo">{DADOS.ultimos(dias)}</T>
+        {dias === null ? null : <T tipo="forte">{periodo(desde, agora)}</T>}
+        <T>{noPlano}</T>
+      </Bloco>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {itens.map(([nome, quanto, tom, desenho]) => (
+          <View key={nome} accessible style={{ flexGrow: 1, flexBasis: '45%', gap: 4, borderRadius: 20, padding: 16, backgroundColor: tom }}>
+            <View style={{ height: 38, justifyContent: 'center', alignItems: 'flex-start' }}>{desenho}</View>
+            <T tipo="forte">{nome}</T>
+            <T tipo="pequeno">{quanto}</T>
+          </View>
+        ))}
+      </View>
+      <Bloco>
+        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <Cadeado />
+          <T tipo="forte" style={{ flex: 1 }}>{DADOS.tituloFora}</T>
+        </View>
+        <T tipo="pequeno">{DADOS.fora}</T>
+      </Bloco>
       <Bloco fundo={cor.solClaro}><T tipo="forte">{DADOS.aviso}</T></Bloco>
       <Botao texto={DADOS.gerar} desligado={gerando} onPress={() => void gerar()} />
       {recado ? <T style={{ textAlign: 'center' }}>{recado}</T> : null}
+      {/* A cópia sem limite fica ao lado do PDF, com o mesmo tamanho: o acesso aos próprios dados não depende de plano. */}
+      <Botao jeito="contorno" sigiloso texto={DADOS.querCopia} onPress={() => nav.navigate('Contatos', { copia: true })} />
     </>
   );
 }
@@ -221,7 +268,7 @@ function MeusDados() {
       {copia ? (
         <>
           <T tipo="pequeno">{DADOS.foraDaTela}</T>
-          <Trechos l={meusDados(e, eu, agora, true)} />
+          <QuadrosDosDados secoes={meusDados(e, eu, agora, { tudo: true }).secoes} />
           <Botao jeito="contorno" texto={tecnico ? 'Esconder os registros de uso' : 'Ver os registros de uso'} onPress={() => setTecnico(!tecnico)} />
         </>
       ) : null}

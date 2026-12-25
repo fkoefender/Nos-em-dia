@@ -14,23 +14,33 @@ import { Toque } from './toque';
 
 const SEM_LEMBRAR: Lembrar = { avisar: false, calendario: false, dia: 1, hora: 18, semanal: false };
 
-export function Opcao({ marcado, t, f, caixa }: { marcado: boolean; t: string; f: () => void; caixa?: boolean }) {
+export function Opcao({ marcado, t, f, caixa, cima, igual }: { marcado: boolean; t: string; f: () => void; caixa?: boolean; /** Uma linha pequena em cima, como o dia da semana. */ cima?: string; /** Divide a fileira em partes iguais, em vez de ter a largura do texto. */ igual?: boolean }) {
   return (
-    <Toque accessibilityRole={caixa ? 'checkbox' : 'radio'} aria-checked={marcado} onPress={f} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: marcado ? cor.tinta : cor.linha, backgroundColor: marcado ? cor.solClaro : cor.branco }}>
-      <T tipo="forte" style={{ fontSize: 15 }}>{t}</T>
+    <Toque accessibilityRole={caixa ? 'checkbox' : 'radio'} aria-checked={marcado} accessibilityLabel={cima && `${cima}, ${t}`} onPress={f} style={{ minHeight: cima ? 54 : 44, justifyContent: 'center', borderRadius: cima ? 16 : 22, borderWidth: 1.5, borderColor: marcado ? cor.tinta : cor.linha, backgroundColor: marcado ? cor.solClaro : cor.branco, ...(igual ? { flex: 1, alignItems: 'center' } : { paddingHorizontal: 14 }) }}>
+      {cima ? <T tipo="pequeno" style={{ fontSize: 12.5, lineHeight: 17, color: marcado ? cor.tinta : cor.texto2 }}>{cima}</T> : null}
+      <T tipo="forte" style={{ fontSize: 15, lineHeight: 21 }}>{t}</T>
     </Toque>
   );
 }
 
+const DIAS_PARA_ESCOLHER = [[1, 2, 3, 4], [5, 6, 7]];
+/** Cada fileira ocupa a largura toda, em partes iguais. */
 export function DiaEHora({ dia, hora, mudar }: { dia: number; hora: number; mudar: (dia: number, hora: number) => void }) {
   const { agora } = useLoja();
   return (
     <>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {[1, 2, 3, 4, 5, 6, 7].map((d) => <Opcao key={d} marcado={dia === d} t={d === 1 ? 'Amanhã' : diaHora(A.quandoLembrar({ dia: d, hora }, agora)).split(' às')[0]} f={() => mudar(d, hora)} />)}
+      <View style={{ gap: 6 }}>
+        {DIAS_PARA_ESCOLHER.map((fila) => (
+          <View key={fila[0]} style={{ flexDirection: 'row', gap: 6 }}>
+            {fila.map((d) => {
+              const [semana, data] = diaHora(A.quandoLembrar({ dia: d, hora }, agora)).split(' às')[0].split(', ');
+              return <Opcao key={d} igual marcado={dia === d} cima={d === 1 ? 'Amanhã' : semana} t={data} f={() => mudar(d, hora)} />;
+            })}
+          </View>
+        ))}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {[8, 12, 18, 20].map((h) => <Opcao key={h} marcado={hora === h} t={`${h}h`} f={() => mudar(dia, h)} />)}
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {[8, 12, 18, 20].map((h) => <Opcao key={h} igual marcado={hora === h} t={`${h}h`} f={() => mudar(dia, h)} />)}
       </View>
     </>
   );

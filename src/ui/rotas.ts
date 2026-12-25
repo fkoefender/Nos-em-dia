@@ -26,7 +26,7 @@ export type Rotas = {
   Lembretes: { texto?: string };
   /** Quanto a pessoa já preencheu, e o que ficou pela metade. Só dela. */
   Preenchi: undefined;
-  Contatos: undefined;
+  Contatos: { /** Já abre na cópia completa dos dados. */ copia?: boolean } | undefined;
   Ativar: { passo?: 2 } | undefined;
   /** `inicio`: logo depois do cadastro, sem seta de voltar. */
   Configurar: { inicio?: boolean } | undefined;

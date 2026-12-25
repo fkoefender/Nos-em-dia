@@ -38,12 +38,14 @@ export function limitesJuntos(e: Estado, agora: number): { jogo: number; pergunt
 }
 /** Todos os dias desde o primeiro retrato do casal. */
 const desdeOComeco = (e: Estado, agora: number) => Math.max(config.assinatura.historicoGratisDias, Math.ceil((agora - Math.min(agora, ...e.casal.historico.map((h) => h.em))) / DIA));
-/** Quantos dias os gráficos e a comparação mostram. O plano muda só o que aparece: nenhuma medição é apagada. */
-export function diasDeHistorico(e: Estado, agora: number): number {
+/** Os dias do plano. `null`: tudo, desde o começo. */
+export function diasDoPlano(e: Estado, agora: number): number | null {
   const a = planoDoCasal(e, agora);
-  if (a) return planos().find((x) => x.id === a.plano)!.historicoDias ?? desdeOComeco(e, agora);
+  if (a) return planos().find((x) => x.id === a.plano)!.historicoDias;
   return precisaAssinar(e, agora) ? config.assinatura.historicoDepoisDias : config.assinatura.historicoGratisDias;
 }
+/** Quantos dias os gráficos e a comparação mostram. O plano muda só o que aparece: nenhuma medição é apagada. */
+export const diasDeHistorico = (e: Estado, agora: number): number => diasDoPlano(e, agora) ?? desdeOComeco(e, agora);
 
 /**
  * As medições da janela. A primeira delas traz também o ponto de onde a bolinha saiu, mesmo que ele seja mais antigo;

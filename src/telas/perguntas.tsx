@@ -167,7 +167,7 @@ export function Contatos() {
   const { e, eu, fazer } = useLoja();
   const pausado = e.casal.pausas.includes(eu);
   const [regra, setRegra] = useState(false);
-  const [copia, setCopia] = useState(false);
+  const [copia, setCopia] = useState(!!useRoute<RouteProp<Rotas, 'Contatos'>>().params?.copia);
   return (
     <Tela voltar titulo="Ajuda">
       <View>
