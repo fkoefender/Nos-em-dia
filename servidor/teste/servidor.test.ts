@@ -41,7 +41,7 @@ beforeAll(async () => {
   await s.preparar();
 });
 beforeEach(async () => {
-  for (const t of ['contas', 'casais', 'percursos', 'convites', 'aceites', 'acessos', 'totais', 'servidor', 'quedas', 'denuncias']) await pg.query(`delete from ${t}`);
+  for (const t of ['contas', 'casais', 'percursos', 'convites', 'aceites', 'acessos', 'totais', 'servidor', 'quedas', 'denuncias', 'copias']) await pg.query(`delete from ${t}`);
   agora = Date.UTC(2027, 0, 10, 15);
   respostas = [];
   recebido = [];
@@ -652,8 +652,41 @@ describe('exigências do Google Play', () => {
       expect(await denunciar({ fala: 'Uma fala', motivo: 'conselho' })).toBe(200);
       expect(await denunciar({ fala: 'Uma fala', motivo: 'toString' })).toBe(400);
       expect((await fetch(`${base}/v1/ver`)).status).toBe(401);
+      const mandar = (rota: string, dados: unknown) => fetch(`${base}${rota}`, { method: 'POST', headers: { authorization: `Bearer ${chave}` }, body: JSON.stringify(dados) }).then((x) => x.status);
+      expect(await mandar('/v1/copia', { contato: 'pessoa@exemplo.com' })).toBe(200);
+      expect(await mandar('/v1/copia', { contato: 'sem arroba' })).toBe(400);
+      expect(await mandar('/v1/falha', { tela: 'Casa', tipo: 'TypeError', versao: '0.1.0' })).toBe(200);
+      expect(await mandar('/v1/falha', { tela: 'Casa', tipo: 'o que eu escrevi aqui', versao: '0.1.0' })).toBe(400);
+      const { rows: totais } = await pg.query("select nome from totais where nome like 'falha:%'");
+      expect(totais).toEqual([{ nome: 'falha:0.1.0:Casa:TypeError' }]);
     } finally {
       http.close();
     }
+  });
+});
+
+describe('acesso e cópia dos dados', () => {
+  it('a chave nova encerra a velha só quando é usada', async () => {
+    const { chave } = await s.entrar();
+    const conta = await s.reconhecer(chave);
+    const nova = (await s.renovar(conta)).chave;
+    // A resposta podia ter se perdido no caminho: a velha ainda abre.
+    expect((await s.reconhecer(chave)).id).toBe(conta.id);
+    expect((await s.reconhecer(nova)).id).toBe(conta.id);
+    await expect(s.reconhecer(chave)).rejects.toThrow();
+    expect((await s.reconhecer(nova)).id).toBe(conta.id);
+  });
+  it('o pedido da cópia guarda o e-mail cifrado, um por conta, e some com a conta', async () => {
+    const conta = await s.reconhecer((await s.entrar()).chave);
+    const guardados = async () => (await pg.query<{ contato: string }>('select contato from copias')).rows;
+    await s.pedirCopia(conta, 'um@exemplo.com');
+    await s.pedirCopia(conta, 'dois@exemplo.com');
+    expect(await guardados()).toHaveLength(1);
+    expect(JSON.stringify(await guardados())).not.toContain('exemplo');
+    await s.pedirCopia(conta, null);
+    expect(await guardados()).toEqual([]);
+    await s.pedirCopia(conta, 'tres@exemplo.com');
+    await s.apagar(conta);
+    expect(await guardados()).toEqual([]);
   });
 });

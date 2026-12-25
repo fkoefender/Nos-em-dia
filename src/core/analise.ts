@@ -12,15 +12,10 @@ import type { Estado, Passo, Pessoa } from './tipos';
  * para um percentual não servir de pista sobre o que o par respondeu.
  */
 
-/** Percentuais inteiros que somam 100: quem perdeu mais no arredondamento recebe o ponto que falta. */
+/** Percentuais inteiros. Quantidades iguais mostram sempre o mesmo número (decisão do produto, 25/12/2026), mesmo que a soma dê 99 ou 101. */
 export function percentuais(l: number[]): number[] {
   const total = l.reduce((a, b) => a + b, 0);
-  if (!total) return l.map(() => 0);
-  const exatos = l.map((n) => (n / total) * 100);
-  const saida = exatos.map(Math.floor);
-  const falta = 100 - saida.reduce((a, b) => a + b, 0);
-  [...exatos.keys()].sort((a, b) => exatos[b] - saida[b] - (exatos[a] - saida[a]) || a - b).slice(0, falta).forEach((i) => saida[i]++);
-  return saida;
+  return l.map((n) => (total ? Math.round((n / total) * 100) : 0));
 }
 
 /** Os 15 temas em cinco áreas, só para somar. Os nomes não aparecem nas perguntas. */

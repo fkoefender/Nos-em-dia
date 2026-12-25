@@ -10,6 +10,8 @@ import type { Estado } from './tipos';
 const HORA = 3_600_000;
 const T0 = Date.UTC(2026, 0, 10, 12);
 const casal = () => A.casalDeExemplo(T0);
+/** Assina depois dos dias grátis: durante eles, o plano espera. */
+const assinarDepois = (e: Estado, plano: Parameters<typeof assinar>[2]) => { e.casal.comecou = T0 - 30 * DIA; assinar(e, 'A', plano, 'mes', T0); };
 /** Uma conversa inteira, que conta no total. */
 const inteira = (e: Estado, id: string, em: number, credito = false) => {
   const r = comecarConversa(e, 'A', 'separada', id, em, credito);
@@ -20,27 +22,27 @@ const inteira = (e: Estado, id: string, em: number, credito = false) => {
 describe('limite das conversas com IA', () => {
   it('espera 5 horas entre conversas e volta sem crédito', () => {
     const e = casal();
-    assinar(e, 'A', 'juntos', 'mes', T0);
+    assinarDepois(e, 'juntos');
     inteira(e, 'c1', T0);
     expect(podeConversar(e, 'A', 'separada', T0 + 2 * HORA)).toEqual({ pode: false, motivo: 'intervalo', quando: T0 + 5 * HORA });
     expect(podeConversar(e, 'A', 'separada', T0 + 5 * HORA).pode).toBe(true);
   });
   it('cada pessoa e cada tipo têm a própria conta', () => {
     const e = casal();
-    assinar(e, 'A', 'essencial', 'mes', T0);
+    assinarDepois(e, 'essencial');
     inteira(e, 'c1', T0);
     expect(podeConversar(e, 'B', 'separada', T0 + HORA).pode).toBe(true);
     expect(podeConversar(e, 'A', 'aTres', T0 + HORA).pode).toBe(true);
   });
   it('fecha o total do mês do plano e abre no mês seguinte', () => {
     const e = casal();
-    assinar(e, 'A', 'essencial', 'mes', T0);
+    assinarDepois(e, 'essencial');
     inteira(e, 'c1', T0);
     inteira(e, 'c2', T0 + DIA);
     const vez = podeConversar(e, 'A', 'separada', T0 + 3 * DIA);
     expect(vez).toEqual({ pode: false, motivo: 'total', quando: Date.UTC(2026, 1, 10, 12) });
   });
-  it('assinar nos dias grátis nunca diminui as conversas', () => {
+  it('assinar nos dias grátis não muda nada até eles acabarem, e aí o plano abre as suas', () => {
     const e = casal();
     e.casal.comecou = T0;
     e.pessoas.A.semanaExtra = { dias: 7 };
@@ -49,7 +51,10 @@ describe('limite das conversas com IA', () => {
     inteira(e, 'c2', T0 + 6 * HORA);
     expect(podeConversar(e, 'A', 'separada', T0 + 6 * DIA).pode).toBe(false);
     expect(podeConversar(e, 'A', 'separada', T0 + 7 * DIA).pode).toBe(true);
-    expect(podeConversar(e, 'A', 'separada', T0 + 15 * DIA).pode).toBe(false);
+    inteira(e, 'c3', T0 + 7 * DIA);
+    inteira(e, 'c4', T0 + 8 * DIA);
+    expect(podeConversar(e, 'A', 'separada', T0 + 13 * DIA).pode).toBe(false);
+    expect(podeConversar(e, 'A', 'separada', T0 + 15 * DIA).pode).toBe(true);
   });
   it('no período grátis, valem 2 a cada 7 dias; depois dele, falta um plano', () => {
     const e = casal();
@@ -69,7 +74,7 @@ describe('limite das conversas com IA', () => {
   it('quem sai só gasta uma conversa depois de 10 falas', () => {
     for (const [falas, conta] of [[9, false], [10, true]] as const) {
       const e = casal();
-      assinar(e, 'A', 'essencial', 'mes', T0);
+      assinarDepois(e, 'essencial');
       inteira(e, 'c1', T0);
       comecarConversa(e, 'A', 'separada', 'c2', T0 + DIA);
       for (let i = 0; i < falas; i++) contarFala(e, 'A', 'separada', 'c2');
@@ -83,7 +88,7 @@ describe('limite das conversas com IA', () => {
   });
   it('a conversa a três sem saldo acontece com as perguntas prontas', () => {
     const e = casal();
-    assinar(e, 'A', 'essencial', 'mes', T0);
+    assinarDepois(e, 'essencial');
     for (const q of ['A', 'B'] as const) rodar(e, q, 'permitirIA', { valor: true }, T0);
     comecarConversa(e, 'A', 'aTres', 'c1', T0);
     encerrarConversa(e, 'A', 'aTres', 'c1', 'completa', T0);
@@ -97,7 +102,7 @@ describe('limite das conversas com IA', () => {
 describe('créditos', () => {
   const comCreditos = () => {
     const e = casal();
-    assinar(e, 'A', 'juntos', 'mes', T0);
+    assinarDepois(e, 'juntos');
     comprarCreditos(e.pessoas.A, 5, 'loja1', T0);
     inteira(e, 'c0', T0);
     return e;
@@ -145,9 +150,8 @@ describe('relatórios do plano', () => {
   it('Essencial tem um por semana; Juntos tem mais 4 por mês', () => {
     for (const [plano, extras] of [['essencial', 0], ['juntos', 4]] as const) {
       const e = casal();
-      assinar(e, 'A', plano, 'mes', T0);
+      assinarDepois(e, plano);
       e.casal.relatorios = [T0];
-      e.casal.comecou = T0 - 30 * DIA;
       for (let i = 1; i <= extras; i++) {
         expect(podeRelatorio(e, T0 + i * HORA).pode).toBe(true);
         e.casal.relatorios.push(T0 + i * HORA);

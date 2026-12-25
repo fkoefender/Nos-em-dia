@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { ESCOLHER, FECHADO } from '../content/gratis';
 import { GRUPOS } from '../content/grupos';
-import { DUANIMA, ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME, SIGNIFICADO, SOL_E_NUVEM } from '../content/textos';
+import { DUANIMA, ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PARA_PENSAR, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME, SIGNIFICADO, SOL_E_NUVEM } from '../content/textos';
 import * as A from '../core/acoes';
 import { analisarCasal, analisarPessoa, EQUILIBRIOS, PASSOS, percentuais } from '../core/analise';
 import { precisaAssinar } from '../core/assinatura';
@@ -79,7 +79,7 @@ function SoMeu() {
   const nav = useNavigation();
   const solNuvem = <Linha titulo={SOL_E_NUVEM.titulo} detalhe={SOL_E_NUVEM.linha} esquerda={<Sol t={30} />} onPress={() => nav.navigate('SolNuvem')} />;
   const { e, eu, p, agora } = useLoja();
-  const m = medirPessoa(p);
+  const m = medirPessoa(p, agora);
   const proximo = useProximo();
   const proximoPasso = useProximoPasso();
   if (!m) {
@@ -96,7 +96,7 @@ function SoMeu() {
   }
   const a = analisarPessoa(p, m);
   const pct = percentuais(EQUILIBRIOS.map((q) => m.contagem[q]));
-  const { andou, mudou } = destaquesMeus(p, m);
+  const { andou, mudou } = destaquesMeus(p, m, agora);
   const cartoes: CartaoNaTela[] = [
     ...(m.extremos ? [{ id: 'extremos', nome: 'O que você sente', fundo: cor.tinta, corpo: <MaisEMenosPerto {...m.extremos} /> }] : []),
     ...(mudou ? [{ id: 'mudou', nome: 'Uma resposta que mudou', fundo: cor.solClaro, titulo: mudou.pergunta, corpo: (
@@ -108,7 +108,7 @@ function SoMeu() {
     ...(andou ? [{ id: 'andou', nome: 'O que se aproximou', fundo: cor.ceu, titulo: `Em ${andou.nome}, o que você sente passou a aparecer no que você faz`, texto: SENTIR_FAZER_ANTES[andou.antes as 'sente_mais' | 'pratica_mais'] }] : []),
     { id: 'olhar', nome: 'Olhar primeiro', fundo: cor.sol, titulo: m.foco.nome, texto: SENTIR_FAZER[m.foco.hoje] },
     // Sempre a última: depois de ver tudo, a pergunta leva à conversa.
-    { id: 'pergunta', nome: `Uma pergunta para você, sobre ${m.foco.nome}`, fundo: cor.ceuClaro, titulo: m.foco.pergunta, botao: <Botao texto={DUANIMA.conversar} onPress={() => nav.navigate('Separada', { g: m.foco.grupo, ia: true })} /> },
+    { id: 'pergunta', nome: `Uma pergunta para você, sobre ${m.foco.nome}`, fundo: cor.ceuClaro, titulo: m.foco.pergunta, texto: PARA_PENSAR.voce, botao: <Botao texto={DUANIMA.conversar} onPress={() => nav.navigate('Separada', { g: m.foco.grupo, ia: true })} /> },
   ];
   return (
     <>
@@ -176,6 +176,7 @@ function Retrato({ m, a }: { m: Medicao; a: ReturnType<typeof analisarCasal> }) 
       {a.percentual ? <T><T tipo="grande">{pct[3]}%</T>{ANALISE.titulo(a.partes[3], a.comNivel)}</T> : null}
       {a.antes ? <T>{ANALISE.antes(a.antes.total, dataCurta(a.antes.em), parte(a.antes.antes, a.antes.total), parte(a.antes.hoje, a.antes.total))}</T> : null}
       {a.comNivel ? <Contagem total={a.comNivel} linhas={([3, 2, 1, 0] as const).map((i) => ({ nome: NOME_NIVEL[PASSOS[i]], n: a.partes[i], pct: a.percentual ? pct[i] : undefined, detalhe: SIGNIFICADO[PASSOS[i]] }))} /> : null}
+      {m.temas.some((t) => t.confirmar) ? <T tipo="pequeno">{FALTA_CONFIRMAR.noRetrato(m.temas.filter((t) => t.confirmar).length)}</T> : null}
       {c.a_confirmar || c.sem ? (
         <Contagem
           total={m.temas.length}
@@ -218,6 +219,7 @@ function CartaoTema({ t }: { t: TemaMedido }) {
   const cinco = cincoNovas(e, eu, t.grupo, visaoDoGrupo(e, t.grupo, agora));
   const confirmar = !!cinco;
   const semNivel = t.situacao === 'sem_nivel';
+  const desde = t.medicoes.at(-1)?.em;
   const minha = rodadaPronta(p.grupos[t.grupo]);
   const parou = cinco === 'fazer' && !!lerCurso(p, t.grupo);
   const acao = useTirarDuvida()(t.grupo);
@@ -230,7 +232,7 @@ function CartaoTema({ t }: { t: TemaMedido }) {
       <T tipo="forte">{t.rotulo}</T>
       <GraficoNiveis medicoes={t.medicoes} agora={agora} nome={t.nome} atual={t.passo} vazio={t.rotulo} />
       {parou ? <T tipo="forte">{FALTA_CONFIRMAR.comecou}</T> : null}
-      {confirmar ? <T>{cinco === 'feita' ? (semNivel ? FALTA_CONFIRMAR.semNivelFeita : FALTA_CONFIRMAR.feita) : semNivel ? FALTA_CONFIRMAR.semNivel : FALTA_CONFIRMAR.minha}</T> : null}
+      {t.confirmar && desde ? <><T tipo="forte">Falta confirmar</T><T>{FALTA_CONFIRMAR[cinco === 'feita' ? 'mantemFeita' : cinco ? 'mantem' : 'mantemSo'](dataCurta(desde))}</T></> : confirmar ? <T>{cinco === 'feita' ? (semNivel ? FALTA_CONFIRMAR.semNivelFeita : FALTA_CONFIRMAR.feita) : semNivel ? FALTA_CONFIRMAR.semNivel : FALTA_CONFIRMAR.minha}</T> : null}
       {t.direcao ? <T tipo="pequeno">{t.direcao === 'primeira' ? PRIMEIRA_MEDICAO : fraseDoCaminho(t.direcao, t.passo!, t.medicoes.at(-2)?.passo)}{t.valeAtualizar ? ` Atualizado ${haDias(diasDesde(t.medicoes.at(-1)!.em, agora))}.` : ''}</T> : null}
       {confirmar && acao ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}
       {t.valeAtualizar && !confirmar && minha && !rodadaAberta(p.grupos[t.grupo]) && tomDosDias(diasDesde(minha.fim!, agora)) && podeResponder(e, eu, t.grupo, agora) ? <Botao texto={`Atualizar ${t.nome}`} onPress={() => nav.navigate('Perguntas', { g: t.grupo })} /> : null}
@@ -327,12 +329,15 @@ function DoCasal() {
       <>
         <Retrato m={m} a={a} />
         <T tipo="titulo">O que mudou desde o primeiro retrato</T>
-        {r.niveis.map((n) => (
-          <View key={n.grupo}>
-            <T tipo="forte">{n.nome}</T>
-            <T>{maiuscula(n.frase)}</T>
-          </View>
-        ))}
+        {m.temas.filter((t) => t.passo).map((t) => {
+          const primeiro = t.medicoes[0]?.passo;
+          return (
+            <View key={t.grupo}>
+              <T tipo="forte">{t.nome}</T>
+              <T>{primeiro && primeiro !== t.passo ? `De ${NOME_NIVEL[primeiro]} para ${NOME_NIVEL[t.passo!]}.` : `Continua em ${NOME_NIVEL[t.passo!]}.`}</T>
+            </View>
+          );
+        })}
         {e.casal.ofertaAdiada ? (
           <Botao jeito="contorno" texto="Tirar outro retrato" onPress={() => nav.navigate('Planos')} />
         ) : (
@@ -362,7 +367,7 @@ function DoCasal() {
       // No amarelo, o círculo amarelo só aparece sobre o branco.
       arte: c.tipo === 'olhar' && foco ? <View style={{ backgroundColor: cor.branco, borderRadius: 18, paddingVertical: 8, paddingHorizontal: 4 }}><Circulos visao={{ situacao: foco.situacao, passo: foco.passo }} largura={112} /></View> : undefined,
       corpo: bom ? <DesenhoDoBom t={bom} /> : undefined,
-      botao: bom ? <Botao texto="Ver como vocês chegaram aqui" leitura={`Ver como vocês chegaram aqui: ${bom.nome}`} onPress={() => nav.navigate('Grupo', { g: bom.grupo })} /> : c.tipo === 'pergunta' && foco ? <Botao texto={chamadaDoTema(foco)} leitura={`Olhar primeiro. ${chamadaDoTema(foco)}: ${foco.nome}`} onPress={() => nav.navigate(foco.situacao === 'a_confirmar' ? 'Separada' : 'Grupo', { g: foco.grupo })} /> : undefined,
+      botao: bom ? <Botao texto="Ver como vocês chegaram aqui" leitura={`Ver como vocês chegaram aqui: ${bom.nome}`} onPress={() => nav.navigate('Grupo', { g: bom.grupo })} /> : c.tipo === 'pergunta' && foco ? <Botao texto={chamadaDoTema(foco)} leitura={`Olhar primeiro. ${chamadaDoTema(foco)}: ${foco.nome}`} onPress={() => nav.navigate((foco.situacao === 'a_confirmar' || foco.confirmar) && cincoNovas(e, eu, foco.grupo, visaoDoGrupo(e, foco.grupo, agora)) === 'fazer' ? 'Separada' : 'Grupo', { g: foco.grupo })} /> : undefined,
     };
   });
   // As frases antigas ficam na História.
@@ -387,10 +392,10 @@ function DoCasal() {
       <AnaliseDoCasal a={a} />
       <Secao t="De onde cada tema veio e onde está" />
       <TodosAndando
-        temas={m.temas}
+        temas={m.temas.map((t) => ({ ...t, confirmar: visaoDoGrupo(e, t.grupo, agora).confirmar?.em }))}
         agora={agora}
         espera={(g) => { const minha = rodadaPronta(p.grupos[g]); return m.temas.find((t) => t.grupo === g)!.situacao === 'a_confirmar' ? (minha?.revisadoEm ? 'falta confirmar, você já reviu' : 'falta confirmar') : minha && !minha.pulada ? 'você já respondeu' : ''; }}
-        acao={(g) => { const s = m.temas.find((t) => t.grupo === g)!.situacao; return s === 'a_confirmar' || s === 'sem_nivel' ? tirarDuvida(g) : s === 'comecar' ? proximoPasso(g) : undefined; }}
+        acao={(g) => { const s = m.temas.find((t) => t.grupo === g)!.situacao; return s === 'a_confirmar' || s === 'sem_nivel' || s === 'nivel' ? tirarDuvida(g) : s === 'comecar' ? proximoPasso(g) : undefined; }}
         quadro={(g) => <CartaoTema t={m.temas.find((t) => t.grupo === g)!} />}
       />
       {importantes.length || !r.importantes.length ? <Secao t="Importante para nós" /> : null}

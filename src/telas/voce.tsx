@@ -2,24 +2,25 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
-import { ACEITE, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, GESTOS, LOGIN, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE, PREVISAO, SOL_E_NUVEM } from '../content/textos';
+import { AceiteCurto } from '../ui/aceite';
+import { ACEITE, ACEITE_CURTO, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, DESFAZER, GESTOS, LOGIN, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE, PREVISAO, SOL_E_NUVEM, USO } from '../content/textos';
 import { DADOS } from '../content/dados';
 import { PREENCHI } from '../content/juntos';
 import * as A from '../core/acoes';
-import { desdeQuando, meusDados } from '../core/meusDados';
+import { desdeQuando, primeiroDia, meusDados } from '../core/meusDados';
 import { montarPdf } from '../core/pdf';
 import { letrasDoApp } from '../nativo/letras';
 import { entregarPdf, limparPdf } from '../nativo/pdf';
 import { GRUPOS } from '../content/grupos';
 import { NAO_DISPONIVEL, suspenso, visaoDoGrupo } from '../core/casal';
 import { querPrevisao, retratoParaVer } from '../core/previsao';
-import { diasDoPlano, planoDoCasal } from '../core/assinatura';
+import { diasDoPlano, planoDoCasal, temPlanoPago } from '../core/assinatura';
 import { config } from '../core/config';
 import { contarAcao } from '../core/preencher';
 import type { Estado, Gesto, Lembrete } from '../core/tipos';
 import { fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
-import { TRAVA } from '../content/trava';
+import { SAIR, TRAVA } from '../content/trava';
 import { EscolhasDaTrava } from './trava';
 import { porNoCalendario, temCalendario } from '../nativo/calendario';
 import { fixarWidget, podeFixar, temWidget } from '../nativo/widget';
@@ -115,6 +116,7 @@ export function Voce() {
       ]} />
       <Grupo titulo="Vocês dois" tom={cor.ceuClaro} itens={[
         ...casal,
+        { nome: USO.titulo, detalhe: USO.curto, desenho: 'numeros', ir: () => nav.navigate('Creditos') },
         { nome: 'Planos e preços', detalhe: plano ? `Plano ${config.assinatura.planos.find((x) => x.id === plano.plano)!.nome}` : 'O grátis, os três planos e as formas de pagar', desenho: 'plano', ir: () => nav.navigate('Planos') },
       ]} />
       <Grupo titulo="Sua privacidade" tom={cor.solClaro} itens={[
@@ -122,6 +124,7 @@ export function Voce() {
         { nome: 'Permissões', detalhe: 'Senha para abrir o app e o que você aceitou', desenho: 'permissao', ir: () => nav.navigate('Ajustes', { parte: 'permissoes' }) },
         { nome: 'Meus dados', detalhe: 'Ver ou apagar tudo', desenho: 'dados', ir: () => nav.navigate('Ajustes', { parte: 'dados' }) },
         { nome: 'Como protegemos você', detalhe: 'O que fica guardado e quem vê', desenho: 'escudo', ir: () => nav.navigate('Protecao') },
+        ...(p.logada ? [{ nome: SAIR.nome, detalhe: SAIR.curto, desenho: 'conta', ir: () => nav.navigate('Ajustes', { parte: 'sair' }) } satisfies Item] : []),
       ]} />
       <Grupo titulo="O app" tom={cor.ceuClaro} itens={[{ nome: 'O que o app tem', detalhe: 'Como cada coisa funciona e o que você marcou', desenho: 'lista', ir: () => nav.navigate('Configurar') }, { nome: 'Sobre o app', detalhe: 'Bom saber, privacidade e contato', desenho: 'sobre', ir: () => nav.navigate('Ajustes', { parte: 'sobre' }) }]}>
         <Escolha quadrado marcado={p.efeitos !== false} texto="Movimento e vibração leve" onPress={() => agir((x) => void (x.pessoas[eu].efeitos = p.efeitos === false))} />
@@ -130,14 +133,14 @@ export function Voce() {
   );
 }
 
-const TITULO_DO_AJUSTE = { permissoes: 'Permissões', casal: 'Resultado e vínculo', dados: 'Meus dados', pdf: DADOS.nome, sobre: 'Sobre o app' };
+const TITULO_DO_AJUSTE = { permissoes: 'Permissões', casal: 'Resultado e vínculo', dados: 'Meus dados', pdf: DADOS.nome, sobre: 'Sobre o app', sair: SAIR.nome };
 
 /** As páginas curtas da aba Você, uma para cada assunto. */
 export function Ajustes() {
   const { parte } = useRoute<RouteProp<Rotas, 'Ajustes'>>().params;
   return (
     <Tela voltar ajuda titulo={TITULO_DO_AJUSTE[parte]}>
-      {parte === 'permissoes' ? <Permitidas /> : parte === 'casal' ? <NossoVinculo /> : parte === 'dados' ? <MeusDados /> : parte === 'pdf' ? <GerarPdf /> : <Sobre />}
+      {parte === 'permissoes' ? <Permitidas /> : parte === 'sair' ? <Sair /> : parte === 'casal' ? <NossoVinculo /> : parte === 'dados' ? <MeusDados /> : parte === 'pdf' ? <GerarPdf /> : <Sobre />}
     </Tela>
   );
 }
@@ -152,7 +155,7 @@ function Permitidas() {
       <T tipo="sub" style={{ marginTop: 16 }}>O que você aceitou</T>
       <T>Toque para aceitar ou retirar. O app continua funcionando sem elas.</T>
       <Escolha quadrado marcado={p.permissoes.estatisticas} texto={PERMISSOES.estatisticas} onPress={() => permissao('estatisticas')} />
-      <Escolha quadrado marcado={p.permissoes.percurso} texto={PERMISSOES.percurso} onPress={() => permissao('percurso')} />
+      <AceiteCurto marcado={p.permissoes.percurso} curto={ACEITE_CURTO.percurso} inteiro={PERMISSOES.percurso} mudar={() => permissao('percurso')} />
       <T tipo="pequeno">Quem sai deixa de entrar nas próximas somas. Os totais já somados não mudam.</T>
       {e.casal.ativo ? <Escolha quadrado marcado={p.permissoes.intimidade} texto={PERMISSAO_INTIMIDADE} onPress={() => agir((x, em) => A.mudarPermissao(x, eu, 'intimidade', !p.permissoes.intimidade, em))} /> : null}
       <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
@@ -166,8 +169,20 @@ function Permitidas() {
   );
 }
 
+/** Fecha o app neste celular sem apagar nada. Sem e-mail não existe volta, então quem não cadastrou não vê esta opção. */
+function Sair() {
+  const { eu, agir } = useLoja();
+  return (
+    <>
+      {SAIR.linhas.map((t) => <T key={t}>{t}</T>)}
+      <Botao texto={SAIR.sim} onPress={() => { const novo = agir((x, em) => { x.pessoas[eu].saiu = em; A.atualizarAgenda(x, eu, em); return x; }); agendar(novo, eu).catch(() => {}); }} />
+    </>
+  );
+}
+
 function NossoVinculo() {
-  const { e, eu, fazer } = useLoja();
+  const nav = useNavigation();
+  const { e, eu, agora, fazer } = useLoja();
   const pausado = e.casal.pausas.includes(eu);
   if (!e.casal.ativo) return <T>Não há um vínculo agora.</T>;
   return (
@@ -176,10 +191,10 @@ function NossoVinculo() {
       <Botao jeito="contorno" sigiloso texto={pausado ? 'Voltar a mostrar o resultado do casal' : 'Parar de mostrar o resultado do casal'} onPress={() => fazer('pausar', { valor: !pausado })} />
       <T tipo="pequeno">{pausado ? 'Você parou de mostrar, e pode desfazer aqui. ' : 'Não precisa dizer o motivo. '}Os dois veem só “{NAO_DISPONIVEL}”, sem saber quem parou.</T>
       <T tipo="sub" style={{ marginTop: 16 }}>O vínculo</T>
-      <T>Ao desfazer, cada um fica com o que é seu, e a história do casal deixa de aparecer para os dois.</T>
+      <Botao jeito="contorno" texto={DESFAZER.pdf} onPress={() => nav.navigate('Ajustes', { parte: 'pdf' })} />
       <Confirmar
         botao="Desfazer o vínculo"
-        aviso="Seu par vai perceber que o vínculo acabou. Cada um fica com o que é seu, e a história do casal deixa de aparecer para os dois. Se você tem medo da reação, ligue antes para o 180 ou o 190."
+        aviso={DESFAZER.aviso(temPlanoPago(e, agora))}
         sim="Desfazer agora"
         fazer={() => fazer('desfazer')}
       />
@@ -199,18 +214,20 @@ function GerarPdf() {
   const [recado, setRecado] = useState('');
   const [gerando, setGerando] = useState(false);
   const dias = diasDoPlano(e, agora);
-  const desde = desdeQuando(dias, agora);
+  const primeiro = primeiroDia(e, eu, agora);
+  const curto = dias !== null && primeiro > desdeQuando(dias, agora);
+  const desde = curto ? primeiro : desdeQuando(dias, agora);
   const plano = planoDoCasal(e, agora);
   const noPlano = DADOS.noPlano(dias, plano ? config.assinatura.planos.find((x) => x.id === plano.plano)!.nome : undefined);
   const dados = useMemo(() => meusDados(e, eu, agora, { desde }), [e, eu, agora, desde]);
-  const mostra = `${DADOS.ultimos(dias)}${dias === null ? '' : `: ${periodo(desde, agora)}`}`;
+  const mostra = `${DADOS.ultimos(dias, curto)}${dias === null ? '' : `: ${periodo(desde, agora)}`}`;
   const gerar = async () => {
     setGerando(true);
     setRecado('');
     const letras = await letrasDoApp();
     const { numeros } = DADOS;
     setRecado(await entregarPdf(() => montarPdf({
-      titulo: DADOS.titulo(dias),
+      titulo: DADOS.titulo(dias, curto),
       sob: `Nós em Dia, ${diaMes(agora)} de ${new Date(agora).getFullYear()}`,
       dias: mostra,
       numeros: ([[dados.temas, numeros.temas], [dados.escritos, numeros.escritos], [dados.marcas, numeros.marcas], [dados.combinados, numeros.combinados]] as const).flatMap(([n, nome]) => (n ? [[n, nome(n)] as [number, string]] : [])),
@@ -232,7 +249,7 @@ function GerarPdf() {
     <>
       <T>{DADOS.serve}</T>
       <Bloco fundo={cor.sol}>
-        <T tipo="titulo">{DADOS.ultimos(dias)}</T>
+        <T tipo="titulo">{DADOS.ultimos(dias, curto)}</T>
         {dias === null ? null : <T tipo="forte">{periodo(desde, agora)}</T>}
         <T>{noPlano}</T>
       </Bloco>
@@ -280,9 +297,10 @@ function MeusDados() {
       ) : null}
       {copia && tecnico ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, contagens: p.contagens, rascunhos: p.rascunhos, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])), percurso: { toques: e.percurso[eu].toques, eventos: e.percurso[eu].eventos, ultima: e.percurso[eu].ultima }, etapas: Object.keys(e.contador?.[eu] ?? {}), noServidor: noServidor ?? undefined }, null, 1)}</T></Bloco> : null}
       {copia ? <T tipo="pequeno">{COPIA_TELAS_DO_CASAL}</T> : null}
+      <Botao jeito="contorno" texto={DESFAZER.pdf} onPress={() => nav.navigate('Ajustes', { parte: 'pdf' })} />
       <Confirmar
         botao="Apagar tudo"
-        aviso="Suas respostas, frases e conversas somem deste app, inclusive do retrato do casal, e o vínculo é desfeito. A prova dos seus aceites fica guardada por 5 anos, sem respostas. Não dá para voltar atrás."
+        aviso={`Suas respostas, frases e conversas somem deste app, inclusive do retrato do casal, e o vínculo é desfeito. ${temPlanoPago(e, agora) ? `${DESFAZER.plano} ` : ''}A prova dos seus aceites fica guardada por 5 anos, sem respostas. Não dá para voltar atrás.`}
         sim="Apagar tudo agora"
         fazer={() => {
           agir((x) => A.apagarTudo(x, eu));

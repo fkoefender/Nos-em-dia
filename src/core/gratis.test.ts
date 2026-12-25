@@ -73,6 +73,12 @@ describe('os temas do grátis', () => {
     const e = casal();
     escolherTemas(e, 'A', [1, 2], T0);
     escolherTemas(e, 'B', [3, 5], T0);
+    // Durante os dias grátis, o plano espera: continuam os 4.
+    e.casal.comecou = T0 - DIA;
+    assinar(e, 'A', 'juntos', 'ano', T0);
+    expect(abertos(e, 'B')).toHaveLength(4);
+    delete e.pessoas.A.assinatura;
+    e.casal.comecou = T0 - 30 * DIA;
     assinar(e, 'A', 'juntos', 'ano', T0);
     expect(abertos(e, 'B')).toHaveLength(15);
     for (const q of ['A', 'B'] as Quem[]) A.preencherExemplo(e, q, 4, 'alinhados', T0);

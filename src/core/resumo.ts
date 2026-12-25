@@ -41,7 +41,8 @@ export function resumoDoCasal(e: Estado, q: Quem, agora: number): ResumoCasal | 
     .sort((x, y) => Math.abs(passos(y)) - Math.abs(passos(x)) || passos(y) - passos(x))[0];
   const combinado = [...r.tarefas].sort((x, y) => x.em - y.em).at(-1);
   const foco = m.foco && m.foco.grupo !== INTIMIDADE.id ? m.foco : undefined;
-  const confirmar = !!foco && m.temas.find((t) => t.grupo === foco.grupo)?.situacao === 'a_confirmar';
+  const doFoco = foco && m.temas.find((t) => t.grupo === foco.grupo);
+  const confirmar = doFoco?.situacao === 'a_confirmar' || !!doFoco?.confirmar;
   return {
     alinhados: a.partes[3],
     total: a.comNivel,
@@ -50,7 +51,7 @@ export function resumoDoCasal(e: Estado, q: Quem, agora: number): ResumoCasal | 
     tema: andou && { nome: andou.nome, de: andou.de!, para: andou.para },
     combinado: combinado && { texto: combinado.texto, ate: combinado.ate, quantos: r.tarefas.length },
     // Quem já reviu as próprias respostas só espera o par: não há o que fazer neste tema agora.
-    pergunta: foco && !(confirmar && rodadaPronta(e.pessoas[q].grupos[foco.grupo])?.revisadoEm) ? { grupo: foco.grupo, nome: foco.nome, texto: foco.pergunta, confirmar } : undefined,
+    pergunta: foco?.pergunta && !(confirmar && rodadaPronta(e.pessoas[q].grupos[foco.grupo])?.revisadoEm) ? { grupo: foco.grupo, nome: foco.nome, texto: foco.pergunta, confirmar } : undefined,
   };
 }
 
@@ -68,10 +69,10 @@ export type ResumoMeu = {
 /** Só com as respostas da própria pessoa, como a tela promete. Some em relato de sofrimento ou violência, e ninguém além dela vê este lado. */
 export function resumoMeu(e: Estado, q: Quem, agora: number): ResumoMeu | null {
   const p = e.pessoas[q];
-  const m = medirPessoa(p);
+  const m = medirPessoa(p, agora);
   if (!m || semFesta(e, q, agora)) return null;
   const a = analisarPessoa(p, m);
-  const { andou } = destaquesMeus(p, m);
+  const { andou } = destaquesMeus(p, m, agora);
   return {
     parecidos: m.contagem.perto,
     total: m.temas.length,

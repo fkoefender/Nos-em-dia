@@ -1,3 +1,4 @@
+import { contaDoSol } from './ano';
 import { combinadoAte, pedidosAbertos } from './acoes';
 import { suspenso } from './casal';
 import { config } from './config';
@@ -53,9 +54,10 @@ export function oQuePreenchi(e: Estado, q: Quem, agora: number): Record<Preenchi
   const semana = vezDe(e, 'cartao', agora);
   const lembretes = p.lembretes.filter((l) => l.origem === 'proprio' || (l.origem === 'par' && !fora));
   const c = combinadosEmNumeros(e, q, agora);
+  const { sol, nuvem } = contaDoSol(p, agora, 0);
   return {
     temas: { n: rodadas.filter((l) => l.some((r) => r.fim && !r.pulada)).length, meio: rodadas.some((l) => l.some((r) => !r.fim && respondeu(r))) },
-    sol_nuvem: { n: p.momentos.filter((m) => m.valor === 'sol' || m.valor === 'nuvem').length, meio: false },
+    sol_nuvem: { n: sol + nuvem, meio: false },
     escritos: { n: p.guardados.length, meio: rascunho('escrito') },
     sonhos: { n: p.desejos.length, meio: rascunho('sonho'), feitos: p.desejos.filter((d) => d.situacao === 'realizado').length },
     momentos: { n: p.olhares?.length ?? 0, meio: rascunho('olhar') },
@@ -95,7 +97,7 @@ export function acompanharPreenchidos(e: Estado, q: Quem, agora: number) {
   const rodadas = Object.values(p.grupos).flatMap((g) => g.rodadas);
   ha.push(
     [rodadas.some((r) => !r.fim && respondeu(r) && r.inicio < parado), 'temas:parou'],
-    [rodadas.some((r) => r.revisadoEm), 'temas:mudou'],
+    [rodadas.some((r) => r.mudou), 'temas:mudou'],
     [rascunhoParado('escrito'), 'escritos:parou'],
     [rascunhoParado('sonho'), 'sonhos:parou'],
     [p.desejos.some((d) => d.mudouEm), 'sonhos:mudou'],

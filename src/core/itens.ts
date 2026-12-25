@@ -29,7 +29,7 @@ export function valorDoItem(item: ItemId, coluna: Coluna, dias: number): boolean
     case 'retrato': return !p ? `Quando quiserem, ${so}` : p.relatoriosExtras ? `1 por semana, mais ${porMes(p.relatoriosExtras)}` : '1 por semana';
     case 'conversa': return p ? porMes(p.separadas) : `${porSemana(gratis.separadas)}, ${so}`;
     case 'trio': return p ? porMes(p.aTres) : `${porSemana(gratis.aTres)}, ${so}`;
-    case 'jogo': return `${(p ?? semPlano).jogo} rodadas`;
+    case 'jogo': return p ? `${p.jogo} rodadas, mais ${porMes(p.jogoPorMes)}` : `${semPlano.jogo} rodadas`;
     case 'pergunta': return porSemana((p ?? semPlano).perguntas);
     case 'cartao': return '1 por semana';
     case 'sol': return `Até ${config.avisos.maximoPorDia} por dia`;

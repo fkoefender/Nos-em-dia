@@ -31,7 +31,7 @@ describe('a configuração inicial e a grade dos planos', () => {
   it('o número de cada plano vem da configuração', () => {
     const [e, j, c] = config.assinatura.planos;
     expect(colunas()).toEqual(['gratis', e.id, j.id, c.id]);
-    expect(colunas().map((x) => valorDoItem('jogo', x, 7))).toEqual([config.assinatura.semPlano.jogo, e.jogo, j.jogo, c.jogo].map((n) => `${n} rodadas`));
+    expect(colunas().map((x) => valorDoItem('jogo', x, 7))).toEqual([`${config.assinatura.semPlano.jogo} rodadas`, ...[e, j, c].map((x) => `${x.jogo} rodadas, mais ${x.jogoPorMes} por mês`)]);
     expect(colunas().map((x) => valorDoItem('combinam', x, 7))).toEqual([false, false, true, true]);
     expect(colunas().map((x) => valorDoItem('retro', x, 7))).toEqual([false, false, false, 'Depois de 3 meses']);
     expect(colunas().map((x) => valorDoItem('combinados', x, 7))).toEqual(Array(4).fill('Sem limite'));
@@ -66,7 +66,7 @@ describe('a configuração inicial e a grade dos planos', () => {
       const v = (x: ItemId) => valorDoItem(x, c, diasGratis(e));
       const n = (x: ItemId) => +String(v(x)).match(/\d+/)![0];
       // Com plano, a conta é a de depois dos dias grátis: durante eles, vale o que for maior.
-      if (c !== 'gratis') { assinar(e, 'A', c, 'mes', T0); e.casal.comecou = T0 - 30 * DIA; }
+      if (c !== 'gratis') { e.casal.comecou = T0 - 30 * DIA; assinar(e, 'A', c, 'mes', T0); }
       e.pessoas.A.uso = []; e.casal.conversas = [];
       // Conversas seguidas, com o intervalo entre elas, até o app dizer que acabou.
       const seguidas = (tipo: 'separada' | 'aTres') => { let k = 0; while (k < 40 && podeConversar(e, 'A', tipo, T0 + k * HORAS).pode) { const id = `${tipo}${k}`; comecarConversa(e, 'A', tipo, id, T0 + k * HORAS); encerrarConversa(e, 'A', tipo, id, 'completa', T0 + k * HORAS + 1); k++; } return k; };
@@ -102,6 +102,7 @@ describe('a configuração inicial e a grade dos planos', () => {
     const e = A.casalDeExemplo(T0);
     expect(TODOS_OS_ITENS.filter((x) => quandoAparece(e, 'A', x, T0) === 'plano')).toEqual(['combinam', 'retro']);
     expect(TODOS_OS_ITENS.filter((x) => quandoAparece(e, 'A', x, T0 + 20 * DIA) === 'plano')).toEqual(['retrato', 'conversa', 'trio', 'datas', 'combinam', 'retro']);
+    e.casal.comecou = T0 - 30 * DIA;
     assinar(e, 'A', 'completo', 'mes', T0);
     expect(quandoAparece(e, 'A', 'retro', T0)).toBe('meses');
     e.casal.indisponivel = true;

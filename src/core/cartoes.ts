@@ -1,8 +1,9 @@
-import { NOME_NIVEL } from './casal';
+import { PARA_PENSAR } from '../content/textos';
+import { NOME_NIVEL, rodadaPronta } from './casal';
 import { config } from './config';
 import { abertos, textoDo } from './juntos';
 import type { Medicao, MedicaoMinha, TemaMeu } from './medicao';
-import { antesEHoje, type Mudanca, type Relatorio } from './relatorio';
+import { antesEHoje, daSemana, type Mudanca, type Relatorio } from './relatorio';
 import { DIA, emRisco } from './seguranca';
 import type { Estado, Pessoa, Quem } from './tipos';
 
@@ -44,7 +45,7 @@ export function cartoesDoRelatorio(e: Estado, q: Quem, m: Medicao, r: Relatorio,
   if (m.cruzamento) l.push({ tipo: 'juntos', titulo: m.cruzamento.pergunta });
   if (m.foco) {
     l.push({ tipo: 'olhar', titulo: m.foco.nome, detalhe: m.foco.desde ? { texto: `${m.foco.porque} É assim desde`, em: m.foco.desde } : { texto: m.foco.porque } });
-    l.push({ tipo: 'pergunta', titulo: m.foco.pergunta });
+    if (m.foco.pergunta) l.push({ tipo: 'pergunta', titulo: m.foco.pergunta, detalhe: { texto: PARA_PENSAR.casal } });
   }
   return l;
 }
@@ -53,10 +54,12 @@ export function cartoesDoRelatorio(e: Estado, q: Quem, m: Medicao, r: Relatorio,
  * O mesmo resumo, no lado de cada um. Só com as respostas da própria pessoa, como a tela promete.
  * `andou`: o último tema em que sentir e fazer ficaram parecidos. `mudou`: a última resposta que veio mais para perto.
  */
-export function destaquesMeus(p: Pessoa, m: MedicaoMinha): { andou?: TemaMeu; mudou?: Mudanca } {
+export function destaquesMeus(p: Pessoa, m: MedicaoMinha, agora: number): { andou?: TemaMeu; mudou?: Mudanca } {
   // Com sinal de risco, o app não comemora aproximação.
   if (emRisco(p) || p.checagemPendente) return {};
   const andou = m.temas.filter((t) => t.antes && t.antes !== 'perto' && t.hoje === 'perto').sort((a, b) => b.em - a.em)[0];
-  const mudou = antesEHoje(p).filter((x) => x.perto).sort((a, b) => b.em - a.em)[0];
+  // Uma por semana, entre todas. Quando só há uma, ela sai depois de quatro semanas.
+  const mudaram = antesEHoje(p).filter((x) => x.perto).sort((a, b) => b.em - a.em);
+  const mudou = mudaram.length === 1 && agora - (rodadaPronta(p.grupos[mudaram[0].grupo])?.fim ?? agora) > 28 * DIA ? undefined : daSemana(mudaram, 1, agora)[0];
   return { andou, mudou };
 }

@@ -3,10 +3,10 @@ import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { CONECTAR, CONVERSA, ESPERA, LOGIN, PERMISSAO_CASAL, SEMANA_CONVITE, SO_ANDROID } from '../content/textos';
 import { ESPERANDO } from '../content/chegada';
-import { PRESENTE } from '../content/pagar';
+import { DIVIDIDO, PRESENTE } from '../content/pagar';
 import * as A from '../core/acoes';
 import * as S from '../core/assinatura';
-import { situacaoPresente } from '../core/pagar';
+import { parteDe, prazoDasPartes, situacaoDividido, situacaoPresente } from '../core/pagar';
 import { diasGratis } from '../core/casal';
 import { config } from '../core/config';
 import { contarEtapa } from '../core/contador';
@@ -20,9 +20,10 @@ import { compartilhar } from '../nativo/compartilhar';
 import { SEM_REDE, useLoja } from '../ui/loja';
 import { Passos } from '../ui/passos';
 import type { Rotas } from '../ui/rotas';
-import { porExtenso } from '../ui/tempo';
+import { dataCurta, porExtenso } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { useProximo } from './escolher';
+import { PlanoNoConvite } from './pagar';
 
 export function Login() {
   const nav = useNavigation();
@@ -188,7 +189,10 @@ export function Convite() {
   }
 
   const presente = e.casal.presente?.de === eu && situacaoPresente(e, agora) === 'enviado';
-  const texto = (codigo: string) => `${mensagem.trim()} ${A.linkDoConvite(codigo)}${presente ? ` ${PRESENTE.noConvite}` : ''}`;
+  const d = e.casal.dividido;
+  const minhaParte = d && d.pagou[eu] && situacaoDividido(e, agora) === 'espera' ? `${S.reais(parteDe(d.plano, d.ciclo))} por ${d.ciclo === 'mes' ? 'mês' : 'ano'}` : '';
+  const junto = presente ? PRESENTE.noConvite : minhaParte ? DIVIDIDO.mensagem(S.nomePlano(d!.plano), minhaParte, minhaParte, dataCurta(prazoDasPartes(d!))) : '';
+  const texto = (codigo: string) => `${mensagem.trim()} ${A.linkDoConvite(codigo)}${junto ? ` ${junto}` : ''}`;
   const enviou = () => agir((x, em) => {
     contarEtapa(x, eu, 'convite');
     umaVez(x, eu, 'convite', 'enviado', em);
@@ -222,11 +226,10 @@ export function Convite() {
           setMensagem(x.texto);
         }}
       />
-      {presente ? <T tipo="pequeno">Vai junto: {PRESENTE.noConvite}</T> : null}
+      {junto ? <Bloco fundo={cor.solClaro}><T tipo="forte">Vai junto na mensagem</T><T>{junto}</T></Bloco> : null}
       <T>{SO_ANDROID}</T>
     </>
   );
-  const dar = presente || S.planoDoCasal(e, agora) ? null : <Botao jeito="texto" texto={PRESENTE.chamada} onPress={() => nav.navigate('Planos', { presente: true })} />;
   if (meu && !vencido) {
     return (
       <Tela voltar={sair} titulo="Seu convite">
@@ -234,20 +237,20 @@ export function Convite() {
         <T tipo="grande">{ESPERANDO.titulo}</T>
         <Contagem />
         <T>{ESPERANDO.textoCopiado}</T>
-        {enviado ? <T tipo="forte">{enviado}</T> : null}
         <Passos feitos={1} lista={ESPERANDO.passos} />
         <EnquantoIsso inicio={inicio} sair={sair} />
+        <PlanoNoConvite />
         <T tipo="sub" style={{ marginTop: 10 }}>{ESPERANDO.deNovo}</T>
         <Bloco>
           <T>Seu par também pode digitar este código no app:</T>
           <T tipo="titulo" style={{ letterSpacing: 6 }}>{meu.codigo}</T>
           <T tipo="pequeno">Vale {config.convite.dias} dias e serve uma vez. A conexão só acontece com o sim do seu par.</T>
+          {enviado ? <T tipo="forte">{enviado}</T> : null}
           <Botao jeito="contorno" texto="Copiar de novo" desligado={!apelido.trim()} onPress={() => void copiarLink()} />
           <Botao jeito="contorno" texto="Enviar por outro app" onPress={() => compartilhar(texto(meu.codigo)).then((t) => { setEnviado(t); if (t) enviou(); }, () => setEnviado('Não deu para abrir o envio. Tente de novo.'))} />
           <Botao jeito="texto" texto={ESPERANDO.mudar} onPress={() => setMudando(!mudando)} />
           {mudando ? escrever : null}
         </Bloco>
-        {dar}
         <Botao jeito="texto" texto="Cancelar o convite" onPress={() => { fazer('cancelarConvite'); setEnviado(''); }} />
         {config.previa ? <T tipo="pequeno">Na prévia o link não abre. Para seguir, toque em Trocar, no alto, e entre como a outra pessoa.</T> : null}
       </Tela>
@@ -264,8 +267,8 @@ export function Convite() {
       </Bloco> : null}
       {escrever}
       <Botao texto="Copiar link" desligado={!apelido.trim()} onPress={() => void copiarLink()} />
-      {dar}
       {enviado ? <T tipo="forte">{enviado}</T> : null}
+      <PlanoNoConvite />
       <Botao jeito="contorno" texto="Agora não" onPress={sair} />
       <Botao jeito="texto" texto="Recebi um convite" onPress={() => nav.navigate('Conectar')} />
     </Tela>
@@ -332,7 +335,7 @@ export function Conectar() {
   };
   return (
     <Tela fundo={cor.ceuClaro}>
-      <Circulos visao={{ situacao: 'comecar' }} largura={200} />
+      <View style={{ alignItems: 'center' }}><Circulos visao={{ situacao: 'comecar' }} largura={200} /></View>
       <T tipo="grande">{e.pessoas[par].apelido ? `${e.pessoas[par].apelido} convidou você. Quer se conectar?` : 'Quer se conectar com quem convidou você?'}</T>
       <T>{CONECTAR.oQue}</T>
       <T>{CONECTAR.recusar(diasGratis(e))}</T>

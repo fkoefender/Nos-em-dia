@@ -24,7 +24,7 @@ export const rodarAqui = (e: Estado, q: Quem, nome: Nome, args: Bruto, em: numbe
   ehComando(nome) ? rodar(e, q, nome, args, em) : ESPECIAIS[nome](e, q, args, em);
 
 type Envio = { op: string; nome: string; args: Bruto };
-type Fila = { envios: Envio[]; aceites: number; minhas: string; apagar?: boolean };
+type Fila = { envios: Envio[]; aceites: number; minhas: string; apagar?: boolean; /** Quando a chave da conta foi trocada pela última vez. */ chaveEm?: number };
 const CHAVE = 'fila-v1';
 /** Toques não pedem pressa: vão junto do próximo envio, ou quando juntam este tanto. */
 const TOQUES_ESPERAM = 40;
@@ -195,6 +195,11 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
       await chamar<{ ajustes: Parameters<typeof aplicarConfig>[0] }>('GET', '/v1/config').then((r) => aplicarConfig(r.ajustes)).catch(() => {});
       if (!conta) return;
       await chamar('POST', '/v1/abrir').catch(() => {});
+      // A chave velha vale até a nova ser usada: uma queda no meio da troca não tranca ninguém para fora.
+      if (Date.now() - (fila.chaveEm ??= Date.now()) > config.chaveDias * 86_400_000) {
+        await chamar<{ chave: string }>('POST', '/v1/renovar').then(async ({ chave }) => { await gravarConta(chave); conta = chave; fila.chaveEm = Date.now(); }).catch(() => {});
+      }
+      guardarFila();
       await sincronizar().catch(() => {});
     },
     mandar(nome: Nome, args: Bruto) {
@@ -244,6 +249,13 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
       return chamar<FalaDoServidor>('POST', '/v1/ia', pedido, 90).catch(() => null);
     },
     denunciar: (fala: string, motivo: string): Promise<boolean> => (ligado && conta ? chamar('POST', '/v1/denunciar', { fala, motivo }).then(() => true, () => false) : Promise.resolve(false)),
+    /** `null` cancela o pedido. */
+    pedirCopia(contato: string | null) {
+      if (ligado && conta) chamar('POST', '/v1/copia', { contato }).catch(() => {});
+    },
+    falhou(x: { tela: string; tipo: string; versao: string }) {
+      if (ligado) chamar('POST', '/v1/falha', x).catch(() => {});
+    },
     baixar: () => (ligado && conta ? chamar<unknown>('GET', '/v1/baixar').catch(() => null) : Promise.resolve(null)),
   };
 }

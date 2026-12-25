@@ -75,7 +75,7 @@ export const COMANDOS = {
     const tipo = um(a, 'tipo', TIPOS_JUNTOS);
     const vez = inteiro(a, 'vez', 1e6);
     if (tipo === 'jogo') return guardarParte(e, q, tipo, vez, { cartas: cartas(a, 'cartas', cartasDe({ tema: temaDaRodada(vez) }).length) }, agora);
-    return guardarParte(e, q, tipo, vez, tipo === 'pergunta' ? { texto: texto(a, 'texto', config.juntos.letras) } : { n: inteiro(a, 'n', config.juntos.contagemMaxima) }, agora);
+    return guardarParte(e, q, tipo, vez, tipo === 'pergunta' ? { texto: texto(a, 'texto', config.juntos.letras) } : { n: a.n === 0 ? 0 : inteiro(a, 'n', config.juntos.contagemMaxima) }, agora);
   }),
   relatorio: doCasal(({ e, q, a, agora }) => {
     if (podeRelatorio(e, agora).pode) return void guardarRelatorio(e, agora);

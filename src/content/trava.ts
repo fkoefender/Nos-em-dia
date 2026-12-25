@@ -11,3 +11,14 @@ export const TRAVA = {
   pedido: 'Desbloquear o Nós em Dia',
   previa: 'Na prévia, o botão abre sem pedir a senha.',
 };
+
+/** Só para quem cadastrou o e-mail: é com ele que a pessoa volta. */
+export const SAIR = {
+  nome: 'Sair neste celular',
+  curto: 'Fecha o app até você entrar de novo',
+  linhas: ['O app fecha neste celular e para de mandar notificações. Para voltar, entre com o mesmo e-mail.', 'Nada é apagado, e o vínculo continua. Quem quer apagar encontra Apagar tudo em Meus dados.'],
+  sim: 'Sair agora',
+  fechado: 'Você saiu',
+  entrar: 'Entrar com meu e-mail',
+  previa: 'Na prévia, o botão entra sem pedir o e-mail.',
+};

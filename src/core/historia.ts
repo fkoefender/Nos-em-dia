@@ -22,7 +22,7 @@ export function minhaLinha(e: Estado, q: Quem): Marco[] {
     const prontas = (p.grupos[g.id]?.rodadas ?? []).filter((r) => r.fim && !r.pulada);
     prontas.forEach((r, i) => {
       l.push({ em: r.fim!, texto: `${g.nome}: ${i ? 'você respondeu de novo.' : 'você respondeu às 10 perguntas.'}` });
-      if (r.revisadoEm) l.push({ em: r.revisadoEm, texto: `${g.nome}: você reviu suas respostas em uma conversa.` });
+      if (r.revisadoEm) l.push({ em: r.revisadoEm, texto: `${g.nome}: você respondeu a 5 perguntas novas.` });
     });
   }
   const inicio = p.desde ?? Math.min(...l.map((x) => x.em), ...p.desejos.map((d) => d.em), ...Object.values(p.grupos).flatMap((x) => x.rodadas.map((r) => r.inicio)));

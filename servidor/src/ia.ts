@@ -174,6 +174,8 @@ export async function conversar(ia: IA, p: PedidoIA, restam: number): Promise<Re
   const sinal = lerSinais(minhas.map((f) => f.texto).join('\n'));
   // O texto com sinal não chega à IA.
   if (sinal.vida || sinal.violencia) return { fala: '', proximo: true, cena: null, motivo: null, risco: sinal.vida ? 'vida' : 'violencia', fora: false, pronta: false, gasto: vazio() };
+  // As falas desta conversa acabaram: a pessoa termina o passo sozinha, e a IA não é chamada.
+  if (restam < 0) return { fala: CONVERSA.fimDasFalas, proximo: true, cena: null, motivo: null, risco: 'nenhum', fora: false, pronta: true, gasto: vazio() };
   const G = grupo(p.g);
   const ditas = p.falas.filter((f) => f.de === 'app').length;
 

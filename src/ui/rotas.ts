@@ -36,7 +36,7 @@ export type Rotas = {
   Bom: undefined;
   Balanco: undefined;
   /** `presente`: veio do convite, para dar uma assinatura de presente. */
-  Planos: { presente?: boolean } | undefined;
+  Planos: { presente?: boolean; /** A forma de pagar escolhida no convite. */ forma?: 'parte' } | undefined;
   Combinados: undefined;
   Juntos: undefined;
   Cartao: undefined;
@@ -47,7 +47,7 @@ export type Rotas = {
   Retrospectiva: undefined;
   RelatorioEmTelas: { lado: 'nosso' | 'meu' };
   Olhar: undefined;
-  Ajustes: { parte: 'permissoes' | 'casal' | 'dados' | 'pdf' | 'sobre' };
+  Ajustes: { parte: 'permissoes' | 'casal' | 'dados' | 'pdf' | 'sobre' | 'sair' };
 };
 declare global {
   namespace ReactNavigation {

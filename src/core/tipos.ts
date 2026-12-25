@@ -25,6 +25,8 @@ export type Rodada = {
   /** Cenas confirmadas na conversa separada ou corrigidas depois. A resposta original continua acima. */
   revistas: Record<number, Cena>;
   revisadoEm?: number;
+  /** A pessoa trocou alguma resposta em Corrigir. */
+  mudou?: true;
   /** Para que lado a maioria das respostas da revisão puxou. Decide quando o tema fica entre dois níveis. */
   lado?: 'perto' | 'longe';
   /** Quais das revistas vieram das perguntas de marcar. O texto delas está em `RETOMADA`, e não na pergunta original. */
@@ -62,7 +64,7 @@ export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };
 export type PlanoId = 'essencial' | 'juntos' | 'completo';
 export type Ciclo = 'mes' | 'ano';
 /** `depois`: o plano menor que começa quando o mês já pago terminar. */
-export type Assinatura = { plano: PlanoId; ciclo: Ciclo; em: number; depois?: { plano: PlanoId; em: number }; resposta?: 'mais_um_ano' | 'nao'; avisoVisto?: number };
+export type Assinatura = { plano: PlanoId; ciclo: Ciclo; em: number; /** O primeiro dia de plano, quando houve troca ou renovação sem parar: é dele que contam as rodadas novas do jogo. */ desde?: number; /** Paga nos dias grátis: começa quando eles terminam. */ espera?: true; depois?: { plano: PlanoId; em: number }; resposta?: 'mais_um_ano' | 'nao'; avisoVisto?: number };
 
 /** Conta das conversas com IA. Sem tema, sem texto e sem motivo do fim: `app` cobre falha e segurança. */
 export type Conversa = { id: string; em: number; falas: number; fim?: number; por?: 'app' | 'pessoa' | 'completa'; /** Quem usou um crédito para abrir. */ credito?: Quem };
@@ -70,6 +72,12 @@ export type Creditos = { compras: { id: string; em: number; quantidade: number; 
 
 export type Pessoa = {
   apelido: string;
+  /** A ordem das perguntas da semana no Retrato. Fica só no aparelho. */
+  ordemPerguntas?: number[];
+  /** Pediu a cópia completa dos dados: quando e para onde. */
+  copia?: { em: number; contato: string };
+  /** Tocou em Sair: o app fica coberto e sem avisos até entrar de novo. */
+  saiu?: number;
   entrou: boolean;
   permissoes: Permissoes;
   logada: boolean;
@@ -109,7 +117,7 @@ export type Pessoa = {
   /** Notificações já marcadas no aparelho e ainda sem resposta. */
   agenda: { em: number; tipo: 'momento' | 'pergunta' | 'plano' | 'junto' | 'previsao' | 'uniao'; /** O tema do retrato novo. */ g?: number; porque: 'sorteio' | 'ia'; momento?: string; /** Qual aviso de "Um tempo para vocês", e de que semana. */ junto?: AvisoJunto; vez?: number; /** Horário do primeiro envio, quando a pergunta foi adiada. */ adiadaDe?: number }[];
   /** `conferido`: última vez que a pessoa disse, no app, se quer receber menos ou continuar. */
-  avisos: { /** Lembrete de retrato novo. Vem ligado com as notificações. */ previsao?: boolean; /** Avisos de "Um tempo para vocês", que a pessoa liga à parte. */ juntos?: Junto['tipo'][]; ligados: boolean; desde?: number; porDia: number; rotina: MomentoRotina[]; conferido?: number; /** Texto da notificação: da lista ou escrito pela pessoa. Fica no aparelho e nunca vai para IA, servidor ou estatística. */ pergunta?: string };
+  avisos: { /** Lembrete de retrato novo. Vem ligado com as notificações. */ previsao?: boolean; /** Avisos de "Um tempo para vocês", que a pessoa liga à parte. */ juntos?: Junto['tipo'][]; ligados: boolean; desde?: number; porDia: number; rotina: MomentoRotina[]; conferido?: number; /** Quando o app perguntou pela última vez se a pessoa quer receber menos. */ perguntouMenos?: number; /** Texto da notificação: da lista ou escrito pela pessoa. Fica no aparelho e nunca vai para IA, servidor ou estatística. */ pergunta?: string };
   /** Próximo passo que a própria pessoa escolheu no fim da sessão. */
   plano?: { feitas: string[]; temasNoInicio: number; semResposta: number };
   /** Conversas separadas com IA. Só a própria pessoa vê a conta. */
@@ -121,6 +129,8 @@ export type Pessoa = {
   escolhidos?: { temas: number[]; em: number };
   /** Avisos do Início que a pessoa já fechou. Ficam no aparelho. */
   avisosFechados?: string[];
+  /** A última data que a pessoa marcou no primeiro ano, para conferir se não bater. Fica só no aparelho dela. */
+  casamentoMarcou?: `${number}-${number}`;
   /** Falso quando a pessoa não quer o próprio sol e nuvem no Início. */
   solNoInicio?: boolean;
   /** De quem pagou. O par usa o mesmo plano. */
@@ -216,6 +226,7 @@ export type Trio = {
   pergunta?: { passo: number; texto: string };
 };
 
+export type Dividido = { plano: PlanoId; ciclo: Ciclo; em: number; pagou: Partial<Record<Quem, number>>; abriu?: number; ate?: number; /** Pago nos dias grátis: começa quando eles terminam. */ espera?: true; /** A primeira parte foi paga por quem convida, antes de o par chegar. */ noConvite?: true };
 export type Casal = {
   ofertaAdiada?: boolean;
   conversasATres?: number;
@@ -234,6 +245,10 @@ export type Casal = {
   /** Dia em que os dois permitiram os níveis. */
   desde?: number;
   desfeito: boolean;
+  /** O vínculo acabou com um plano pago. */
+  cancelou?: boolean;
+  /** Os 12 cartões do primeiro ano já passaram. Só diz isso: a data sai do app. */
+  casou?: true;
   pausas: Quem[];
   niveis: Record<number, Publicado>;
   /** `versao`: soma das versões das perguntas, para só comparar medições das mesmas perguntas. */
@@ -253,7 +268,7 @@ export type Casal = {
   /** O primeiro ano dos recém-casados. Só dia e mês. */
   casamento?: Casamento;
   /** Cada um paga a sua parte. `pagou` do par só chega depois que o plano abre. `ate`: uma parte parou, e o plano termina para os dois. */
-  dividido?: { plano: PlanoId; ciclo: Ciclo; em: number; pagou: Partial<Record<Quem, number>>; abriu?: number; ate?: number };
+  dividido?: Dividido;
   /** Assinatura de presente. `voltou`: não foi ativada, sem dizer por quê. */
   presente?: { de: Quem; plano: PlanoId; ciclo: Ciclo; em: number; aceito?: number; voltou?: boolean; depoisDe?: number };
   /** Quem assina não vê anúncio de outras empresas. */

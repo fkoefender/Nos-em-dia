@@ -10,7 +10,7 @@ describe('os temas na tela', () => {
     const nomes = ['Afeto e admiração', 'Carinho e intimidade', 'Comunicação', 'Confiança e honestidade', 'Conflitos', 'Contar um com o outro', 'Dinheiro', 'Família, filhos e amizades', 'Futuro e compromisso', 'Momento do casal', 'Reparação e perdão', 'Respeito e liberdade', 'Rotina e tarefas', 'Tempo juntos e lazer', 'Vida de cada um'];
     expect(TEMAS.map((t) => t.nome)).toEqual(nomes);
     const e = structuredClone(lua.estado) as unknown as Estado;
-    const p = medirPessoa(e.pessoas.A)!;
+    const p = medirPessoa(e.pessoas.A, 0)!;
     const foto = e.casal.relatorios.at(-1)!;
     const mudou = antesEHoje(e.pessoas.A).map((x) => GRUPOS[x.grupo - 1]);
     const listas: Record<string, { nome: string }[]> = {

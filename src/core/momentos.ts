@@ -183,7 +183,9 @@ export function perguntaAberta(p: Pessoa, agora: number): { /** A notificação 
   if (!p.permissoes.momentos) return null;
   const vale = (em: number) => em <= agora && agora - em < config.avisos.janelaHoras * 3_600_000;
   const respondeu = (desde: number) => p.momentos.some((m) => (respondido(m) || m.valor === 'pulou') && m.em >= desde && m.em <= agora);
-  if (p.avisos.ligados && p.logada) {
+  // Na pausa, só as notificações param. A pergunta segue no Início, nos horários que a pessoa escolheu.
+  const pausa = seguidasSemResposta(p.momentos, p.avisos.conferido) >= config.avisos.semRespostaPausa;
+  if (p.avisos.ligados && p.logada && !pausa) {
     const saiu = [...p.agenda.filter((a) => a.tipo === 'momento'), ...p.momentos.filter((m) => m.valor === 'sem_resposta')].map((x) => x.em).filter(vale);
     const em = Math.max(...saiu);
     return saiu.length && !respondeu(em) ? { enviadoEm: em } : null;
@@ -237,9 +239,10 @@ export function perguntaDoAviso(p: Pessoa, apelidoPar = ''): string {
 }
 
 /** O que perguntar no app a quem deixou notificações sem resposta. O app nunca reduz sozinho. */
-export function conversaSobreAvisos(p: Pessoa): 'menos' | 'continuar' | null {
+export function conversaSobreAvisos(p: Pessoa, agora: number): 'menos' | 'continuar' | null {
   if (!p.avisos.ligados || !p.permissoes.momentos) return null;
   const n = seguidasSemResposta(p.momentos, p.avisos.conferido);
   if (n >= config.avisos.semRespostaPausa) return 'continuar';
+  if (agora - (p.avisos.perguntouMenos ?? -Infinity) < config.avisos.menosACadaDias * DIA) return null;
   return n >= config.avisos.semRespostaPergunta && p.avisos.porDia > config.avisos.minimoPorDia ? 'menos' : null;
 }

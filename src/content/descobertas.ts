@@ -9,7 +9,7 @@ export const DESCOBERTAS = {
     'Cinco já foram. Faltam cinco.',
     'Metade do desenho já apareceu.',
     'Você está na segunda metade. Siga no seu ritmo.',
-    'Mais cinco perguntas, e este tema fica completo.',
+    'Falta a outra metade, e este tema fica completo.',
   ],
   fimGrupo1: [
     'Dez de dez. O desenho está completo.',

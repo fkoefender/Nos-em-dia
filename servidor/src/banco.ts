@@ -11,6 +11,7 @@ export const TABELAS = `
 create table if not exists contas (
   id uuid primary key,
   chave text not null unique,
+  chave_nova text unique,
   ligacao text not null,
   prova text not null,
   criada bigint not null,
@@ -49,6 +50,11 @@ create table if not exists denuncias (
   dia date not null,
   motivo text not null,
   fala text not null
+);
+create table if not exists copias (
+  conta uuid primary key,
+  em bigint not null,
+  contato text not null
 );
 create table if not exists totais (
   dia date not null,

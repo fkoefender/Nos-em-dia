@@ -16,6 +16,7 @@ export function telaAberta(nome: string, calada = false) {
   aberta = Date.now();
   if (!calada) ouvinteTela?.(nome);
 }
+export const telaAtual = () => tela;
 /** A tela já aberta passou a poder ser registrada, como o tema opcional depois de "Responder". */
 export const telaComecou = (nome: string) => ouvinteTela?.(nome);
 /** Cada pergunta conta do zero: senão, a que ficou sem registro apareceria como um intervalo dobrado na seguinte. */

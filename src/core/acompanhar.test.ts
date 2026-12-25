@@ -74,9 +74,9 @@ describe('o que mudou de uma semana para a outra', () => {
   it('a pergunta do relatório muda a cada semana', () => {
     const e = casal();
     osDois(e, 3, 'desalinhados', T0);
-    const l = [0, 1, 2, 3].map((n) => medirCasal(e, T0 + n * 7 * DIA)!.foco!.pergunta);
-    expect(new Set(l.slice(0, 3)).size).toBe(3);
-    expect(l[3]).toBe(l[0]);
+    const l = Array.from({ length: 13 }, (_, n) => n).map((n) => medirCasal(e, T0 + n * 7 * DIA)!.foco!.pergunta);
+    expect(new Set(l.slice(0, 12)).size).toBe(12);
+    expect(l[12]).toBe(l[0]);
   });
 });
 
@@ -146,16 +146,18 @@ describe('relatório de domingo', () => {
 });
 
 describe('três meses sem beco sem saída', () => {
-  it('depois de responder tudo, sugere refazer o tema mais antigo da própria pessoa', () => {
+  it('depois de responder tudo, o tema da vez é o mais antigo do casal, igual para os dois', () => {
     const e = casal();
     expect(temaParaRefazer(e, 'A', T0)).toBeNull();
     e.pessoas.B.assinatura = { plano: 'essencial', ciclo: 'mes', em: T0 };
-    A.preencherExemplo(e, 'A', 4, 'alinhados', T0);
-    A.preencherExemplo(e, 'A', 2, 'alinhados', T0 + DIA);
+    const ambos = (g: number, em: number) => { for (const q of ['A', 'B'] as const) A.preencherExemplo(e, q, g, 'alinhados', em); for (const q of ['A', 'B'] as const) e.pessoas[q].abertos = { ...e.pessoas[q].abertos, [g]: visaoDoGrupo(e, g, em).em! }; };
+    ambos(4, T0);
+    ambos(2, T0 + DIA);
+    for (const d of [7, 8, 40]) expect(temaParaRefazer(e, 'B', T0 + d * DIA)).toEqual(temaParaRefazer(e, 'A', T0 + d * DIA));
     expect(temaParaRefazer(e, 'A', T0 + 7 * DIA)).toMatchObject({ grupo: 4, vale: false });
     expect(temaParaRefazer(e, 'A', T0 + 8 * DIA)).toMatchObject({ grupo: 4, vale: true });
     expect(temaParaRefazer(e, 'A', T0 + 40 * DIA)).toMatchObject({ grupo: 4, vale: true, dias: 40 });
-    A.preencherExemplo(e, 'A', 4, 'alinhados', T0 + 40 * DIA);
+    ambos(4, T0 + 40 * DIA);
     expect(temaParaRefazer(e, 'A', T0 + 41 * DIA)).toMatchObject({ grupo: 2, vale: true });
   });
   it('sugere sempre o tema há mais tempo sem atualizar no Início, e o seguinte para quem já respondeu', () => {
@@ -164,9 +166,13 @@ describe('três meses sem beco sem saída', () => {
     const datas = () => GRUPOS.flatMap((g) => { const v = visaoDoGrupo(e, g.id, agora); return v.situacao === 'nivel' ? [{ g: g.id, em: v.em! }] : []; }).sort((a, b) => a.em - b.em);
     const [velho, seguinte] = datas();
     expect(temaParaRefazer(e, 'A', agora)).toMatchObject({ grupo: velho.g, vale: true });
-    A.preencherExemplo(e, 'A', velho.g, 'alinhados', agora);
-    expect(temaParaRefazer(e, 'A', agora)!.grupo).toBe(seguinte.g);
-    expect(temaParaRefazer(e, 'B', agora)!.grupo).toBe(velho.g);
+    // Um atualizou: o tema continua o mesmo para os dois, até o par terminar também.
+    A.preencherExemplo(e, 'A', velho.g, 'alinhados', agora + 1);
+    expect(temaParaRefazer(e, 'A', agora + 1)).toMatchObject({ grupo: velho.g, feita: true });
+    expect(temaParaRefazer(e, 'B', agora + 1)).toMatchObject({ grupo: velho.g, feita: false });
+    A.preencherExemplo(e, 'B', velho.g, 'alinhados', agora + 2);
+    e.casal.relatorios.push(agora + 3);
+    for (const q of ['A', 'B'] as const) expect(temaParaRefazer(e, q, agora + 4)!.grupo).toBe(seguinte.g);
   });
   it('quem marca sol ou nuvem dentro do app não é tratado como ausente', () => {
     const sem = Array.from({ length: 7 }, (_, i) => ({ em: T0 + i, valor: 'sem_resposta' as const, origem: 'notificacao' as const }));

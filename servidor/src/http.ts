@@ -77,6 +77,14 @@ export function criarHttp(s: Servico, { lojas, origem = '', proxies = 0, contato
       contasNovas(ip);
       return responder(res, 201, await s.entrar());
     }
+    // Só um número a mais no total do dia, sem conta: em que tela o app quebrou e o nome do erro.
+    if (rota === 'POST /v1/falha') {
+      convites(`falha ${ip}`);
+      const { tela, tipo, versao } = await corpo(req);
+      if (![tela, tipo].every((x) => typeof x === 'string' && /^[A-Za-z]{2,30}$/.test(x)) || typeof versao !== 'string' || !/^[\d.]{1,12}$/.test(versao)) throw new Recusado(400, 'formato');
+      await s.somar(`falha:${versao}:${tela}:${tipo}`);
+      return responder(res, 200, { recebida: true });
+    }
     if (!url.pathname.startsWith('/v1/')) throw new Recusado(404, 'nao_existe');
 
     const chave = /^Bearer ([\w-]{20,100})$/.exec(req.headers.authorization ?? '')?.[1];
@@ -112,6 +120,14 @@ export function criarHttp(s: Servico, { lojas, origem = '', proxies = 0, contato
       }
       case 'GET /v1/baixar':
         return responder(res, 200, await s.baixar(conta));
+      case 'POST /v1/renovar':
+        return responder(res, 200, await s.renovar(conta));
+      case 'POST /v1/copia': {
+        const { contato } = await corpo(req);
+        if (contato !== null && !(typeof contato === 'string' && contato.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contato))) throw new Recusado(400, 'formato');
+        await s.pedirCopia(conta, contato);
+        return responder(res, 200, { feito: true });
+      }
       case 'POST /v1/apagar':
         await s.apagar(conta);
         return responder(res, 200, { apagada: true });

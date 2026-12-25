@@ -7,9 +7,10 @@ export const DADOS = {
   curto: 'Um arquivo com o que você guardou',
   serve: 'Um arquivo com os quadros do app, para você guardar onde quiser. É grátis, em qualquer plano.',
   /** O nome diz quantos dias aparecem, para ninguém achar que o arquivo traz tudo. */
-  ultimos: (dias: number | null) => (dias === null ? 'Desde o começo' : `Últimos ${dias} dias`),
-  titulo: (dias: number | null) => (dias === null ? 'Seus dados desde o começo' : `Seus últimos ${dias} dias`),
-  noPlano: (dias: number | null, plano: string | undefined) => `${plano ? `No plano ${plano}, o PDF` : 'O PDF'} mostra ${dias === null ? 'desde o começo' : `os últimos ${dias} dias`}. O plano não apaga nada: o que é seu continua em Meus dados, na aba Você.`,
+  ultimos: (dias: number | null, curto = false) => (dias === null ? 'Desde o começo' : curto ? 'Desde o seu primeiro dia' : `Últimos ${dias} dias`),
+  /** `curto`: a pessoa usa o app há menos dias do que o PDF pode mostrar. */
+  titulo: (dias: number | null, curto = false) => (dias === null || curto ? 'Seus dados desde o começo' : `Seus últimos ${dias} dias`),
+  noPlano: (dias: number | null, plano: string | undefined) => `${plano ? `No plano ${plano}, o PDF` : 'O PDF'} mostra ${dias === null ? 'desde o começo' : `até ${dias} dias`}. O plano não apaga nada: o que é seu continua em Meus dados, na aba Você.`,
   semNada: 'Nada nestes dias',
   quadros: { respostas: 'Suas respostas', escritos: 'Seus escritos', solENuvem: 'Sol e nuvem', casal: 'Níveis e combinados' },
   conta: { temas: (n: number) => `${n} ${n === 1 ? 'tema' : 'temas'}`, escritos: (n: number) => `${n} ${n === 1 ? 'texto' : 'textos'}`, marcas: (n: number) => `${n} ${n === 1 ? 'marca' : 'marcas'}`, casal: (n: number) => `Os níveis de hoje${n ? ` e ${n} ${n === 1 ? 'combinado' : 'combinados'}` : ''}` },
@@ -34,7 +35,13 @@ export const DADOS = {
   copia: {
     titulo: 'Cópia completa dos seus dados',
     detalhe: 'Tudo o que o app guarda sobre você, sem limite de dias, inclusive o que não entra no PDF.',
-    como: 'O pedido é grátis em qualquer plano, e a resposta chega em até 15 dias.',
-    semContato: 'Nesta versão de teste, o contato para pedir ainda não foi definido.',
+    como: (dias: number) => `O pedido é grátis em qualquer plano, e a cópia chega por e-mail em até ${dias} dias.`,
+    campo: 'E-mail para receber a cópia',
+    dica: 'nome@exemplo.com',
+    cuidado: 'Use um e-mail que só você abre: a cópia traz tudo. Ele serve só para este pedido.',
+    pedir: 'Pedir minha cópia',
+    pedido: (em: string, ate: string, contato: string) => `Você pediu em ${em}. A cópia chega até ${ate}, em ${contato}.`,
+    cancelar: 'Cancelar o pedido',
+    previa: 'Na prévia, o pedido fica só neste aparelho e nada é enviado.',
   },
 };

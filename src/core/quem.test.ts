@@ -64,14 +64,16 @@ describe('Quem de nós dois?', () => {
     const rodada = (vez: number) => { for (const q of ['A', 'B'] as Quem[]) jogar(e, q, vez, [0, 0, 0, 0, 0]); };
     for (let v = 1; v <= 12; v++) rodada(v);
     expect(e.casal.juntos).toHaveLength(3);
+    e.casal.comecou = AGORA - 30 * DIA;
     for (const [plano, n] of [['essencial', 8], ['juntos', 10], ['completo', 12]] as const) {
       delete e.pessoas.A.assinatura;
       assinar(e, 'A', plano, 'mes', AGORA);
       for (let v = 1; v <= 12; v++) rodada(v);
       expect(e.casal.juntos).toHaveLength(n);
-      expect(rodadaFechada(e, juntoDa(e, 'jogo', rodadaAtual(e)), AGORA)).toBe(n < 12);
+      expect(rodadaFechada(e, juntoDa(e, 'jogo', rodadaAtual(e)), AGORA)).toBe(true);
     }
-    jogar(e, 'A', 13, [0, 0, 0, 0, 0]);
+    // No segundo mês do plano, abrem mais.
+    jogar(e, 'A', 13, [0, 0, 0, 0, 0], AGORA + 40 * DIA);
     delete e.pessoas.A.assinatura;
     abrirJunto(e, 'A', 'jogo-12');
     expect(abertos(e, 'A', 'jogo').map((x) => x.vez)).toEqual([12]);

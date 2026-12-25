@@ -7,7 +7,8 @@ import { ESPERANDO } from '../content/chegada';
 import { ESCOLHER, FECHADO } from '../content/gratis';
 import { GRUPOS, grupo, porNome } from '../content/grupos';
 import * as A from '../core/acoes';
-import { atualizacaoPara, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, nosDiasGratis, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { lerCurso } from '../core/rascunhos';
+import { atualizacaoPara, cincoNovas, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, nosDiasGratis, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { conversaSobreAvisos, perguntaAberta } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
@@ -16,7 +17,7 @@ import { acessoAo, faltaDoPar, iguaisNoGratis, noGratis, osDoisEscolheram, podeT
 import { planoGratis, relatorioDeDomingo } from '../core/plano';
 import { temaParaRefazer } from '../core/relatorio';
 import { retratoFechado, semFesta } from '../core/descobertas';
-import { CHAMARIZ, ESPERA, PRAZO, SEMANA_CONVITE, SOL_E_NUVEM, TRIO_AVISO } from '../content/textos';
+import { CHAMARIZ, DESFAZER, ESPERA, FALTA_CONFIRMAR, PRAZO, SEMANA_CONVITE, SOL_E_NUVEM, TRIO_AVISO } from '../content/textos';
 import { Aviso, useFechados } from '../ui/aviso';
 import { Bloco, Botao, Circulos, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Cadeado, Rasura } from '../ui/fechado';
@@ -228,7 +229,12 @@ function Inicio() {
   const calma = semFesta(e, eu, agora);
   // Depois que um relatório é guardado, os níveis já apareceram para os dois: o retrato deixa de ser surpresa.
   const fechado = (x: (typeof visoes)[number]) => !calma && retratoFechado(p, x.g.id, x.v) && !e.casal.relatorios.some((r) => r > (x.v.em ?? 0));
-  const refazer = parou ? null : temaParaRefazer(e, eu, agora);
+  // O tema a confirmar vem antes de qualquer outro. O mais antigo primeiro.
+  const duvidas = visoes.filter((x) => x.v.situacao === 'a_confirmar' || x.v.situacao === 'sem_nivel' || x.v.confirmar);
+  const confirmar = parou ? undefined : duvidas.filter((x) => cincoNovas(e, eu, x.g.id, x.v) === 'fazer').sort((a, b) => (a.v.confirmar?.em ?? a.v.em ?? 0) - (b.v.confirmar?.em ?? b.v.em ?? 0))[0]?.g;
+  const paraRefazer = parou || confirmar ? null : temaParaRefazer(e, eu, agora);
+  // Com um tema em dúvida, nada diz que está tudo em dia.
+  const refazer = paraRefazer && !paraRefazer.vale && !paraRefazer.feita && duvidas.length ? null : paraRefazer;
   const apelidos = { apelidoA: e.pessoas.A.apelido, apelidoB: e.pessoas.B.apelido };
   const [chegou, setChegou] = useState(() => ativo && !fora && !calma && !p.vistos?.chegada);
 
@@ -266,6 +272,9 @@ function Inicio() {
         </Aviso>
       ) : null}
       {A.conferirUso(e, eu, agora) ? <CartaoUso /> : null}
+      {e.casal.desfeito && !fechou(`desfeito${e.casal.cancelou ? 'c' : ''}`) ? (
+        <Aviso fundo={cor.ceuClaro} titulo={DESFAZER.acabou} fechar={() => fechar(`desfeito${e.casal.cancelou ? 'c' : ''}`)}>{e.casal.cancelou ? <T>{DESFAZER.cancelada}</T> : null}</Aviso>
+      ) : null}
       <CartaoAnual />
       <AvisosDoPlano />
 
@@ -291,7 +300,13 @@ function Inicio() {
       ) : null}
 
       <CartaoPlano />
-      {proximo ? (
+      {confirmar ? (
+        <Bloco fundo={cor.solClaro}>
+          <T tipo="sub">{FALTA_CONFIRMAR.noInicio(confirmar.nome)}</T>
+          <T>{FALTA_CONFIRMAR.noInicioComo}</T>
+          <Botao texto={lerCurso(p, confirmar.id) ? 'Continuar de onde parei' : FALTA_CONFIRMAR.botao} leitura={`${FALTA_CONFIRMAR.botao}: ${confirmar.nome}`} onPress={() => nav.navigate('Separada', { g: confirmar.id, direto: !lerCurso(p, confirmar.id) })} />
+        </Bloco>
+      ) : proximo ? (
         <Bloco>
           <T tipo="sub">{parou ? 'Continue de onde parou' : GRUPOS.some((g) => rodadaPronta(p.grupos[g.id])) ? 'Próximo tema sugerido' : 'Comece por aqui'}</T>
           <T>{proximo.nome}, 10 perguntas</T>
@@ -334,7 +349,7 @@ function Inicio() {
               const novo = fechado({ g, v });
               const prazo = novo ? undefined : atualizacaoPara(e, eu, g.id, v, agora);
               const tom = prazo?.tom && tomPrazo[prazo.tom];
-              const detalhe = [acesso === 'escolher' ? ESCOLHER.livre : acesso === 'par' ? ESCOLHER.doPar(faltaDoPar(e, eu)) : novo ? 'Retrato novo' : ativo ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.podeMudar && 'ainda pode mudar', g.opcional && 'opcional'].filter(Boolean).join(', ');
+              const detalhe = [acesso === 'ver' ? FECHADO.soVer : acesso === 'escolher' ? ESCOLHER.livre : acesso === 'par' ? ESCOLHER.doPar(faltaDoPar(e, eu)) : novo ? 'Retrato novo' : ativo ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.confirmar && 'falta confirmar', !novo && v.podeMudar && 'ainda pode mudar', g.opcional && 'opcional'].filter(Boolean).join(', ');
               return (
                 <Toque
                   key={g.id}
@@ -367,6 +382,7 @@ function Inicio() {
 function Chamariz({ x }: { x: NonNullable<ReturnType<typeof temaParaRefazer>> }) {
   const nav = useNavigation();
   const { e, agora } = useLoja();
+  if (x.feita) return <T tipo="pequeno" style={{ marginTop: 12 }}>{CHAMARIZ.feita(x.nome)}</T>;
   if (!x.vale) return <T tipo="pequeno" style={{ marginTop: 12 }}>{CHAMARIZ.emDia(x.nome, dataCurta(x.em))}</T>;
   const branco = { color: cor.branco };
   const v = visaoDoGrupo(e, x.grupo, agora);
@@ -390,13 +406,13 @@ function Chamariz({ x }: { x: NonNullable<ReturnType<typeof temaParaRefazer>> })
 
 /** Depois de notificações sem resposta, o app pergunta. Ele nunca reduz sozinho. */
 function SobreAvisos() {
-  const { p, eu, agir } = useLoja();
-  const caso = conversaSobreAvisos(p);
+  const { p, eu, agora, agir } = useLoja();
+  const caso = conversaSobreAvisos(p, agora);
   if (!caso) return null;
   const menos = config.avisos.minimoPorDia;
   const responder = (campo: Partial<typeof p.avisos>) => {
     const novo = agir((x, em) => {
-      Object.assign(x.pessoas[eu].avisos, { conferido: em, ...campo });
+      Object.assign(x.pessoas[eu].avisos, { conferido: em, ...(caso === 'menos' ? { perguntouMenos: em } : {}), ...campo });
       A.atualizarAgenda(x, eu, em);
       return x;
     });

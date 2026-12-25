@@ -5,7 +5,7 @@ const desistir = config.assinatura.diasGratis;
 
 /**
  * As formas de pagar. O total do casal vem sempre primeiro e maior; quanto dá para cada um é só um apoio.
- * Nada aqui diz quem falta pagar, quem parou ou quem recusou, nem convida a cobrar o par.
+ * No plano dividido, a tela e o convite dizem que uma parte está paga e quanto falta (decisão do produto, 25/12/2026). Nada aqui diz quem parou ou quem recusou.
  */
 export const PAGAR = {
   total: (preco: string) => `${preco} para\u00a0os\u00a0dois`,
@@ -23,7 +23,7 @@ export const PAGAR = {
     como: (parte: string) => `São duas cobranças, uma para cada um, de ${parte}. O plano só abre quando as duas estiverem pagas. Se isso não acontecer em ${partesDias} dias, o valor volta.`,
     mes: 'Renova todo mês nas duas contas. Se uma das partes parar, o plano vai até o fim do mês já pago, para os dois, e o app cancela a outra cobrança e avisa.',
     ano: 'Vale por um ano e não renova sozinho.',
-    sozinho: 'Esta forma abre quando vocês dois estiverem conectados.',
+    antesDoPar: (parte: string, dias: number) => `Você paga ${parte} hoje. O convite diz ao seu par que a sua parte está paga e quanto falta. Se a outra parte não for paga em ${dias} dias, o valor volta.`,
     botao: (parte: string) => `Pagar a minha parte, ${parte}`,
   },
   presente: {
@@ -36,12 +36,27 @@ export const PAGAR = {
     botao: (valor: string) => `Dar de presente, ${valor}`,
     tempo: { mes: 'um mês', ano: 'um ano' },
   },
+  /** Pagar nos dias grátis: o plano começa quando eles terminam, e isso é dito antes do botão. */
+  noGratis: {
+    comeca: (plano: string, paga: string, data: string) => `Você paga ${paga} hoje. O plano ${plano} começa em ${data}, quando os dias grátis terminarem. Até lá, tudo segue como no grátis.`,
+    renova: (data: string) => `A próxima cobrança é em ${data}.`,
+    vai: (data: string) => `Vai até ${data} e não renova sozinho.`,
+    semData: (paga: string) => `Você paga ${paga} hoje. O plano começa quando os dias grátis terminarem. Eles contam do primeiro tema que vocês dois terminarem.`,
+    semPar: (paga: string) => `Você paga ${paga} hoje. O plano só começa depois que seu par entrar e vocês usarem os dias grátis.`,
+    desistir: (data: string) => `Você pode desistir até ${data} e receber tudo de volta.`,
+    desistirAntes: 'Você pode desistir até o plano começar e receber tudo de volta.',
+    pago: (plano: string, data: string | null) => (data ? `Plano ${plano} pago. Começa em ${data}.` : `Plano ${plano} pago. Começa quando os dias grátis terminarem.`),
+    comecou: (plano: string) => `O plano ${plano} começou hoje`,
+    ateLa: 'Até lá, tudo segue como no grátis.',
+  },
+  regras: 'Cancelar, trocar e receber de volta',
+  desistirCurto: `Você pode desistir em até ${desistir} dias e receber tudo de volta.`,
   previa: 'Na prévia, o pagamento é simulado e nada é cobrado.',
   desistir: `Desistiu em até ${desistir} dias? Devolvemos tudo. No presente, os ${desistir} dias contam da compra ou do aceite, o que vier por último.`,
 } as const;
 
 /**
- * Troca de plano, a pedido (25/12/2026): subir em até 7 dias só completa o valor; descer não devolve nada e espera o fim do que já foi pago.
+ * Troca de plano, a pedido (25/12/2026): subir vale na hora e cobra a diferença dos dias que faltam; descer não devolve nada e espera o fim do que já foi pago.
  * O direito de desistir da compra inteira em 7 dias fica sempre ao lado, para ninguém confundir os dois.
  * Com a loja, os valores da tela são os dela.
  */
@@ -50,13 +65,12 @@ export const TROCA = {
   fechar: 'Não trocar agora',
   escolha: 'Escolha o novo plano na lista abaixo. Nada muda antes de você confirmar.',
   este: 'É o plano de vocês hoje.',
-  completa: (de: string, para: string, paga: string) => `Você já tem o ${de}. Para ir ao ${para}, complete ${paga} agora.`,
   proporcional: (de: string, para: string, paga: string) => `Você já tem o ${de}. Para ir ao ${para}, pague ${paga} agora: é a diferença só dos dias que faltam.`,
   renova: (para: string, preco: string, data: string) => `O ${para} começa na hora e renova por ${preco} em ${data}.`,
   vale: (para: string, data: string) => `O ${para} começa na hora, vale até ${data} e não renova sozinho.`,
   depois: (de: string, para: string, preco: string, data: string) => `O ${de} continua até ${data}, porque já está pago. Depois começa o ${para}, por ${preco}. Descer de plano não gera devolução.`,
   espera: (data: string) => `No plano anual, não dá para descer no meio. Quando ele terminar, em ${data}, vocês escolhem outro.`,
-  desistir: `Você ainda está nos primeiros ${desistir} dias: pode desistir da compra, receber tudo de volta e assinar o plano menor.`,
+  desistir: `Você pode desistir da troca em até ${desistir} dias e receber a diferença de volta.`,
   subir: (paga: string) => `Trocar e pagar ${paga}`,
   descer: (data: string) => `Trocar em ${data}`,
   marcada: (para: string, data: string) => `Em ${data}, o plano de vocês passa a ser o ${para}.`,
@@ -64,12 +78,19 @@ export const TROCA = {
   feita: (para: string) => `Pronto. Vocês já têm o plano ${para}.`,
   soQuemAssinou: 'Quem assinou pode trocar de plano no próprio celular.',
   dividido: 'Para trocar um plano dividido, esperem ele terminar e escolham outro. No mensal, uma das partes pode parar antes.',
-  regra: `Troca de plano: em até ${config.assinatura.trocaDias} dias da assinatura, quem sobe só completa o valor. Quem desce fica no plano atual até o fim do tempo já pago, sem devolução da diferença.`,
+  regra: 'Troca de plano: quem sobe usa o plano maior na hora e paga só a diferença dos dias que faltam. Quem desce fica no plano atual até o fim do tempo já pago, sem devolução da diferença.',
 } as const;
 
 /** O que cada um vê do plano dividido. O texto é o mesmo para os dois; só muda o que a própria pessoa já pagou. */
 export const DIVIDIDO = {
-  espera: 'O plano dividido ainda não abriu',
+  espera: (parte: string) => `Falta a sua parte: ${parte}`,
+  esperaPar: (parte: string) => `Falta a parte do seu par: ${parte}`,
+  outraPaga: 'A parte do seu par já está paga. Você escolhe se quer dividir.',
+  noConvite: 'O convite já diz que a sua parte está paga e quanto falta.',
+  abriu: (plano: string) => `O plano ${plano} está aberto para vocês dois`,
+  abriuComo: 'As duas partes estão pagas.',
+  /** Vai na mensagem do convite, junto com o link. Diz onde se paga, para ninguém confundir com golpe. */
+  mensagem: (plano: string, paguei: string, falta: string, data: string) => `Já paguei a minha parte do plano ${plano}, ${paguei}, e estou esperando você. Falta a sua, de ${falta}. O pagamento é só dentro do app, pela Google Play: nunca por Pix, por link ou por mensagem. Se você não quiser, tudo bem: o que eu paguei volta para mim depois de ${data}.`,
   ate: (data: string) => `Ele abre quando as duas partes estiverem pagas. Se isso não acontecer até ${data}, o valor volta.`,
   minhaPaga: 'A sua parte está paga.',
   pagar: (parte: string) => `Pagar a minha parte, ${parte}`,
@@ -105,4 +126,20 @@ export const PRESENTE = {
   /** Frase fixa que vai no convite quando já existe um presente. */
   noConvite: 'Com o convite vai uma assinatura de presente. Você escolhe se aceita e não paga nada.',
   chamada: 'Convidar com uma assinatura de presente',
+} as const;
+
+/** O cartão de quem convida. É opcional: sem plano, os dois começam no grátis. Quem chega pelo convite não vê. */
+export const PLANO_NO_CONVITE = {
+  titulo: 'Convide com um plano para os dois',
+  texto: 'Um plano só vale para vocês dois. É opcional: sem ele, vocês começam grátis.',
+  presente: ['Dar de presente', 'Você paga, e seu par só aceita.'],
+  dividir: ['Dividir com meu par', 'Você paga a sua parte, e o convite mostra quanto falta.'],
+} as const;
+
+/** O plano terminou. É o mesmo aviso para os dois. */
+export const FIM = {
+  vai: (plano: string, data: string) => `O plano ${plano} de vocês vai até ${data}`,
+  como: 'Ele não renova sozinho, e nada é cobrado depois.',
+  acabou: (plano: string, data: string) => `O plano ${plano} terminou em ${data}`,
+  fica: 'Tudo o que vocês salvaram continua aqui. No grátis, alguns temas ficam só para ver.',
 } as const;

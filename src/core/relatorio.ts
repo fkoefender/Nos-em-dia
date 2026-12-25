@@ -1,10 +1,11 @@
 import { config } from './config';
+import { inicioDaSemana } from './momentos';
 import { diasDesde, tomDosDias } from './dias';
 import { diasDeHistorico, precisaAssinar, planoDoCasal } from './assinatura';
 import { DIA } from './seguranca';
-import { atualizacaoPara, medidasDe, NOME_NIVEL, nosDiasGratis, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from './casal';
+import { medidasDe, NOME_NIVEL, nosDiasGratis, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from './casal';
 import { podeResponder } from './gratis';
-import { combinados } from './descobertas';
+import { combinados, retratoFechado } from './descobertas';
 import { GRUPOS, grupo, TEMAS } from '../content/grupos';
 import type { Estado, Nivel, Passo, Pessoa, Quem, Rodada } from './tipos';
 
@@ -135,6 +136,12 @@ export function fotoDoCasal(e: Estado, em: number): Foto | null {
   };
 }
 
+/** A cada semana, a lista começa em outro ponto: nenhuma volta antes de todas aparecerem. */
+export function daSemana<X>(lista: X[], quantas: number, agora: number): X[] {
+  if (lista.length <= quantas) return lista;
+  const de = (Math.round(inicioDaSemana(agora) / (7 * DIA)) * quantas) % lista.length;
+  return Array.from({ length: quantas }, (_, i) => lista[(de + i) % lista.length]);
+}
 const valeu = (r: Rodada, id: number) => r.revistas[id] ?? r.respostas[id]?.cena;
 export type Mudanca = { grupo: number; pergunta: string; antes: string; hoje: string; em: number; /** A resposta de agora está mais perto que a de antes. */ perto: boolean };
 /** Respostas que mudaram entre as duas últimas rodadas de cada tema, só quando a pergunta era a mesma. As de segurança nunca voltam. */
@@ -153,23 +160,27 @@ export function antesEHoje(p: Pessoa): Mudanca[] {
 }
 
 /**
- * O tema há mais tempo sem atualizar, pela mesma data que o quadro dele mostra no Início. Quem já respondeu de novo e espera o par vê o seguinte.
- * Sem nenhum nível para mostrar, vale a resposta mais antiga da própria pessoa.
+ * O tema da vez: o que está há mais tempo sem atualizar. No casal, é o mesmo para os dois, pela data do retrato, para responderem juntos.
+ * Ele só muda quando os dois respondem; `feita` é da própria pessoa, e a do par nunca é dita.
+ * Um retrato que a pessoa ainda não abriu e um tema a confirmar ficam de fora: há o que ver antes de responder de novo.
+ * Sem o par, vale a resposta mais antiga da própria pessoa.
  */
-export function temaParaRefazer(e: Estado, q: Quem, agora: number): { grupo: number; nome: string; dias: number; em: number; vale: boolean } | null {
+export function temaParaRefazer(e: Estado, q: Quem, agora: number): { grupo: number; nome: string; dias: number; em: number; vale: boolean; feita: boolean } | null {
   const todos = GRUPOS.flatMap((g) => {
     const feito = e.pessoas[q].grupos[g.id];
     const r = rodadaPronta(feito);
-    if (!r || r.pulada || rodadaAberta(feito) || !podeResponder(e, q, g.id, agora)) return [];
-    const x = atualizacaoPara(e, q, g.id, visaoDoGrupo(e, g.id, agora), agora);
-    return [{ g, fim: x?.em ?? r.fim!, mostra: !!x }];
+    if (!r || r.pulada || !podeResponder(e, q, g.id, agora)) return [];
+    if (!e.casal.ativo) return rodadaAberta(feito) ? [] : [{ g, fim: r.fim!, feita: false }];
+    const v = visaoDoGrupo(e, g.id, agora);
+    if (v.situacao !== 'nivel' || v.confirmar || !v.em) return [];
+    return [{ g, fim: v.em, feita: r.fim! - v.em >= 3_600_000 }];
   });
   if (!todos.length) return null;
-  const noInicio = todos.filter((x) => x.mostra);
-  const prontos = (noInicio.length ? noInicio : todos).sort((a, b) => a.fim - b.fim);
-  const { g, fim } = prontos[0];
+  const { g, fim, feita } = todos.sort((a, b) => a.fim - b.fim || a.g.id - b.g.id)[0];
+  // Enquanto a pessoa não abriu o retrato novo do tema, abrir vem antes de atualizar.
+  if (e.casal.ativo && retratoFechado(e.pessoas[q], g.id, visaoDoGrupo(e, g.id, agora)) && !e.casal.relatorios.some((r) => r > fim)) return null;
   const dias = diasDesde(fim, agora);
-  return { grupo: g.id, nome: g.nome, dias, em: fim + (config.temaAtualizado.amarelo + 1) * DIA, vale: !!tomDosDias(dias) };
+  return { grupo: g.id, nome: g.nome, dias, em: fim + (config.temaAtualizado.amarelo + 1) * DIA, vale: !!tomDosDias(dias), feita };
 }
 
 export const nomeGrupo = (g: number) => grupo(g).nome;

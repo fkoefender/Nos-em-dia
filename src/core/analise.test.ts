@@ -10,10 +10,10 @@ const casal = () => structuredClone(lua.estado) as unknown as Estado;
 const soma = (l: number[]) => l.reduce((a, b) => a + b, 0);
 
 describe('números do relatório', () => {
-  it('percentuais inteiros somam 100', () => {
-    expect(percentuais([1, 1, 1])).toEqual([34, 33, 33]);
+  it('quantidades iguais têm sempre o mesmo percentual', () => {
+    expect(percentuais([1, 1, 1])).toEqual([33, 33, 33]);
     expect(percentuais([0, 0])).toEqual([0, 0]);
-    for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) for (let c = 1; c < 8; c++) expect(soma(percentuais([a, b, c]))).toBe(100);
+    for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) for (let c = 1; c < 8; c++) expect(Math.abs(soma(percentuais([a, b, c])) - 100)).toBeLessThanOrEqual(1);
   });
   it('cada tema está em uma área só', () => {
     expect(AREAS.flatMap((a) => a.temas).sort((a, b) => a - b)).toEqual(GRUPOS.map((g) => g.id).sort((a, b) => a - b));
@@ -45,7 +45,7 @@ describe('números do relatório', () => {
   });
   it('conta as respostas dadas de novo e deixa fora a área com quase nada', () => {
     const p = casal().pessoas.A;
-    const a = analisarPessoa(p, medirPessoa(p)!);
+    const a = analisarPessoa(p, medirPessoa(p, lua.em)!);
     expect(a.respostas).toEqual({ total: 49, partes: [24, 9, 16] });
     expect(soma(a.areas.map((x) => x.total))).toBe(15);
   });

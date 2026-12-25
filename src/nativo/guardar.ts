@@ -36,6 +36,9 @@ export async function ler(chave: string): Promise<string | null> {
   const linha = await (await abrir()).getFirstAsync<{ valor: string }>('SELECT valor FROM dados WHERE chave = ?', chave);
   return linha?.valor ?? null;
 }
+export async function apagar(chave: string) {
+  await (await abrir()).runAsync('DELETE FROM dados WHERE chave = ?', chave);
+}
 export async function gravar(chave: string, valor: string) {
   await (await abrir()).runAsync('INSERT OR REPLACE INTO dados (chave, valor) VALUES (?, ?)', chave, valor);
 }

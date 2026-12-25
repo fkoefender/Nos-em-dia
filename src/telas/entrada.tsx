@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ACEITE, CONVITE, ESPERA, NOME_APP, PAGINA_CONVITE, PERMISSOES, PROTECAO, SOBRE_O_PAR } from '../content/textos';
+import { AceiteCurto } from '../ui/aceite';
+import { ACEITE, ACEITE_CURTO, CONTA_PARADA, CONVITE, ESPERA, NOME_APP, PAGINA_CONVITE, PERMISSOES, PROTECAO, SOBRE_O_PAR } from '../content/textos';
 import { CHEGADA } from '../content/chegada';
 import { COMECO } from '../content/gratis';
 import * as A from '../core/acoes';
@@ -117,7 +118,7 @@ export function Permissoes() {
     const perguntas = noGratis(e, Date.now() + e.relogio) ? ({ name: 'Escolher', params: { inicio: true } } as const) : ({ name: 'Perguntas', params: { g: 1 } } as const);
     // Quem não veio por convite pode chamar o par já ao chegar às perguntas.
     const convidar = conectada || e.casal.convite ? [] : [{ name: 'Convite', params: { inicio: true } } as const];
-    // De cima para baixo na pilha: as cinco perguntas, o convite, a configuração (que segue para a grade dos planos) e a escolha dos temas. Depois, as cinco só voltam pela Ajuda.
+    // De cima para baixo na pilha: as perguntas de segurança, o convite, a configuração (que segue para a grade dos planos) e a escolha dos temas. Depois, as de segurança só voltam pela Ajuda.
     const routes = [{ name: 'Casa' } as const, perguntas, { name: 'Configurar', params: { inicio: true } } as const, ...convidar, { name: 'Checagem' } as const];
     nav.reset({ index: routes.length - 1, routes });
   };
@@ -135,10 +136,11 @@ export function Permissoes() {
       <Escolha quadrado marcado={m.resultado} texto={PERMISSOES.resultado} onPress={() => setM({ ...m, resultado: !m.resultado })} />
       <T tipo="forte">Opcionais</T>
       <Escolha quadrado marcado={m.estatisticas} texto={PERMISSOES.estatisticas} onPress={() => setM({ ...m, estatisticas: !m.estatisticas })} />
-      <Escolha quadrado marcado={m.percurso} texto={PERMISSOES.percurso} onPress={() => setM({ ...m, percurso: !m.percurso })} />
+      <AceiteCurto marcado={m.percurso} curto={ACEITE_CURTO.percurso} inteiro={PERMISSOES.percurso} mudar={() => setM({ ...m, percurso: !m.percurso })} />
       <T>{SOBRE_O_PAR}</T>
       <T tipo="forte">{ESPERA}</T>
       <T tipo="pequeno">Antes da primeira pergunta: são só duas pessoas, então o nível do casal já permite supor algo sobre as respostas de cada um. Por isso, o casal vê só o nível de cada tema, sem notas nem perguntas.</T>
+      <T tipo="pequeno">{CONTA_PARADA.texto(config.retencao)}</T>
       <Botao jeito="texto" texto="Como protegemos você" onPress={() => nav.navigate('Protecao')} />
     </Tela>
   );
@@ -153,7 +155,7 @@ export function Protecao() {
           <T>Os textos abaixo descrevem o app lançado, com servidor. Use respostas inventadas por enquanto.</T>
         </Bloco>
       ) : null}
-      {PROTECAO.map(([forte, resto]) => (
+      {[...PROTECAO, [CONTA_PARADA.curto, CONTA_PARADA.texto(config.retencao)]].map(([forte, resto]) => (
         <View key={forte} style={{ gap: 4 }}>
           <T tipo="sub">{forte}</T>
           <T>{resto}</T>

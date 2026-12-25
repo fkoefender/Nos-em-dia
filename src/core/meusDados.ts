@@ -5,7 +5,7 @@ import { ITENS, LISTA } from '../content/itens';
 import { OLHAR } from '../content/juntos';
 import { RODADAS } from '../content/quem';
 import { NOME_IA, SOL_E_NUVEM } from '../content/textos';
-import { quadroDoAno } from './ano';
+import { contaDoSol, quadroDoAno } from './ano';
 import { naJanela } from './assinatura';
 import { medidasDe, NAO_DISPONIVEL, suspenso, visaoDoGrupo } from './casal';
 import { paraTela } from './inicioJuntos';
@@ -26,6 +26,19 @@ const resposta = (cenas: string[], x: Resposta | undefined) => (x?.cena != null 
 
 /** O primeiro dia que o PDF mostra, com os dias do plano. Zero: desde o começo. */
 export const desdeQuando = (dias: number | null, agora: number) => (dias === null ? 0 : inicioDoDia(agora - dias * DIA));
+
+/** Quando a pessoa começou a usar o app, pelo que é dela. */
+export function primeiroDia(e: Estado, q: Quem, agora: number): number {
+  const p = e.pessoas[q];
+  const datas = [
+    ...e.aceites.filter((a) => a.codigo === e.percurso[q].codigo).map((a) => a.em),
+    ...Object.values(p.grupos).flatMap((g) => g.rodadas.map((r) => r.inicio)),
+    ...p.momentos.map((m) => m.em),
+    ...p.desejos.map((d) => d.em),
+    ...e.casal.historico.map((h) => h.em),
+  ].filter((x) => x > 0);
+  return inicioDoDia(Math.min(agora, ...datas));
+}
 
 /** As marcas que ainda têm hora, do dia escolhido até hoje. */
 export const marcasDoSol = (p: Pessoa, agora: number, desde: number) => quadroDoAno(p, agora).filter((d) => d.em >= desde).flatMap((d) => d.marcas);
@@ -48,8 +61,8 @@ export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo =
 
   // O resumo abre o PDF. Os dias, um a um, ficam no fim.
   const marcas = marcasDoSol(p, agora, desde);
-  const conta = (v: Marca) => marcas.filter((m) => m.valor === v).length;
-  if (marcas.length) secao(SOL_E_NUVEM.meu, [{ tipo: 'solENuvem', sol: conta('sol'), nuvem: conta('nuvem') }]);
+  const { sol, nuvem } = contaDoSol(p, agora, desde);
+  if (sol + nuvem) secao(SOL_E_NUVEM.meu, [{ tipo: 'solENuvem', sol, nuvem }]);
 
   if (e.casal.ativo) {
     if (suspenso(e)) secao('De vocês dois', [cartoes([{ texto: NAO_DISPONIVEL }])]);

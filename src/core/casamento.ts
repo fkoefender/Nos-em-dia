@@ -58,12 +58,14 @@ export const tentativasHoje = (c: Casamento | undefined, q: Quem, agora: number)
 export const conectados = (c: Casal) => c.conectou.A && c.conectou.B && !c.desfeito;
 
 export function dizerCasamento(e: Estado, q: Quem, x: DiaEMes, agora: number) {
+  // O primeiro ano acontece uma vez só.
+  if (e.casal.casou) return;
   const c: Casamento = (e.casal.casamento ??= { partes: {}, ate: 0 });
   const n = tentativasHoje(c, q, agora);
   if (c.data || c.partes[q] === x || n >= config.casamento.tentativasPorDia) return;
   c.vezes = { ...c.vezes, [q]: { dia: diaDe(agora), n: n + 1 } };
   c.partes[q] = x;
-  c.naoBateu = undefined;
+  // Se as datas não bateram, isso continua dito ao outro até ele marcar de novo. Quem marcou agora vê só a própria espera.
   c.ate = agora + config.casamento.guardarDias * DIA;
   const dele = c.partes[outra(q)];
   if (!dele) return;
@@ -82,7 +84,9 @@ export function tirarCasamento(e: Estado) {
   else delete e.casal.casamento;
 }
 export function limparCasamento(e: Estado, agora: number) {
-  if (e.casal.casamento && agora > e.casal.casamento.ate) delete e.casal.casamento;
+  if (!e.casal.casamento || agora <= e.casal.casamento.ate) return;
+  if (e.casal.casamento.data) e.casal.casou = true;
+  delete e.casal.casamento;
 }
 /** Do outro, só chega que ele já respondeu. */
 export function casamentoPara(c: Casal, q: Quem): Casamento | undefined {

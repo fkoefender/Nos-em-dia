@@ -5,10 +5,10 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { COMECO } from '../content/gratis';
 import { DIVIDIDO, PAGAR, PRESENTE, TROCA } from '../content/pagar';
 import { COMBINADOS, JUNTOS } from '../content/juntos';
-import { QUEM, RODADAS } from '../content/quem';
+import { QUEM } from '../content/quem';
 import * as S from '../core/assinatura';
 import { diasGratis, inicioDoGratis } from '../core/casal';
-import { GRATIS, NOME_IA } from '../content/textos';
+import { COBRANCA, GRATIS, NOME_IA } from '../content/textos';
 import { config } from '../core/config';
 import { decidiuPlano } from '../core/contador';
 import { DIA } from '../core/seguranca';
@@ -22,100 +22,85 @@ import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
+import { Toque } from '../ui/toque';
 import { AvisosDoPlano, FormasDePagar, PararParte, Trocar } from './pagar';
 
 type Plano = (typeof config.assinatura.planos)[number];
 const vezes = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-const { historicoDepoisDias: graficoDepois, semPlano } = config.assinatura;
-const rodadas = (n: number) => `Jogo “${QUEM.nome}”: ${n === RODADAS.length ? `as ${n}` : n} rodadas`;
-const porSemana = (n: number) => `${vezes(n, 'pergunta', 'perguntas')} por semana`;
-const conversas = (n: number) => `${JUNTOS.pergunta.nome}: ${porSemana(n)}`;
-const grafico = (dias: number | null) => (dias ? `O gráfico mostra os últimos ${dias} dias` : 'O gráfico mostra tudo, desde o começo');
+const { historicoDepoisDias: graficoDepois, historicoGratisDias, semPlano } = config.assinatura;
+const { gratis } = config.conversas;
 
 /** O Essencial compara só com o último retrato. */
 const datas = (p: Plano) => p.id !== 'essencial';
-const doTempo = [rodadas(semPlano.jogo), conversas(semPlano.perguntas)];
+const sim = (x: boolean) => (x ? 'sim' : 'não');
+/** Uma linha por item, com o Grátis e os três planos lado a lado. `ouvir` é a linha inteira para o leitor de tela. */
+const LINHAS: { nome: string; cada?: string; gratis: string; plano: (p: Plano) => string; estrela?: boolean }[] = [
+  { nome: 'Temas', cada: 'com o nível de vocês em cada um', gratis: `${config.gratis.temas}`, plano: () => '15' },
+  { nome: `Conversas com ${NOME_IA}, a IA do app`, cada: 'por mês, para cada um', gratis: `${gratis.separadas}*`, plano: (p) => `${p.separadas}` },
+  { nome: `Conversas a três com ${NOME_IA}`, cada: 'por mês', gratis: `${gratis.aTres}*`, plano: (p) => `${p.aTres}` },
+  { nome: 'Retratos do casal', cada: 'um por semana, e estes a mais por mês', gratis: '*', plano: (p) => (p.relatoriosExtras ? `+${p.relatoriosExtras}` : '+0') },
+  { nome: 'Dias no gráfico', gratis: `${graficoDepois}`, plano: (p) => (p.historicoDias ? `${p.historicoDias}` : 'todos') },
+  { nome: JUNTOS.pergunta.nome, cada: 'perguntas por semana', gratis: `${semPlano.perguntas}`, plano: (p) => `${p.perguntas}` },
+  { nome: `Jogo “${QUEM.nome}”`, cada: 'rodadas', gratis: `${semPlano.jogo}`, plano: (p) => `${p.jogo}` },
+  { nome: 'Rodadas novas do jogo', cada: 'por mês', gratis: '0', plano: (p) => `+${p.jogoPorMes}` },
+  { nome: 'Ver o que mudou desde uma data', gratis: 'não', plano: (p) => sim(datas(p)) },
+  { nome: `Gráfico “${COMBINADOS.grafico.titulo}”`, gratis: sim(semPlano.combinam), plano: (p) => sim(p.combinam) },
+  { nome: 'Retrospectiva', cada: 'depois de 3 meses', gratis: 'não', plano: (p) => sim(p.id === config.retrospectiva.plano) },
+];
+const COLUNA = 1;
+const Marca = ({ t, forte }: { t: string; forte?: boolean }) => (t === 'sim' || t === 'não' ? (
+  <Svg width={18} height={18} viewBox="0 0 16 16"><Path d={t === 'sim' ? 'M3 8.5l3.5 3.5L13 5' : 'M4 8h8'} stroke={t === 'sim' ? cor.tinta : cor.neutro} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+) : <T tipo="forte" cresce={1.15} style={{ fontSize: t.length > 3 ? 14 : forte ? 20 : 18, lineHeight: 24 }}>{t}</T>);
 
-/** O que o plano já tinha no degrau de baixo e segue igual nele. */
-const continua = (p: Plano, antes?: Plano) => [
-  ...(antes ? [GRATIS.todos] : []),
-  ...GRATIS.itens,
-  ...(antes ? ['Retrato do casal toda semana'] : []),
-  ...(p.historicoDias === (antes?.historicoDias ?? graficoDepois) ? [grafico(p.historicoDias)] : []),
-  ...(antes && datas(antes) ? ['Tocar numa data do gráfico'] : []),
-  ...(antes?.combinam ? [`Gráfico “${COMBINADOS.grafico.titulo}”`] : []),
-];
-/** Só o que muda em relação ao degrau de baixo, com o número de antes ao lado. */
-const extras = (p: Plano, antes?: Plano) => {
-  const era = (n?: number) => (n ? `, no lugar de ${n}` : '');
-  return [
-    ...(antes ? [] : [`${GRATIS.todos}, no lugar de ${config.gratis.temas}`]),
-    `${vezes(p.separadas, `conversa com ${NOME_IA}, a IA do app,`, `conversas com ${NOME_IA}, a IA do app,`)} por mês para cada um${era(antes?.separadas)}`,
-    `${vezes(p.aTres, `conversa a três com ${NOME_IA}`, `conversas a três com ${NOME_IA}`)} por mês${era(antes?.aTres)}`,
-    ...(antes ? [] : ['Retrato do casal toda semana']),
-    ...(p.relatoriosExtras ? [`Mais ${p.relatoriosExtras} retratos por mês, quando quiserem${era(antes?.relatoriosExtras)}`] : []),
-    ...(p.historicoDias === (antes?.historicoDias ?? graficoDepois) ? [] : [`${grafico(p.historicoDias)}${era(antes?.historicoDias ?? graficoDepois)}${p.historicoDias ? '' : ' dias'}`]),
-    ...(datas(p) && !(antes && datas(antes)) ? ['Tocar numa data do gráfico e ver o que mudou desde ela'] : []),
-    ...(p.combinam && !antes?.combinam ? [`Gráfico “${COMBINADOS.grafico.titulo}”`] : []),
-    `${rodadas(p.jogo)}${era((antes ?? semPlano).jogo)}`,
-    `${conversas(p.perguntas)}${era((antes ?? semPlano).perguntas)}`,
-    ...(p.id === config.retrospectiva.plano ? ['Retrospectiva para compartilhar, depois de 3 meses'] : []),
-  ];
-};
-/** Um item por linha. `extra` leva o sinal de mais e a letra forte; o resto, o de certo. */
-function Itens({ lista, extra }: { lista: readonly string[]; extra?: boolean }) {
-  return lista.map((t) => (
-    <View key={t} style={{ flexDirection: 'row', gap: 10 }}>
-      <Svg width={16} height={16} viewBox="0 0 16 16" style={{ marginTop: 4 }}>
-        <Path d={extra ? 'M8 3v10M3 8h10' : 'M3 8.5l3.5 3.5L13 5'} stroke={extra ? cor.tinta : cor.texto2} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </Svg>
-      <T tipo={extra ? 'forte' : 'corpo'} style={{ flex: 1 }}>{t}</T>
+/** O Grátis e os três planos lado a lado. Tocar no nome escolhe a coluna. */
+function LadoALado({ ciclo, plano, atual, escolher }: { ciclo: Ciclo; plano: PlanoId | null; atual?: PlanoId; escolher?: (p: PlanoId) => void }) {
+  const naCor = (id: PlanoId | null) => (id && id === plano ? cor.sol : id === (atual ?? null) ? cor.ceuClaro : 'transparent');
+  const colunas = [{ id: null, nome: GRATIS.nome, valor: S.reais(0) }, ...S.planos().map((x) => ({ id: x.id, nome: x.nome, valor: S.reais(x[ciclo]) }))];
+  return (
+    <View style={{ borderWidth: 1, borderColor: cor.linha, borderRadius: 24, padding: 8, gap: 2 }}>
+      <View accessibilityRole={escolher ? 'radiogroup' : undefined} style={{ flexDirection: 'row', gap: 4 }}>
+        {colunas.map((c) => {
+          const dentro = (
+            <>
+              <T tipo="forte" cresce={1.15} style={{ fontSize: 14, lineHeight: 18, textAlign: 'center' }}>{c.nome}</T>
+              <T tipo="forte" cresce={1.15} style={{ fontSize: 15, lineHeight: 20, textAlign: 'center' }}>{c.valor.replace(' ', '\u00a0')}</T>
+              {c.id === (atual ?? null) ? <T tipo="pequeno" cresce={1.15} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center' }}>vocês têm</T> : null}
+            </>
+          );
+          const cara = { flex: COLUNA, minHeight: 76, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingVertical: 8, paddingHorizontal: 2, gap: 2, justifyContent: 'center', alignItems: 'center', backgroundColor: naCor(c.id) } as const;
+          return c.id && escolher ? (
+            <Toque key={c.nome} accessibilityRole="radio" aria-checked={plano === c.id} accessibilityLabel={`${c.nome}, ${S.precoDe(c.id, ciclo)} para os dois`} onPress={() => escolher(c.id!)} style={({ pressed }) => [cara, { borderWidth: 1.5, borderColor: cor.tinta, opacity: pressed ? 0.7 : 1 }]}>{dentro}</Toque>
+          ) : <View key={c.nome} accessible style={cara}>{dentro}</View>;
+        })}
+      </View>
+      <T tipo="pequeno" style={{ textAlign: 'center', paddingVertical: 4 }}>{ciclo === 'mes' ? 'Por mês, para os dois' : 'Por ano, para os dois'}</T>
+      {LINHAS.map((l) => {
+        const valores = [l.gratis, ...S.planos().map(l.plano)];
+        return (
+          <View key={l.nome} accessible accessibilityLabel={`${l.nome}${l.cada ? `, ${l.cada}` : ''}. ${colunas.map((c, i) => `${c.nome}: ${valores[i].replace('*', '')}`).join('. ')}`} style={{ borderTopWidth: 1, borderColor: cor.linha, paddingTop: 8 }}>
+            <T tipo="pequeno" style={{ color: cor.tinta, textAlign: 'center' }}><T tipo="forte" style={{ fontSize: 14, lineHeight: 20 }}>{l.nome}</T>{l.cada ? `, ${l.cada}` : ''}</T>
+            <View style={{ flexDirection: 'row', gap: 4 }}>
+              {valores.map((v, i) => <View key={colunas[i].nome} style={{ flex: COLUNA, minHeight: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: naCor(colunas[i].id) }}><Marca t={v === '*' ? 'livres*' : v} forte={!!plano && colunas[i].id === plano} /></View>)}
+            </View>
+          </View>
+        );
+      })}
     </View>
-  ));
+  );
 }
-const LINHAS: [string, (p: Plano) => string][] = [
-  ['Temas', () => 'Os 15'],
-  [`Conversas com ${NOME_IA}, a IA do app, para cada um`, (p) => `${p.separadas} por mês`],
-  [`Conversas a três com ${NOME_IA}`, (p) => `${p.aTres} por mês`],
-  ['Retratos além do semanal', (p) => (p.relatoriosExtras ? `${p.relatoriosExtras} por mês` : 'Não')],
-  ['O que o gráfico mostra', (p) => (p.historicoDias ? `Últimos ${p.historicoDias} dias` : 'Tudo, desde o começo')],
-  ['Tocar numa data e ver o que mudou', (p) => (datas(p) ? 'Sim' : 'Não')],
-  [COMBINADOS.grafico.titulo, (p) => (p.combinam ? 'Sim' : 'Não')],
-  [`Rodadas do jogo “${QUEM.nome}”`, (p) => (p.jogo === RODADAS.length ? `As ${p.jogo}` : `${p.jogo}`)],
-  [JUNTOS.pergunta.nome, (p) => porSemana(p.perguntas)],
-  ['Retrospectiva, depois de 3 meses', (p) => (p.id === config.retrospectiva.plano ? 'Sim' : 'Não')],
-  ['Lembretes e widget', () => 'Sim'],
-];
-/** O que não custa nada hoje, na mesma ordem de `LINHAS`. Os números vêm da configuração. */
-const { gratis } = config.conversas;
-const noComeco = (dias: number) => `nos ${dias} primeiros dias`;
-const LINHAS_GRATIS: ((dias: number) => string)[] = [
-  () => `${config.gratis.temas} dos 15, à escolha de vocês`,
-  (d) => `${gratis.separadas} por semana, ${noComeco(d)}`,
-  (d) => `${gratis.aTres} por semana, ${noComeco(d)}`,
-  (d) => `Livres ${noComeco(d)}`,
-  (d) => `Últimos ${config.assinatura.historicoGratisDias} dias, ${noComeco(d)}. Depois, ${graficoDepois}`,
-  (d) => `Sim, ${noComeco(d)}`,
-  () => (semPlano.combinam ? 'Sim' : 'Não'),
-  () => `${semPlano.jogo}`,
-  () => porSemana(semPlano.perguntas),
-  () => 'Não',
-  () => 'Sim',
-];
-const RITMOS: [string, PlanoId][] = [['A cada 15 dias', 'essencial'], ['Toda semana', 'juntos'], ['Duas vezes por semana', 'completo']];
+
+const comAno = (em: number) => `${dataCurta(em)} de ${new Date(em).getFullYear()}`;
 
 export function Planos() {
   const nav = useNavigation();
-  const presente = useRoute<RouteProp<Rotas, 'Planos'>>().params?.presente;
+  const { presente, forma } = useRoute<RouteProp<Rotas, 'Planos'>>().params ?? {};
   const { e, eu, agora, agir, fazer } = useLoja();
   // Mensal aberto e nenhum plano marcado: a escolha é sempre da pessoa.
   const [ciclo, setCiclo] = useState<Ciclo>('mes');
   const [plano, setPlano] = useState<PlanoId | null>(null);
   const rolagem = useRef<ScrollViewInstance>(null);
-  const [ajuda, setAjuda] = useState(false);
-  const [ritmo, setRitmo] = useState<number | null>(null);
-  const [comparar, setComparar] = useState(false);
+  const [regras, setRegras] = useState(false);
   useEffect(() => agir((x, em) => umaVez(x, eu, 'plano', 'visto', em)), [agir, eu]);
   const oferta = S.precisaAssinar(e, agora);
   const atual = S.planoDoCasal(e, agora);
@@ -131,19 +116,20 @@ export function Planos() {
   const [trocando, setTrocando] = useState(false);
   const [trocou, setTrocou] = useState('');
   const marcada = minha ? S.vigente(e.pessoas[eu].assinatura, agora)?.depois : undefined;
-  const escolher = !dividindo && !comPresente && (!atual || renovar || (soPresente && presentear));
+  // Pago e à espera do fim dos dias grátis: não há o que comprar de novo.
+  const pagoAntes = !atual && !dividindo && !comPresente && S.temPlanoPago(e, agora);
+  const escolher = !pagoAntes && !dividindo && !comPresente && (!atual || renovar || (soPresente && presentear));
   const inicio = inicioDoGratis(e);
   const dias = inicio === null ? 0 : Math.round((agora - inicio) / DIA);
   const ate = planoGratis(e, eu, agora)?.ate;
   const trios = e.casal.conversasATres ?? 0;
-  const horas = config.assinatura.intervaloHoras;
   const gratisAte = diasGratis(e);
   const atualDividido = situacaoDividido(e, agora) === 'valendo';
 
   return (
     <Tela voltar titulo="Planos e preços" rolagem={rolagem}>
       {/* Com uma parte paga ou um presente à espera, o aviso embaixo já diz como está. */}
-      {!atual && (dividindo || comPresente) ? null : oferta ? (
+      {!atual && (dividindo || comPresente || pagoAntes) ? null : oferta ? (
         <>
           <T tipo="grande">Vocês já começaram uma história aqui.</T>
           <T>{trios ? `${vezes(trios, 'conversa a três', 'conversas a três')} em ${dias} dias. ` : ''}Querem continuar?</T>
@@ -151,7 +137,7 @@ export function Planos() {
       ) : atual ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">Vocês têm o plano {S.nomePlano(atual.plano)}</T>
-          <T>{sp === 'valendo' && atual.de === undefined && !atualDividido ? PRESENTE.valendo(atual.fim === null ? null : dataCurta(atual.fim)) : atual.fim !== null ? `Vai até ${dataCurta(atual.fim)} e não renova sozinho.` : atual.de ? 'Renova todo mês, até quem assinou cancelar nos ajustes da loja.' : DIVIDIDO.valendo}</T>
+          <T>{sp === 'valendo' && atual.de === undefined && !atualDividido ? PRESENTE.valendo(atual.fim === null ? null : comAno(atual.fim)) : atual.fim !== null ? `Vai até ${comAno(atual.fim)} e não renova sozinho.` : atual.de ? 'Renova todo mês, até quem assinou cancelar nos ajustes da loja.' : DIVIDIDO.valendo}</T>
           {trocou ? <T tipo="forte">{trocou}</T> : null}
           {marcada ? (
             <>
@@ -180,78 +166,38 @@ export function Planos() {
       </View>
       <T tipo="forte">{ciclo === 'mes' ? 'O plano mensal renova todo mês, até você cancelar.' : 'O plano anual é pago de uma vez e não renova sozinho.'}</T>
 
-      <Bloco fundo={atual || plano ? undefined : cor.ceuClaro}>
-        <T tipo="sub">{GRATIS.nome}</T>
-        <T tipo="titulo">{S.reais(0)}</T>
-        <T tipo="pequeno">{GRATIS.para}{atual ? '' : ` ${GRATIS.aqui}`}</T>
-        <T tipo="forte">{oferta ? GRATIS.acabou(gratisAte) : GRATIS.comeco(gratisAte)}</T>
-        {oferta ? null : (
-          <Itens
-            lista={[
-              `${vezes(gratis.separadas, `conversa com ${NOME_IA}, a IA do app,`, `conversas com ${NOME_IA}, a IA do app,`)} por semana para cada um`,
-              `${vezes(gratis.aTres, `conversa a três com ${NOME_IA}`, `conversas a três com ${NOME_IA}`)} por semana`,
-              'Retrato do casal quando quiserem',
-              grafico(config.assinatura.historicoGratisDias),
-              GRATIS.temas,
-              ...doTempo,
-              ...GRATIS.itens,
-            ]}
-          />
-        )}
-        <T tipo="forte">{GRATIS.depois(gratisAte)}</T>
-        <Itens lista={[GRATIS.temas, ...doTempo, ...GRATIS.itens, grafico(graficoDepois)]} />
-      </Bloco>
-      {S.planos().map((x, i, todos) => (
-        <Bloco key={x.id} fundo={plano === x.id ? cor.ceuClaro : undefined}>
-          <T tipo="sub">{x.nome}</T>
-          <T tipo="titulo">{PAGAR.total(S.precoDe(x.id, ciclo))}</T>
-          <T tipo="pequeno">{PAGAR.cada(S.reais(parteDe(x.id, ciclo)))}</T>
-          <T tipo="forte">{GRATIS.continua(todos[i - 1]?.nome ?? GRATIS.nome)}</T>
-          <Itens lista={continua(x, todos[i - 1])} />
-          <View style={{ backgroundColor: cor.solClaro, borderRadius: 14, padding: 14, gap: 8 }}>
-            <T tipo="forte">{GRATIS.extras(x.nome)}</T>
-            <Itens extra lista={extras(x, todos[i - 1])} />
-          </View>
-          {escolher ? <Escolha marcado={plano === x.id} texto={`Escolher ${x.nome}`} onPress={() => setPlano(x.id)} /> : null}
-          {trocando ? (atual!.plano === x.id && atual!.ciclo === ciclo ? <T tipo="forte">{TROCA.este}</T> : <Escolha marcado={plano === x.id} texto={`Trocar para o ${x.nome}`} onPress={() => setPlano(x.id)} />) : null}
-          {trocando && plano === x.id ? <Trocar key={ciclo} plano={x.id} ciclo={ciclo} feito={(recado) => { setTrocando(false); setPlano(null); setTrocou(recado); rolagem.current?.scrollTo({ y: 0, animated: false }); }} /> : null}
-          {escolher && plano === x.id ? <FormasDePagar key={`${ciclo}${soPresente}`} plano={x.id} ciclo={ciclo} soPresente={soPresente || !!presente} feito={() => { setPlano(null); setPresentear(false); rolagem.current?.scrollTo({ y: 0, animated: false }); }} /> : null}
+      <LadoALado ciclo={ciclo} plano={plano} atual={atual?.plano} escolher={escolher || trocando ? setPlano : undefined} />
+      <T tipo="pequeno">{GRATIS.asterisco(gratisAte, gratis.separadas, gratis.aTres, historicoGratisDias)}</T>
+      <T tipo="pequeno">{GRATIS.sempre}</T>
+      {escolher && !plano ? <T tipo="forte" style={{ textAlign: 'center' }}>{GRATIS.toque}</T> : null}
+      {plano && (escolher || trocando) ? (
+        <Bloco fundo={cor.solClaro}>
+          <T tipo="sub">{S.nomePlano(plano)}</T>
+          <T tipo="titulo">{PAGAR.total(S.precoDe(plano, ciclo))}</T>
+          {/* Na troca, a regra de desistir é a da diferença, e está embaixo. */}
+          {trocando ? null : <><T tipo="pequeno">{PAGAR.cada(S.reais(parteDe(plano, ciclo)))}</T><T tipo="forte">{PAGAR.desistirCurto}</T></>}
         </Bloco>
-      ))}
-      <T>Nos dias grátis e em todos os planos, há um intervalo de {horas} horas entre conversas do mesmo tipo.</T>
-      <T>No gráfico, o plano muda só o que aparece. Os registros de vocês continuam completos e grátis para ver.</T>
-
+      ) : null}
+      {trocando && plano ? (atual!.plano === plano && atual!.ciclo === ciclo ? <T tipo="forte">{TROCA.este}</T> : <Trocar key={`${plano}${ciclo}`} plano={plano} ciclo={ciclo} feito={(recado) => { setTrocando(false); setPlano(null); setTrocou(recado); rolagem.current?.scrollTo({ y: 0, animated: false }); }} />) : null}
+      {escolher && plano ? <FormasDePagar key={`${plano}${ciclo}${soPresente}`} plano={plano} ciclo={ciclo} soPresente={soPresente || !!presente} inicial={forma} feito={() => { setPlano(null); setPresentear(false); rolagem.current?.scrollTo({ y: 0, animated: false }); }} /> : null}
       {escolher ? (
         <>
           <Botao jeito="contorno" texto="Agora não" onPress={() => { if (oferta) { fazer('adiarOferta'); agir((x, em) => decidiuPlano(x, eu, 'recusou', em)); } nav.goBack(); }} />
-          {config.previa ? <T tipo="pequeno">{PAGAR.previa}</T> : null}
+          {config.previa && !plano ? <T tipo="pequeno">{PAGAR.previa}</T> : null}
         </>
       ) : null}
 
-      <Botao jeito="texto" texto="Não sabe qual escolher?" onPress={() => setAjuda(!ajuda)} />
-      {ajuda ? (
-        <Bloco fundo={cor.ceuClaro}>
-          <T tipo="forte">De quanto em quanto tempo vocês querem conversar com {NOME_IA}, a IA do app?</T>
-          {RITMOS.map(([t], i) => <Escolha key={t} marcado={ritmo === i} texto={t} onPress={() => setRitmo(i)} />)}
-          {ritmo !== null ? <T>Esse ritmo cabe no {S.nomePlano(RITMOS[ritmo][1])}. O app não guarda esta resposta.</T> : null}
+      <Botao jeito="texto" texto={regras ? 'Fechar as regras' : PAGAR.regras} onPress={() => setRegras(!regras)} />
+      {regras ? (
+        <Bloco>
+          {COBRANCA.itens.map(([a, b]) => <View key={a}><T tipo="forte">{a}</T><T>{b}</T></View>)}
+          <T>{PAGAR.desistir}</T>
+          <T>{TROCA.regra}</T>
+          <T>Nos dias grátis e em todos os planos, há um intervalo de {config.assinatura.intervaloHoras} horas entre conversas do mesmo tipo.</T>
+          <T>No gráfico, o plano muda só o que aparece. Os registros de vocês continuam completos e grátis para ver.</T>
+          <T>Sem assinar, tudo o que vocês já salvaram continua aqui, grátis, para ver, baixar e apagar. As perguntas de segurança, os contatos de ajuda e a contestação nunca dependem de plano.</T>
         </Bloco>
       ) : null}
-      <Botao jeito="texto" texto={comparar ? 'Fechar a comparação' : 'Comparar os planos'} onPress={() => setComparar(!comparar)} />
-      {comparar ? LINHAS.map(([t, f], i) => (
-        <View key={t} style={{ borderTopWidth: 1, borderColor: cor.linha, paddingTop: 10, gap: 6 }}>
-          <T tipo="forte">{t}</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <View style={{ flexBasis: '45%', flexGrow: 1 }}><T tipo="pequeno">{GRATIS.nome}</T><T>{LINHAS_GRATIS[i](gratisAte)}</T></View>
-            {S.planos().map((x) => (
-              <View key={x.id} style={{ flexBasis: '45%', flexGrow: 1 }}><T tipo="pequeno">{x.nome}</T><T>{f(x)}</T></View>
-            ))}
-          </View>
-        </View>
-      )) : null}
-
-      <T tipo="pequeno">O mensal pode ser cancelado nos ajustes da loja. No anual, avisamos antes do fim, e vocês decidem. {PAGAR.desistir}</T>
-      <T tipo="pequeno">{TROCA.regra}</T>
-      <T tipo="pequeno">Sem assinar, tudo o que vocês já salvaram continua aqui, grátis, para ver, baixar e apagar. A checagem privada, os contatos de ajuda e a contestação nunca dependem de plano.</T>
     </Tela>
   );
 }
@@ -264,7 +210,7 @@ export function CartaoAnual() {
   if (!aviso) return null;
   const { plano } = e.pessoas[eu].assinatura!;
   return (
-    <Aviso fundo={cor.ceuClaro} titulo={`Seu plano anual vai até ${dataCurta(aviso.fim)}`} fechar={() => agir((x) => void (x.pessoas[eu].assinatura!.avisoVisto = aviso.qual))}>
+    <Aviso fundo={cor.ceuClaro} titulo={`Seu plano anual vai até ${comAno(aviso.fim)}`} fechar={() => agir((x) => void (x.pessoas[eu].assinatura!.avisoVisto = aviso.qual))}>
       <T>Quer mais um ano do {S.nomePlano(plano)} por {S.reais(S.planos().find((x) => x.id === plano)!.ano)}? Sem resposta, o plano termina e nada é cobrado.</T>
       <Botao jeito="contorno" texto="Quero mais um ano" onPress={() => { agir((x) => S.responderAnual(x, eu, 'mais_um_ano')); nav.navigate('Planos'); }} />
       <Botao jeito="contorno" texto="Não quero" onPress={() => agir((x) => S.responderAnual(x, eu, 'nao'))} />

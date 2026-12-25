@@ -40,6 +40,7 @@ import { SolNuvem } from './src/telas/solNuvem';
 import { Trava } from './src/telas/trava';
 import { Ajustes, Lembretes, Momentos } from './src/telas/voce';
 import { ProvedorLoja, useLoja } from './src/ui/loja';
+import { ouvirFalhas } from './src/ui/falhas';
 import { Abrindo } from './src/ui/naoabriu';
 import { Protecao as SemTelaBranca } from './src/ui/protecao';
 import { BarraPrevia } from './src/ui/previa';
@@ -114,6 +115,8 @@ function Navegacao() {
     </View>
   );
 }
+
+ouvirFalhas();
 
 export default function App() {
   // Uma cópia do PDF dos dados não fica para trás de uma abertura para outra.

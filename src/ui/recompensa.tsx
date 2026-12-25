@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, View } from 'react-native';
 import { grupo } from '../content/grupos';
 import { MIMO, RECOMPENSA } from '../content/juntos';
-import { medidasDe } from '../core/casal';
+import { medidasDe, recusouTudo, rodadaPronta } from '../core/casal';
 import { config } from '../core/config';
 import { abrirSurpresa, semFesta, seguidasEmAlinhados, temSurpresa } from '../core/descobertas';
 import { festejar } from '../nativo/vibrar';
@@ -74,7 +74,8 @@ function Vale({ rotulo, texto, embaixo }: { rotulo: string; texto: string; embai
 export function FimDoTema({ g, em, primeiro }: { g: number; em: number; primeiro: boolean }) {
   const { e, eu, p, agora } = useLoja();
   const mover = useMovimento();
-  const [festa] = useState(() => (config.previa || temSurpresa(eu, g, em)) && !semFesta(e, eu, agora));
+  const [recusou] = useState(() => { const r = rodadaPronta(p.grupos[g]); return !!r && recusouTudo(r); });
+  const [festa] = useState(() => !recusou && (config.previa || temSurpresa(eu, g, em)) && !semFesta(e, eu, agora));
   const frase = useDescoberta(primeiro ? 'fimGrupo1' : 'resumo', { tema: grupo(g).nome });
   const [feitas, setFeitas] = useState(0);
   const [vez, setVez] = useState(0);
@@ -104,10 +105,10 @@ export function FimDoTema({ g, em, primeiro }: { g: number; em: number; primeiro
   return (
     <View style={{ backgroundColor: festa ? cor.sol : cor.branco, borderRadius: 28, padding: 22, gap: 14, alignItems: 'center' }}>
       <Confete vez={vez} />
-      <Animated.View style={{ transform: [{ scale: pulo }] }}>
+      {recusou ? null : <Animated.View style={{ transform: [{ scale: pulo }] }}>
         <View style={{ width: 172, height: 172, borderRadius: 86, backgroundColor: cor.branco, alignItems: 'center', justifyContent: 'center' }}><Desenho feitas={animar ? feitas : 10} t={148} /></View>
-      </Animated.View>
-      <T tipo="titulo" style={{ textAlign: 'center' }}>{(festa && frase) || 'Suas respostas estão guardadas.'}</T>
+      </Animated.View>}
+      <T tipo="titulo" style={{ textAlign: 'center' }}>{(festa && frase) || (recusou ? 'Guardado. Não responder também vale.' : 'Suas respostas estão guardadas.')}</T>
       {!festa ? null : aberta ? (
         <>
           <Vale key={aberta} rotulo={MIMO.vale(grupo(g).nome)} texto={ideias[n % ideias.length]} embaixo={MIMO.nota} />

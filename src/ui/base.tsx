@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useState, type ReactNode, type RefObject, useContext } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, ClipPath, Defs, G, Path } from 'react-native-svg';
@@ -46,10 +46,14 @@ export function Tela({ children, fundo = cor.fundo, voltar, titulo, ajuda, rodap
 const EDGES = ['left', 'right', 'bottom'] as const;
 
 type Tipo = 'grande' | 'titulo' | 'sub' | 'forte' | 'corpo' | 'pequeno';
-export function T({ tipo = 'corpo', children, style }: { tipo?: Tipo; children: ReactNode; style?: StyleProp<TextStyle> }) {
+/** Sobre rosa forte ou coral, o texto pequeno escurece: na cor de sempre, o contraste fica abaixo do recomendado para leitura. */
+const SobreForte = createContext(false);
+export const FundoForte = ({ fundo, children }: { fundo?: string; children: ReactNode }) => <SobreForte.Provider value={fundo === cor.ceu || fundo === cor.coral}>{children}</SobreForte.Provider>;
+export function T({ tipo = 'corpo', children, style, cresce }: { tipo?: Tipo; children: ReactNode; style?: StyleProp<TextStyle>; /** Até quanto a letra grande do celular aumenta este texto, onde não há espaço para mais. */ cresce?: number }) {
+  const forte = useContext(SobreForte);
   const cabecalho = tipo === 'grande' || tipo === 'titulo' || tipo === 'sub';
   return (
-    <Text accessibilityRole={cabecalho ? 'header' : undefined} style={[tipos[tipo], style]}>
+    <Text accessibilityRole={cabecalho ? 'header' : undefined} maxFontSizeMultiplier={cresce} style={[tipos[tipo], forte && tipo === 'pequeno' && { color: cor.tinta }, style]}>
       {children}
     </Text>
   );
@@ -119,7 +123,7 @@ export function DoisLados<L extends string>({ titulo, frase, lados, lado, mudar 
   return (
     <>
       {/* A frase fica ao lado do título e desce só quando a tela é estreita demais. */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 4 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 4, marginBottom: 6 }}>
         <T tipo="grande">{titulo}</T>
         <T tipo="pequeno" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 165, fontSize: 13, lineHeight: 17 }}><T tipo="forte" style={{ fontSize: 13, lineHeight: 17 }}>{frase[0]}</T>{frase[1]}</T>
       </View>
@@ -131,7 +135,7 @@ export function DoisLados<L extends string>({ titulo, frase, lados, lado, mudar 
 }
 
 export function Bloco({ children, fundo, style }: { children: ReactNode; fundo?: string; style?: StyleProp<ViewStyle> }) {
-  return <View style={[s.bloco, fundo ? { backgroundColor: fundo } : { borderWidth: 1, borderColor: cor.linha }, style]}>{children}</View>;
+  return <View style={[s.bloco, fundo ? { backgroundColor: fundo } : { borderWidth: 1, borderColor: cor.linha }, style]}><FundoForte fundo={fundo}>{children}</FundoForte></View>;
 }
 
 export function Linha({ titulo, detalhe, agora, onPress, esquerda, sigiloso, aberta }: { sigiloso?: boolean; titulo: string; detalhe?: string; /** Como está neste momento, embaixo da explicação. */ agora?: string; onPress: () => void; esquerda?: ReactNode; /** Só na linha que abre o conteúdo embaixo dela. */ aberta?: boolean }) {

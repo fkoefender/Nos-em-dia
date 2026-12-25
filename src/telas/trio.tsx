@@ -36,7 +36,7 @@ export function TelaTrio() {
     return (
       <Tela rodape={<Botao texto="Voltar ao início" onPress={() => { fazer('trioEncerrar'); casa(); }} />}>
         <T tipo="titulo">A conversa terminou por aqui.</T>
-        <T>Cada um pode seguir no modo separado. Estes contatos aparecem para todas as pessoas.</T>
+        <T>O que é só seu continua funcionando. Estes contatos aparecem para todas as pessoas.</T>
         <ListaContatos />
       </Tela>
     );

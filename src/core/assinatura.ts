@@ -1,6 +1,7 @@
-import { nosDiasGratis } from './casal';
+import { fimDoGratis, nosDiasGratis } from './casal';
+import { RODADAS } from '../content/quem';
 import { config } from './config';
-import { fimSeParar, maisMeses, pagoJunto, valor, type Valendo } from './pagar';
+import { fimDoDividido, fimDoPresente, fimSeParar, inicioDoMesPago, maisMeses, pagoJunto, situacaoDividido, situacaoPresente, valor, type Valendo } from './pagar';
 import { DIA } from './seguranca';
 import type { Assinatura, Ciclo, Estado, PlanoId, Quem } from './tipos';
 
@@ -15,11 +16,16 @@ export const precoDe = (id: PlanoId, ciclo: Ciclo) => `${reais(planos().find((x)
 /** O anual não renova sozinho: sem um novo sim, termina e nada é cobrado. O mensal vai até cancelar. */
 export const fimDoPlano = (a: Assinatura) => (a.ciclo === 'ano' ? a.em + ANO * DIA : null);
 
+/** Pago durante os dias grátis: o plano só começa quando eles terminam (decisão do produto, 25/12/2026). */
+export const vaiComecar = (e: Estado, a: Assinatura | undefined, agora: number) => !!a?.espera && nosDiasGratis(e, agora);
+/** Há algo pago pelo casal, já valendo ou à espera de começar. */
+export const temPlanoPago = (e: Estado, agora: number) => !!planoDoCasal(e, agora) || (['A', 'B'] as Quem[]).some((q) => vaiComecar(e, e.pessoas[q].assinatura, agora)) || ['espera', 'vai_comecar'].includes(situacaoDividido(e, agora) ?? '') || ['enviado', 'vai_comecar'].includes(situacaoPresente(e, agora) ?? '');
+
 /** Qualquer que seja a forma de pagar, os dois usam o mesmo. A de quem paga tudo é da pessoa e continua com a pessoa se o vínculo acabar. */
 export function planoDoCasal(e: Estado, agora: number): (Valendo & { /** Só quando uma pessoa paga tudo. */ de?: Quem }) | null {
   for (const de of ['A', 'B'] as Quem[]) {
     const a = vigente(e.pessoas[de].assinatura, agora);
-    if (a && agora < (fimDoPlano(a) ?? Infinity)) return { ...a, fim: fimDoPlano(a), de };
+    if (a && !vaiComecar(e, a, agora) && agora < (fimDoPlano(a) ?? Infinity)) return { ...a, fim: fimDoPlano(a), de };
   }
   return pagoJunto(e, agora);
 }
@@ -32,7 +38,11 @@ export function precisaAssinar(e: Estado, agora: number): boolean {
 /** Quantas rodadas do jogo, quantas perguntas por semana e se há o gráfico dos combinados. O plano vale para os dois, então os dois veem o mesmo. */
 export function limitesJuntos(e: Estado, agora: number): { jogo: number; perguntas: number; combinam: boolean } {
   const a = planoDoCasal(e, agora);
-  return a ? planos().find((x) => x.id === a.plano)! : config.assinatura.semPlano;
+  if (!a) return config.assinatura.semPlano;
+  const x = planos().find((y) => y.id === a.plano)!;
+  let meses = 0;
+  while (maisMeses(a.desde ?? a.em, meses + 1) <= agora) meses++;
+  return { ...x, jogo: Math.min(RODADAS.length, x.jogo + meses * x.jogoPorMes) };
 }
 /** Todos os dias desde o primeiro retrato do casal. */
 const desdeOComeco = (e: Estado, agora: number) => Math.max(config.assinatura.historicoGratisDias, Math.ceil((agora - Math.min(agora, ...e.casal.historico.map((h) => h.em))) / DIA));
@@ -59,22 +69,22 @@ export function assinar(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agora:
   // Quem renova antes do fim não perde os dias que já pagou.
   const antes = e.pessoas[q].assinatura;
   const fim = antes && ciclo === 'ano' ? fimDoPlano(antes) : null;
-  e.pessoas[q].assinatura = { plano, ciclo, em: Math.max(agora, fim ?? 0) };
+  e.pessoas[q].assinatura = nosDiasGratis(e, agora) ? { plano, ciclo, em: fimDoGratis(e) ?? agora, espera: true } : { plano, ciclo, em: Math.max(agora, fim ?? 0), ...(fim && fim > agora ? { desde: antes!.desde ?? antes!.em } : {}) };
   // Uma divisão que ainda não abriu sai do caminho, e o que foi pago nela volta.
   if (e.casal.dividido?.abriu === undefined) delete e.casal.dividido;
   delete e.casal.ofertaAdiada;
 }
 
 /** A assinatura como está hoje: quando o mês pago termina, entra o plano menor que a pessoa escolheu. */
-export const vigente = (a: Assinatura | undefined, agora: number): Assinatura | undefined => (a?.depois && agora >= a.depois.em ? { plano: a.depois.plano, ciclo: 'mes', em: a.depois.em } : a);
+export const vigente = (a: Assinatura | undefined, agora: number): Assinatura | undefined => (a?.depois && agora >= a.depois.em ? { plano: a.depois.plano, ciclo: 'mes', em: a.depois.em, desde: a.desde ?? a.em } : a);
 
 /**
- * Troca de plano (decisão do produto, 25/12/2026), só para quem assinou. Subir vale na hora: em até 7 dias a pessoa completa o valor;
- * depois, paga a diferença dos dias que faltam, até haver outra decisão. Descer espera o fim do que já foi pago e não devolve nada.
- * O anual não desce no meio. Desistir da compra inteira em 7 dias é outra coisa e continua valendo.
+ * Troca de plano (decisão do produto, 25/12/2026), só para quem assinou. Subir vale na hora, em qualquer dia, e cobra só a diferença dos dias que faltam.
+ * Descer espera o fim do que já foi pago e não devolve nada. O anual não desce no meio.
+ * Desistir da compra inteira em 7 dias é outra coisa e continua valendo.
  * Os valores daqui são os da prévia: com a loja, o número da tela vem dela.
  */
-export type Troca = { como: 'completa' | 'proporcional'; paga: number; fim: number } | { como: 'depois'; em: number } | { como: 'espera'; em: number };
+export type Troca = { como: 'proporcional'; paga: number; fim: number } | { como: 'depois'; em: number } | { como: 'espera'; em: number };
 export function trocaPara(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agora: number): Troca | null {
   const a = vigente(e.pessoas[q].assinatura, agora);
   if (!a || planoDoCasal(e, agora)?.de !== q || (a.plano === plano && a.ciclo === ciclo)) return null;
@@ -83,8 +93,8 @@ export function trocaPara(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agor
   const sobe = ordem(plano) >= ordem(a.plano) && valor(plano, ciclo) > valor(a.plano, a.ciclo);
   if (!sobe) return a.ciclo === 'mes' ? { como: 'depois', em: pago } : { como: 'espera', em: pago };
   const centavos = (v: number) => Math.round(v * 100) / 100;
-  if (agora - a.em < config.assinatura.trocaDias * DIA) return { como: 'completa', paga: centavos(valor(plano, ciclo) - valor(a.plano, a.ciclo)), fim: ciclo === 'ano' ? a.em + ANO * DIA : pago };
-  const comecou = a.ciclo === 'ano' ? a.em : maisMeses(pago, -1);
+  // O mês pago começa no dia da assinatura: em meses curtos, voltar um mês a partir do fim daria outro dia.
+  const comecou = a.ciclo === 'ano' ? a.em : inicioDoMesPago(a.em, agora);
   const falta = Math.max(0, (pago - agora) / (pago - comecou));
   if (ciclo === a.ciclo) return { como: 'proporcional', paga: centavos((valor(plano, ciclo) - valor(a.plano, a.ciclo)) * falta), fim: pago };
   return { como: 'proporcional', paga: centavos(valor(plano, ciclo) - valor(a.plano, a.ciclo) * falta), fim: agora + ANO * DIA };
@@ -96,7 +106,7 @@ export function trocarPlano(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, ag
   if (t.como === 'depois') {
     if (ciclo !== 'mes') return false;
     e.pessoas[q].assinatura = { ...a, depois: { plano, em: t.em } };
-  } else e.pessoas[q].assinatura = { plano, ciclo, em: t.como === 'proporcional' && ciclo !== a.ciclo ? agora : a.em };
+  } else e.pessoas[q].assinatura = { plano, ciclo, em: ciclo !== a.ciclo ? agora : a.em, ...(ciclo !== a.ciclo || a.desde ? { desde: a.desde ?? a.em } : {}) };
   return true;
 }
 /** Enquanto o plano menor não começou, dá para ficar no atual. */
@@ -109,9 +119,28 @@ export const adiarOferta = (e: Estado) => void (e.casal.ofertaAdiada = true);
 export function avisoDoAnual(e: Estado, q: Quem, agora: number): { fim: number; qual: number } | null {
   const a = e.pessoas[q].assinatura;
   const fim = a && fimDoPlano(a);
-  if (!a || !fim || agora >= fim || a.resposta) return null;
+  if (!a || !fim || agora >= fim || a.resposta || vaiComecar(e, a, agora)) return null;
   const qual = [...config.assinatura.avisosAnual].sort((x, y) => x - y).find((d) => fim - agora <= d * DIA);
   return qual === undefined || a.avisoVisto === qual ? null : { fim, qual };
+}
+
+/** Os dois recebem o mesmo aviso antes do fim: o par só não vê a pergunta de quem paga. */
+export function anualAcabando(e: Estado, q: Quem, agora: number): { fim: number; qual: number } | null {
+  const plano = planoDoCasal(e, agora);
+  if (!plano?.fim || plano.ciclo !== 'ano' || plano.de === q) return null;
+  const qual = [...config.assinatura.avisosAnual].sort((x, y) => x - y).find((d) => plano.fim! - agora <= d * DIA);
+  return qual === undefined ? null : { fim: plano.fim, qual };
+}
+/** O plano que terminou há poucos dias, igual para os dois. */
+export function planoAcabou(e: Estado, agora: number): { plano: PlanoId; fim: number } | null {
+  if (planoDoCasal(e, agora) || temPlanoPago(e, agora)) return null;
+  const { dividido: d, presente: x } = e.casal;
+  const fins = [
+    ...(['A', 'B'] as Quem[]).map((q) => { const a = e.pessoas[q].assinatura; return a && { plano: a.plano, fim: fimDoPlano(a) }; }),
+    d && { plano: d.plano, fim: fimDoDividido(e) },
+    x && { plano: x.plano, fim: fimDoPresente(e) },
+  ].flatMap((y) => (y && y.fim !== null && y.fim <= agora && agora - y.fim < config.assinatura.avisoDoFimDias * DIA ? [{ plano: y.plano, fim: y.fim }] : []));
+  return fins.sort((y, z) => z.fim - y.fim)[0] ?? null;
 }
 
 export function responderAnual(e: Estado, q: Quem, resposta: 'mais_um_ano' | 'nao') {

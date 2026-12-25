@@ -7,7 +7,8 @@ import { DADOS } from '../content/dados';
 import { diasDoPlano } from '../core/assinatura';
 import { config } from '../core/config';
 import { coracaoEmPalavras } from '../core/coracoes';
-import { desdeQuando, marcasDoSol } from '../core/meusDados';
+import { contaDoSol } from '../core/ano';
+import { desdeQuando } from '../core/meusDados';
 import { Bloco, Botao, Nuvem, Sol, T } from './base';
 import { Coracao } from './coracao';
 import { useNaTela } from './grafico';
@@ -96,9 +97,8 @@ export function MeuSolENuvem() {
   if (!p.permissoes.momentos || p.solNoInicio === false) return null;
   const dias = diasDoPlano(e, agora);
   const desde = desdeQuando(dias, agora);
-  const marcas = marcasDoSol(p, agora, desde);
-  if (marcas.length < config.analise.minimoTemas) return null;
-  const sol = marcas.filter((m) => m.valor === 'sol').length;
+  const { sol, nuvem, antigos } = contaDoSol(p, agora, desde);
+  if (sol + nuvem < config.analise.minimoTemas) return null;
   return (
     <View ref={caixa}>
       <Bloco fundo={cor.cinza} style={{ gap: 14 }}>
@@ -109,7 +109,8 @@ export function MeuSolENuvem() {
           </View>
           <T tipo="pequeno">{DADOS.ultimos(dias)}{dias === null ? '' : `: ${periodo(desde, agora)}`}. {SOL_E_NUVEM.soEscritos}</T>
         </View>
-        {!aberto ? <Escondido /> : <SolContraNuvem sol={sol} nuvem={marcas.length - sol} f={f} />}
+        {!aberto ? <Escondido /> : <SolContraNuvem sol={sol} nuvem={nuvem} f={f} />}
+        {aberto && antigos ? <T tipo="pequeno">{SOL_E_NUVEM.antigos(config.retencao.horarioMomentoDias)}</T> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 }}>
           <Botao jeito="texto" style={{ paddingHorizontal: 0 }} texto="Ver minha semana" onPress={() => nav.navigate('SolNuvem', { parte: 'semana' })} />
           <Botao jeito="texto" sigiloso style={{ paddingHorizontal: 0 }} texto="Ajuda" onPress={() => nav.navigate('Contatos')} />

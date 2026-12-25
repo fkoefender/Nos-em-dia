@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { config } from '../core/config';
 import type { Passo } from '../core/tipos';
-import { T } from './base';
+import { FundoForte, T } from './base';
 import { Entra, useMovimento } from './prazer';
 import { cor, fonte, LARGURA } from './tema';
 import { Toque } from './toque';
@@ -136,7 +136,7 @@ export function TelasCurtas({ titulo, telas, fim }: { titulo: string; telas: Tel
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
           <T tipo="forte" style={{ flex: 1, color: tom }}>{titulo}</T>
         </View>
-        <View key={t.id} style={{ flex: 1, justifyContent: 'center', gap: 6, paddingBottom: ultima ? 12 : 48 }}>{t.corpo}</View>
+        <View key={t.id} style={{ flex: 1, justifyContent: 'center', gap: 6, paddingBottom: ultima ? 12 : 48 }}><FundoForte fundo={t.fundo}>{t.corpo}</FundoForte></View>
         {/* As áreas de toque ficam por cima do conteúdo e abaixo dos botões. */}
         {ultima ? null : <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>{lado('Tela anterior', i - 1, '32%')}{lado('Próxima tela', i + 1, '68%')}</View>}
         {ultima ? <View style={{ gap: 6, paddingBottom: 12 }}>{fim(() => ir(0))}</View> : null}

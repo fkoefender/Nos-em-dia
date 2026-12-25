@@ -394,7 +394,7 @@ function UmCartao({ x }: { x: Junto }) {
               <Botao jeito={fechar && n ? 'contorno' : 'cheio'} texto={J.marcar(item.uma, !!n)} desligado={n >= config.juntos.contagemMaxima} onPress={() => contar(1)} />
               {n ? <Botao jeito="texto" texto={J.tirar} onPress={() => contar(-1)} /> : null}
               <Passos agora={fechar && n ? 1 : 0} />
-              <Botao jeito={fechar && n ? 'cheio' : 'contorno'} texto={J.fechar} desligado={!n} onPress={() => fazer('guardarJunto', { tipo: 'cartao', vez: x.vez, n })} />
+              <Botao jeito={fechar && n ? 'cheio' : 'contorno'} texto={n ? J.fechar : J.fecharVazia} onPress={() => fazer('guardarJunto', { tipo: 'cartao', vez: x.vez, n })} />
             </>
           )}
         </>

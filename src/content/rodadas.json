@@ -1,0 +1,482 @@
+[
+ {
+  "nome": "Na praia",
+  "cartas": [
+   "monta o castelo de areia?",
+   "entra na água primeiro?",
+   "acha a concha mais bonita?",
+   "para no carrinho de milho?",
+   "leva areia para casa sem querer?"
+  ]
+ },
+ {
+  "nome": "Na sobremesa",
+  "cartas": [
+   "pede sorvete no frio?",
+   "divide a última colherada?",
+   "prefere chocolate?",
+   "escolhe a sobremesa antes do prato?",
+   "raspa a panela do brigadeiro?"
+  ]
+ },
+ {
+  "nome": "No karaokê",
+  "cartas": [
+   "pega o microfone primeiro?",
+   "escolhe música romântica?",
+   "canta e dança junto?",
+   "esquece a letra e segue?",
+   "pede bis?"
+  ]
+ },
+ {
+  "nome": "Com os bichos",
+  "cartas": [
+   "para na rua para falar com um gato?",
+   "daria nome de gente a um cachorro?",
+   "teria um aquário?",
+   "imita bicho melhor?",
+   "adotaria mais um bicho?"
+  ]
+ },
+ {
+  "nome": "Num dia de chuva",
+  "cartas": [
+   "pula na poça?",
+   "pede bolinho de chuva?",
+   "fica na janela olhando?",
+   "acha o arco-íris primeiro?",
+   "conta os segundos até o trovão?"
+  ]
+ },
+ {
+  "nome": "Na hora da foto",
+  "cartas": [
+   "fecha os olhos?",
+   "faz careta?",
+   "pede “mais uma”?",
+   "acha o melhor ângulo?",
+   "ri antes da hora?"
+  ]
+ },
+ {
+  "nome": "No aniversário",
+  "cartas": [
+   "faz contagem regressiva?",
+   "gosta de surpresa?",
+   "adivinha o presente?",
+   "escolhe o sabor do bolo?",
+   "apaga a vela de primeira?"
+  ]
+ },
+ {
+  "nome": "Com superpoderes",
+  "cartas": [
+   "sairia voando?",
+   "ficaria invisível?",
+   "falaria com os bichos?",
+   "pararia o tempo?",
+   "teria a melhor capa?"
+  ]
+ },
+ {
+  "nome": "Na pizzaria",
+  "cartas": [
+   "come a borda primeiro?",
+   "aceita fruta na pizza?",
+   "queima a língua com o queijo?",
+   "quer metade de cada sabor?",
+   "guarda um pedaço para o café da manhã?"
+  ]
+ },
+ {
+  "nome": "No parque",
+  "cartas": [
+   "balança mais alto?",
+   "quer ver os patos?",
+   "escolhe o lugar do piquenique?",
+   "para para olhar cachorro?",
+   "sabe o nome das árvores?"
+  ]
+ },
+ {
+  "nome": "Numa viagem no tempo",
+  "cartas": [
+   "iria para o passado?",
+   "iria para o futuro?",
+   "montaria num dinossauro?",
+   "esqueceria como voltar?",
+   "traria lembrancinha?"
+  ]
+ },
+ {
+  "nome": "Na gargalhada",
+  "cartas": [
+   "ri até chorar?",
+   "ri só de ver o outro rindo?",
+   "conta piada sem graça?",
+   "ri mais alto?",
+   "ri em hora séria?"
+  ]
+ },
+ {
+  "nome": "Na feira",
+  "cartas": [
+   "prova tudo?",
+   "conversa com o feirante?",
+   "para no pastel?",
+   "escolhe a melancia batendo nela?",
+   "volta com flor?"
+  ]
+ },
+ {
+  "nome": "Nas férias",
+  "cartas": [
+   "põe na mala o que não vai usar?",
+   "faz a mala na última hora?",
+   "quer ver tudo no primeiro dia?",
+   "prefere a rede?",
+   "traz ímã de geladeira?"
+  ]
+ },
+ {
+  "nome": "No circo",
+  "cartas": [
+   "seria malabarista?",
+   "andaria na corda bamba?",
+   "riria do palhaço primeiro?",
+   "tiraria o coelho da cartola?",
+   "apresentaria o espetáculo?"
+  ]
+ },
+ {
+  "nome": "No café da manhã",
+  "cartas": [
+   "come doce logo cedo?",
+   "conversa antes do primeiro gole de café?",
+   "prefere pão na chapa?",
+   "inventa um suco?",
+   "lê as notícias em voz alta?"
+  ]
+ },
+ {
+  "nome": "No celular",
+  "cartas": [
+   "manda mais figurinha?",
+   "grava áudio comprido?",
+   "usa mais emojis?",
+   "tira foto do prato?",
+   "procura o celular que está na mão?"
+  ]
+ },
+ {
+  "nome": "No espaço",
+  "cartas": [
+   "pilotaria o foguete?",
+   "conversaria com um extraterrestre?",
+   "levaria mais bagagem?",
+   "tiraria foto da Terra?",
+   "daria nome a uma estrela?"
+  ]
+ },
+ {
+  "nome": "Num restaurante",
+  "cartas": [
+   "pede sempre o mesmo prato?",
+   "quer provar o prato do outro?",
+   "lê o cardápio inteiro?",
+   "escolhe pela foto?",
+   "pede algo que nunca viu?"
+  ]
+ },
+ {
+  "nome": "No acampamento",
+  "cartas": [
+   "monta a barraca?",
+   "acorda com qualquer barulho?",
+   "conta história de arrepiar?",
+   "leva coisa demais?",
+   "acha uma constelação no céu?"
+  ]
+ },
+ {
+  "nome": "Na escola",
+  "cartas": [
+   "sentava na frente?",
+   "desenhava no caderno?",
+   "ria na hora errada?",
+   "emprestava a borracha?",
+   "ficava no fundo da sala?"
+  ]
+ },
+ {
+  "nome": "Na música",
+  "cartas": [
+   "sabe a letra inteira?",
+   "aumenta o volume?",
+   "bate o ritmo na mesa?",
+   "decora a letra na segunda vez?",
+   "ouve a mesma música dez vezes?"
+  ]
+ },
+ {
+  "nome": "Num conto de fadas",
+  "cartas": [
+   "enfrentaria o dragão?",
+   "convidaria o dragão para um café?",
+   "perderia o sapato?",
+   "acharia o caminho de volta?",
+   "faria o pedido mais engraçado?"
+  ]
+ },
+ {
+  "nome": "No inverno",
+  "cartas": [
+   "usa meia dentro de casa?",
+   "pega mais cobertor?",
+   "quer chocolate quente?",
+   "usa gorro sem motivo?",
+   "ama sopa?"
+  ]
+ },
+ {
+  "nome": "Na biblioteca",
+  "cartas": [
+   "lê o fim antes?",
+   "dobra a ponta da página?",
+   "empresta livro e nunca mais vê?",
+   "lê três livros ao mesmo tempo?",
+   "cheira o livro novo?"
+  ]
+ },
+ {
+  "nome": "Num programa de TV",
+  "cartas": [
+   "ganharia no jogo de perguntas?",
+   "faria a plateia rir?",
+   "venceria o concurso de bolo?",
+   "acenaria para a câmera?",
+   "chegaria à final?"
+  ]
+ },
+ {
+  "nome": "Nos costumes",
+  "cartas": [
+   "deixa a melhor parte para o fim?",
+   "bate na madeira?",
+   "lê o mesmo livro mais de uma vez?",
+   "tem caneca preferida?",
+   "tem lugar certo no sofá?"
+  ]
+ },
+ {
+  "nome": "No ônibus ou no trem",
+  "cartas": [
+   "escolhe a janela?",
+   "puxa assunto com quem está ao lado?",
+   "cochila e passa do ponto?",
+   "fica olhando a paisagem?",
+   "leva um livro?"
+  ]
+ },
+ {
+  "nome": "Nos sonhos",
+  "cartas": [
+   "lembra do sonho de manhã?",
+   "sonha com coisa estranha?",
+   "sonha que está voando?",
+   "acorda rindo?",
+   "conta o sonho inteiro?"
+  ]
+ },
+ {
+  "nome": "No museu",
+  "cartas": [
+   "lê todas as placas?",
+   "inventa história para o quadro?",
+   "imita a estátua?",
+   "anda mais rápido?",
+   "passa mais tempo na lojinha?"
+  ]
+ },
+ {
+  "nome": "No jogo de tabuleiro",
+  "cartas": [
+   "escolhe a peça primeiro?",
+   "monta o quebra-cabeça pela borda?",
+   "ganha no jogo da memória?",
+   "pede mais uma partida?",
+   "sopra o dado antes de jogar?"
+  ]
+ },
+ {
+  "nome": "No jardim",
+  "cartas": [
+   "planta semente de fruta?",
+   "lembra o nome das flores?",
+   "acha joaninha?",
+   "teria uma horta?",
+   "faria uma casa na árvore?"
+  ]
+ },
+ {
+  "nome": "Na torcida",
+  "cartas": [
+   "grita mais alto?",
+   "entende a regra do impedimento?",
+   "usa a camisa da sorte?",
+   "joga melhor pingue-pongue?",
+   "comemora com dancinha?"
+  ]
+ },
+ {
+  "nome": "Com uma lâmpada mágica",
+  "cartas": [
+   "pediria uma viagem?",
+   "pediria mais desejos?",
+   "deixaria o gênio confuso?",
+   "usaria um pedido com comida?",
+   "dividiria os pedidos?"
+  ]
+ },
+ {
+  "nome": "No clima",
+  "cartas": [
+   "sente frio antes?",
+   "prefere o calor?",
+   "olha a previsão do tempo?",
+   "sai sem casaco?",
+   "ama dia nublado?"
+  ]
+ },
+ {
+  "nome": "No elevador",
+  "cartas": [
+   "puxa conversa?",
+   "olha o número dos andares?",
+   "aperta o botão duas vezes?",
+   "segura a porta?",
+   "acha graça do silêncio?"
+  ]
+ },
+ {
+  "nome": "No mistério",
+  "cartas": [
+   "acharia a primeira pista?",
+   "desconfiaria do mordomo?",
+   "seguiria o gato?",
+   "esconderia o mapa bem demais?",
+   "resolveria tudo tomando chá?"
+  ]
+ },
+ {
+  "nome": "Na manhã de domingo",
+  "cartas": [
+   "acorda com fome?",
+   "propõe um passeio sem destino?",
+   "ouve música logo cedo?",
+   "quer panqueca?",
+   "lê até mais tarde?"
+  ]
+ },
+ {
+  "nome": "Nas brincadeiras de criança",
+  "cartas": [
+   "fazia cabana de lençol?",
+   "soltava pipa?",
+   "brincava até escurecer?",
+   "tinha amigo imaginário?",
+   "trocava figurinha?"
+  ]
+ },
+ {
+  "nome": "No baile à fantasia",
+  "cartas": [
+   "iria de pirata?",
+   "faria a própria fantasia?",
+   "ficaria irreconhecível na fantasia?",
+   "ganharia o concurso?",
+   "entraria no personagem?"
+  ]
+ },
+ {
+  "nome": "Na papelaria",
+  "cartas": [
+   "testa todas as canetas?",
+   "escolhe o caderno pela capa?",
+   "usa papel colorido?",
+   "desenha enquanto espera?",
+   "tem letra mais caprichada?"
+  ]
+ },
+ {
+  "nome": "No desafio",
+  "cartas": [
+   "aguenta mais tempo sem rir?",
+   "monta o cubo mágico?",
+   "faz avião de papel melhor?",
+   "assobia mais alto?",
+   "equilibra a colher no nariz?"
+  ]
+ },
+ {
+  "nome": "No fundo do mar",
+  "cartas": [
+   "teria um submarino?",
+   "acharia o tesouro?",
+   "nadaria com golfinho?",
+   "jogaria damas com o polvo?",
+   "organizaria o baile dos peixes?"
+  ]
+ },
+ {
+  "nome": "Nas coleções",
+  "cartas": [
+   "guarda ingresso?",
+   "guarda sacola dentro de sacola?",
+   "teria uma coleção de canecas?",
+   "guarda pedrinha de passeio?",
+   "dá nome às peças da coleção?"
+  ]
+ },
+ {
+  "nome": "No teatro",
+  "cartas": [
+   "faria a voz do narrador?",
+   "decoraria o texto primeiro?",
+   "improvisaria?",
+   "riria em cena?",
+   "receberia mais aplausos?"
+  ]
+ },
+ {
+  "nome": "Na cidade nova",
+  "cartas": [
+   "pede informação?",
+   "anda sem rumo?",
+   "descobre a melhor padaria?",
+   "aprende a gíria do lugar?",
+   "quer morar lá no segundo dia?"
+  ]
+ },
+ {
+  "nome": "No futuro",
+  "cartas": [
+   "vai contar mais histórias?",
+   "vai usar chapéu?",
+   "vai aprender a tocar um instrumento?",
+   "vai ter o jardim mais florido?",
+   "vai continuar dançando na cozinha?"
+  ]
+ },
+ {
+  "nome": "Num livro sobre vocês",
+  "cartas": [
+   "escreveria o primeiro capítulo?",
+   "escolheria a capa?",
+   "teria as melhores falas?",
+   "poria um mistério no meio?",
+   "pediria uma continuação?"
+  ]
+ }
+]

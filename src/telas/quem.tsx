@@ -107,15 +107,17 @@ function RodadasFechadas() {
   const { e, agora } = useLoja();
   const jogadas = new Set(e.casal.juntos.filter((x) => x.tipo === 'jogo').map((x) => x.tema));
   const { jogo } = limitesJuntos(e, agora);
+  const plano = planos().find((x) => x.id === planoDoCasal(e, agora)?.plano);
   const fechadas = RODADAS.map((r, tema) => ({ nome: r.nome, tema })).filter((r) => r.tema >= jogo && !jogadas.has(r.tema));
   if (!fechadas.length) return null;
   const total = RODADAS.length;
   return (
     <>
-      <T tipo="sub" style={{ marginTop: 16 }}>{planoDoCasal(e, agora) ? QUEM.outroPlano : ESCOLHER.fechados}</T>
-      <T>{QUEM.mais(total - fechadas.length, total)}</T>
+      <T tipo="sub" style={{ marginTop: 16 }}>{plano ? QUEM.outroPlano : ESCOLHER.fechados}</T>
+      <T>{QUEM.mais(total - fechadas.length, total)}{plano ? ` ${QUEM.ritmo(plano.jogoPorMes)}` : ''}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {fechadas.map((r) => (
+        {/* As próximas a abrir. A lista inteira passaria de quarenta nomes. */}
+        {fechadas.slice(0, 6).map((r) => (
           <Toque key={r.tema} tipo="link" accessibilityRole="button" accessibilityLabel={`${r.nome}. Rodada fechada`} onPress={() => nav.navigate('Planos')} style={({ pressed }) => [s.fechada, pressed && { opacity: 0.8 }]}>
             <Rasura />
             <T tipo="forte" style={{ color: cor.texto2 }}>{r.nome}</T>
@@ -123,7 +125,8 @@ function RodadasFechadas() {
           </Toque>
         ))}
       </View>
-      <T>{QUEM.planos(planos(), total)}</T>
+      {fechadas.length > 6 ? <T tipo="pequeno">{QUEM.maisUmas(fechadas.length - 6)}</T> : null}
+      <T>{QUEM.planos(planos())}</T>
       <Botao jeito="contorno" texto={FECHADO.botao} onPress={() => nav.navigate('Planos')} />
     </>
   );

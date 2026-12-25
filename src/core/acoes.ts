@@ -1,3 +1,4 @@
+import { temPlanoPago } from './assinatura';
 import { limparCasamento } from './casamento';
 import { ladoDe } from './retomada';
 import { config } from './config';
@@ -16,7 +17,8 @@ import { juntosDeExemplo } from './exemplo';
 import { roteiro } from './trio';
 import { comecarConversa, encerrarConversa } from './conversas';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
-import { VERSAO_ACEITE } from '../content/textos';
+import { VERSAO_ACEITE, VERSAO_CURTA } from '../content/textos';
+import { sortearOrdem } from './perguntasRetrato';
 import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Ritmo, Rodada, RespostaAviso, ToqueDoWidget, Gesto, Lembrar, Lembrete } from './tipos';
 import { outra } from './tipos';
 
@@ -80,7 +82,7 @@ export function entrar(e: Estado, q: Quem, p: { estatisticas: boolean; percurso:
   pessoa.entrou = true;
   pessoa.desde ??= agora;
   pessoa.permissoes = { ...pessoa.permissoes, resultado: true, ...p };
-  for (const texto of ['entrada', 'resultado', ...Object.entries(p).filter(([, v]) => v).map(([k]) => k)]) registrarAceite(e, q, texto, true, VERSAO_ACEITE, agora);
+  for (const texto of ['entrada', 'resultado', ...Object.entries(p).filter(([, v]) => v).map(([k]) => k)]) registrarAceite(e, q, texto, true, versaoDo(texto), agora);
   registrarUso(e, q, 'entrada', 'aceite_concluido', agora);
 }
 
@@ -88,8 +90,10 @@ function registrarAceite(e: Estado, q: Quem, texto: string, aceito: boolean, ver
   e.aceites.push({ codigo: e.percurso[q].codigo, texto, aceito, versao, em });
 }
 
+/** A IA e os toques têm frase curta ao lado da caixa. */
+const versaoDo = (chave: string) => (chave === 'ia' || chave === 'percurso' ? VERSAO_CURTA : VERSAO_ACEITE);
 export function mudarPermissao(e: Estado, q: Quem, chave: 'estatisticas' | 'percurso' | 'ia' | 'intimidade' | 'momentos', valor: boolean, agora: number) {
-  registrarAceite(e, q, chave, valor, VERSAO_ACEITE, agora);
+  registrarAceite(e, q, chave, valor, versaoDo(chave), agora);
   e.pessoas[q].permissoes[chave] = valor;
   if (chave === 'momentos') e.pessoas[q].horarios = e.pessoas[q].quadroDoAno = valor;
   if (chave !== 'percurso' || valor) return;
@@ -154,6 +158,7 @@ export function corrigirResposta(e: Estado, q: Quem, g: number, id: number, cena
   const r = rodadaPronta(e.pessoas[q].grupos[g]);
   if (!r) return;
   r.marcadas = r.marcadas?.filter((x) => x !== id);
+  if ((r.revistas[id] ?? r.respostas[id]?.cena ?? null) !== cena) r.mudou = true;
   if (cena === null) {
     delete r.revistas[id];
     if (r.respostas[id]) Object.assign(r.respostas[id], { cena: null, tipo: 'nao_sei' });
@@ -313,7 +318,10 @@ export function confirmarVinculo(e: Estado, q: Quem, agora: number) {
 
 /** Cada pessoa fica com o que é seu; o que era do casal deixa de aparecer para os dois. */
 export function desfazerVinculo(e: Estado) {
-  e.casal = { ...novoCasal(), desfeito: true };
+  // Desfazer cancela a assinatura dos dois (decisão do produto, 25/12/2026). Com a loja, o cancelamento e a devolução dos dias não usados são pedidos pelo servidor.
+  const cancelou = temPlanoPago(e, Date.now() + e.relogio);
+  e.casal = { ...novoCasal(), desfeito: true, ...(cancelou ? { cancelou } : {}) };
+  for (const q of ['A', 'B'] as Quem[]) delete e.pessoas[q].assinatura;
   for (const q of ['A', 'B'] as Quem[]) {
     e.pessoas[q].lembretes = e.pessoas[q].lembretes.filter((l) => l.origem === 'proprio');
     e.pessoas[q].desejos.forEach((d) => (d.doCasal = false));
@@ -644,6 +652,7 @@ export function completar(e: Estado) {
     const nova = novaPessoa();
     const p = e.pessoas[q];
     p.permissoes = { ...nova.permissoes, ...p.permissoes };
+    p.ordemPerguntas ??= sortearOrdem();
     p.avisos = { ...nova.avisos, ...p.avisos };
     p.avisos.rotina = ajustarRotina(p.avisos.rotina, p.avisos.porDia);
     for (const m of p.momentos) if ((m.valor as string) === 'agora_nao') m.valor = 'pulou';
@@ -681,7 +690,7 @@ export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
   const adiadas = p.agenda.filter((a) => a.adiadaDe && a.em >= agora);
   const jaHoje = [...p.momentos.map((m) => m.enviadoEm), ...adiadas.map((a) => a.adiadaDe)].filter((t): t is number => !!t && t >= hoje);
   p.agenda = [];
-  if (!p.avisos.ligados || !p.logada) return;
+  if (!p.avisos.ligados || !p.logada || p.saiu) return;
   if (p.permissoes.momentos) p.agenda.push(...adiadas);
   const desde = p.avisos.desde ?? agora;
   const temPergunta = GRUPOS.some((g) => rodadaAberta(p.grupos[g.id]));

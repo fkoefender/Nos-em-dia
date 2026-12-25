@@ -86,7 +86,7 @@ describe('medição de uma pessoa só', () => {
     const e = vazio();
     responder(e, 'A', 8, 3, 0, T0);
     responder(e, 'A', 11, 1, 1, T0);
-    const m = medirPessoa(e.pessoas.A)!;
+    const m = medirPessoa(e.pessoas.A, 0)!;
     expect(m.temas.map((t) => [t.grupo, t.hoje])).toEqual([[8, 'sente_mais'], [11, 'perto']]);
     expect(m.extremos).toEqual({ mais: 'Afeto e admiração', menos: 'Dinheiro' });
     expect(m.foco.grupo).toBe(8);
@@ -95,20 +95,20 @@ describe('medição de uma pessoa só', () => {
   });
   it('não depende do par e não conta as perguntas de segurança', () => {
     const e = casal();
-    const antes = JSON.stringify(medirPessoa(e.pessoas.A));
+    const antes = JSON.stringify(medirPessoa(e.pessoas.A, 0));
     responder(e, 'B', 3, 0, 0, T0);
-    expect(JSON.stringify(medirPessoa(e.pessoas.A))).toBe(antes);
+    expect(JSON.stringify(medirPessoa(e.pessoas.A, 0))).toBe(antes);
     const x = vazio();
     responder(x, 'A', 11, 3, 3, T0);
-    const com = medirPessoa(x.pessoas.A);
+    const com = medirPessoa(x.pessoas.A, 0);
     const s = grupo(11).perguntas.find((q) => q.seguranca)!;
     x.pessoas.A.grupos[11].rodadas[0].respostas[s.id].cena = 0;
-    expect(medirPessoa(x.pessoas.A)).toEqual(com);
+    expect(medirPessoa(x.pessoas.A, 0)).toEqual(com);
   });
   it('mostra de onde a bolinha saiu ao responder de novo ou rever, mesmo sem trocar de coluna', () => {
     const e = vazio();
     responder(e, 'A', 11, 2, 2, T0);
-    const tema = () => medirPessoa(e.pessoas.A)!.temas[0];
+    const tema = () => medirPessoa(e.pessoas.A, 0)!.temas[0];
     expect(tema()).toMatchObject({ hoje: 'perto', lugar: 1.5 });
     expect(tema().vinha).toBeUndefined();
     responder(e, 'A', 11, 1, 3, T0 + DIA);
@@ -123,6 +123,6 @@ describe('medição de uma pessoa só', () => {
     const e = vazio();
     responder(e, 'A', 8, 3, 0, T0);
     A.salvarChecagem(e, 'A', [true, false, false, false, false], T0);
-    expect(medirPessoa(e.pessoas.A)!.foco.pergunta).toBe('O que é importante para você agora neste tema?');
+    expect(medirPessoa(e.pessoas.A, 0)!.foco.pergunta).toBe('O que é importante para você agora neste tema?');
   });
 });

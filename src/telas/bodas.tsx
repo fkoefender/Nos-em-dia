@@ -27,25 +27,26 @@ const novidade = (n: number) => `bodas-${n}`;
 /** O dia e o mês em uma roda. O ano nunca é pedido. */
 function Marcar({ aoGuardar }: { aoGuardar: () => void }) {
   const nav = useNavigation();
-  const { eu, par, e, agora, agir, fazer } = useLoja();
+  const { eu, par, p, e, agora, agir, fazer } = useLoja();
   /** Responder desfaz a recusa de antes, e recusar encerra os avisos sem o par saber. */
   const recusar = (sim: boolean) => agir((x) => {
     const y = x.pessoas[eu];
     y.avisosFechados = [...(y.avisosFechados ?? []).filter((z) => z !== NAO), ...(sim ? [NAO] : [])].slice(-60);
   });
   const minha = e.casal.casamento?.partes[eu];
-  const [[mes, dia], setQuando] = useState<[number, number]>(() => (minha && minha !== 'guardada' ? lerDiaEMes(minha) : [new Date(agora).getMonth(), 15]));
+  const [[mes, dia], setQuando] = useState<[number, number]>(() => (minha && minha !== 'guardada' ? lerDiaEMes(minha) : e.casal.casamento?.naoBateu && p.casamentoMarcou ? lerDiaEMes(p.casamentoMarcou) : [new Date(agora).getMonth(), 15]));
   const dias = Array.from({ length: DIAS_DO_MES[mes] }, (_, i) => `${i + 1}`);
   const certo = Math.min(dia, dias.length);
   return (
     <Bloco>
       <T tipo="sub">{BODAS.pergunta}</T>
       <T>{BODAS.como}</T>
+      {e.casal.casamento?.naoBateu && !minha && p.casamentoMarcou ? <T tipo="forte">{BODAS.marcouAntes(porExtenso(p.casamentoMarcou))}</T> : null}
       <Roda colunas={[
         { nome: 'Dia', itens: dias, i: certo - 1, mudar: (i) => setQuando([mes, i + 1]), largura: 1 },
         { nome: 'Mês', itens: MESES, i: mes, mudar: (i) => setQuando([i, dia]), volta: true, largura: 2 },
       ]} />
-      <Botao texto={BODAS.guardar} onPress={() => { recusar(false); fazer('dizerCasamento', { dia: diaEMes(mes, certo) }); aoGuardar(); }} />
+      <Botao texto={BODAS.guardar} onPress={() => { recusar(false); agir((x) => void (x.pessoas[eu].casamentoMarcou = diaEMes(mes, certo))); fazer('dizerCasamento', { dia: diaEMes(mes, certo) }); aoGuardar(); }} />
       {!minha && e.casal.casamento?.partes[par] ? <Botao texto={BODAS.recusar} onPress={() => { recusar(true); nav.goBack(); }} /> : null}
     </Bloco>
   );
@@ -133,6 +134,7 @@ export function Bodas() {
   const [mudando, setMudando] = useState(false);
   const [apagando, setApagando] = useState(false);
   if (!conectados(e.casal) || suspenso(e)) return <Fora titulo={BODAS.nome} />;
+  if (e.casal.casou) return <Tela voltar ajuda titulo={BODAS.nome}><View style={{ alignItems: 'center' }}><Aneis largura={92} /></View><T tipo="titulo" style={{ textAlign: 'center' }}>{BODAS.jaFoi}</T></Tela>;
   const c = e.casal.casamento;
   const minha = c?.partes[eu];
   const acabou = tentativasHoje(c, eu, agora) >= config.casamento.tentativasPorDia;
@@ -179,7 +181,7 @@ function oQueAvisar(e: Estado, eu: Quem, par: Quem, p: Pessoa, agora: number): {
     const n = cartoesAbertos(c, agora);
     return n ? { chave: novidade(n), titulo: BODAS.novo(n), texto: CARTOES_DO_ANO[n - 1].nome, botao: BODAS.ver } : undefined;
   }
-  if (c?.partes[eu]) return undefined;
+  if (e.casal.casou || c?.partes[eu]) return undefined;
   if (p.avisosFechados?.includes(NAO)) return undefined;
   if (c?.naoBateu) return { chave: `bodas-x${c.ate}`, titulo: BODAS.naoBateu, texto: BODAS.naoBateuComo, botao: BODAS.tentar };
   if (c?.partes[par]) return { chave: bodasDoPar(c), titulo: BODAS.falta, texto: BODAS.faltaComo(nomeDoPar(e, par)), botao: BODAS.contar };

@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
-import { T } from './base';
+import { FundoForte, T } from './base';
 import { cor } from './tema';
 import { Toque } from './toque';
 
@@ -47,7 +47,7 @@ export function Cartoes({ cartoes }: { cartoes: CartaoNaTela[] }) {
                   <T tipo="forte" style={[{ flex: 1 }, tinta]}>{c.nome}</T>
                   {c.arte}
                 </View>
-                {c.corpo}
+                <FundoForte fundo={c.fundo}>{c.corpo}</FundoForte>
                 {c.titulo ? <T tipo="titulo" style={[{ fontSize: longo ? 22 : 29, lineHeight: longo ? 28 : 35 }, tinta]}>{c.titulo}</T> : null}
                 {c.texto ? <T style={tinta}>{c.texto}</T> : null}
               </>

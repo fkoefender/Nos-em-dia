@@ -30,6 +30,7 @@ export const ESCOLHER = {
 };
 export const FECHADO = {
   curto: 'Abre com um plano',
+  soVer: 'Só para ver',
   intimidade: 'Abre com um plano e com o aceite dos dois.',
   texto: 'Este tema abre com um plano.',
   ver: 'O que vocês já têm neste tema continua aqui. Para responder de novo, ele abre com um plano.',

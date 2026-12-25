@@ -10,6 +10,7 @@ import { abrirTela, apagarSuspensos, mesmaTela, podeRegistrar, registrarToque, s
 import { ligarVibracao, ouvirTelas, ouvirToques } from './toque';
 import { perguntaDoAviso } from '../core/momentos';
 import { gravar, ler, recomecar } from '../nativo/guardar';
+import { tirarFalha } from './falhas';
 import { Abrindo, NaoAbriu } from './naoabriu';
 import { configurarDias, configurarWidget, descartarToques, lerToques } from '../nativo/widget';
 import { avisoDoDia, marcarNaSemana } from '../core/juntos';
@@ -151,6 +152,9 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       valor.colherWidget().catch(() => {});
       agendar(inicial, inicial.ativa).catch(() => {});
       valor.sinc.abrir().catch(() => {});
+      // Segue a permissão dos toques: sem ela, ou numa tela que nunca entra no registro, a falha é só esquecida.
+      const falha = await tirarFalha();
+      if (falha && podeRegistrar(inicial, inicial.ativa, falha.tela)) valor.sinc.falhou(falha);
     })();
     return () => {
       vivo = false;
@@ -210,7 +214,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   }, [valor, espera]);
 
   const dono = e?.ativa;
-  const comWidget = !!dono && e.pessoas[dono].permissoes.momentos;
+  const comWidget = !!dono && e.pessoas[dono].permissoes.momentos && !e.pessoas[dono].saiu;
   const pergunta = dono ? perguntaDoAviso(e.pessoas[dono], e.pessoas[outra(dono)].apelido) : '';
   useEffect(() => {
     if (dono) configurarWidget(comWidget, pergunta).catch(() => {});

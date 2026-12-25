@@ -1,16 +1,16 @@
-import { fimDoGratis } from './casal';
+import { fimDoGratis, nosDiasGratis } from './casal';
 import { config } from './config';
 import { DIA } from './seguranca';
-import type { Assinatura, Ciclo, Estado, PlanoId, Quem } from './tipos';
+import type { Assinatura, Ciclo, Dividido, Estado, PlanoId, Quem } from './tipos';
 import { outra } from './tipos';
 
 /**
  * As três formas de pagar: um paga tudo (fica em `pessoa.assinatura`), cada um paga a sua parte (`casal.dividido`)
  * e um dá de presente (`casal.presente`). O valor é sempre o do casal.
- * Nenhuma tela diz quem falta pagar, quem parou ou quem recusou, e nada disto muda por causa de sinal de risco.
+ * No plano dividido, a tela diz que falta uma parte (decisão do produto, 25/12/2026). Nenhuma diz quem parou ou quem recusou, e nada disto muda por causa de sinal de risco.
  * Na prévia tudo é simulado. Com a loja, a compra, a devolução e o cancelamento são dela; aqui ficam só as regras.
  */
-export type Valendo = Pick<Assinatura, 'plano' | 'ciclo' | 'em' | 'resposta'> & { fim: number | null };
+export type Valendo = Pick<Assinatura, 'plano' | 'ciclo' | 'em' | 'desde' | 'resposta'> & { fim: number | null };
 
 export const valor = (id: PlanoId, ciclo: Ciclo) => config.assinatura.planos.find((x) => x.id === id)![ciclo];
 /** A parte de cada um, sempre exata em centavos. */
@@ -30,13 +30,14 @@ export const fimDe = (ciclo: Ciclo, em: number) => maisMeses(em, ciclo === 'ano'
 // ---------- Cada um paga a sua parte ----------
 
 /** Até quando as duas partes podem chegar. Depois, o que foi pago volta. */
-export const prazoDasPartes = (em: number) => em + config.assinatura.formas.partesDias * DIA;
+export const prazoDasPartes = (d: Pick<Dividido, 'em' | 'noConvite'>) => d.em + (d.noConvite ? config.assinatura.formas.presenteDias : config.assinatura.formas.partesDias) * DIA;
 
-export type SituacaoDividido = 'espera' | 'voltou' | 'valendo' | 'acabou';
+export type SituacaoDividido = 'espera' | 'vai_comecar' | 'voltou' | 'valendo' | 'acabou';
 export function situacaoDividido(e: Estado, agora: number): SituacaoDividido | null {
   const d = e.casal.dividido;
   if (!d) return null;
-  if (d.abriu === undefined) return agora < prazoDasPartes(d.em) ? 'espera' : 'voltou';
+  if (d.abriu === undefined) return agora < prazoDasPartes(d) ? 'espera' : 'voltou';
+  if (d.espera && nosDiasGratis(e, agora)) return 'vai_comecar';
   const fim = fimDoDividido(e);
   return fim === null || agora < fim ? 'valendo' : 'acabou';
 }
@@ -48,12 +49,17 @@ export function fimDoDividido(e: Estado): number | null {
 
 /** O plano só abre quando as duas partes estão pagas. Com uma à espera, a outra pessoa paga o mesmo plano. */
 export function pagarParte(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agora: number): boolean {
-  if (!e.casal.ativo) return false;
-  if (situacaoDividido(e, agora) === 'valendo') return false;
-  if (situacaoDividido(e, agora) !== 'espera') e.casal.dividido = { plano, ciclo, em: agora, pagou: {} };
+  const espera = situacaoDividido(e, agora) === 'espera';
+  // Quem convida pode pagar a sua parte antes de o par chegar. A segunda parte pede os dois conectados.
+  if (!e.casal.ativo && espera) return false;
+  if (['valendo', 'vai_comecar'].includes(situacaoDividido(e, agora) ?? '')) return false;
+  if (!espera) e.casal.dividido = { plano, ciclo, em: agora, pagou: {}, ...(e.casal.ativo ? {} : { noConvite: true }) };
   const d = e.casal.dividido!;
   d.pagou[q] ??= agora;
-  if (d.pagou[outra(q)]) d.abriu = agora;
+  if (d.pagou[outra(q)]) {
+    d.abriu = agora;
+    if (nosDiasGratis(e, agora)) Object.assign(d, { abriu: fimDoGratis(e) ?? agora, espera: true });
+  }
   delete e.casal.ofertaAdiada;
   return true;
 }
@@ -71,11 +77,9 @@ export function pararDividido(e: Estado, agora: number) {
   d.ate = fimSeParar(d.abriu, agora);
 }
 /** O fim do mês que já está pago. */
-export function fimSeParar(abriu: number, agora: number): number {
-  let n = 1;
-  while (maisMeses(abriu, n) <= agora) n++;
-  return maisMeses(abriu, n);
-}
+const mesesPagos = (abriu: number, agora: number) => { let n = 1; while (maisMeses(abriu, n) <= agora) n++; return n; };
+export const fimSeParar = (abriu: number, agora: number) => maisMeses(abriu, mesesPagos(abriu, agora));
+export const inicioDoMesPago = (abriu: number, agora: number) => maisMeses(abriu, mesesPagos(abriu, agora) - 1);
 
 // ---------- Assinatura de presente ----------
 

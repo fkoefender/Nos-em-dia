@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, View } from 'react-native';
-import { TRAVA } from '../content/trava';
+import { SAIR, TRAVA } from '../content/trava';
+import * as A from '../core/acoes';
 import { config } from '../core/config';
+import { agendar } from '../nativo/avisos';
 import { useEsconder } from '../nativo/semfoto';
 import { destravar, temSenha } from '../nativo/trava';
 import { Botao, Circulos, Escolha, T } from '../ui/base';
@@ -31,7 +33,7 @@ export function EscolhasDaTrava() {
 
 /** Cobre o app quando ele abre e quando volta depois de um tempo fora. Por baixo, a tela continua onde estava. */
 export function Trava({ children }: { children: ReactNode }) {
-  const { p } = useLoja();
+  const { p, eu, agir } = useLoja();
   const [fechado, setFechado] = useState(!!p.trava);
   const saiu = useRef(0);
   const trava = useRef(!!p.trava);
@@ -52,16 +54,18 @@ export function Trava({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (fechado && !config.previa) abrir();
   }, [fechado]);
-  const coberto = fechado && !!p.trava;
+  const saiuDaConta = !!p.saiu;
+  const coberto = saiuDaConta || (fechado && !!p.trava);
+  const entrar = () => { const novo = agir((x, em) => { delete x.pessoas[eu].saiu; A.atualizarAgenda(x, eu, em); return x; }); agendar(novo, eu).catch(() => {}); };
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }} accessibilityElementsHidden={coberto} importantForAccessibility={coberto ? 'no-hide-descendants' : 'auto'} aria-hidden={coberto}>{children}</View>
       {coberto ? (
         <View accessibilityViewIsModal style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: cor.fundo, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 18 }}>
           <Circulos visao={{ situacao: 'comecar' }} largura={180} />
-          <T tipo="titulo">{TRAVA.fechado}</T>
-          <Botao texto={TRAVA.botao} onPress={abrir} />
-          {config.previa ? <T tipo="pequeno">{TRAVA.previa}</T> : null}
+          <T tipo="titulo">{saiuDaConta ? SAIR.fechado : TRAVA.fechado}</T>
+          <Botao texto={saiuDaConta ? SAIR.entrar : TRAVA.botao} onPress={saiuDaConta ? entrar : abrir} />
+          {config.previa ? <T tipo="pequeno">{saiuDaConta ? SAIR.previa : TRAVA.previa}</T> : null}
         </View>
       ) : null}
     </View>

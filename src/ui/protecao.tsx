@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { config } from '../core/config';
 import { recomecar } from '../nativo/guardar';
+import { guardarFalha } from './falhas';
 import { NaoAbriu } from './naoabriu';
 
 /**
@@ -13,6 +14,7 @@ export class Protecao extends Component<{ children: ReactNode }, { erro: string 
     return { erro: x instanceof Error ? x.message : String(x) };
   }
   componentDidCatch(x: Error, onde: ErrorInfo) {
+    void guardarFalha(x);
     if (config.previa) this.setState({ erro: `${x.message} ${(onde.componentStack ?? '').split('\n').slice(1, 4).join(' ')}`.slice(0, 400) });
   }
   deNovo = () => this.setState((s) => ({ erro: null, vez: s.vez + 1 }));

@@ -73,6 +73,7 @@ describe('perguntas para abrir juntos', () => {
     rodar(e, 'A', 'guardarJunto', { tipo: 'cartao', vez, n: 1 }, QUARTA);
     expect(marcados()).toEqual(['1 19h pergunta']);
     // No plano com seis por semana, a pergunta dá lugar à brincadeira quando as duas cairiam no mesmo dia.
+    e.casal.comecou = QUARTA - 30 * DIA;
     assinar(e, 'A', 'completo', 'ano', QUARTA);
     expect(marcados()).toEqual(['3 19h pergunta', '4 19h pergunta', '5 19h pergunta', '6 19h pergunta', '1 19h pergunta', '2 19h pergunta']);
     delete a.contagens;
@@ -92,6 +93,7 @@ describe('perguntas para abrir juntos', () => {
     const mudou = (tipo: 'pergunta' | 'cartao') => vezes.flatMap((em, i) => (i && vezDe(e, tipo, em) !== vezDe(e, tipo, vezes[i - 1]) ? [new Date(em).getDay()] : []));
     expect([mudou('pergunta'), mudou('cartao')]).toEqual([[1], [1]]);
     for (const [plano, dias] of [['essencial', [4, 1, 4]], ['juntos', [2, 4, 5, 1, 2, 4, 5]], ['completo', [2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6]]] as const) {
+      e.casal.comecou = vezes[0] - 30 * DIA;
       assinar(e, 'A', plano, 'ano', vezes[0] - DIA);
       expect(mudou('pergunta')).toEqual(dias);
     }
@@ -149,7 +151,7 @@ describe('perguntas para abrir juntos', () => {
     responder(e, 'A', 'daqui a um ano', QUARTA, vezDe(e, 'pergunta', QUARTA) + 50);
     responder(e, 'A', 'do ano passado', QUARTA, vezDe(e, 'pergunta', QUARTA) - 50);
     expect(e.casal.juntos).toEqual([]);
-    for (const n of [0, -1, 41, 1.5, '3']) expect(() => rodar(e, 'A', 'guardarJunto', { id: 'abcd', tipo: 'cartao', vez: vezDe(e, 'cartao', QUARTA), n }, QUARTA)).toThrow(PedidoInvalido);
+    for (const n of [-1, 41, 1.5, '3']) expect(() => rodar(e, 'A', 'guardarJunto', { id: 'abcd', tipo: 'cartao', vez: vezDe(e, 'cartao', QUARTA), n }, QUARTA)).toThrow(PedidoInvalido);
   });
   it('com o resultado suspenso, nada aparece para nenhum dos dois', () => {
     const e = exemplo();
@@ -184,7 +186,8 @@ describe('perguntas para abrir juntos', () => {
   });
   it('de dias passados aparecem só as duas mais novas que ainda dá para completar, também depois de trocar de plano', () => {
     const e = exemplo();
-    assinar(e, 'A', 'completo', 'mes', QUARTA - DIA);
+    e.casal.comecou = QUARTA - 30 * DIA;
+    assinar(e, 'A', 'completo', 'mes', QUARTA - 5 * DIA);
     const sexta = QUARTA + 2 * DIA;
     for (const d of [-2, -1, 0, 1]) responder(e, 'A', `dia ${d}`, QUARTA + d * DIA);
     const vistas = emAberto(e, 'pergunta', sexta);
@@ -253,10 +256,10 @@ describe('relatório em cartões e retrospectiva', () => {
   it('em Só meu, os destaques saem das respostas da pessoa e somem com sinal de risco', () => {
     const e = exemplo();
     const p = e.pessoas.A;
-    const m = medirPessoa(p)!;
+    const m = medirPessoa(p, QUARTA)!;
     m.temas = [{ ...m.temas[0], antes: 'sente_mais', hoje: 'perto' }];
-    expect(destaquesMeus(p, m).andou?.nome).toBe(m.temas[0].nome);
-    expect(destaquesMeus({ ...p, checagemPendente: true }, m)).toEqual({});
+    expect(destaquesMeus(p, m, QUARTA).andou?.nome).toBe(m.temas[0].nome);
+    expect(destaquesMeus({ ...p, checagemPendente: true }, m, QUARTA)).toEqual({});
   });
   it('a retrospectiva pede 90 dias e o plano, e não leva nome, tema nem sonho privado', () => {
     const e = exemplo();

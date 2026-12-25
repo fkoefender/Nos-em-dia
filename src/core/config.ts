@@ -105,6 +105,8 @@ export const CONFIG_PADRAO = {
     perguntasPorSemana: 3,
     semanasSorteio: 2,
     semRespostaPergunta: 3,
+    /** Decisão do produto (25/12/2026): "Quer receber menos notificações?" aparece no máximo uma vez a cada 22 dias. */
+    menosACadaDias: 22,
     semRespostaPausa: 7,
   },
   /** Horário sugerido de cada momento da rotina, até a pessoa mudar. */
@@ -121,18 +123,16 @@ export const CONFIG_PADRAO = {
   /** Decisão do produto (25/12/2026): sem plano, o casal faz 4 temas. Cada um escolhe metade, entre os livres. Os livres são uma sugestão, fácil de trocar aqui. */
   gratis: { temas: 4, livres: [1, 2, 3, 5, 8, 10, 11, 13] },
   /** Decisão do produto (24/12/2026): 7 dias grátis, que vão a 14 com a semana do convite. Contam do primeiro tema que os dois terminam (25/12/2026). */
-  /** `trocaDias`: até quando, depois de assinar, quem sobe de plano só completa o valor. */
   assinatura: {
     /** Na prévia a compra é simulada. Sem `previa`, assinar fica desligado até existirem os produtos nas lojas. */
     ligada: true,
     diasGratis: 7,
-    trocaDias: 7,
     /** Valores e quantidades por casal; `separadas` vale para cada pessoa. */
     planos: [
-      { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 190.9, separadas: 2, aTres: 2, relatoriosExtras: 0, historicoDias: 15, jogo: 8, perguntas: 2, combinam: false },
-      { id: 'juntos', nome: 'Juntos', mes: 34.9, ano: 334.9, separadas: 4, aTres: 4, relatoriosExtras: 4, historicoDias: 30, jogo: 10, perguntas: 4, combinam: true },
-      { id: 'completo', nome: 'Completo', mes: 69.9, ano: 670.9, separadas: 8, aTres: 8, relatoriosExtras: 8, historicoDias: null, jogo: 12, perguntas: 6, combinam: true },
-    ] as { id: PlanoId; nome: string; mes: number; ano: number; separadas: number; aTres: number; relatoriosExtras: number; /** `null`: tudo, desde o começo. */ historicoDias: number | null; /** Rodadas abertas de "Quem de nós dois?". */ jogo: number; /** "Para puxar conversa", por semana. */ perguntas: number; /** O gráfico "O que vocês mais combinam". */ combinam: boolean }[],
+      { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 190.9, separadas: 2, aTres: 2, relatoriosExtras: 0, historicoDias: 15, jogo: 8, jogoPorMes: 1, perguntas: 2, combinam: false },
+      { id: 'juntos', nome: 'Juntos', mes: 34.9, ano: 334.9, separadas: 4, aTres: 4, relatoriosExtras: 4, historicoDias: 30, jogo: 10, jogoPorMes: 2, perguntas: 4, combinam: true },
+      { id: 'completo', nome: 'Completo', mes: 69.9, ano: 670.9, separadas: 8, aTres: 8, relatoriosExtras: 8, historicoDias: null, jogo: 12, jogoPorMes: 4, perguntas: 6, combinam: true },
+    ] as { id: PlanoId; nome: string; mes: number; ano: number; separadas: number; aTres: number; relatoriosExtras: number; /** `null`: tudo, desde o começo. */ historicoDias: number | null; /** Rodadas de "Quem de nós dois?" que abrem na hora. */ jogo: number; /** E as novas de cada mês de plano (decisão do produto, 25/12/2026). */ jogoPorMes: number; /** "Para puxar conversa", por semana. */ perguntas: number; /** O gráfico "O que vocês mais combinam". */ combinam: boolean }[],
     /** Sem plano: o gráfico no período grátis e depois dele, as rodadas do jogo, as perguntas por semana e o gráfico dos combinados. */
     historicoGratisDias: 60,
     historicoDepoisDias: 10,
@@ -142,6 +142,8 @@ export const CONFIG_PADRAO = {
     formas: { partesDias: 3, presenteDias: 7 },
     /** Dias antes do fim do plano anual. Ele não renova sozinho. */
     avisosAnual: [30, 7],
+    /** Por quantos dias o Início ainda diz que o plano terminou. */
+    avisoDoFimDias: 14,
   },
   /** Aprovado em 24/12/2026. Vale só para conversa com IA; perguntas prontas, segurança e contestação nunca têm limite. */
   conversas: {
@@ -174,6 +176,10 @@ export const CONFIG_PADRAO = {
   anuncio: { ligado: false, empresa: '', texto: '', link: '' },
   /** Dias do plano do período grátis e limites dos avisos dele. */
   plano: { segundoTema: 3, fraseBoa: 5, relatorio: 8, terceiroTema: 10, balancoAntesDoFim: 1, hora: 18, /** Hora em que o relatório da semana entra sozinho, aos domingos. */ domingoHora: 18, semRespostaPara: 2 },
+  /** Prazo da cópia completa dos dados (LGPD, art. 19). */
+  copiaDias: 15,
+  /** De quanto em quanto tempo a chave da conta é trocada. */
+  chaveDias: 30,
   /** Depois de quantos dias algo pela metade conta como parado, só nos totais da equipe. */
   painel: { paradoDias: 3 },
   retencao: { conversaDias: 30, horarioMomentoDias: 90, diaMomentoDias: 365, rascunhoDias: 30, percursoDias: 30, ritmoAbertoDias: 30, lembreteDias: 30, acessoDias: 183, denunciaDias: 183, aceiteAnos: 5, semUsoDias: 365, semRespostaDias: 90 },

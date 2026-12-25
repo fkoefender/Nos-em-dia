@@ -48,6 +48,8 @@ export const BODAS = {
   previa: (nome: string) => `Na prévia, é assim que chega ao celular de ${nome}:`,
   previaAbrir: (nome: string) => `Tocar nela, como ${nome}`,
   marcou: (data: string) => `Você marcou ${data}.`,
+  marcouAntes: (data: string) => `Da última vez, você marcou ${data}. Só você vê.`,
+  jaFoi: 'Vocês já abriram os 12 cartões do primeiro ano.',
   mudar: 'Mudar a minha data',
   naoBateu: 'As datas ainda não bateram',
   naoBateuComo: 'Acontece: um pensa na festa, o outro no cartório. Conversem sobre qual dia vale e tentem de novo.',

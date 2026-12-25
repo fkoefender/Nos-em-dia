@@ -4,14 +4,14 @@ import { StackActions, useFocusEffect, useNavigation, useRoute, type RouteProp }
 import { DADOS } from '../content/dados';
 import { ESCOLHER } from '../content/gratis';
 import { grupo, GRUPOS, RETOMADA } from '../content/grupos';
-import { REGRA_DO_NIVEL, MESMA_RESPOSTA, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_NO_FIM, AJUDA_VOLTA, CHECAGEM, CHECAGEM_PROTEGE, CONTATOS, CONTESTAR, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
+import { REGRA_DO_NIVEL, MESMA_RESPOSTA, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_NO_FIM, AJUDA_VOLTA, CHECAGEM, CHECAGEM_PROTEGE, COBRANCA, CONTATOS, CONTESTAR, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
 import * as A from '../core/acoes';
-import { NAO_DISPONIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
+import { NAO_DISPONIVEL, recusouTudo, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { acessoAo, faltaDoPar, noGratis } from '../core/gratis';
 import { DIA, emRisco } from '../core/seguranca';
 import { config } from '../core/config';
 import type { Resposta } from '../core/tipos';
-import { Bloco, Botao, Escolha, Linha, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Escolha, Linha, T, Tela } from '../ui/base';
 import { TemaFechado } from '../ui/fechado';
 import { Exemplo } from '../ui/exemplo';
 import { useLoja } from '../ui/loja';
@@ -19,6 +19,7 @@ import { Desenho, Entra, useDescoberta } from '../ui/prazer';
 import { FimDoTema } from '../ui/recompensa';
 import { Toque, marcarSigilosa, telaComecou, zerarRelogio } from '../ui/toque';
 import type { Rotas } from '../ui/rotas';
+import { dataComAno } from '../ui/tempo';
 import { cor } from '../ui/tema';
 
 export function Perguntas() {
@@ -161,8 +162,35 @@ export function PodeFaltar() {
   return (
     <Bloco>
       <T>{PODE_FALTAR}</T>
-      {/* Quem ainda deve as cinco vai direto a elas. Quem já respondeu não tem o que fazer na Ajuda. */}
-      {p.checagens.length ? null : <Botao sigiloso jeito="contorno" texto="Abrir as cinco perguntas" onPress={() => nav.navigate('Checagem')} />}
+      {/* Quem ainda deve as de segurança vai direto a elas. Quem já respondeu não tem o que fazer na Ajuda. */}
+      {p.checagens.length ? null : <Botao sigiloso jeito="contorno" texto="Abrir as perguntas de segurança" onPress={() => nav.navigate('Checagem')} />}
+    </Bloco>
+  );
+}
+
+/** O pedido sai daqui mesmo, sem escrever para ninguém. O e-mail vale só para esta resposta. */
+function PedirCopia() {
+  const { eu, p, agir, sinc } = useLoja();
+  const [contato, setContato] = useState('');
+  const C = DADOS.copia;
+  const vale = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contato.trim());
+  const pedir = () => { agir((x, em) => void (x.pessoas[eu].copia = { em, contato: contato.trim() })); sinc.pedirCopia(contato.trim()); };
+  return (
+    <Bloco>
+      {p.copia ? (
+        <>
+          <T tipo="forte">{C.pedido(dataComAno(p.copia.em), dataComAno(p.copia.em + config.copiaDias * 86_400_000), p.copia.contato)}</T>
+          <Botao jeito="texto" sigiloso texto={C.cancelar} onPress={() => { agir((x) => void delete x.pessoas[eu].copia); sinc.pedirCopia(null); }} />
+        </>
+      ) : (
+        <>
+          <T>{C.como(config.copiaDias)}</T>
+          <Campo rotulo={C.campo} valor={contato} mudar={setContato} dica={C.dica} linhas={1} maximo={120} />
+          <T tipo="pequeno">{C.cuidado}</T>
+          <Botao sigiloso texto={C.pedir} desligado={!vale} onPress={pedir} />
+        </>
+      )}
+      {config.previa ? <T tipo="pequeno">{C.previa}</T> : null}
     </Bloco>
   );
 }
@@ -185,14 +213,19 @@ export function Contatos() {
           <T tipo="pequeno">{REGRA_DO_NIVEL.limite}</T>
         </Bloco>
       ) : null}
-      {copia ? <Bloco><T>{DADOS.copia.como}</T><T>{DADOS.copia.semContato}</T></Bloco> : null}
+      {copia ? <PedirCopia /> : null}
       <T>Estes contatos atendem qualquer pessoa. Eles aparecem para todos no app.</T>
       <ListaContatos />
       <Bloco fundo={cor.ceuClaro}>
-        <T tipo="sub">Cinco perguntas só suas</T>
+        <T tipo="sub">Perguntas de segurança, só suas</T>
         <T>São sobre a sua segurança. Responda quando quiser, com a tela só com você. Seu par não vê as respostas.</T>
         <T>{AJUDA_VOLTA}</T>
-        <Botao texto="Abrir as cinco perguntas" onPress={() => nav.navigate('Checagem')} />
+        <Botao texto="Abrir as perguntas de segurança" onPress={() => nav.navigate('Checagem')} />
+      </Bloco>
+      <Bloco>
+        <T tipo="sub">{COBRANCA.titulo}</T>
+        {config.previa ? <T>{COBRANCA.previa}</T> : null}
+        {COBRANCA.itens.map(([a, b]) => <View key={a}><T tipo="forte">{a}</T><T>{b}</T></View>)}
       </Bloco>
       {/* O botão mora na aba Você, a pedido. Quem chega aqui com medo ainda encontra o caminho. */}
       {e.casal.ativo ? <Linha sigiloso titulo="Resultado e vínculo" detalhe="Parar de mostrar o resultado do casal, na aba Você" onPress={() => nav.navigate('Ajustes', { parte: 'casal' })} /> : null}
@@ -246,7 +279,7 @@ export function Checagem() {
         )
       }
     >
-      <T tipo="titulo">Cinco perguntas só suas</T>
+      <T tipo="titulo">Perguntas de segurança, só suas</T>
       <T>Elas aparecem para todo mundo no começo. Depois, ficam em Ajuda. Seu par não vê as respostas.</T>
       {!aceita ? (
         <Bloco fundo={cor.solClaro}>
@@ -306,7 +339,7 @@ export function Resumo() {
     <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Continuar" onPress={seguir} />}>
       <T tipo="pequeno" style={{ textAlign: 'center' }}>Só você vê.</T>
       <FimDoTema g={g} em={r?.fim ?? 0} primeiro={Object.values(p.grupos).flatMap((x) => x.rodadas).filter((x) => x.fim && !x.pulada).length === 1} />
-      <T style={{ textAlign: 'center' }}>{ESPERA}</T>
+      {r && recusouTudo(r) ? null : <T style={{ textAlign: 'center' }}>{ESPERA}</T>}
       {/* Conflitos também: ali há uma pergunta sobre xingar e humilhar. É igual para todos, qualquer que seja a resposta. */}
       {G.id === 3 || G.perguntas.some((q) => q.seguranca) ? (
         <View style={{ gap: 8 }}>

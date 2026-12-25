@@ -94,12 +94,14 @@ const Rastro = ({ de, x, y }: { de: number; x: number; y: number }) => (
 );
 
 type Ponto<K extends string> = { quando: string; id: K; chave: string; /** O ponto exato na pista, contado em colunas. Sem ele, o meio da coluna. */ onde?: number };
+/** Decisão do produto (25/12/2026): com a letra grande do celular, os nomes da régua crescem no máximo 15%. */
+const LETRA_NA_REGUA = 1.15;
 /** Em tela estreita, a letra diminui para um nome não encostar no outro. */
 const Nomes = ({ colunas, aqui, largura }: { colunas: { id: string; nome: string }[]; aqui?: string; largura: number }) => {
-  const tamanho = largura ? Math.max(9.5, Math.min(12.5, largura / colunas.length / (Math.max(...colunas.map((c) => c.nome.length)) * 0.51))) : 12.5;
+  const tamanho = largura ? Math.max(9, Math.min(12.5, largura / colunas.length / (Math.max(...colunas.map((c) => c.nome.length)) * 0.51 * LETRA_NA_REGUA))) : 12.5;
   return (
   <View style={{ flexDirection: 'row' }}>
-    {colunas.map((c) => <T key={c.id} tipo={c.id === aqui ? 'forte' : 'pequeno'} style={{ flex: 1, textAlign: 'center', fontSize: tamanho, lineHeight: tamanho + 6 }}>{c.nome}</T>)}
+    {colunas.map((c) => <T key={c.id} tipo={c.id === aqui ? 'forte' : 'pequeno'} cresce={LETRA_NA_REGUA} style={{ flex: 1, textAlign: 'center', fontSize: tamanho, lineHeight: tamanho + 6 }}>{c.nome}</T>)}
   </View>
   );
 };
@@ -159,6 +161,14 @@ export type Pista = {
   leitura: string;
   acao?: { texto: string; ir: () => void };
 };
+/** Vários temas sem respostas viram uma linha só, "Faltam 11 temas". Um toque mostra quais são. */
+function useFaltam<X>(todos: X[], tem: (x: X) => boolean): { lista: X[]; faltam: ReactNode } {
+  const [abertos, setAbertos] = useState(false);
+  const n = todos.filter((x) => !tem(x)).length;
+  if (n < 3) return { lista: todos, faltam: null };
+  return { lista: abertos ? [...todos.filter(tem), ...todos.filter((x) => !tem(x))] : todos.filter(tem), faltam: <View style={{ alignItems: 'center', paddingTop: 10 }}><BotaoNoGrafico texto={abertos ? 'Esconder os que faltam' : `Faltam ${n} temas`} tema={abertos ? '' : 'ver quais são'} onPress={() => setAbertos(!abertos)} /></View> };
+}
+
 /**
  * Os 15 temas em uma lista só, cada um com a bolinha indo da última posição até a atual. Tocar abre ali mesmo o quadro do tema, no lugar da pista, para o gráfico não aparecer duas vezes.
  * Quem ainda não tem medição fica com a pista vazia e, dentro dela, o próximo passo.
@@ -167,10 +177,11 @@ export function Pistas({ colunas, pistas, quadro }: { colunas: { id: string; nom
   const { caixa, vista, largura, setLargura } = useNaTela();
   const [aberto, setAberto] = useState<number | null>(null);
   const x = (n: number) => (largura / colunas.length) * n;
+  const { lista, faltam } = useFaltam(pistas, (t) => t.lugar !== undefined);
   return (
     <View ref={caixa} onLayout={(q) => setLargura(q.nativeEvent.layout.width)} style={{ gap: 6 }}>
       <Nomes colunas={colunas} largura={largura} />
-      {pistas.map((t) => {
+      {lista.map((t) => {
         if (aberto === t.grupo) {
           return (
             <View key={t.grupo} style={{ paddingVertical: 6 }}>
@@ -204,6 +215,7 @@ export function Pistas({ colunas, pistas, quadro }: { colunas: { id: string; nom
           </View>
         );
       })}
+      {faltam}
     </View>
   );
 }
@@ -217,7 +229,7 @@ export function BotaoNoGrafico({ texto, tema, onPress }: { texto: string; tema: 
  * Os temas do casal, os medidos antes. O limite de dias do plano vale aqui também.
  * A posição já está nos nomes de cima. Todos usam a mesma nota, com quantas medições e o dia da última, para a bolinha parada não parecer "sempre foi assim".
  */
-export function TodosAndando({ temas, agora, espera, acao, quadro }: { temas: { grupo: number; nome: string; medicoes: { em: number; passo: Passo; revisao?: boolean }[] }[]; agora: number; /** O que dizer de quem ainda não tem medição. */ espera: (g: number) => string; acao: (g: number) => Pista['acao']; quadro: (g: number) => ReactNode }) {
+export function TodosAndando({ temas, agora, espera, acao, quadro }: { temas: { grupo: number; nome: string; /** O dia das respostas novas que ainda deixam dúvida. */ confirmar?: number; medicoes: { em: number; passo: Passo; revisao?: boolean }[] }[]; agora: number; /** O que dizer de quem ainda não tem medição. */ espera: (g: number) => string; acao: (g: number) => Pista['acao']; quadro: (g: number) => ReactNode }) {
   const { e } = useLoja();
   const janela = agora - diasDeHistorico(e, agora) * DIA;
   const comeco: number[] = [];
@@ -229,7 +241,9 @@ export function TodosAndando({ temas, agora, espera, acao, quadro }: { temas: { 
     comeco.push(lista[0].em);
     // Rever respostas completa a mesma medição, então não conta como outra.
     const feitas = t.medicoes.filter((m) => !m.revisao);
-    const nota = `${feitas.length > 1 ? `${feitas.length} vezes` : '1 vez'}, ${diaMes((feitas.at(-1) ?? t.medicoes[0]).em)}`;
+    // O dia é o da última novidade dos dois, mesmo que ela tenha vindo das 5 perguntas novas.
+    const n1 = Math.max(1, feitas.length) + (t.confirmar ? 1 : 0);
+    const nota = `${n1 > 1 ? `${n1} vezes` : '1 vez'}, ${diaMes(t.confirmar ?? t.medicoes.at(-1)!.em)}${t.confirmar ? ', falta confirmar' : ''}`;
     return { grupo: t.grupo, nome: t.nome, nota, id: n, lugar: lugarDoPasso(n), de: de && lugarDoPasso(de), leitura: `${NOME_NIVEL[n]}${de ? `, antes ${NOME_NIVEL[de]}` : ''}, ${nota}`, acao: acao(t.grupo) };
   }).sort((a, b) => +(b.lugar !== undefined) - +(a.lugar !== undefined));
   return (
@@ -277,6 +291,7 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher 
   const { caixa, vista, largura, setLargura } = useNaTela();
   const mover = useMovimento();
   const { inicio, fins, mudancas } = colunasDoTempo(temas, agora, diasDeHistorico(e, agora));
+  const { lista, faltam } = useFaltam(temas, (t) => !!t.medicoes.length);
   const n = fins.length;
   const [subir] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -324,7 +339,7 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher 
       </View>
       {temas.some((t) => t.medicoes.length) ? <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 2 }} /><View style={{ flex: 3 }}>{datas}</View></View> : null}
       {tocar}
-      {temas.map((t) => {
+      {lista.map((t) => {
         const passos = fins.map((fim) => t.medicoes.findLast((m) => m.em <= fim)?.passo);
         const mediu = fins.map((fim, k) => t.medicoes.some((m) => m.em <= fim && (k ? m.em > fins[k - 1] : m.em >= inicio)));
         const hoje = passos.at(-1);
@@ -347,6 +362,7 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher 
           </Toque>
         );
       })}
+      {faltam}
       {tocar}
       {temas.some((t) => t.medicoes.length) ? <T tipo="pequeno">Cor cheia: vocês responderam nesses dias. Cor clara: continua valendo.</T> : null}
     </View>

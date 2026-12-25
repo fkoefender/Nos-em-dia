@@ -6,7 +6,9 @@ import { outra } from '../core/tipos';
 import { perguntaDoAviso } from '../core/momentos';
 import { AVISOS_JUNTOS } from '../content/juntos';
 import { BODAS } from '../content/bodas';
-import { PREVISAO, TITULO_LEMBRETE } from '../content/textos';
+import { CONTA_PARADA, PREVISAO, TITULO_LEMBRETE } from '../content/textos';
+import { DIA } from '../core/seguranca';
+import { dataComAno } from '../ui/tempo';
 import { horariosDoLembrete, lembretesVisiveis } from '../core/acoes';
 
 const CANAL = 'momentos';
@@ -40,7 +42,7 @@ export async function pedirPermissao(): Promise<boolean> {
 export async function agendar(e: Estado, q: Quem) {
   await Notifications.cancelAllScheduledNotificationsAsync();
   const p = e.pessoas[q];
-  if (!p.avisos.ligados) return;
+  if (!p.avisos.ligados || p.saiu) return;
   await preparar();
   const em = (date: number, channelId = CANAL) => ({ type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId }) as const;
   for (const a of p.agenda) {
@@ -60,6 +62,10 @@ export async function agendar(e: Estado, q: Quem) {
       trigger: em(a.em, a.tipo === 'previsao' ? CANAL_RESERVADO : CANAL),
     });
   }
+  // Cada abertura refaz a agenda. Estes dois só chegam a quem fica muito tempo sem abrir, antes de o servidor apagar.
+  const { semUsoDias, semRespostaDias } = config.retencao;
+  const fim = Date.now() + (semUsoDias + semRespostaDias) * DIA;
+  for (const antes of [semRespostaDias, 14]) await Notifications.scheduleNotificationAsync({ content: { title: CONTA_PARADA.aviso(dataComAno(fim)) }, trigger: em(fim - antes * DIA) });
   for (const l of lembretesVisiveis(e, q)) {
     for (const t of horariosDoLembrete(e, l, Date.now())) await Notifications.scheduleNotificationAsync({ content: { title: TITULO_LEMBRETE }, trigger: em(t) });
   }

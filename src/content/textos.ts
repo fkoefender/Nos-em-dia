@@ -3,7 +3,9 @@ import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
 /** O nome da IA. Não diz sozinho que é uma IA: por isso "a IA do app" vem junto onde ele aparece pela primeira vez. Fica só aqui. */
 export const NOME_IA = 'Duanima';
-export const VERSAO_ACEITE = '2026-12-25.3';
+export const VERSAO_ACEITE = '2026-12-25.4';
+/** Onde há frase curta, a prova do aceite guarda as duas versões: a do texto inteiro e a dela. */
+export const VERSAO_CURTA = `${VERSAO_ACEITE}+c1`;
 
 export const ACEITE = {
   titulo: 'O retrato é de vocês. A última palavra também.',
@@ -22,12 +24,27 @@ export const PERMISSOES = {
   estatisticas: 'Aceito que minhas respostas entrem, sem identificação, em estatísticas que podem ser publicadas ou vendidas.',
   percurso: 'Aceito que a equipe autorizada e a IA do app vejam meus toques na tela, a última tela que abri, as etapas que fiz e quantos grupos pedem revisão. Isso aparece por um código, sem meu nome e sem minhas respostas, e serve para corrigir o que não funciona. Cada toque some em 30 dias, e o percurso, 30 dias depois do meu último uso. As telas do casal só são gravadas quando os dois aceitam. Se faltar um aceite, o toque é descartado ao chegar. Não contamos a ninguém o que cada um escolheu. Posso retirar esta permissão no menu quando quiser.',
 };
+/** Ao lado da caixa, com o texto inteiro a um toque (texto da revisão jurídica, 25/12/2026). Dado, empresa ou prazo novo muda as duas e pede o aceite de novo. */
+export const ACEITE_CURTO = {
+  percurso: 'Aceito que a equipe autorizada e a IA do app vejam meus toques e as etapas que fiz, por um código, sem meu nome nem minhas respostas, para corrigir o que não funciona. Cada toque some em 30 dias.',
+  ia: (x: { empresa: string; pais: string; guardaDias: number }) => `Aceito que o que eu escrever nas conversas com ${NOME_IA}, a IA do app, vá para a ${x.empresa}, dos ${x.pais}, para ela me responder. Ela guarda o texto, em geral, por até ${x.guardaDias} dias.`,
+  opcional: 'É opcional. Você pode mudar quando quiser.',
+  ler: 'Ler tudo',
+  fechar: 'Fechar',
+};
+/** O servidor apaga a conta parada: quem aceita precisa saber antes, e o celular avisa quando faltar pouco. */
+const mesesParada = (r: { semUsoDias: number; semRespostaDias: number }) => Math.round((r.semUsoDias + r.semRespostaDias) / 30.4);
+export const CONTA_PARADA = {
+  curto: 'Sua conta sai do servidor se ficar parada.',
+  texto: (r: { semUsoDias: number; semRespostaDias: number }) => `Se você ficar ${mesesParada(r)} meses sem abrir o app, o que está no servidor é apagado e o vínculo acaba. Antes disso, o celular avisa, se as notificações estiverem ligadas. O que está no celular continua nele.`,
+  aviso: (ate: string) => `Abra o app até ${ate} para manter o que você guardou`,
+};
 /** Vai em toda cópia dos dados, haja ou não registro: assim a frase não conta o que o par escolheu. */
 export const COPIA_TELAS_DO_CASAL = 'Toques nas telas do casal, se houver, podem ser pedidos ao encarregado. O mesmo vale para a última tela aberta.';
 export const PERMISSAO_CASAL = 'Aceito que meu par veja os níveis do casal. Entendo que, por sermos só dois, ele ou ela pode supor algo sobre mim.';
 
 /** Diz o que fica de verdade, a pedido (25/12/2026). Nunca explica o que cada resposta causa: quem lê por cima do ombro não pode descobrir nada. */
-export const PERMISSAO_CHECAGEM = 'Aceito responder a 5 perguntas sobre a minha segurança. O app não guarda o que eu marquei em cada uma. Ele guarda, com proteção, a data e se alguma resposta pediu cuidado. O servidor recebe só essa segunda parte, sem a data, e a prova deste aceite.';
+export const PERMISSAO_CHECAGEM = 'Aceito responder às perguntas sobre a minha segurança. O app não guarda o que eu marquei em cada uma. Ele guarda, com proteção, a data e se alguma resposta pediu cuidado. O servidor recebe só essa segunda parte, sem a data, e a prova deste aceite.';
 export const CHECAGEM_PROTEGE = {
   titulo: 'Este espaço protege você',
   linhas: [
@@ -194,9 +211,17 @@ export const FALTA_CONFIRMAR = {
   botao: 'Responder às 5 perguntas',
   feita: 'A sua parte está pronta! O nível aparece quando os dois terminarem as perguntas novas.',
   semNivel: 'As respostas de vocês ainda não bastam para mostrar um nível. Com mais 5 de cada um, o app cruza tudo de novo.',
+  recusou: 'Você preferiu não responder, e tudo bem. Se mudar de ideia, as perguntas continuam aqui.',
   semNivelFeita: 'A sua parte está pronta! O app cruza tudo de novo quando os dois terminarem.',
   respondi: 'A sua parte está pronta! O resultado do casal aparece quando os dois terminam.',
   curto: 'O app ainda não tem certeza do nível.',
+  /** Um tema atualizado que deixou dúvida: o nível de antes continua na tela. */
+  mantem: (dia: string) => `Este é o nível do retrato de ${dia}, e ele continua valendo. As respostas novas deixaram dúvida. Com 5 perguntas de cada um, o app confirma ou muda o nível.`,
+  mantemFeita: (dia: string) => `Este é o nível do retrato de ${dia}, e ele continua valendo. A sua parte está pronta! O app confirma ou muda o nível quando os dois terminarem as perguntas novas.`,
+  mantemSo: (dia: string) => `Este é o nível do retrato de ${dia}, e ele continua valendo.`,
+  noRetrato: (n: number) => (n === 1 ? '1 desses temas mostra o último nível e falta confirmar.' : `${n} desses temas mostram o último nível e falta confirmar.`),
+  noInicio: (tema: string) => `Falta confirmar ${tema}`,
+  noInicioComo: 'As respostas de vocês deixaram dúvida neste tema. São 5 perguntas novas.',
   comecou: 'Você já começou a tirar a dúvida deste tema e parou no meio. O que você já respondeu está guardado.',
 };
 /** Em "Falta confirmar" e "Sem nível", depois de a pessoa fazer a sua parte: mais respostas, sem começar o tema de novo. */
@@ -250,91 +275,21 @@ export const SENTIR_FAZER_LEGENDA = {
   perto: ['O que você sente aparece no que você faz.', 'Exemplo: admira seu par e diz.'],
   pratica_mais: ['Você demonstra, mas sente falta de algo.', 'Exemplo: elogia seu par, mas sente falta de ouvir também.'],
 } as const;
-export const PERGUNTA_MEDICAO = {
-  sente_mais: 'Como seu par poderia perceber isso que você sente?',
-  pratica_mais: 'Do que você sente falta neste tema?',
-  perto: 'O que você gostaria que fosse diferente neste tema?',
-  calma: 'O que é importante para você agora neste tema?',
-};
+/** Embaixo da pergunta da semana, no Retrato. */
+export const PARA_PENSAR = { voce: 'Só para pensar. Não precisa responder.', casal: 'Conversem se os dois quiserem.' };
 
-/** Três perguntas por tema. O relatório troca de pergunta a cada semana. */
-export const PROXIMO_PASSO = [
-  [
-    'Se o momento de vocês fosse uma cena de filme, qual cada um escolheria?',
-    'O que cada um gostaria de repetir da última semana?',
-    'Que palavra cada um escolheria para o momento de vocês hoje?',
-  ],
-  [
-    'Que assunto cada um gostaria que o outro perguntasse mais?',
-    'O que cada um queria contar nesta semana e acabou não contando?',
-    'Em que hora do dia é mais fácil para vocês conversarem sem pressa?',
-  ],
-  [
-    'Como cada um gostaria que a próxima discordância terminasse?',
-    'O que ajuda cada um a continuar na conversa quando discordam?',
-    'Que frase do outro já fez uma discussão ficar mais leve?',
-  ],
-  [
-    'O que ajuda cada um a sentir que as pazes foram de verdade?',
-    'Que assunto ficou no ar e cada um gostaria de retomar?',
-    'Como cada um prefere que o outro chegue depois de uma briga?',
-  ],
-  [
-    'Qual combinado pequeno faria diferença para cada um nesta semana?',
-    'O que cada um gostaria de poder dizer sem precisar medir as palavras?',
-    'Que promessa cumprida cada um lembra com carinho?',
-  ],
-  [
-    'Num dia difícil, o que faz cada um sentir companhia?',
-    'Em que o outro ajudou nesta semana, talvez sem perceber?',
-    'Que ajuda cada um gostaria de pedir mais?',
-  ],
-  [
-    'Que tempo só seu cada um gostaria de ter nesta semana?',
-    'Em que escolha cada um gostaria que sua opinião pesasse mais?',
-    'O que cada um admira no jeito do outro de fazer as próprias coisas?',
-  ],
-  [
-    'Que gesto do outro cada um notou nos últimos dias?',
-    'O que cada um gostaria de ouvir mais vezes?',
-    'O que do começo de vocês cada um gostaria de viver de novo?',
-  ],
-  [
-    'O que faz cada um se sentir perto, sem precisar explicar mais?',
-    'Que carinho simples cada um gostaria de receber mais?',
-    'Em que momento da semana vocês se sentem mais perto?',
-  ],
-  [
-    'O que faria a rotina pesar menos para cada um de vocês?',
-    'Que tarefa cada um trocaria com o outro nesta semana?',
-    'O que já funciona na rotina e vale continuar igual?',
-  ],
-  [
-    'O que cada um gostaria que o dinheiro permitisse aos dois?',
-    'Que gasto cada um gostaria de decidir a dois?',
-    'Que plano pequeno caberia no dinheiro deste mês?',
-  ],
-  [
-    'Que espaço cada um gostaria de guardar só para o casal?',
-    'Com quem vocês dois gostam de estar juntos?',
-    'Que visita ou encontro cada um gostaria de combinar com calma?',
-  ],
-  [
-    'Quando vocês riram juntos pela última vez, e o que havia ali?',
-    'O que vocês fariam com uma tarde livre só para os dois?',
-    'Que programa antigo de vocês merece voltar?',
-  ],
-  [
-    'O que cada um gostaria que o outro soubesse sobre a sua semana?',
-    'O que cada um gostaria de fazer só por si neste mês?',
-    'Como o outro pode torcer por algo que é só seu?',
-  ],
-  [
-    'Que desejo para o próximo ano cada um ainda não contou?',
-    'O que cada um imagina para vocês daqui a um ano?',
-    'Que primeiro passo pequeno levaria a um plano de vocês?',
-  ],
-];
+/** Como cancelar e como pedir o dinheiro de volta. Aparece na Ajuda e em Planos. */
+const COMO_COBRA = [
+  ['Cancelar o plano mensal', 'Na Google Play, toque na sua foto, em Pagamentos e assinaturas e em Assinaturas. Escolha Nós em Dia e Cancelar. O plano vai até o fim do mês já pago.'],
+  ['Plano anual e presente', 'São pagos de uma vez e não renovam sozinhos. Não é preciso cancelar.'],
+  ['Pedir o dinheiro de volta', `Você pode desistir em até ${config.assinatura.diasGratis} dias e receber tudo de volta. Na Google Play, abra Pagamentos e assinaturas, Orçamento e histórico, escolha a compra e toque em Pedir reembolso.`],
+] as const;
+export const COBRANCA = {
+  titulo: 'Cobrança, cancelamento e dinheiro de volta',
+  itens: COMO_COBRA,
+  previa: 'Nesta prévia, o pagamento é simulado e nada é cobrado.',
+  junto: `${config.previa ? 'Nesta prévia, o pagamento é simulado e nada é cobrado. ' : ''}${COMO_COBRA.map(([a, b]) => `${a}: ${b}`).join(' ')}`,
+} as const;
 
 export type Motivo = 'pergunta' | 'mudou' | 'erro' | 'mantenho' | 'outro';
 /** Em Ajuda, para quem não concorda. O app parte do que a pessoa vive e diz com clareza o que mudou e o que não mudou. A pessoa vai escolhendo o que quer dizer, e só escreve se quiser. As opções estão em primeira pessoa porque viram o relato dela. */
@@ -379,7 +334,7 @@ export const CONTESTAR = {
       nome: 'É sobre meus dados, cobrança ou cancelamento',
       detalhe: '',
       opcoes: [],
-      resposta: 'Seus dados, suas permissões e a exclusão ficam em Você. Nesta versão, nada é cobrado.',
+      resposta: `Seus dados, suas permissões e a exclusão ficam em Você. ${COBRANCA.junto}`,
     },
   },
   outraCoisa: 'É outra coisa: quero escrever',
@@ -397,6 +352,7 @@ export const CONVERSA = {
   seguir: ['Como foi a última vez que isso aconteceu?', 'E como terminou?', 'O que você gostaria que tivesse sido diferente?'],
   cena: 'Pelo que você contou, esta cena parece mais próxima. Faz sentido?',
   falhou: `${NOME_IA} não respondeu agora. Seguimos com as perguntas prontas, e esta conversa não contou.`,
+  falhouSo: `${NOME_IA} não respondeu agora, e esta conversa não contou. Tente de novo mais tarde.`,
   previa: 'Na prévia, as perguntas já vêm prontas e nada é enviado.',
   terminouAntes: 'Esta conversa terminou antes e não contou.',
   comIA: { nome: `Com ${NOME_IA}, a IA do app`, texto: 'A IA lê o que você escreve e faz a próxima pergunta a partir disso. Conta no limite de conversas.' },
@@ -409,9 +365,13 @@ export const CONVERSA = {
     perto: (n: number, de: number) => `${n} de ${de} respostas puxaram para perto.`,
     longe: (n: number, de: number) => `${n} de ${de} respostas puxaram para longe.`,
   },
+  /** Uma conversa tem um número certo de falas da IA, para um tema ou mais. */
+  cabe: (n: number) => `Cada conversa tem até ${n} falas de ${NOME_IA}. Dá para usar em um tema só ou em mais de um.`,
+  restam: (n: number) => (n === 1 ? `Falta 1 fala de ${NOME_IA} nesta conversa.` : `Faltam ${n} falas de ${NOME_IA} nesta conversa.`),
+  fimDasFalas: `As falas de ${NOME_IA} nesta conversa acabaram. Você termina este tema no seu ritmo, com as cenas.`,
   semRede: 'Não deu para falar com o servidor. Confira a internet e tente de novo.',
   jaFazParte: 'Ela já faz parte do que vocês têm.',
-  acabouGratis: 'Os dias grátis terminaram. As 5 perguntas de marcar continuam abertas.',
+  acabouGratis: 'Os dias grátis terminaram. Com um plano, vocês voltam a conversar com a IA.',
 };
 /** A conversa com a IA em forma de mensagens. O nome e o "IA" ficam sempre no alto, para ninguém achar que fala com uma pessoa. */
 export const CHAT = {
@@ -433,16 +393,30 @@ export const DENUNCIA = {
 /** O cartão do que não custa nada, ao lado dos planos pagos. `itens` é o que o app já faz sem assinatura, e segue em todos os planos. */
 export const GRATIS = {
   nome: 'Grátis',
-  para: 'Para os dois, sem cartão.',
-  aqui: 'Vocês estão aqui.',
-  comeco: (dias: number) => `Nos primeiros ${dias} dias`,
   acabou: (dias: number) => `Os ${dias} dias grátis já terminaram.`,
-  depois: (dias: number) => `Depois dos ${dias} dias, sem assinar`,
-  continua: (plano: string) => `O que continua do ${plano}`,
-  extras: (plano: string) => `Os extras do ${plano}`,
-  temas: `${config.gratis.temas} dos 15 temas, à escolha de vocês, com o nível em cada um`,
-  todos: 'Os 15 temas, com o nível de vocês em cada tema',
-  itens: ['As 5 perguntas para confirmar um nível, sem limite', 'Lembretes, widget e a História de vocês'],
+  asterisco: (dias: number, separadas: number, aTres: number, grafico: number) => `* Nos ${dias} primeiros dias, sem cartão: por semana, ${separadas} conversas para cada um e ${aTres} a três. Os retratos são livres, e o gráfico mostra ${grafico} dias. Depois, essa parte pede um plano, e os ${config.gratis.temas} temas continuam.`,
+  sempre: 'Em todos, também no Grátis: as 5 perguntas para confirmar um nível, lembretes, widget e a História de vocês.',
+  toque: 'Toque em um plano para ver como pagar',
+} as const;
+/** A página Uso: o que já foi usado, quando volta e, só para o que acabou, uma sugestão. */
+export const USO = {
+  titulo: 'Uso',
+  curto: 'O que vocês já usaram, o que falta e os créditos',
+  plano: (nome: string) => `Vocês têm o plano ${nome}`,
+  gratis: 'Vocês estão no grátis',
+  nomes: { separada: [`Conversas com ${NOME_IA}`, 'Só suas'], aTres: [`Conversas a três com ${NOME_IA}`, 'De vocês dois'], retrato: ['Retratos do casal', 'De vocês dois'], jogo: ['Rodadas do jogo “Quem de nós dois?”', 'De vocês dois'], temas: ['Temas', 'À escolha de vocês'] },
+  cada: { semana: 'nesta semana', mes: 'neste mês', sempre: '' },
+  de: (n: number, total: number) => `${n} de ${total}`,
+  acabou: 'Acabou por agora',
+  completo: 'Vocês completaram',
+  volta: (dia: string) => `Volta em ${dia}`,
+  semVolta: 'Volta com um plano',
+  sugestao: 'Para continuar agora',
+  noPlano: { separada: (nome: string, n: number) => `No ${nome}, são ${n} por mês para cada um.`, aTres: (nome: string, n: number) => `No ${nome}, são ${n} por mês.`, retrato: (nome: string, n: number) => `No ${nome}, são mais ${n} por mês, além do retrato da semana.`, jogo: (nome: string, n: number) => `No ${nome}, são ${n} rodadas.`, temas: () => 'Com um plano, abrem os 15 temas.' },
+  verPlano: (nome: string) => `Ver o ${nome}`,
+  comCredito: 'Ou use 1 crédito e siga sem esperar.',
+  saldo: (n: number) => (n === 1 ? 'crédito guardado' : 'créditos guardados'),
+  privado: 'Seu par não vê as suas conversas nem os seus créditos.',
 } as const;
 export const CREDITOS = {
   oQue: `1 crédito vale 1 conversa com ${NOME_IA}, a IA do app, ou 1 retrato do casal, sem esperar.`,
@@ -453,7 +427,7 @@ export const CREDITOS = {
 
 /** Aviso aprovado (24/12/2026): aparece antes da primeira pergunta e durante a espera. */
 /** Igual para os dois, para ninguém descobrir quem falta. */
-export const PODE_FALTAR = 'O resultado do casal ainda não apareceu. Pode faltar uma resposta de um de vocês, em um tema ou nas cinco perguntas de cada um.';
+export const PODE_FALTAR = 'O resultado do casal ainda não apareceu. Pode faltar uma resposta de um de vocês, em um tema ou nas perguntas de segurança de cada um.';
 /** Só dentro de Ajuda e igual para todos. Não diz a regra da volta, para não indicar o que o par respondeu. */
 /** Igual para todos, qualquer que seja a resposta: não diz se há algo fora do ar. */
 export const AJUDA_DE_NOVO = 'Se o resultado do casal não voltar, responda de novo daqui a uma semana.';
@@ -502,7 +476,8 @@ export const LADOS = {
 /** Logo acima dos 15 temas, no Início. Chama pela curiosidade: nunca diz que falta algo nem fala da surpresa. */
 export const CHAMARIZ = {
   titulo: (tema: string) => `Atualizar ${tema}`,
-  texto: (dias: number, casal: boolean) => `É o tema há mais tempo sem atualizar: ${dias} dias. São 10 perguntas${casal ? ' para cada um' : ''}.`,
+  texto: (dias: number, casal: boolean) => `${casal ? 'É o tema da vez, o mesmo para os dois' : 'É o tema há mais tempo sem atualizar'}: ${dias} dias. São 10 perguntas${casal ? ' para cada um' : ''}.`,
+  feita: (tema: string) => `Você já respondeu ${tema}, o tema da vez de vocês. O retrato muda quando os dois responderem.`,
   emDia: (tema: string, dia: string) => `Seus temas estão em dia. O próximo a atualizar é ${tema}, a partir de ${dia}.`,
 };
 
@@ -595,6 +570,7 @@ export const SOL_E_NUVEM = {
   /** No giro automático, os textos guardados não aparecem. */
   guardados: (n: number) => (n ? `Você guardou ${n} ${n === 1 ? 'escrito' : 'escritos'}. Toque em “Meus escritos” para ler.` : 'Um lugar para escrever só para você. Toque em “Meus escritos” para começar.'),
   soEscritos: 'Só você vê.',
+  antigos: (dias: number) => `Os dias com mais de ${dias} dias contam uma marca cada, porque a hora já saiu do app.`,
   partes: {
     semana: ['Minha semana', 'Cada dia e o calendário do mês'],
     horarios: ['Horários e dias', 'Quando cada um aparece'],
@@ -675,6 +651,7 @@ export const CALENDARIO = {
 
 /** Um pedido para o par, do começo ao combinado. O lembrete só entra depois do sim: antes disso, ainda não há o que lembrar. */
 export const PEDIDO = {
+  enviado: (nome: string) => `Seu pedido foi enviado para ${nome}`,
   como: 'Como funciona',
   passos: (nome: string) => [
     'Você escreve um pedido simples, como “jantar sem celular na quarta”.',
@@ -710,3 +687,22 @@ export const MARCAR_PARA_OUTRO = {
   faltaAceite: 'Esta opção funciona quando os dois aceitam.',
   desligar: 'O que vocês marcaram um para o outro sai do app dos dois. Os seus lembretes continuam.',
 };
+
+/** O fim do vínculo. Uma pergunta só: não pede motivo, não mostra valor e não insiste. */
+const PLANO_CANCELADO = 'Desfazer o vínculo cancela a assinatura de vocês. O plano termina agora, nada mais é cobrado, e o valor dos dias não usados volta para quem pagou.';
+export const DESFAZER = {
+  plano: 'A assinatura de vocês também é cancelada. O plano termina agora, nada mais é cobrado, e o valor dos dias não usados volta para quem pagou.',
+  aviso: (pago: boolean) => `${pago ? `${PLANO_CANCELADO} ` : ''}Seu par vai perceber que o vínculo acabou${pago ? ', e a loja pode avisar quem pagou' : ''}. Cada um fica com o que é seu, e a história do casal deixa de aparecer para os dois. Se você tem medo da reação, ligue antes para o 180 ou o 190.`,
+  pdf: 'Baixar meus dados em PDF antes',
+  acabou: 'O vínculo acabou',
+  cancelada: 'A assinatura foi cancelada, e os dias não usados voltam para quem pagou.',
+};
+
+/** Só meu, quando mais respostas ficaram longe do que perto. As ideias são para a própria pessoa: nenhuma pede que ela se aproxime do par, ceda ou agradeça. */
+export const FASE = {
+  titulo: 'Uma ideia leve, só para você',
+  texto: 'Mais respostas suas estão mais longe do que da última vez. Isso acontece, e o app não diz o motivo.',
+  ideias: ['Que tal separar um momento hoje para algo de que você gosta?', 'Que tal falar com alguém que faz bem a você?', 'Que tal uma volta ao ar livre, no seu ritmo?', 'Que tal escrever, só para você, como foi esta semana?'],
+  outra: 'Ver outra ideia',
+  ajuda: 'Se estiver pesado, há com quem conversar, por telefone ou por mensagem.',
+} as const;

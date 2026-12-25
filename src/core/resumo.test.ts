@@ -18,7 +18,7 @@ describe('relatório em telas', () => {
     expect([r.alinhados, r.total]).toEqual([a.partes[3], a.comNivel]);
     expect(resumoDoCasal(e, 'B', T0)).toMatchObject({ alinhados: r.alinhados, total: r.total, pct: r.pct, tema: r.tema, combinado: r.combinado });
     const meu = resumoMeu(e, 'A', T0)!;
-    const eu = medirPessoa(e.pessoas.A)!;
+    const eu = medirPessoa(e.pessoas.A, T0)!;
     expect([meu.parecidos, meu.total, meu.respostas]).toEqual([eu.contagem.perto, eu.temas.length, analisarPessoa(e.pessoas.A, eu).respostas ?? undefined]);
   });
   it('mostra o último combinado que ainda vale', () => {

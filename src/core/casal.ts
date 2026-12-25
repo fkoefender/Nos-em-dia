@@ -11,7 +11,7 @@ export const nasPrimeirasSemanas = (p: Pessoa, agora: number) => agora - (p.desd
 export const QUEM: Quem[] = ['A', 'B'];
 /** Um texto só para todos os motivos: segurança, pausa ou vínculo em espera. */
 export const NAO_DISPONIVEL = 'Não disponível agora';
-export const NAO_DISPONIVEL_EXPLICA = 'Pode ser uma pausa, uma resposta que falta (em um tema ou em Ajuda, na aba Você) ou uma conferência do app. Cada um pode seguir no modo separado.';
+export const NAO_DISPONIVEL_EXPLICA = 'Pode ser uma pausa, uma resposta que falta (em um tema ou em Ajuda, na aba Você) ou uma conferência do app. Os combinados e o jogo voltam quando o resultado voltar. Enquanto isso, o que é só seu continua funcionando.';
 
 export const NOME_NIVEL: Record<Passo, string> = {
   alinhados: 'Alinhados',
@@ -119,6 +119,10 @@ export function comecarGratis(e: Estado, agora: number) {
   if (e.casal.comecou !== undefined || !e.casal.ativo || !checagensFeitas(e)) return;
   if (!GRUPOS.some((g) => QUEM.every((q) => { const r = rodadaPronta(e.pessoas[q].grupos[g.id]); return r && !r.pulada; }))) return;
   e.casal.comecou = agora;
+  // O que foi pago antes de haver data espera o fim dos dias grátis.
+  const fim = fimDoGratis(e)!;
+  for (const q of QUEM) if (e.pessoas[q].assinatura?.espera) e.pessoas[q].assinatura.em = fim;
+  if (e.casal.dividido?.espera) e.casal.dividido.abriu = fim;
   for (const q of QUEM) comecarPlano(e.pessoas[q]);
 }
 /** Guarda quantos temas a pessoa já tinha, para os primeiros dias contarem só os novos. */
@@ -149,6 +153,8 @@ export type VisaoGrupo = {
   valeAtualizar?: boolean;
   palpavel?: boolean;
   em?: number;
+  /** As respostas mais novas ainda não fecharam um nível: vale o de antes, e falta confirmar. */
+  confirmar?: { em: number; porque: 'duvida' | 'poucas' };
 };
 
 /** Tudo o que a tela do casal pode saber sobre um grupo. É igual para as duas pessoas. */
@@ -157,8 +163,12 @@ export function visaoDoGrupo(e: Estado, g: number, agora: number): VisaoGrupo {
   if (suspenso(e)) return { situacao: 'indisponivel', rotulo: NAO_DISPONIVEL };
   const p = e.casal.niveis[g];
   if (!p || !checagensFeitas(e)) return { situacao: 'comecar', rotulo: 'Para começar' };
+  const duvida = p.estado === 'a_confirmar';
+  const antes = duvida || p.estado === 'sem_nivel' || !p.nivel ? medidasDe(e, g).at(-1) : undefined;
+  // Atualizar um tema nunca apaga o que já havia: o último nível continua, igual no Início, no Retrato e na História.
+  if (antes) return { situacao: 'nivel', rotulo: NOME_NIVEL[antes.passo], nivel: antes.nivel, passo: antes.passo, em: antes.em, valeAtualizar: false, confirmar: { em: p.em, porque: duvida ? 'duvida' : 'poucas' } };
   if (p.estado === 'sem_nivel' || !p.nivel) return { situacao: 'sem_nivel', rotulo: 'Sem nível', em: p.em };
-  if (p.estado === 'a_confirmar') return { situacao: 'a_confirmar', rotulo: 'Falta confirmar', em: p.em };
+  if (duvida) return { situacao: 'a_confirmar', rotulo: 'Falta confirmar', em: p.em };
   const ultima = medidasDe(e, g).at(-1);
   const passo = ultima?.nivel === p.nivel ? ultima.passo : p.nivel === 'afastando' ? 'desalinhando' : p.nivel;
   return {
@@ -173,15 +183,24 @@ export function visaoDoGrupo(e: Estado, g: number, agora: number): VisaoGrupo {
   };
 }
 
+/** Nenhuma pergunta com resposta, e pelo menos uma com “Prefiro não responder”. */
+export function recusouTudo(r: Rodada): boolean {
+  const l = Object.entries(r.respostas);
+  return l.some(([, x]) => x.tipo === 'prefiro_nao') && l.every(([id, x]) => x.cena === null && r.revistas[+id] === undefined);
+}
+
 /**
  * Sem resultado firme, cada pessoa tem 5 perguntas novas para responder: em "Falta confirmar" e em "Sem nível".
  * Diz só da parte de quem olha a tela, nunca da do par.
  */
-export function cincoNovas(e: Estado, q: Quem, g: number, v: { situacao: VisaoGrupo['situacao']; em?: number }): 'fazer' | 'feita' | undefined {
+export function cincoNovas(e: Estado, q: Quem, g: number, v: Pick<VisaoGrupo, 'situacao' | 'em' | 'confirmar'>): 'fazer' | 'feita' | undefined {
   const r = rodadaPronta(e.pessoas[q].grupos[g]);
-  if (!r || r.pulada || (v.situacao !== 'a_confirmar' && v.situacao !== 'sem_nivel')) return undefined;
+  if (!r || r.pulada || (v.situacao !== 'a_confirmar' && v.situacao !== 'sem_nivel' && !v.confirmar)) return undefined;
+  // Quem preferiu não responder a nada já disse o que queria: o app não pede mais.
+  if (recusouTudo(r)) return undefined;
+  const duvida = v.situacao === 'a_confirmar' || v.confirmar?.porque === 'duvida';
   // "Sem nível" pode continuar depois das primeiras 5. Aí valem só as respondidas desde então.
-  return r.revisadoEm && (v.situacao === 'a_confirmar' || r.revisadoEm > (v.em ?? 0)) ? 'feita' : 'fazer';
+  return r.revisadoEm && (duvida || r.revisadoEm > (v.confirmar?.em ?? v.em ?? 0)) ? 'feita' : 'fazer';
 }
 
 /** Quem já respondeu vê "Falta confirmar" enquanto não há nível. O motivo da espera nunca aparece. */

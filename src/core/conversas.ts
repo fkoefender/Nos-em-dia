@@ -13,6 +13,10 @@ const lista = (e: Estado, q: Quem, tipo: TipoConversa): Conversa[] => (tipo === 
 const acabou = (c: Conversa, agora: number) => c.fim !== undefined || agora - c.em > config.conversas.abertaHoras * HORA;
 export const conversaAberta = (e: Estado, q: Quem, tipo: TipoConversa, agora: number) => lista(e, q, tipo).find((c) => !acabou(c, agora));
 
+/** Quantas falas da IA ainda cabem nesta conversa. É isto que segura o custo, e não o número de temas. */
+export const falasQueRestam = (c: Conversa) => Math.max(0, config.conversas.falasMaximo - c.falas);
+const semFalas = (c: Conversa, tipo: TipoConversa) => tipo === 'separada' && !falasQueRestam(c);
+
 /** Se o app encerrou, não conta. Se a pessoa saiu, só conta depois de 10 falas da IA. */
 function conta(c: Conversa, agora: number): boolean {
   if (c.por === 'app') return false;
@@ -34,6 +38,9 @@ export function mesDoPlano(em: number, agora: number): { desde: number; ate: num
   return { desde: noMes(n), ate: noMes(n + 1) };
 }
 
+/** Quantas contam no limite desde uma data. As abertas com crédito ficam de fora. */
+export const usadas = (e: Estado, q: Quem, tipo: TipoConversa, desde: number, agora: number) => lista(e, q, tipo).filter((c) => !c.credito && c.em >= desde && conta(c, agora)).length;
+
 export type Vez =
   | { pode: true; aberta?: Conversa }
   /** `quando` é a hora em que a próxima abre sem crédito. Sem hora, falta um plano. */
@@ -41,8 +48,9 @@ export type Vez =
   | { pode: false; motivo: 'plano' };
 
 export function podeConversar(e: Estado, q: Quem, tipo: TipoConversa, agora: number): Vez {
+  // Uma conversa serve para um tema ou mais, até acabarem as falas da IA. Aí ela termina, e a próxima segue a mesma conta.
   const aberta = conversaAberta(e, q, tipo, agora);
-  if (aberta) return { pode: true, aberta };
+  if (aberta && !semFalas(aberta, tipo)) return { pode: true, aberta };
   const todas = lista(e, q, tipo);
   const contam = todas.filter((c) => !c.credito && conta(c, agora));
   const campo = tipo === 'separada' ? 'separadas' : 'aTres';
@@ -81,6 +89,8 @@ export function comecarConversa(e: Estado, q: Quem, tipo: TipoConversa, id: stri
     if (!credito) return 'espera';
     if (!usarCredito(e.pessoas[q], agora, id)) return 'sem_credito';
   }
+  const velha = conversaAberta(e, q, tipo, agora);
+  if (velha) Object.assign(velha, { fim: agora, por: 'completa' });
   lista(e, q, tipo).push({ id, em: agora, falas: 0, ...(vez.pode ? {} : { credito: q }) });
   return 'ok';
 }

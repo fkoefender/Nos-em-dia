@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { DIVIDIDO, PAGAR, PRESENTE, TROCA } from '../content/pagar';
+import Svg, { Path } from 'react-native-svg';
+import { DIVIDIDO, FIM, PAGAR, PLANO_NO_CONVITE, PRESENTE, TROCA } from '../content/pagar';
 import * as S from '../core/assinatura';
+import { fimDoGratis, nosDiasGratis } from '../core/casal';
 import { config } from '../core/config';
 import { decidiuPlano } from '../core/contador';
 import * as P from '../core/pagar';
+import { inicioDoDia } from '../core/momentos';
 import { DIA } from '../core/seguranca';
 import type { Ciclo, PlanoId } from '../core/tipos';
 import { Aviso, useFechados } from '../ui/aviso';
@@ -13,22 +16,31 @@ import { Bloco, Botao, Escolha, T } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
+import { Toque } from '../ui/toque';
 
-type Forma = 'tudo' | 'parte' | 'presente';
+export type Forma = 'tudo' | 'parte' | 'presente';
 const por = (v: number, c: Ciclo) => `${S.reais(v)} por ${c === 'mes' ? 'mês' : 'ano'}`;
 
 /** As três formas de pagar o plano escolhido. Nenhuma vem marcada. */
-export function FormasDePagar({ plano, ciclo, soPresente, feito }: { plano: PlanoId; ciclo: Ciclo; /** O casal já tem um plano com data para acabar. */ soPresente?: boolean; feito: () => void }) {
+export function FormasDePagar({ plano, ciclo, soPresente, inicial, feito }: { plano: PlanoId; ciclo: Ciclo; /** O casal já tem um plano com data para acabar. */ soPresente?: boolean; /** A forma escolhida no convite. */ inicial?: Forma; feito: () => void }) {
   const { e, eu, agora, agir } = useLoja();
-  const [forma, setForma] = useState<Forma | null>(soPresente ? 'presente' : null);
+  const [forma, setForma] = useState<Forma | null>(soPresente ? 'presente' : inicial ?? null);
   const total = S.precoDe(plano, ciclo);
   const parte = por(P.parteDe(plano, ciclo), ciclo);
   const valor = S.reais(S.planos().find((x) => x.id === plano)![ciclo]);
   const atual = S.planoDoCasal(e, agora);
   const F = PAGAR[forma ?? 'tudo'];
   const linhas = !forma ? [] : forma === 'tudo' ? [PAGAR.tudo[ciclo](total)]
-    : forma === 'parte' ? (e.casal.ativo ? [PAGAR.parte.como(parte), PAGAR.parte[ciclo]] : [PAGAR.parte.sozinho])
+    : forma === 'parte' ? (e.casal.ativo ? [PAGAR.parte.como(parte), PAGAR.parte[ciclo]] : [PAGAR.parte.antesDoPar(parte, config.assinatura.formas.presenteDias), PAGAR.parte[ciclo]])
     : [PAGAR.presente.como(valor, PAGAR.presente.tempo[ciclo]), PAGAR.presente.par, atual?.fim ? PAGAR.presente.depois(dataCurta(atual.fim)) : PAGAR.presente.comeca];
+  // Nos dias grátis, quem paga lê antes quando o plano começa.
+  const noGratis = nosDiasGratis(e, agora) && (forma === 'tudo' || forma === 'parte');
+  const comeca = fimDoGratis(e);
+  const G = PAGAR.noGratis;
+  const paga = forma === 'parte' ? S.reais(P.parteDe(plano, ciclo)) : valor;
+  const comAno = (em: number) => `${dataCurta(em)} de ${new Date(em).getFullYear()}`;
+  const datas = !noGratis ? [] : !e.casal.ativo ? [G.semPar(paga), G.desistirAntes] : comeca === null ? [G.semData(paga), ...(ciclo === 'ano' ? ['Vale por um ano e não renova sozinho.'] : []), G.desistirAntes]
+    : [G.comeca(S.nomePlano(plano), paga, comAno(comeca)), ciclo === 'mes' ? G.renova(comAno(P.fimDe('mes', comeca))) : G.vai(comAno(P.fimDe('ano', comeca))), G.desistir(comAno(comeca + config.assinatura.diasGratis * DIA))];
   const pagar = () => {
     agir((x, em) => {
       if (forma === 'tudo') S.assinar(x, eu, plano, ciclo, em);
@@ -48,9 +60,10 @@ export function FormasDePagar({ plano, ciclo, soPresente, feito }: { plano: Plan
         </View>
       )}
       {linhas.map((t) => <T key={t}>{t}</T>)}
+      {datas.length ? <View style={{ backgroundColor: cor.solClaro, borderRadius: 14, padding: 14, gap: 6 }}>{datas.map((t, i) => <T key={t} tipo={i ? undefined : 'forte'}>{t}</T>)}</View> : null}
       {forma ? (
         <>
-          <Botao texto={F.botao(forma === 'tudo' ? total : forma === 'parte' ? parte : valor)} desligado={!config.previa || (forma === 'parte' && !e.casal.ativo)} onPress={pagar} />
+          <Botao texto={F.botao(forma === 'tudo' ? total : forma === 'parte' ? parte : valor)} desligado={!config.previa} onPress={pagar} />
           {config.previa ? <T tipo="pequeno">{PAGAR.previa}</T> : null}
         </>
       ) : null}
@@ -72,11 +85,10 @@ export function Trocar({ plano, ciclo, feito }: { plano: PlanoId; ciclo: Ciclo; 
   const linhas = t.como === 'espera' ? [TROCA.espera(dataCurta(t.em))]
     : t.como === 'depois' ? [TROCA.depois(de, para, S.precoDe(plano, 'mes'), dataCurta(t.em))]
     : [TROCA[t.como](de, para, S.reais(t.paga)), ciclo === 'mes' ? TROCA.renova(para, S.precoDe(plano, ciclo), dataCurta(t.fim)) : TROCA.vale(para, `${dataCurta(t.fim)} de ${new Date(t.fim).getFullYear()}`)];
-  const podeDesistir = agora - a.em < config.assinatura.diasGratis * DIA && (t.como === 'depois' || t.como === 'espera');
   return (
     <Bloco>
       {linhas.map((x) => <T key={x}>{x}</T>)}
-      {podeDesistir ? <T>{TROCA.desistir}</T> : null}
+      {t.como === 'proporcional' ? <T>{TROCA.desistir}</T> : null}
       {t.como === 'espera' ? null : <Botao texto={t.como === 'depois' ? TROCA.descer(dataCurta(t.em)) : TROCA.subir(S.reais(t.paga))} desligado={!config.previa} onPress={trocar} />}
       {config.previa ? <T tipo="pequeno">{PAGAR.previa}</T> : null}
     </Bloco>
@@ -105,7 +117,7 @@ export function PararParte() {
  */
 export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
   const nav = useNavigation();
-  const { e, eu, p, agora, agir, fazer } = useLoja();
+  const { e, eu, par, p, agora, agir, fazer } = useLoja();
   const { dividido: d, presente: x } = e.casal;
   const sd = P.situacaoDividido(e, agora);
   const sx = P.situacaoPresente(e, agora);
@@ -116,23 +128,52 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
   const kx = (o: string) => `p${x!.em}${o}`;
   const fim = P.fimDoPresente(e);
   const comeco = P.abreDoPresente(e);
+  // Pago nos dias grátis: antes do começo, o plano pago e a data; no dia, que ele começou.
+  const minha = p.assinatura?.espera ? p.assinatura : undefined;
+  const dele = e.pessoas[par].assinatura?.espera ? e.pessoas[par].assinatura : undefined;
+  const pago = minha ?? dele ?? (d?.espera ? { plano: d.plano, em: d.abriu! } : undefined);
+  const antes = !!pago && nosDiasGratis(e, agora);
+  const fimGratis = fimDoGratis(e);
+  const chavePago = `g${pago?.em}${antes ? 'a' : 'c'}`;
+  const acabando = emPlanos ? null : S.anualAcabando(e, eu, agora);
+  const acabou = emPlanos ? null : S.planoAcabou(e, agora);
+  const comAno = (em: number) => `${dataCurta(em)} de ${new Date(em).getFullYear()}`;
   return (
     <>
-      {d && sd === 'espera' && !visto(kd('e')) ? (
-        <Aviso fundo={cor.ceuClaro} titulo={DIVIDIDO.espera} fechar={comX(kd('e'))}>
-          <T>{S.nomePlano(d.plano)}, {S.precoDe(d.plano, d.ciclo)} para os dois. {DIVIDIDO.ate(dataCurta(P.prazoDasPartes(d.em)))}</T>
+      {acabando && sx !== 'valendo' && !visto(`fa${acabando.fim}${acabando.qual}`) ? (
+        <Aviso fundo={cor.ceuClaro} titulo={FIM.vai(S.nomePlano(S.planoDoCasal(e, agora)!.plano), comAno(acabando.fim))} fechar={comX(`fa${acabando.fim}${acabando.qual}`)}><T>{FIM.como}</T></Aviso>
+      ) : null}
+      {acabou && !visto(`fim${acabou.fim}`) ? (
+        <Aviso fundo={cor.ceuClaro} titulo={FIM.acabou(S.nomePlano(acabou.plano), comAno(acabou.fim))} fechar={comX(`fim${acabou.fim}`)}>
+          <T>{FIM.fica}</T>
+          <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
+        </Aviso>
+      ) : null}
+      {pago && (antes || (!emPlanos && agora >= pago.em && inicioDoDia(agora) === inicioDoDia(pago.em))) && !visto(chavePago) ? (
+        <Aviso fundo={cor.ceuClaro} titulo={antes ? PAGAR.noGratis.pago(S.nomePlano(pago.plano), fimGratis === null ? null : dataCurta(fimGratis)) : PAGAR.noGratis.comecou(S.nomePlano(pago.plano))} fechar={comX(chavePago)}>
+          {antes ? <T>{PAGAR.noGratis.ateLa}</T> : null}
+        </Aviso>
+      ) : null}
+      {d && sd === 'espera' && (d.pagou[eu] || e.casal.ativo) && !visto(kd('e')) ? (
+        <Aviso fundo={d.pagou[eu] ? cor.ceuClaro : cor.sol} titulo={(d.pagou[eu] ? DIVIDIDO.esperaPar : DIVIDIDO.espera)(por(P.parteDe(d.plano, d.ciclo), d.ciclo))} fechar={comX(kd('e'))}>
+          <T tipo="forte">{d.pagou[eu] ? DIVIDIDO.minhaPaga : DIVIDIDO.outraPaga}</T>
+          <T>{S.nomePlano(d.plano)}, {S.precoDe(d.plano, d.ciclo)} para os dois. {DIVIDIDO.ate(dataCurta(P.prazoDasPartes(d)))}</T>
           {d.pagou[eu] ? (
             <>
-              <T tipo="forte">{DIVIDIDO.minhaPaga}</T>
+              {e.casal.ativo || e.casal.conectou[par] ? null : <><T>{DIVIDIDO.noConvite}</T><Botao texto={PRESENTE.convidar} onPress={() => nav.navigate('Convite')} /></>}
               {emPlanos ? <Botao jeito="contorno" texto={DIVIDIDO.desistir} onPress={() => agir((y) => P.desistirDaParte(y, eu))} /> : null}
             </>
           ) : emPlanos ? (
             <>
+              <T>{PAGAR.desistir}</T>
               <Botao jeito="contorno" texto={DIVIDIDO.pagar(por(P.parteDe(d.plano, d.ciclo), d.ciclo))} desligado={!config.previa} onPress={() => agir((y, em) => void P.pagarParte(y, eu, d.plano, d.ciclo, em))} />
               <T tipo="pequeno">{PAGAR.parte[d.ciclo]}</T>
             </>
           ) : <Botao jeito="contorno" texto="Ver em Planos" onPress={() => nav.navigate('Planos')} />}
         </Aviso>
+      ) : null}
+      {d && sd === 'valendo' && !d.espera && !emPlanos && agora - d.abriu! < 7 * DIA && !visto(kd('a')) ? (
+        <Aviso fundo={cor.ceuClaro} titulo={DIVIDIDO.abriu(S.nomePlano(d.plano))} fechar={comX(kd('a'))}><T>{DIVIDIDO.abriuComo}</T></Aviso>
       ) : null}
       {d && sd === 'voltou' && d.pagou[eu] && !visto(kd('v')) ? (
         <Aviso fundo={cor.ceuClaro} titulo={DIVIDIDO.voltou} fechar={comX(kd('v'))}><T>{DIVIDIDO.devolvido}</T></Aviso>
@@ -174,5 +215,32 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
         <Aviso fundo={cor.ceuClaro} titulo={PRESENTE.acaba(dataCurta(fim))} fechar={comX(kx('f'))}><T>{PRESENTE.semCobranca}</T></Aviso>
       ) : null}
     </>
+  );
+}
+
+/** Para quem convida: dar de presente ou dividir, em dois botões grandes. */
+export function PlanoNoConvite() {
+  const nav = useNavigation();
+  const { e, agora } = useLoja();
+  if (S.temPlanoPago(e, agora)) return null;
+  const C = PLANO_NO_CONVITE;
+  const opcoes = [
+    { t: C.presente, ir: () => nav.navigate('Planos', { presente: true }), arte: <Path d="M8 20h32v20H8zM5 12h38v8H5zM24 12v28M24 12c-3-8-14-8-12-2 1 2 6 2 12 2zM24 12c3-8 14-8 12-2-1 2-6 2-12 2z" /> },
+    { t: C.dividir, ir: () => nav.navigate('Planos', { forma: 'parte' }), arte: <Path d="M22 8a16 16 0 1 0 0 32zM27 8a16 16 0 0 1 0 32z" /> },
+  ];
+  return (
+    <View style={{ backgroundColor: cor.sol, borderRadius: 24, padding: 18, gap: 12 }}>
+      <T tipo="titulo">{C.titulo}</T>
+      <T>{C.texto}</T>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {opcoes.map(({ t: [nome, como], ir, arte }) => (
+          <Toque key={nome} accessibilityRole="button" accessibilityLabel={`${nome}. ${como}`} onPress={ir} style={({ pressed }) => ({ flex: 1, backgroundColor: cor.branco, borderRadius: 18, padding: 14, gap: 6, alignItems: 'center', opacity: pressed ? 0.8 : 1 })}>
+            <Svg width={48} height={48} viewBox="0 0 48 48" fill={cor.ceuClaro} stroke={cor.tinta} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round">{arte}</Svg>
+            <T tipo="forte" style={{ textAlign: 'center' }}>{nome}</T>
+            <T tipo="pequeno" style={{ textAlign: 'center' }}>{como}</T>
+          </Toque>
+        ))}
+      </View>
+    </View>
   );
 }

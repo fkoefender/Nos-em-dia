@@ -3,6 +3,7 @@ import * as A from '../../src/core/acoes';
 import { recalcular, suspenso } from '../../src/core/casal';
 import { COMANDOS, PedidoInvalido, ehComando, rodar } from '../../src/core/comandos';
 import { config } from '../../src/core/config';
+import { temPlanoPago } from '../../src/core/assinatura';
 import { compradosNoMes, comprarCreditos, conversaAberta, limiteDeUso } from '../../src/core/conversas';
 import { planoDoCasal } from '../../src/core/assinatura';
 import { textoDo } from '../../src/core/juntos';
@@ -130,8 +131,17 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
 
   async function reconhecer(chave: string): Promise<Conta> {
     const { rows } = await banco.query<Conta>('update contas set uso = $2 where chave = $1 returning id, prova', [resumo(chave), relogio()]);
-    if (!rows[0]) throw new Recusado(401, 'sem_conta');
-    return rows[0];
+    if (rows[0]) return rows[0];
+    // O primeiro uso da chave nova encerra a velha.
+    const { rows: nova } = await banco.query<Conta>('update contas set uso = $2, chave = chave_nova, chave_nova = null where chave_nova = $1 returning id, prova', [resumo(chave), relogio()]);
+    if (!nova[0]) throw new Recusado(401, 'sem_conta');
+    return nova[0];
+  }
+  /** A velha continua valendo até o aparelho usar a nova. A entrada por e-mail deve trocar a chave por aqui: é o que tira o acesso do celular perdido. */
+  async function renovar(conta: Conta): Promise<{ chave: string }> {
+    const chave = novaChave();
+    await banco.query('update contas set chave_nova = $2 where id = $1', [conta.id, resumo(chave)]);
+    return { chave };
   }
 
   const registrarAcesso = (conta: Conta, ip: string, porta: number | undefined) => banco.query('insert into acessos (conta, em, ip, porta) values ($1, $2, $3, $4)', [conta.id, relogio(), ip, porta ?? null]);
@@ -287,6 +297,8 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
         novo.e.pessoas.A = soDaPessoa(d.e.pessoas[quem]);
         novo.e.percurso.A.codigo = d.e.percurso[quem].codigo;
         novo.e.casal.desfeito = d.e.casal.ativo || d.e.casal.desfeito;
+        // Desfazer cancela a assinatura (decisão do produto, 25/12/2026). O texto na tela é igual para os dois.
+        if (temPlanoPago(d.e, relogio())) novo.e.casal.cancelou = true;
         novo.feitos = d.feitos;
         if (d.usos?.[quem]) novo.usos = { A: d.usos[quem] };
         const codigo = novoCodigo();
@@ -295,11 +307,12 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
         await religar(c, id, { casal: codigo, quem: 'A' });
       }
       await c.query('delete from casais where codigo = $1', [l.casal]);
+      if (apagar) await c.query('delete from copias where conta = $1', [conta.id]);
       if (apagar) await c.query('delete from contas where id = $1', [conta.id]);
     });
   }
   /** Respostas voltam a existir só no aparelho de cada um até haver outro vínculo. */
-  const soDaPessoa = (p: Pessoa): Pessoa => ({ ...A.novaPessoa(), apelido: p.apelido, minuto: p.minuto, semanaExtra: p.semanaExtra, uso: p.uso, creditos: p.creditos, assinatura: p.assinatura, permissoes: { ...A.novaPessoa().permissoes, ia: p.permissoes.ia, percurso: p.permissoes.percurso } });
+  const soDaPessoa = (p: Pessoa): Pessoa => ({ ...A.novaPessoa(), apelido: p.apelido, minuto: p.minuto, semanaExtra: p.semanaExtra, uso: p.uso, creditos: p.creditos, permissoes: { ...A.novaPessoa().permissoes, ia: p.permissoes.ia, percurso: p.permissoes.percurso } });
 
   const contaDe = (d: Doc, codigo: string, quem: Quem) => (d.contas[quem] ? cofre.abrir<string>('ligacao', d.contas[quem], codigo) : null);
   const apagarConvite = async (c: Consulta, e: Estado) => {
@@ -376,7 +389,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
       if (pedido.tipo === 'separada') {
         const c = conversaAberta(e, q, 'separada', agora);
         if (!c || c.id !== id) throw new Recusado(409, 'sem_conversa');
-        if (c.falas >= config.conversas.falasMaximo) return { restam: 0, falas };
+        if (c.falas >= config.conversas.falasMaximo) return { restam: -1, falas };
         if (!gastarFala(d, q, agora)) throw new Recusado(429, 'muitas_falas');
         c.falas++;
         return { restam: config.conversas.falasMaximo - c.falas, falas };
@@ -387,7 +400,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
     const r = await conversar(ia, { ...pedido, falas: vez.falas }, vez.restam);
     await somarCusto(pedido.tipo, r);
     if (r.risco !== 'nenhum' && pedido.tipo === 'separada') await mexer(conta, ({ e, q, agora }) => rodar(e, q, 'encerrarConversa', { id, por: 'app' }, agora));
-    return { fala: r.fala, proximo: r.proximo || vez.restam <= 0, cena: r.cena, motivo: r.motivo, risco: r.risco, fora: r.fora, restam: vez.restam };
+    return { fala: r.fala, proximo: r.proximo || vez.restam <= 0, cena: r.cena, motivo: r.motivo, risco: r.risco, fora: r.fora, restam: Math.max(0, vez.restam) };
   }
 
   /** Escreve a pergunta do próximo passo. Se a IA falhar, o roteiro pronto já está na tela. */
@@ -473,6 +486,14 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
       };
     });
 
+  /** O pedido da cópia completa, com o e-mail cifrado. Um por conta: pedir de novo troca o anterior. */
+  async function pedirCopia(conta: Conta, contato: string | null) {
+    await banco.query('delete from copias where conta = $1', [conta.id]);
+    if (contato === null) return;
+    await banco.query('insert into copias (conta, em, contato) values ($1, $2, $3)', [conta.id, relogio(), cofre.fechar('ligacao', { contato }, conta.id)]);
+    await somar(banco, relogio(), 'copia:pedida');
+  }
+
   // ---------- Rotina ----------
 
   /** Roda todo dia. O que venceu sai mesmo que ninguém abra o app. */
@@ -482,6 +503,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
     await banco.query('delete from acessos where em < $1', [agora - r.acessoDias * DIA]);
     await banco.query('delete from aceites where em < $1', [agora - r.aceiteAnos * 365.25 * DIA]);
     await banco.query('delete from denuncias where dia < $1', [diaDe(agora - r.denunciaDias * DIA)]);
+    await banco.query('delete from copias where em < $1', [agora - r.denunciaDias * DIA]);
     await banco.query('delete from convites where ate < $1', [agora]);
     await banco.query('delete from quedas where ate < $1', [agora - DIA]);
     const { rows: paradas } = await banco.query<Conta>('select id, prova from contas where uso < $1', [agora - (r.semUsoDias + r.semRespostaDias) * DIA]);
@@ -545,7 +567,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
 
   return {
     preparar: async () => void (await banco.transacao(async (c) => { for (const t of TABELAS.split(';\n')) if (t.trim()) await c.query(t); })),
-    entrar, reconhecer, registrarAcesso, ver, fazer, falar, denunciar, creditar, comprasBarradas, baixar, limpar, pulsar, conviteVale,
+    entrar, reconhecer, renovar, pedirCopia, registrarAcesso, ver, fazer, falar, denunciar, creditar, comprasBarradas, baixar, limpar, pulsar, conviteVale,
     apagar: (conta: Conta) => desfazer(conta, true),
     somar: (nome: string) => somar(banco, relogio(), nome),
   };

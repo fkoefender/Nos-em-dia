@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CHAT, CONVERSA } from '../content/textos';
 import type { Cena, Etapa } from '../core/tipos';
-import { contarFala } from '../core/conversas';
+import { contarFala, falasQueRestam } from '../core/conversas';
 import { Botao } from '../ui/base';
-import { Balao, Chat, Compositor, Digitando } from '../ui/chat';
+import { Balao, Chat, Compositor, Digitando, Recado } from '../ui/chat';
 import { useLoja } from '../ui/loja';
 import type { FalaDoServidor } from '../ui/sinc';
 import { Denunciar } from './denunciar';
@@ -50,7 +50,9 @@ export function Dialogo({ titulo, voltar, historia, pular, g, passo, inicio, ant
   falhou: (textos: string[]) => void;
   fim: (f: Fecho) => void;
 }) {
-  const { eu, agir, sinc } = useLoja();
+  const { eu, p, agir, sinc } = useLoja();
+  const esta = p.uso?.find((c) => c.id === conversa);
+  const restam = esta ? falasQueRestam(esta) : undefined;
   // Quem saiu enquanto a IA lia volta com a própria fala no campo, pronta para enviar de novo.
   const soltas = etapa?.falas?.at(-1)?.de === 'pessoa' ? etapa.falas.at(-1)!.texto : '';
   const [falas, setFalas] = useState<FalaIA[]>(() => { const l = etapa?.falas?.slice(0, soltas ? -1 : undefined) ?? []; return l.length ? l : [{ de: 'app', texto: inicio, em: Date.now() }]; });
@@ -63,6 +65,7 @@ export function Dialogo({ titulo, voltar, historia, pular, g, passo, inicio, ant
 
   /** Na prévia nada é enviado: entra uma pergunta pronta e o passo fecha. */
   const simular = (n: number): FalaDoServidor => {
+    if (restam === 0) return { fala: CONVERSA.fimDasFalas, proximo: true, cena: null, motivo: null, risco: 'nenhum', restam: 0 };
     agir((x) => contarFala(x, eu, 'separada', conversa));
     const pronta = passo < 3 && n === 1 ? CONVERSA.seguir[passo] : '';
     return { fala: pronta, proximo: !pronta, cena: null, motivo: null, risco: 'nenhum', restam: 9 };
@@ -102,6 +105,7 @@ export function Dialogo({ titulo, voltar, historia, pular, g, passo, inicio, ant
     >
       {historia}
       <Mensagens falas={falas} />
+      {restam !== undefined && restam <= 5 && !espera ? <Recado>{restam ? CONVERSA.restam(restam) : CONVERSA.fimDasFalas}</Recado> : null}
       {longe ? <Balao minha={false}>{CONVERSA.fora}</Balao> : null}
       {espera ? <Digitando /> : !longe && falas.length > 1 && ultima.de === 'app' ? <Denunciar key={falas.length} fala={ultima.texto} /> : null}
     </Chat>

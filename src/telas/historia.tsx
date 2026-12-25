@@ -16,7 +16,7 @@ import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
 import { medirCasal, type TemaMedido } from '../core/medicao';
 import { inicioDoDia } from '../core/momentos';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
-import { antesEHoje, compararCom, datasParaComparar, type Mudanca } from '../core/relatorio';
+import { antesEHoje, compararCom, daSemana, datasParaComparar, type Mudanca } from '../core/relatorio';
 import { diasDeHistorico, limitesJuntos, planoDoCasal, planos } from '../core/assinatura';
 import { DIA } from '../core/seguranca';
 import type { Desejo, Passo } from '../core/tipos';
@@ -373,7 +373,7 @@ export function Historia() {
           ))}
           <T tipo="sub" style={{ marginTop: 10 }}>Suas respostas, antes e hoje</T>
           {mudancas.length ? null : <T>Quando você responder um tema de novo, a diferença aparece aqui.</T>}
-          {mudancas.slice(0, 3).map((m) => <AntesHoje key={m.pergunta} m={m} />)}
+          {daSemana(mudancas, 3, agora).map((m) => <AntesHoje key={m.pergunta} m={m} />)}
           {mudancas.length > 3 ? <Botao jeito="texto" texto={`Ver as ${mudancas.length}`} onPress={() => nav.navigate('MinhasMudancas')} /> : null}
           <LinhaDoTempo key="minha" marcos={linha} />
         </>

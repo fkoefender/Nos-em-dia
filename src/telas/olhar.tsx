@@ -83,7 +83,7 @@ export function Olhar() {
   const { perguntas, dicas } = OLHAR.tipos[tipo];
   const total = perguntas.length;
   const mudar = (x: Partial<Curso>) => setC((y) => ({ ...y, ...x }));
-  useRascunho<Curso>(passo && textos.some((t) => t.trim()) ? c : null, (x) => agir((y, em) => guardarRascunho(y, eu, CHAVE, x, em)));
+  useRascunho<Curso>(textos.some((t) => t.trim()) ? c : null, (x) => agir((y, em) => guardarRascunho(y, eu, CHAVE, x, em)));
 
   if (pedeCuidado(e, eu, agora)) {
     return (

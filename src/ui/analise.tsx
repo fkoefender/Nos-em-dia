@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { GRUPOS } from '../content/grupos';
-import { ANALISE, SENTIR_FAZER_NOME } from '../content/textos';
+import { ANALISE, FASE, SENTIR_FAZER_NOME } from '../content/textos';
 import { mudaramDeNivel, PASSOS, percentuais, type analisarCasal, type analisarPessoa, type Area } from '../core/analise';
 import { NOME_NIVEL } from '../core/casal';
 import { config } from '../core/config';
@@ -81,9 +81,9 @@ function Areas({ areas, itens, direita, legenda, falta }: { /** No lugar da lege
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2 }}>
             {a.temas.map((t) => (
-              <View key={t.nome} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View key={t.nome} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, maxWidth: '100%' }}>
                 {t.lugar === undefined ? <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: cor.neutro }} /> : <Bola tom={itens[t.lugar].tom} />}
-                <T tipo="pequeno">{t.nome}{t.lugar === undefined ? `, ${falta}` : ''}</T>
+                <T tipo="pequeno" style={{ flexShrink: 1 }}>{t.nome}{t.lugar === undefined ? `, ${falta}` : ''}</T>
               </View>
             ))}
           </View>
@@ -182,6 +182,7 @@ export function AnaliseDoCasal({ a }: { a: ReturnType<typeof analisarCasal> }) {
 /** Só a própria pessoa vê. */
 export function AnaliseMinha({ a }: { a: ReturnType<typeof analisarPessoa> }) {
   const nav = useNavigation();
+  const [ideia, setIdeia] = useState(0);
   if (!a.respostas && !a.areas.length) return null;
   return (
     <>
@@ -192,6 +193,16 @@ export function AnaliseMinha({ a }: { a: ReturnType<typeof analisarPessoa> }) {
           <T>{ANALISE.respostas.sobre(a.respostas.total)}</T>
           <Partes nomes={ANALISE.respostas.nomes} partes={a.respostas.partes} tons={RUMO} />
           <Botao jeito="contorno" texto={ANALISE.respostas.ver} onPress={() => nav.navigate('MinhasMudancas')} />
+        </Bloco>
+      ) : null}
+      {a.respostas && a.respostas.partes[2] > a.respostas.partes[0] ? (
+        <Bloco fundo={cor.solClaro}>
+          <T tipo="sub">{FASE.titulo}</T>
+          <T>{FASE.texto}</T>
+          <T tipo="forte">{FASE.ideias[ideia % FASE.ideias.length]}</T>
+          <Botao jeito="contorno" texto={FASE.outra} onPress={() => setIdeia(ideia + 1)} />
+          <T>{FASE.ajuda}</T>
+          <Botao jeito="texto" sigiloso style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Ajuda" onPress={() => nav.navigate('Contatos')} />
         </Bloco>
       ) : null}
       {a.areas.length ? (

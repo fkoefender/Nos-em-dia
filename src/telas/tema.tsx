@@ -6,9 +6,9 @@ import { ESCOLHER, FECHADO } from '../content/gratis';
 import { PARECE } from '../content/juntos';
 import { CHAT, CONVERSA, ESPERA, FALTA_CONFIRMAR, DUANIMA, MAIS_PRECISO, NOME_IA, PEDIDO, PERMISSAO_INTIMIDADE, PORQUE, PRAZO, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
-import { atualizacaoPara, cincoNovas, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { atualizacaoPara, cincoNovas, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, recusouTudo, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
-import { conversaAberta, podeConversar } from '../core/conversas';
+import { conversaAberta, falasQueRestam, podeConversar } from '../core/conversas';
 import { acessoAo, faltaDoPar, podeResponder } from '../core/gratis';
 import { aoAcaso } from '../core/niveis';
 import { disseNao, guardarCurso, lerCurso } from '../core/rascunhos';
@@ -52,15 +52,15 @@ export function Tema() {
   const [conversando, setConversando] = useState(() => !!lerCurso(p, g));
   /** Falta a parte desta pessoa para o nível sair. A do par nunca é dita. */
   const cinco = cincoNovas(e, eu, g, v);
-  const semNivel = v.situacao === 'sem_nivel';
+  const semNivel = v.situacao === 'sem_nivel' || v.confirmar?.porque === 'poucas';
   const prazo = atualizacaoPara(e, eu, g, v, agora);
-  const atualizar = !!prazo?.tom && !!pronta && !pronta.pulada && !aberta && liberado;
+  const atualizar = cinco !== 'fazer' && !!prazo?.tom && !!pronta && !pronta.pulada && !aberta && liberado;
   const explica = {
     comecar: pronta && !pronta.pulada && e.casal.ativo ? FALTA_CONFIRMAR.respondi : ESPERA,
     a_confirmar: cinco === 'feita' ? FALTA_CONFIRMAR.feita : FALTA_CONFIRMAR.minha,
-    sem_nivel: !cinco ? 'Faltam respostas em comum para mostrar um nível.' : cinco === 'feita' ? FALTA_CONFIRMAR.semNivelFeita : FALTA_CONFIRMAR.semNivel,
+    sem_nivel: !cinco ? pronta && recusouTudo(pronta) ? FALTA_CONFIRMAR.recusou : 'Faltam respostas em comum para mostrar um nível.' : cinco === 'feita' ? FALTA_CONFIRMAR.semNivelFeita : FALTA_CONFIRMAR.semNivel,
     indisponivel: NAO_DISPONIVEL_EXPLICA,
-    nivel: !v.nivel ? '' : G.opcional ? PORQUE.protegido : SIGNIFICADO[v.passo!],
+    nivel: v.confirmar ? FALTA_CONFIRMAR[cinco === 'feita' ? 'mantemFeita' : cinco ? 'mantem' : 'mantemSo'](dataCurta(v.em!)) : !v.nivel ? '' : G.opcional ? PORQUE.protegido : SIGNIFICADO[v.passo!],
   }[v.situacao];
   const temConversa = !!pronta && !pronta.pulada;
   const curso = lerCurso(p, g);
@@ -132,6 +132,7 @@ export function Tema() {
         <View>
           <T tipo="grande" style={{ textAlign: 'center' }}>{rotuloPara(e, eu, g, v)}</T>
           <T tipo="sub" style={{ textAlign: 'center' }}>{G.nome}</T>
+          {v.confirmar ? <T tipo="forte" style={{ textAlign: 'center' }}>Falta confirmar</T> : null}
         </View>
         {atualizar ? (
           <View style={{ alignSelf: 'stretch', gap: 6 }}>
@@ -156,8 +157,8 @@ export function Tema() {
         ) : null}
       </View>
 
-      {alinhado ? <Recompensa key={v.em} g={g} em={v.em!} /> : v.situacao === 'nivel' && !G.opcional ? <Passinho g={g} em={v.em!} /> : null}
-      {v.situacao === 'nivel' ? <Parece g={g} em={v.em!} /> : null}
+      {v.confirmar ? null : alinhado ? <Recompensa key={v.em} g={g} em={v.em!} /> : v.situacao === 'nivel' && !G.opcional ? <Passinho g={g} em={v.em!} /> : null}
+      {v.situacao === 'nivel' && !v.confirmar ? <Parece g={g} em={v.em!} /> : null}
       {p.visoes?.[g] ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">Sua visão</T>
@@ -170,7 +171,7 @@ export function Tema() {
       {G.opcional ? (
         <Bloco>
           <T tipo="sub">Este tema abre com o sim dos dois</T>
-          <T>{e.casal.ativo ? 'As perguntas abrem quando vocês dois aceitarem, e cada um pode retirar quando quiser.' : 'As perguntas abrem depois que seu par estiver vinculado.'}</T>
+          <T>{e.casal.ativo ? A.temaLiberado(e, g) ? 'Vocês dois aceitaram, e as perguntas estão abertas. Cada um pode retirar quando quiser.' : 'As perguntas abrem quando vocês dois aceitarem, e cada um pode retirar quando quiser.' : 'As perguntas abrem depois que seu par estiver vinculado.'}</T>
           {e.casal.ativo ? <Escolha quadrado marcado={p.permissoes.intimidade} texto={PERMISSAO_INTIMIDADE} onPress={() => agir((x, em) => A.mudarPermissao(x, eu, 'intimidade', !p.permissoes.intimidade, em))} /> : null}
         </Bloco>
       ) : null}
@@ -430,7 +431,7 @@ export function Separada() {
   };
   const comecar = async (credito = false) => {
     setRecado('');
-    const aberta = conversaAberta(e, eu, 'separada', agora);
+    const aberta = limite.pode ? limite.aberta : undefined;
     const id = aberta?.id ?? A.novoId();
     const x = aberta ? 'ok' : await perguntar('comecarConversa', { id, credito });
     if (x === SEM_REDE) return setRecado(CONVERSA.semRede);
@@ -458,9 +459,13 @@ export function Separada() {
     setRetomou(false);
     setModo('prontas');
   };
+  // As 5 perguntas existem só para um tema a confirmar.
+  const temProntas = !!cincoNovas(e, eu, g, visaoDoGrupo(e, g, agora)) || !!volta;
   const semIA = () => {
     encerrar('app');
-    usarProntas(CONVERSA.falhou);
+    if (temProntas) return usarProntas(CONVERSA.falhou);
+    setModo(null);
+    setRecado(CONVERSA.falhouSo);
   };
 
   const anotar = (t: string) =>
@@ -505,14 +510,14 @@ export function Separada() {
     return (
       <Tela voltar titulo={G.nome}>
         {tentou && !limite.pode ? (
-          <EsperaConversa vez={limite} usar={() => void comecar(true)} prontas={() => usarProntas()} />
+          <EsperaConversa vez={limite} usar={() => void comecar(true)} prontas={temProntas ? () => usarProntas() : undefined} />
         ) : (
           <>
-            <T tipo="titulo">{ia && !volta ? 'Antes de começar' : `Como você quer ${volta ? 'continuar' : 'conversar'}?`}</T>
+            <T tipo="titulo">{(ia || !temProntas) && !volta ? 'Antes de começar' : `Como você quer ${volta ? 'continuar' : 'conversar'}?`}</T>
             {volta ? <T>Você parou na pergunta {Math.min(volta.passo + 1, 3)} de 3 da conversa com {NOME_IA}, e o que já respondeu está guardado.</T> : null}
-            {ia && !volta ? null : <T>{CONVERSA.igual}</T>}
+            {!temProntas || (ia && !volta) ? null : <T>{CONVERSA.igual}</T>}
             {config.previa ? <T tipo="forte">{CONVERSA.previaEscolha}</T> : null}
-            {ia && !volta ? null : (
+            {!temProntas || (ia && !volta) ? null : (
               <Bloco fundo={cor.solClaro}>
                 <T tipo="sub">{CONVERSA.semIA.nome}</T>
                 <T>{CONVERSA.semIA.texto}</T>
@@ -522,6 +527,7 @@ export function Separada() {
             <Bloco fundo={cor.ceuClaro}>
               <T tipo="sub">{CONVERSA.comIA.nome}</T>
               <T>{CONVERSA.comIA.texto}</T>
+              <T>{limite.pode && limite.aberta ? CONVERSA.restam(falasQueRestam(limite.aberta)) : CONVERSA.cabe(config.conversas.falasMaximo)}</T>
               <T tipo="pequeno">{CONVERSA.sobre}</T>
               <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
               <Botao jeito="contorno" texto={DUANIMA.conversar} desligado={!p.permissoes.ia} onPress={() => (limite.pode ? void comecar() : setTentou(true))} />
@@ -704,7 +710,7 @@ export function Separada() {
     const [n, perto] = [Object.keys(cenas).length, Object.values(cenas).filter((c) => c >= 2).length];
     const marcou = !n ? '' : ladoDe(cenas) === 'perto' ? CONVERSA.marcar.perto(perto, n) : CONVERSA.marcar.longe(n - perto, n);
     return (
-      <Tela titulo={G.nome}>
+      <Tela voltar={voltar} titulo={G.nome}>
         {marcou ? <Bloco fundo={cor.ceuClaro}><T tipo="sub">{marcou}</T><T tipo="pequeno">Só você vê.</T></Bloco> : null}
         <T tipo="titulo">Depois de olhar de novo, o que você conclui?</T>
         <T>Suas respostas foram atualizadas. O nível do casal muda quando os dois tiverem revisto.</T>
@@ -745,6 +751,7 @@ export function Separada() {
   if (passo === total + 2 && podeCasal) {
     return (
       <Tela titulo={G.nome}>
+        {enviados.length ? <Bloco fundo={cor.ceuClaro}><T tipo="sub">{PEDIDO.enviado(nomePar)}</T><T>“{enviados.at(-1)!.texto.trim()}”</T></Bloco> : null}
         <ParaOPar
           key="frase"
           pergunta={`Quer mostrar a ${nomePar} uma frase sobre esta conversa?`}

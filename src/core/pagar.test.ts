@@ -55,10 +55,18 @@ describe('as formas de pagar', () => {
     expect(planoDoCasal(e, maisMeses(T0, 2) - 1)).not.toBeNull();
     expect(planoDoCasal(e, maisMeses(T0, 2))).toBeNull();
   });
-  it('quem não está conectado não divide', () => {
+  it('quem convida pode pagar a sua parte antes, e o plano só abre com os dois conectados', () => {
     const e = casal();
     A.desfazerVinculo(e);
-    expect(pagarParte(e, 'A', 'juntos', 'mes', T0)).toBe(false);
+    expect(pagarParte(e, 'A', 'juntos', 'mes', T0)).toBe(true);
+    expect(e.casal.dividido).toMatchObject({ noConvite: true });
+    expect(pagarParte(e, 'B', 'juntos', 'mes', T0)).toBe(false);
+    expect(planoDoCasal(e, T0)).toBeNull();
+    // Tem 7 dias para o par chegar e completar, e não 3.
+    expect(situacaoDividido(e, T0 + 6 * DIA)).toBe('espera');
+    expect(situacaoDividido(e, T0 + 8 * DIA)).not.toBe('espera');
+    desistirDaParte(e, 'A');
+    expect(e.casal.dividido).toBeUndefined();
   });
   it('o presente só conta depois do aceite, e só quem recebe responde', () => {
     const e = casal();
@@ -119,18 +127,18 @@ describe('as formas de pagar', () => {
     expect(e.casal.dividido).toBeUndefined();
     expect(planoDoCasal(e, T0)!.de).toBe('B');
   });
-  it('subir de plano em até 7 dias só completa o valor, e a data não muda', () => {
+  it('subir de plano começa na hora em qualquer dia, cobra a diferença dos dias que faltam, e a data não muda', () => {
     const e = casal();
     assinar(e, 'A', 'essencial', 'mes', T0);
     expect(trocaPara(e, 'B', 'juntos', 'mes', T0)).toBeNull();
-    expect(trocaPara(e, 'A', 'juntos', 'mes', T0 + 7 * DIA - 1)).toEqual({ como: 'completa', paga: 15, fim: maisMeses(T0, 1) });
-    expect(trocaPara(e, 'A', 'essencial', 'ano', T0)).toMatchObject({ como: 'completa', paga: 171 });
+    expect(trocaPara(e, 'A', 'juntos', 'mes', T0 + 7 * DIA - 1)).toMatchObject({ como: 'proporcional', fim: maisMeses(T0, 1) });
+    expect(trocaPara(e, 'A', 'juntos', 'mes', T0)).toMatchObject({ como: 'proporcional', paga: 15 });
+    expect(trocaPara(e, 'A', 'essencial', 'ano', T0)).toMatchObject({ como: 'proporcional', paga: 171 });
     expect(trocarPlano(e, 'A', 'juntos', 'mes', T0 + 2 * DIA)).toBe(true);
     expect(e.pessoas.A.assinatura).toEqual({ plano: 'juntos', ciclo: 'mes', em: T0 });
-    // Os 7 dias contam da assinatura, e uma troca não abre outros 7.
     expect(trocaPara(e, 'A', 'completo', 'mes', T0 + 8 * DIA)!.como).toBe('proporcional');
   });
-  it('depois dos 7 dias, subir cobra só a diferença dos dias que faltam', () => {
+  it('no meio do mês, subir custa metade da diferença', () => {
     const e = casal();
     const em = new Date(2027, 3, 1, 12).getTime();
     assinar(e, 'A', 'essencial', 'mes', em);

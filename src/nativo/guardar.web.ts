@@ -15,6 +15,14 @@ export async function gravar(chave: string, valor: string) {
     // Sem armazenamento, a prévia continua só na memória.
   }
 }
+export async function apagar(chave: string) {
+  memoria.delete(chave);
+  try {
+    localStorage.removeItem(chave);
+  } catch {
+    // Sem armazenamento, só havia a cópia na memória.
+  }
+}
 export async function recomecar() {
   memoria.clear();
   try {

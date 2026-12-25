@@ -1,5 +1,6 @@
 import { GRUPOS, porNome, TEMAS } from '../content/grupos';
-import { CRUZAMENTO, FALTA_CONFIRMAR, PERGUNTA_MEDICAO, PROXIMO_PASSO } from '../content/textos';
+import { CRUZAMENTO, FALTA_CONFIRMAR } from '../content/textos';
+import { perguntaDoCasal, perguntaParaVoce } from './perguntasRetrato';
 import { medidasDe, NOME_NIVEL, suspenso, visaoDoGrupo, type Medida, type VisaoGrupo } from './casal';
 import { config } from './config';
 import { pontos, sentirPraticar } from './niveis';
@@ -19,6 +20,8 @@ export type TemaMedido = {
   nivel?: Nivel;
   passo?: Passo;
   valeAtualizar?: boolean;
+  /** Mostra o nível de antes, e as respostas novas ainda precisam ser confirmadas. */
+  confirmar?: boolean;
   /** Cada medição já publicada, da mais antiga para a mais nova. */
   medicoes: Medida[];
   direcao?: Direcao;
@@ -28,7 +31,7 @@ export type Medicao = {
   contagem: Record<Passo | 'a_confirmar' | 'sem', number>;
   /** `de`: o tema alinhado que serve de exemplo para o tema do foco. */
   cruzamento: { texto: string; pergunta: string; de?: number; /** O tema que recebe a sugestão. */ para?: number } | null;
-  foco: { grupo: number; nome: string; porque: string; /** Quando o tema chegou ao nível em que está. */ desde?: number; pergunta: string } | null;
+  foco: { grupo: number; nome: string; porque: string; /** Quando o tema chegou ao nível em que está. */ desde?: number; /** Nenhuma sobre a vida íntima. */ pergunta?: string } | null;
 };
 
 /** O retrato do casal pelos três níveis. Usa só o que os dois já podem ver: nunca nota, resposta ou quem falta. */
@@ -41,7 +44,7 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
     // Só há direção entre medições das mesmas perguntas, com os dois refazendo o tema. Rever respostas completa a mesma medição. O nível só é publicado quando os dois têm algo novo.
     const dif = ultima?.rumo ?? 0;
     return {
-      grupo: g.id, nome: g.nome, situacao: v.situacao, rotulo: v.situacao === 'comecar' ? 'Ainda sem retrato' : v.rotulo, nivel: v.nivel, passo: v.passo, valeAtualizar: v.valeAtualizar, medicoes,
+      grupo: g.id, nome: g.nome, situacao: v.situacao, rotulo: v.situacao === 'comecar' ? 'Ainda sem retrato' : v.rotulo, nivel: v.nivel, passo: v.passo, valeAtualizar: v.valeAtualizar, confirmar: !!v.confirmar, medicoes,
       direcao: v.situacao !== 'nivel' ? undefined : !antes ? 'primeira' : ultima?.revisao ? 'revista' : antes.versao !== ultima?.versao ? undefined : dif > 0 ? 'perto' : dif < 0 ? 'longe' : 'igual',
     };
   });
@@ -71,7 +74,7 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
     : de('afastando').length ? (de('desalinhados').length ? CRUZAMENTO.baseEmParte : CRUZAMENTO.base)
     : distantes.length ? dizer(CRUZAMENTO.longe, n) : dizer(CRUZAMENTO.semNivel, abertos);
 
-  const rever = alvo ? undefined : temas.find((t) => t.situacao === 'a_confirmar') ?? temas.find((t) => t.valeAtualizar);
+  const rever = alvo ? undefined : temas.find((t) => t.situacao === 'a_confirmar' || t.confirmar) ?? temas.find((t) => t.valeAtualizar);
   const foco = alvo ?? rever;
   return {
     temas: [...temas].sort(porNome),
@@ -81,9 +84,9 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
       grupo: foco.grupo,
       nome: foco.nome,
       porque: alvo ? `Está em ${NOME_NIVEL[alvo.passo!]}${alvo.direcao === 'longe' ? ', mais longe que na vez anterior' : alvo.direcao === 'perto' ? `, ${alvo.passo === 'alinhando' ? 'e' : 'mas'} mais perto que na vez anterior` : ''}.`
-        : foco.situacao === 'a_confirmar' ? FALTA_CONFIRMAR.curto : `Faz mais de ${config.temaAtualizado.amarelo} dias que vocês responderam.`,
+        : foco.situacao === 'a_confirmar' || foco.confirmar ? FALTA_CONFIRMAR.curto : `Faz mais de ${config.temaAtualizado.amarelo} dias que vocês responderam.`,
       desde: alvo?.medicoes.findLast((x, i, l) => l[i - 1]?.passo !== x.passo)?.em,
-      pergunta: PROXIMO_PASSO[foco.grupo - 1][semana % 3],
+      pergunta: perguntaDoCasal(foco.grupo, agora),
     } : null,
   };
 }
@@ -111,7 +114,7 @@ export type MedicaoMinha = {
 };
 
 /** O que a pessoa sente e o que ela faz, tema por tema. As perguntas de segurança ficam de fora. */
-export function medirPessoa(p: Pessoa): MedicaoMinha | null {
+export function medirPessoa(p: Pessoa, agora: number): MedicaoMinha | null {
   const ler = (g: (typeof GRUPOS)[number], r: Rodada) => {
     const v = pontos(r);
     for (const q of g.perguntas) if (q.seguranca) delete v[q.id];
@@ -125,7 +128,7 @@ export function medirPessoa(p: Pessoa): MedicaoMinha | null {
     // Rever respostas também anda a bolinha: aqui a pessoa se compara só com ela mesma.
     const passos = rodadas.flatMap((r) => (Object.keys(r.revistas).length ? [{ ...r, revistas: {} }, r] : [r])).flatMap((r) => ler(g, r) ?? []);
     const vinha = passos.findLast((y) => Math.abs(y.lugar - x.lugar) > 0.01);
-    return [{ ...x, tema: { grupo: g.id, nome: g.nome, em: rodadas.at(-1)!.fim!, hoje: x.hoje, antes: vinha?.hoje, lugar: x.lugar, vinha: vinha?.lugar } }];
+    return [{ ...x, tema: { grupo: g.id, nome: g.nome, em: Math.max(rodadas.at(-1)!.fim!, rodadas.at(-1)!.revisadoEm ?? 0), hoje: x.hoje, antes: vinha?.hoje, lugar: x.lugar, vinha: vinha?.lugar } }];
   });
   if (!lidos.length) return null;
   const temas = lidos.map((x) => x.tema);
@@ -138,10 +141,9 @@ export function medirPessoa(p: Pessoa): MedicaoMinha | null {
     faltam: TEMAS.filter((g) => !temas.some((t) => t.grupo === g.id)).map((g) => ({ grupo: g.id, nome: g.nome })),
     contagem: { sente_mais: contar('sente_mais'), perto: contar('perto'), pratica_mais: contar('pratica_mais') },
     extremos: mais.sentir - menos.sentir > 0.001 ? { mais: mais.tema.nome, menos: menos.tema.nome } : null,
-    // Com sinal de risco, a pergunta não puxa para perto do par.
-    foco: { grupo: alvo.tema.grupo, nome: alvo.tema.nome, hoje: alvo.hoje, pergunta: emRisco(p) || p.checagemPendente ? PERGUNTA_MEDICAO.calma : PERGUNTA_MEDICAO[alvo.hoje] },
+    foco: { grupo: alvo.tema.grupo, nome: alvo.tema.nome, hoje: alvo.hoje, pergunta: perguntaParaVoce(p, alvo.tema.grupo, agora) },
   };
 }
 
 /** O convite de cada tema. "Alinhar" é a conversa dos dois, e só aparece quando o nível já é conhecido: em dúvida, o resultado pode ser qualquer um. */
-export const chamadaDoTema = (t: TemaMedido) => (t.situacao === 'a_confirmar' || t.situacao === 'sem_nivel' ? 'Ver o tema' : t.nivel === 'afastando' || t.nivel === 'desalinhados' ? 'Alinhar este tema' : t.nivel === 'alinhados' ? 'Abrir este tema' : 'Conversar sobre este tema');
+export const chamadaDoTema = (t: TemaMedido) => (t.situacao === 'a_confirmar' || t.situacao === 'sem_nivel' || t.confirmar ? 'Ver o tema' : t.nivel === 'afastando' || t.nivel === 'desalinhados' ? 'Alinhar este tema' : t.nivel === 'alinhados' ? 'Abrir este tema' : 'Conversar sobre este tema');
