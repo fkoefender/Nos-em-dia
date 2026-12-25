@@ -32,11 +32,15 @@ const relatos: Partial<Record<Quem, number>> = {};
 export const anotarRelato = (q: Quem, agora: number) => void (relatos[q] = agora);
 export const esquecerRelato = (q: Quem) => void delete relatos[q];
 
+/** Há resposta ou relato de violência ou de sofrimento: nada de escrever sobre uma briga agora. */
+export const pedeCuidado = (e: Estado, q: Quem, agora: number): boolean =>
+  e.pessoas[q].checagemPendente || emRisco(e.pessoas[q]) || Math.abs(agora - (relatos[q] ?? -Infinity)) < DIA;
+
 /** Em relato de sofrimento ou violência, nenhuma descoberta nem celebração aparece. */
 export function semFesta(e: Estado, q: Quem, agora: number): boolean {
   const p = e.pessoas[q];
   const nuvens = p.momentos.filter((m) => m.valor === 'sol' || m.valor === 'nuvem').slice(-4);
-  return p.checagemPendente || emRisco(p) || Math.abs(agora - (relatos[q] ?? -Infinity)) < DIA || (nuvens.length === 4 && nuvens.every((m) => m.valor === 'nuvem'));
+  return pedeCuidado(e, q, agora) || (nuvens.length === 4 && nuvens.every((m) => m.valor === 'nuvem'));
 }
 
 /** Cenas que podem voltar no resumo. Uma cena de 0 ou 1 só entra nos textos que fazem uma pergunta. */

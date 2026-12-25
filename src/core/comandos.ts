@@ -3,6 +3,8 @@ import { adiarOferta } from './assinatura';
 import { suspenso } from './casal';
 import { comecarConversa, encerrarConversa, podeRelatorio, usarCredito } from './conversas';
 import { agradecer } from './descobertas';
+import { config } from './config';
+import { guardarParte, TIPOS_JUNTOS } from './juntos';
 import { guardarDeDomingo, guardarRelatorio } from './plano';
 import { GRUPOS } from '../content/grupos';
 import { outra, type Estado, type Quem } from './tipos';
@@ -28,6 +30,7 @@ const ident = (a: Bruto, c = 'id'): string => {
 const sim = (a: Bruto, c: string) => (typeof a[c] === 'boolean' ? (a[c] as boolean) : falhar(c));
 const talvez = (a: Bruto, c: string) => a[c] === true;
 const hora = (a: Bruto, c: string) => (typeof a[c] === 'number' && Number.isFinite(a[c]) ? (a[c] as number) : falhar(c));
+const inteiro = (a: Bruto, c: string, maximo: number) => (Number.isInteger(a[c]) && (a[c] as number) > 0 && (a[c] as number) <= maximo ? (a[c] as number) : falhar(c));
 const tema = (a: Bruto, c = 'g') => (GRUPOS.some((g) => g.id === a[c]) ? (a[c] as number) : falhar(c));
 const um = <T extends string>(a: Bruto, c: string, opcoes: readonly T[]): T => (opcoes.includes(a[c] as T) ? (a[c] as T) : falhar(c));
 
@@ -61,7 +64,12 @@ export const COMANDOS = {
     if (p?.obrigado) p.obrigado.visto = true;
   },
   podeLevar: doCasal(({ e, q, a, agora }) => A.podeLevar(e, q, texto(a, 'texto', 600), tema(a), agora, ident(a))),
-  apagarDoCasal: ({ e, q, a }) => A.apagarItem(e, q, um(a, 'tipo', ['combinado', 'frase']), ident(a)),
+  apagarDoCasal: ({ e, q, a }) => A.apagarItem(e, q, um(a, 'tipo', ['combinado', 'frase', 'junto']), ident(a)),
+  guardarJunto: doCasal(({ e, q, a, agora }) => {
+    const tipo = um(a, 'tipo', TIPOS_JUNTOS);
+    const vez = inteiro(a, 'vez', 1e6);
+    return guardarParte(e, q, tipo, vez, tipo === 'pergunta' ? { texto: texto(a, 'texto', config.juntos.letras) } : { n: inteiro(a, 'n', config.juntos.contagemMaxima) }, agora);
+  }),
   relatorio: doCasal(({ e, q, a, agora }) => {
     if (podeRelatorio(e, agora).pode) return void guardarRelatorio(e, agora);
     if (talvez(a, 'credito') && usarCredito(e.pessoas[q], agora)) guardarRelatorio(e, agora, true);

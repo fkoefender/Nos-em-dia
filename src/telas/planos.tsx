@@ -21,12 +21,14 @@ const itens = (p: Plano) => [
   `${vezes(p.aTres, 'conversa a três', 'conversas a três')} por mês`,
   p.relatoriosExtras ? `Relatório toda semana, e mais ${p.relatoriosExtras} por mês quando quiserem` : 'Relatório toda semana',
   `O gráfico mostra os últimos ${p.historicoDias} dias`,
+  ...(p.id === config.retrospectiva.plano ? ['Retrospectiva para compartilhar, depois de 3 meses'] : []),
 ];
 const LINHAS: [string, (p: Plano) => string][] = [
   ['Conversas separadas, para cada um', (p) => `${p.separadas} por mês`],
   ['Conversas a três', (p) => `${p.aTres} por mês`],
   ['Relatórios além do semanal', (p) => (p.relatoriosExtras ? `${p.relatoriosExtras} por mês` : 'Não')],
   ['O que o gráfico mostra', (p) => `Últimos ${p.historicoDias} dias`],
+  ['Retrospectiva, depois de 3 meses', (p) => (p.id === config.retrospectiva.plano ? 'Sim' : 'Não')],
   ['Todos os temas, lembretes e widget', () => 'Sim'],
 ];
 const RITMOS: [string, PlanoId][] = [['A cada 15 dias', 'essencial'], ['Toda semana', 'juntos'], ['Duas vezes por semana', 'completo']];

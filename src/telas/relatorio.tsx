@@ -16,6 +16,8 @@ import { planoGratis } from '../core/plano';
 import { medirCasal, medirPessoa, type Medicao, type TemaMedido } from '../core/medicao';
 import { lerCurso } from '../core/rascunhos';
 import { fotoDoCasal, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, type OQueMudou } from '../core/relatorio';
+import { cartoesDoRelatorio } from '../core/cartoes';
+import { Cartoes } from '../ui/cartoes';
 import { AnaliseDoCasal, AnaliseMinha } from '../ui/analise';
 import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
@@ -305,6 +307,7 @@ function DoCasal() {
   return (
     <>
       <T>{dataCurta(agora - 6 * 86_400_000)} a {dataCurta(agora)}, com os últimos dados que vocês salvaram.</T>
+      <Cartoes cartoes={cartoesDoRelatorio(e, eu, m, r, agora)} />
       {mudou ? <MudouNaSemana m={mudou} abrir={(g) => nav.navigate('Grupo', { g })} /> : null}
       {!mudou || semNovidade(mudou) ? (
         <Descoberta

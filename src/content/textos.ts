@@ -1,6 +1,6 @@
 import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
-export const VERSAO_ACEITE = '2026-12-24.4';
+export const VERSAO_ACEITE = '2026-12-25.1';
 
 export const ACEITE = {
   titulo: 'O retrato é de vocês. A última palavra também.',
@@ -326,7 +326,7 @@ export const AJUDA_DE_NOVO = 'Se o resultado do casal não voltar, responda de n
 export const AJUDA_VOLTA = 'Se o resultado do casal não está disponível, você pode responder de novo aqui. Ele pode levar alguns dias para voltar.';
 export const ESPERA = 'O resultado do casal aparece quando os dois terminam. Cada um responde no seu tempo.';
 
-export const PERMISSAO_MOMENTOS = 'Aceito que o app guarde quando marco sol ou nuvem, que dizem se me sinto amado(a) na relação, para montar o mapa da minha semana, mostrar em que horários e dias cada um aparece e escolher quando me perguntar. Meu par não vê. Posso retirar esta permissão na aba Você, quando quiser.';
+export const PERMISSAO_MOMENTOS = 'Aceito que o app guarde quando marco sol ou nuvem, que dizem se me sinto amado(a) na relação, para montar o mapa da minha semana e o quadro do meu ano, mostrar em que horários e dias cada um aparece e escolher quando me perguntar. A hora é apagada em 90 dias, e o dia, em até 12 meses. Meu par não vê. Posso retirar esta permissão na aba Você, quando quiser.';
 /** Sentido definido: notificações e widget mostram de forma mais fina o que a pessoa sente. Nunca prometer ajustar a relação. */
 export const ATIVAR = {
   titulo: 'Cada toque ajuda a entender melhor o que você sente na relação.',

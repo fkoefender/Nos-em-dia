@@ -7,6 +7,7 @@ import * as A from '../core/acoes';
 import { recalcular, rodadaPronta } from '../core/casal';
 import { pontos, sentirPraticar } from '../core/niveis';
 import { marcarVisto } from '../core/descobertas';
+import { juntosDeExemplo } from '../core/exemplo';
 import { DIA } from '../core/seguranca';
 import type { Estado, Quem } from '../core/tipos';
 import { gravar, ler } from '../nativo/guardar';
@@ -55,6 +56,8 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
     // Nos primeiros dias, as datas são as de hoje. Depois, a prévia abre no dia em que a simulação terminou.
     const passou = Date.now() - base.casal13.em;
     novo.relogio = passou >= 0 && passou < 7 * DIA ? 0 : -passou;
+    juntosDeExemplo(novo, Date.now() + novo.relogio);
+    for (const q of ['A', 'B'] as Quem[]) novo.pessoas[q].quadroDoAno = novo.pessoas[q].permissoes.momentos;
     trocarTudo(novo);
     setAberto(false);
     ir('Casa');

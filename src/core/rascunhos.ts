@@ -40,6 +40,14 @@ export function lerCurso(p: Pessoa, g: number): CursoConversa | undefined {
   return x && x.rodada === rodadaPronta(p.grupos[g])?.fim ? x : undefined;
 }
 
+/** Texto pela metade das outras telas. Some em 30 dias. */
+export function guardarRascunho(e: Estado, q: Quem, chave: string, valor: unknown, agora: number) {
+  const p = e.pessoas[q];
+  if (valor === null) delete p.rascunhos?.[chave];
+  else (p.rascunhos ??= {})[chave] = { em: agora, valor: limpo(e, q, valor) };
+}
+export const lerRascunho = <V>(p: Pessoa, chave: string) => p.rascunhos?.[chave]?.valor as V | undefined;
+
 export function guardarContestacao(e: Estado, q: Quem, x: Omit<CursoContestar, 'em'> | null, agora: number) {
   if (x) e.pessoas[q].contestando = limpo(e, q, { ...x, em: agora });
   else delete e.pessoas[q].contestando;

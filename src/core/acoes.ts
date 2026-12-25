@@ -8,6 +8,9 @@ import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso } from './toqu
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
 import { apagarRitmo, esquecerRitmo, ladoDoMeio, pontos } from './niveis';
 import { guardarRelatorio, planoGratis } from './plano';
+import { limparJuntos, retirarParte } from './juntos';
+import { resumirDias } from './ano';
+import { juntosDeExemplo } from './exemplo';
 import { roteiro } from './trio';
 import { comecarConversa, encerrarConversa } from './conversas';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
@@ -47,6 +50,7 @@ export const novoCasal = (): Estado['casal'] => ({
   historico: [],
   pedidos: [],
   frases: [],
+  juntos: [],
   relatorios: [],
 });
 
@@ -85,7 +89,7 @@ function registrarAceite(e: Estado, q: Quem, texto: string, aceito: boolean, ver
 export function mudarPermissao(e: Estado, q: Quem, chave: 'estatisticas' | 'percurso' | 'ia' | 'intimidade' | 'momentos', valor: boolean, agora: number) {
   registrarAceite(e, q, chave, valor, VERSAO_ACEITE, agora);
   e.pessoas[q].permissoes[chave] = valor;
-  if (chave === 'momentos') e.pessoas[q].horarios = valor;
+  if (chave === 'momentos') e.pessoas[q].horarios = e.pessoas[q].quadroDoAno = valor;
   if (chave !== 'percurso' || valor) return;
   e.percurso[q] = { codigo: novoCodigoUso(), eventos: [], toques: [] };
   // Sem os dois aceites, o que já havia das telas do casal some também de quem continua aceitando.
@@ -308,6 +312,9 @@ export function desfazerVinculo(e: Estado) {
     e.pessoas[q].desejos.forEach((d) => (d.doCasal = false));
     e.pessoas[q].abertos = {};
     e.pessoas[q].selos = [];
+    delete e.pessoas[q].juntosAbertos;
+    delete e.pessoas[q].contagens;
+    delete e.pessoas[q].parece;
     delete e.pessoas[q].vistos?.chegada;
   }
 }
@@ -364,10 +371,12 @@ export const pedidosAbertos = (e: Estado, agora: number) =>
  * Apaga um item só, sem mexer no resto. O combinado é dos dois, então qualquer um apaga,
  * e o agradecimento vai junto. O resto só sai pela mão de quem escreveu.
  */
-export function apagarItem(e: Estado, q: Quem, tipo: 'combinado' | 'frase' | 'sonho' | 'guardado', id: string) {
+export function apagarItem(e: Estado, q: Quem, tipo: 'combinado' | 'frase' | 'sonho' | 'guardado' | 'junto' | 'olhar', id: string) {
   const p = e.pessoas[q];
   if (tipo === 'combinado') e.casal.pedidos = e.casal.pedidos.filter((x) => x.id !== id || x.tipo !== 'tarefa' || x.situacao !== 'aceito');
   else if (tipo === 'frase') e.casal.frases = e.casal.frases.filter((x) => x.id !== id || x.de !== q);
+  else if (tipo === 'junto') retirarParte(e, q, id);
+  else if (tipo === 'olhar') p.olhares = p.olhares?.filter((x) => x.id !== id);
   else if (tipo === 'sonho') p.desejos = p.desejos.filter((x) => x.id !== id);
   else p.guardados = p.guardados.filter((x) => x.id !== id);
 }
@@ -547,12 +556,14 @@ export function responderAviso(e: Estado, q: Quem, enviadoEm: number, valor: Res
 export function retirarMomentos(e: Estado, q: Quem, agora: number) {
   mudarPermissao(e, q, 'momentos', false, agora);
   e.pessoas[q].momentos = [];
+  delete e.pessoas[q].ano;
   atualizarAgenda(e, q, agora);
 }
 
 /** Dados salvos por uma versão anterior recebem os campos novos. */
 export function completar(e: Estado) {
   e.casal.marcarParaOutro ??= [];
+  e.casal.juntos ??= [];
   e.casal.conectou ??= { ...e.casal.confirmou };
   if (e.casal.convite) e.casal.convite.de ??= e.casal.confirmou.B && !e.casal.confirmou.A ? 'B' : 'A';
   if (e.casal.marcarParaOutro.length < 2) tirarMarcadosParaOutro(e);
@@ -666,8 +677,10 @@ export function limparVencidos(e: Estado, agora: number) {
     p.lembretes = p.lembretes.filter((l) => l.semanal || agora - l.quando <= config.retencao.lembreteDias * DIA);
     if (p.contestando && agora - p.contestando.em > config.retencao.conversaDias * DIA) delete p.contestando;
     p.conferencias = p.conferencias?.filter((x) => agora - x.em <= config.retencao.conversaDias * DIA);
-    for (const m of p.momentos) if (agora - m.em > config.retencao.horarioMomentoDias * DIA) m.em = inicioDoDia(m.em) + (new Date(m.em).getHours() < 12 ? 9 : new Date(m.em).getHours() < 18 ? 15 : 20) * 3_600_000;
+    resumirDias(p, agora);
+    if (p.rascunhos) for (const k of Object.keys(p.rascunhos)) if (agora - p.rascunhos[k].em > config.retencao.rascunhoDias * DIA) delete p.rascunhos[k];
   }
+  limparJuntos(e, agora);
   // Combinado aceito faz parte da história do casal; o resto sai depois do prazo.
   e.casal.pedidos = e.casal.pedidos.filter((x) => (x.tipo === 'tarefa' && x.situacao === 'aceito') || agora - (x.quando ?? x.em) <= config.retencao.lembreteDias * DIA);
   const recente = (c: { em: number }) => agora - c.em <= 62 * DIA; // o suficiente para o mês do plano
@@ -747,7 +760,7 @@ export function casalDeExemplo(agora: number): Estado {
   });
   e.pessoas.A.desejos.push({ id: novoId(), texto: 'Morar perto do mar', em: agora - 16 * DIA, situacao: 'aberto', doCasal: false });
   e.pessoas.A.avisos.ligados = true;
-  e.pessoas.A.permissoes.momentos = e.pessoas.A.horarios = true;
+  e.pessoas.A.permissoes.momentos = e.pessoas.A.horarios = e.pessoas.A.quadroDoAno = true;
   const marcas: [number, number, Momento['valor']][] = [
     [13, 9, 'sol'], [12, 20, 'nuvem'], [11, 14, 'sol'], [10, 20, 'nuvem'], [9, 10, 'sol'], [8, 15, 'pulou'],
     [6, 20, 'nuvem'], [5, 9, 'sol'], [4, 13, 'sol'], [3, 20, 'nuvem'], [2, 10, 'sem_resposta'], [1, 19, 'sol'],
@@ -756,5 +769,6 @@ export function casalDeExemplo(agora: number): Estado {
     const em = inicioDoDia(agora - d * DIA) + h * 3_600_000 + 12 * 60_000;
     e.pessoas.A.momentos.push({ em, valor, origem: 'notificacao', enviadoEm: em - 12 * 60_000, porque: 'sorteio' });
   });
+  juntosDeExemplo(e, agora);
   return e;
 }

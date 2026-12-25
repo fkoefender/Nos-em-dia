@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { RETRO } from '../content/juntos';
 import { LADOS } from '../content/textos';
+import { config } from '../core/config';
+import { retrospectiva } from '../core/retrospectiva';
 import { useNavigation } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { GRUPOS } from '../content/grupos';
@@ -12,7 +15,7 @@ import { medirCasal } from '../core/medicao';
 import { antesEHoje, compararCom, datasParaComparar, semanasDeMomentos, type Mudanca } from '../core/relatorio';
 import { diasDeHistorico, planoDoCasal } from '../core/assinatura';
 import type { Desejo } from '../core/tipos';
-import { Bloco, Botao, Campo, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
 import { useLoja } from '../ui/loja';
 import { Descoberta } from '../ui/prazer';
@@ -26,7 +29,7 @@ export function Apagar({ tipo, id, nome }: { tipo: Parameters<typeof A.apagarIte
   if (!certeza) return <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Apagar" leitura={`Apagar ${nome}`} onPress={() => setCerteza(true)} />;
   return (
     <Bloco fundo={cor.solClaro}>
-      <T>{tipo === 'combinado' ? 'Este combinado e o agradecimento somem do app para vocês dois. Não dá para desfazer.' : tipo === 'guardado' ? 'Este trecho some do app. Não dá para desfazer.' : 'Some do app, também do que aparece para o seu par. Não dá para desfazer.'}</T>
+      <T>{tipo === 'combinado' ? 'Este combinado e o agradecimento somem do app para vocês dois. Não dá para desfazer.' : tipo === 'guardado' || tipo === 'olhar' ? 'Este trecho some do app. Não dá para desfazer.' : 'Some do app, também do que aparece para o seu par. Não dá para desfazer.'}</T>
       <Botao texto="Apagar agora" onPress={() => (tipo === 'combinado' || tipo === 'frase' ? fazer('apagarDoCasal', { tipo, id }) : agir((x) => A.apagarItem(x, eu, tipo, id)))} />
       <Botao jeito="texto" texto="Voltar" onPress={() => setCerteza(false)} />
     </Bloco>
@@ -138,7 +141,7 @@ function Caminhos({ medicao }: { medicao: ReturnType<typeof medirCasal> }) {
   );
 }
 
-function Seta({ lado, desligada, onPress }: { lado: 'antes' | 'depois'; desligada: boolean; onPress: () => void }) {
+export function Seta({ lado, desligada, onPress }: { lado: 'antes' | 'depois'; desligada: boolean; onPress: () => void }) {
   return (
     <Toque accessibilityRole="button" accessibilityLabel={lado === 'antes' ? 'Data anterior' : 'Próxima data'} disabled={desligada} onPress={onPress} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: cor.linha, backgroundColor: cor.branco, alignItems: 'center', justifyContent: 'center', opacity: desligada ? 0.35 : 1 }}>
       <Svg width={18} height={18} viewBox="0 0 18 18">
@@ -267,6 +270,7 @@ export function Historia() {
           <T tipo="sub">O caminho de cada tema</T>
           {medicao ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
           <Caminhos medicao={medicao} />
+          {retrospectiva(e, agora, config.previa) ? <Linha titulo={RETRO.titulo} detalhe="Um cartão para guardar ou compartilhar" onPress={() => nav.navigate('Retrospectiva')} /> : null}
           <LinhaDoTempo key="nossa" marcos={linha} nota="Combinados, frases e sonhos que vocês dividirem também entram aqui." />
         </>
       )}

@@ -7,8 +7,8 @@ import { type Estado, type EventoUso, type Percurso, type Quem, type RegistroToq
 export const VERSAO_APP = '0.1.0';
 
 const NUNCA = ['Checagem', 'Contatos', 'Entrada', 'Permissoes'];
-const DO_CASAL = ['Inicio', 'Relatorio', 'Historia', 'Guardado', 'Grupo', 'Trio', 'Contestar'];
-const DA_PESSOA = ['Voce', 'Protecao', 'Perguntas', 'Resumo', 'Login', 'Convite', 'Planos', 'Creditos', 'Conectar', 'Separada', 'Respostas', 'Momentos', 'Lembretes', 'Proximo', 'Bom', 'Balanco', 'Ativar'];
+const DO_CASAL = ['Inicio', 'Relatorio', 'Historia', 'Guardado', 'Grupo', 'Trio', 'Contestar', 'Juntos', 'Cartao', 'Retrospectiva'];
+const DA_PESSOA = ['Voce', 'Protecao', 'Perguntas', 'Resumo', 'Login', 'Convite', 'Planos', 'Creditos', 'Conectar', 'Separada', 'Respostas', 'Momentos', 'Lembretes', 'Proximo', 'Bom', 'Balanco', 'Ativar', 'Olhar', 'MeuAno'];
 /** Etapas cujo evento conta algo do casal: seguem a mesma regra das telas do casal. */
 const ETAPAS_DO_CASAL = ['relatorio'];
 const EVENTOS = ['entrada/aceite_concluido', 'grupo_1/inicio', 'grupo_1/fim', 'grupos/inicio', 'grupos/fim', 'conversa/perguntas_revistas', 'login/criado', 'convite/enviado', 'convite/entrou', 'plano/visto', 'plano/assinou', 'plano/recusou', 'relatorio/primeiro', 'relatorio/segundo'];

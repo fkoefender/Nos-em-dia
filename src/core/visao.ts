@@ -1,5 +1,6 @@
 import { pergunta } from '../content/grupos';
 import { novaPessoa, novoCasal } from './acoes';
+import { juntosPara } from './juntos';
 import { emRisco } from './seguranca';
 import { checagensFeitas, suspenso } from './casal';
 import { structuredCloneSimples } from './config';
@@ -85,6 +86,7 @@ export function visaoPara(e: Estado, q: Quem, agora: number): Visao {
       niveis: mostra ? niveis : {},
       historico: mostra ? c.historico : [],
       frases: fora ? [] : c.frases,
+      juntos: fora || !c.ativo ? [] : juntosPara(c, q),
       // "Feito" é privado de quem recebeu o pedido.
       pedidos: fora ? [] : c.pedidos.map((x) => (x.de === q ? { ...x, feitaEm: undefined } : x)),
       marcarParaOutro: c.marcarParaOutro.length === 2 ? c.marcarParaOutro : c.marcarParaOutro.filter((x) => x === q),

@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, pergunta, RETOMADA } from '../content/grupos';
+import { PARECE } from '../content/juntos';
 import { CONVERSA, ESPERA, FALTA_CONFIRMAR, PERMISSAO_INTIMIDADE, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
@@ -67,6 +68,7 @@ export function Tema() {
         {v.em ? <T tipo="pequeno">Dados de {dataCurta(v.em)}{v.valeAtualizar ? '. Vale atualizar' : ''}</T> : null}
       </View>
 
+      {v.situacao === 'nivel' ? <Parece g={g} em={v.em!} /> : null}
       {p.visoes?.[g] ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">Sua visão</T>
@@ -119,6 +121,41 @@ export function Tema() {
       ) : null}
       {pronta && !aberta ? <Botao jeito="texto" texto={pronta.pulada ? 'Responder este tema' : 'Refazer as 10 perguntas'} desligado={!liberado} onPress={() => nav.navigate('Perguntas', { g })} /> : null}
     </Tela>
+  );
+}
+
+/** Uma pergunta por resultado. A resposta é só da pessoa, fica no aparelho e não muda nada no nível. */
+function Parece({ g, em }: { g: number; em: number }) {
+  const nav = useNavigation();
+  const { eu, p, agir } = useLoja();
+  const [mudar, setMudar] = useState(false);
+  const x = p.parece?.[g];
+  const valor = x?.em === em && !mudar ? x.valor : undefined;
+  if (valor) {
+    return (
+      <Bloco>
+        <T tipo="forte">{PARECE.depois[valor]}</T>
+        <T tipo="pequeno">{PARECE.privado}</T>
+        {valor === 'nada' ? (
+          <>
+            <T>{PARECE.nada}</T>
+            <Botao jeito="contorno" texto={PARECE.contar} onPress={() => nav.navigate('Contestar')} />
+          </>
+        ) : null}
+        <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Mudar" leitura="Mudar minha resposta sobre o retrato" onPress={() => setMudar(true)} />
+      </Bloco>
+    );
+  }
+  return (
+    <View style={{ gap: 10 }}>
+      <T tipo="titulo">{PARECE.pergunta}</T>
+      <T tipo="pequeno">{PARECE.privado}</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {PARECE.opcoes.map(([v, nome]) => (
+          <Botao key={v} jeito="contorno" texto={nome} style={{ flex: 1, paddingHorizontal: 4 }} onPress={() => { agir((y) => void ((y.pessoas[eu].parece ??= {})[g] = { em, valor: v })); setMudar(false); }} />
+        ))}
+      </View>
+    </View>
   );
 }
 

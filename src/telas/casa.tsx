@@ -25,6 +25,7 @@ import { PodeFaltar } from './perguntas';
 import { CartaoPlano } from './plano';
 import { CartaoAnual } from './planos';
 import { CartaoUso } from './vinculo';
+import { UmTempo } from './juntos';
 import { Historia } from './historia';
 import { Relatorio } from './relatorio';
 import { Voce } from './voce';
@@ -254,6 +255,7 @@ function Inicio() {
         <CartaoPedido key={x.id} id={x.id} />
       ))}
 
+      <UmTempo />
       <Anuncio />
       <View>
         <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>Os 15 temas</T>

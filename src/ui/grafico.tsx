@@ -241,11 +241,11 @@ export function TodosAndando({ temas, agora, espera, acao, quadro }: { temas: { 
 }
 
 /** Quanto mais alta a barra, mais alinhados. A cor repete a altura, e o nome da posição de agora vem escrito em cada tema. */
-export const BARRA: Record<Passo, { alto: number; tom: string }> = {
-  desalinhados: { alto: 0.25, tom: '#E8503F' },
-  desalinhando: { alto: 0.5, tom: '#F59A8D' },
-  alinhando: { alto: 0.75, tom: '#7CC0F1' },
-  alinhados: { alto: 1, tom: '#1F78BF' },
+export const BARRA: Record<Passo, { alto: number; tom: string; /** Nos dias em que o casal não mediu, e a posição continua valendo. */ claro: string }> = {
+  desalinhados: { alto: 0.25, tom: '#E8503F', claro: '#F8C5BF' },
+  desalinhando: { alto: 0.5, tom: '#F59A8D', claro: '#FCE0DC' },
+  alinhando: { alto: 0.75, tom: '#7CC0F1', claro: '#D3E9FA' },
+  alinhados: { alto: 1, tom: '#1F78BF', claro: '#B5D3EA' },
 };
 const ALTURA = 40;
 
@@ -325,6 +325,7 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher 
       {tocar}
       {temas.map((t) => {
         const passos = fins.map((fim) => t.medicoes.findLast((m) => m.em <= fim)?.passo);
+        const mediu = fins.map((fim, k) => t.medicoes.some((m) => m.em <= fim && (k ? m.em > fins[k - 1] : m.em >= inicio)));
         const hoje = passos.at(-1);
         const antes = passos.findLast((x) => x && x !== hoje);
         return (
@@ -337,8 +338,8 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher 
             </View>
             <View style={{ flex: 3, height: ALTURA, flexDirection: 'row', alignItems: 'flex-end', gap: 2, borderBottomWidth: 1, borderBottomColor: cor.neutro }}>
               {passos.map((p, k) => (
-                <View key={k} style={{ flex: 1, height: '100%', justifyContent: 'flex-end', opacity: coluna !== undefined && k < coluna ? 0.3 : 1 }}>
-                  {p ? <Animated.View style={{ height: ALTURA * BARRA[p].alto - 1, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: BARRA[p].tom, transformOrigin: 'bottom', transform: [{ scaleY: crescer[k] }] }} /> : null}
+                <View key={k} style={{ flex: 1, height: '100%', justifyContent: 'flex-end', opacity: coluna !== undefined && k < coluna ? 0.4 : 1 }}>
+                  {p ? <Animated.View style={{ height: ALTURA * BARRA[p].alto - 1, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: mediu[k] ? BARRA[p].tom : BARRA[p].claro, transformOrigin: 'bottom', transform: [{ scaleY: crescer[k] }] }} /> : null}
                 </View>
               ))}
             </View>
@@ -346,6 +347,7 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher 
         );
       })}
       {tocar}
+      {temas.some((t) => t.medicoes.length) ? <T tipo="pequeno">Cor cheia: vocês responderam nesses dias. Cor clara: continua valendo.</T> : null}
     </View>
   );
 }

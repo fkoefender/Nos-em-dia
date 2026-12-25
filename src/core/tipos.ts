@@ -70,6 +70,20 @@ export type Pessoa = {
   momentos: Momento[];
   /** Aceitou o texto que inclui mostrar sol e nuvem por horário e dia. Quem aceitou só o texto antigo precisa aceitar este. */
   horarios?: boolean;
+  /** Aceitou o texto que inclui o quadro do ano. */
+  quadroDoAno?: boolean;
+  /** O resultado de cada dia que já passou do prazo da hora. A chave é o dia, AAAA-MM-DD. */
+  ano?: Record<string, DiaDoAno>;
+  /** Se o retrato de cada tema parece com o casal. Fica no aparelho e não muda o nível. */
+  parece?: Record<number, { em: number; valor: 'muito' | 'pouco' | 'nada' }>;
+  /** O que a pessoa escreveu em "Olhar de fora". Fica no aparelho. */
+  olhares?: { id: string; em: number; textos: string[] }[];
+  /** Quantas vezes a pessoa tocou no cartão de cada semana, até fechar a parte dela. */
+  contagens?: Record<number, number>;
+  /** O que os dois responderam e esta pessoa já abriu. */
+  juntosAbertos?: string[];
+  /** Textos deixados pela metade, por tela. */
+  rascunhos?: Record<string, { em: number; valor: unknown }>;
   lembretes: Lembrete[];
   /** Notificações já marcadas no aparelho e ainda sem resposta. */
   agenda: { em: number; tipo: 'momento' | 'pergunta' | 'plano'; porque: 'sorteio' | 'ia'; momento?: string; /** Horário do primeiro envio, quando a pergunta foi adiada. */ adiadaDe?: number }[];
@@ -140,6 +154,12 @@ export type Pedido = {
   feitaEm?: number;
   obrigado?: { texto: string; em: number; visto?: boolean };
 };
+export type DiaDoAno = 'sol' | 'nuvem' | 'empate';
+/**
+ * Algo que os dois fazem separados e abrem juntos. A parte de cada um só chega ao outro quando as duas existem:
+ * antes disso, o servidor diz apenas que ela existe. `vez` conta as perguntas ou as semanas desde 1970.
+ */
+export type Junto = { id: string; tipo: 'pergunta' | 'cartao'; vez: number; /** Posição na lista de textos. */ tema: number; partes: Partial<Record<Quem, { em: number; texto?: string; n?: number }>> };
 export type Frase = { id: string; de: Quem; texto: string; em: number; grupo: number };
 
 export type FalaTrio = { quem: Quem | 'app'; texto: string; em: number };
@@ -188,6 +208,7 @@ export type Casal = {
   /** Quem aceitou a opção de marcar lembretes para o outro. Só funciona com os dois. */
   marcarParaOutro: Quem[];
   frases: Frase[];
+  juntos: Junto[];
   trio?: Trio;
   relatorios: number[];
   /** Quem assina não vê anúncio de outras empresas. */

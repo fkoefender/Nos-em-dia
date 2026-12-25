@@ -5,6 +5,7 @@ import { COMANDOS, PedidoInvalido, ehComando, rodar } from '../../src/core/coman
 import { config } from '../../src/core/config';
 import { compradosNoMes, comprarCreditos, conversaAberta, limiteDeUso } from '../../src/core/conversas';
 import { planoDoCasal } from '../../src/core/assinatura';
+import { textoDo } from '../../src/core/juntos';
 import { DIA } from '../../src/core/seguranca';
 import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso, receberPercurso, temPercurso } from '../../src/core/toques';
 import { COPIA_TELAS_DO_CASAL } from '../../src/content/textos';
@@ -459,6 +460,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
         niveis: v.casal.niveis,
         pedidos: v.casal.pedidos.filter((x) => x.de === l.quem),
         frases: v.casal.frases.filter((x) => x.de === l.quem),
+        juntos: v.casal.juntos.flatMap((x) => (x.partes[l.quem] ? [{ tipo: x.tipo, pergunta: textoDo(x), ...x.partes[l.quem] }] : [])),
         conversas: p.uso ?? [],
         creditos: p.creditos ?? null,
         assinatura: p.assinatura ?? null,

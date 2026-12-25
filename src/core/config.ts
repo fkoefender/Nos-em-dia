@@ -45,12 +45,17 @@ export const CONFIG_PADRAO = {
   combinadoDias: 14,
   /** O casal combina para a semana: depois destes dias, o relatório pergunta como está sendo. */
   combinadoComoFoiDias: 7,
-  /** Tempo que a bolinha leva da última posição até a atual, a cada volta. */
   /** O gráfico do tempo, na História: quantas barras por tema, no máximo, e quanto dura a entrada delas. */
   colunasDoTempo: 12,
   /** Percentuais do relatório: abaixo destes mínimos, aparece só a contagem. */
   analise: { minimoTemas: 3, minimoRespostas: 10 },
   graficoDoTempoMs: 1600,
+  /** Pergunta para abrir juntos e cartão da semana. `semanasEmAberto`: até quando dá para completar o que só um fez. */
+  juntos: { letras: 300, semanasEmAberto: 1, contagemMaxima: 40 },
+  olharMinutos: 7,
+  /** A retrospectiva aparece depois destes dias de casal no app, no plano indicado. */
+  retrospectiva: { diasMinimos: 90, plano: 'completo' },
+  /** Tempo que a bolinha leva da última posição até a atual, a cada volta. */
   bolinhaMs: 1800,
   trio: { conviteHoras: 24, retomarDias: 7, pausaMinutos: 20 },
   seguranca: { respostasSemRisco: 2, diasEntre: 7 },
@@ -136,7 +141,7 @@ export const CONFIG_PADRAO = {
   anuncio: { ligado: false, empresa: '', texto: '', link: '' },
   /** Dias do plano do período grátis e limites dos avisos dele. */
   plano: { segundoTema: 3, fraseBoa: 5, relatorio: 8, terceiroTema: 10, balancoAntesDoFim: 1, hora: 18, /** Hora em que o relatório da semana entra sozinho, aos domingos. */ domingoHora: 18, semRespostaPara: 2 },
-  retencao: { conversaDias: 30, horarioMomentoDias: 90, percursoDias: 30, ritmoAbertoDias: 30, lembreteDias: 30, acessoDias: 183, denunciaDias: 183, aceiteAnos: 5, semUsoDias: 365, semRespostaDias: 90 },
+  retencao: { conversaDias: 30, horarioMomentoDias: 90, diaMomentoDias: 365, rascunhoDias: 30, percursoDias: 30, ritmoAbertoDias: 30, lembreteDias: 30, acessoDias: 183, denunciaDias: 183, aceiteAnos: 5, semUsoDias: 365, semRespostaDias: 90 },
 };
 
 export type Config = typeof CONFIG_PADRAO;

@@ -6,6 +6,8 @@ import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, suspenso } from '../core/casal';
 import { config } from '../core/config';
 import type { Estado, Gesto, Lembrete } from '../core/tipos';
+import { ANO } from '../content/juntos';
+import { textoDo } from '../core/juntos';
 import { inicioDoDia, mapaDaSemana, fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { porNoCalendario, temCalendario } from '../nativo/calendario';
@@ -81,7 +83,7 @@ export function Voce() {
       <T tipo="sub" style={{ marginTop: 12 }}>Meus dados</T>
       <Botao jeito="contorno" texto={copia ? 'Esconder meus dados' : 'Ver tudo o que guardei'} onPress={() => { if (!copia) sinc.baixar().then(setNoServidor); setCopia(!copia); }} />
       <T tipo="pequeno">O app anota neste aparelho por quais etapas você passou, sem código nem data. Isso não é enviado a ninguém.</T>
-      {copia ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, sonhos: p.desejos, guardados: p.guardados, momentos: p.momentos, lembretes: p.lembretes, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])), percurso: { toques: e.percurso[eu].toques, eventos: e.percurso[eu].eventos, ultima: e.percurso[eu].ultima }, etapas: Object.keys(e.contador?.[eu] ?? {}), noServidor: noServidor ?? undefined }, null, 1)}</T></Bloco> : null}
+      {copia ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, sonhos: p.desejos, guardados: p.guardados, momentos: p.momentos, meuAno: p.ano, olharDeFora: p.olhares, retratoParece: p.parece, contagens: p.contagens, juntos: e.casal.juntos.flatMap((x) => (x.partes[eu] ? [{ pergunta: textoDo(x), ...x.partes[eu] }] : [])), rascunhos: p.rascunhos, lembretes: p.lembretes, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])), percurso: { toques: e.percurso[eu].toques, eventos: e.percurso[eu].eventos, ultima: e.percurso[eu].ultima }, etapas: Object.keys(e.contador?.[eu] ?? {}), noServidor: noServidor ?? undefined }, null, 1)}</T></Bloco> : null}
       {copia ? <T tipo="pequeno">{COPIA_TELAS_DO_CASAL}</T> : null}
       <Confirmar
         botao="Apagar tudo"
@@ -160,6 +162,7 @@ export function Momentos() {
       <T tipo="pequeno">Ponto: o app não perguntou. Círculo vazio: sem resposta ou pulou, e isso não conta como nuvem.</T>
       <Botao jeito="texto" texto={semana ? 'Voltar para esta semana' : 'Ver a semana passada'} onPress={() => setSemana(semana ? 0 : 1)} />
       <QuandoAparecem />
+      {p.permissoes.momentos ? <Linha titulo={ANO.titulo} detalhe="Um quadradinho por dia, só para você" onPress={() => nav.navigate('MeuAno')} /> : null}
       <Campo rotulo="Anotação privada" valor={texto} mudar={setTexto} dica="Escrever só para mim" />
       <Botao jeito="contorno" texto="Guardar na minha história" desligado={!texto.trim()} onPress={() => {
         const s = agir((x, em) => {

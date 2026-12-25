@@ -16,6 +16,10 @@ import { Contestar } from './src/telas/contestar';
 import { Respostas, Separada, Tema } from './src/telas/tema';
 import { Bom, Balanco, Proximo } from './src/telas/plano';
 import { Ativar } from './src/telas/ativar';
+import { MeuAno } from './src/telas/ano';
+import { Cartao, Juntos } from './src/telas/juntos';
+import { Olhar } from './src/telas/olhar';
+import { Retrospectiva } from './src/telas/retrospectiva';
 import { Guardado } from './src/telas/relatorio';
 import { Creditos } from './src/telas/limite';
 import { TelaTrio } from './src/telas/trio';
@@ -70,6 +74,11 @@ function Navegacao() {
           <Pilha.Screen name="Bom" component={Bom} />
           <Pilha.Screen name="Balanco" component={Balanco} />
           <Pilha.Screen name="Ativar" component={Ativar} />
+          <Pilha.Screen name="Juntos" component={Juntos} />
+          <Pilha.Screen name="Cartao" component={Cartao} />
+          <Pilha.Screen name="Retrospectiva" component={Retrospectiva} />
+          <Pilha.Screen name="Olhar" component={Olhar} />
+          <Pilha.Screen name="MeuAno" component={MeuAno} />
           <Pilha.Screen name="Contatos" component={Contatos} />
         </Pilha.Navigator>
       </NavigationContainer>
