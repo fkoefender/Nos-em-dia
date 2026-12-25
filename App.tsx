@@ -55,7 +55,7 @@ function Navegacao() {
   const { p } = useLoja();
   const nav = useNavigationContainerRef<Rotas>();
   const [pronta, setPronta] = useState(false);
-  useEffect(() => (pronta && p.entrou ? ouvirRetrato((g) => nav.navigate('Grupo', { g })) : undefined), [pronta, p.entrou, nav]);
+  useEffect(() => (pronta && p.entrou ? ouvirRetrato((g) => nav.navigate('Grupo', { g }), () => nav.navigate('Bodas')) : undefined), [pronta, p.entrou, nav]);
   const { top } = useSafeAreaInsets();
   /** As perguntas avisam sozinhas quando começam: a abertura de um tema opcional não entra no registro. */
   const abriu = () => {

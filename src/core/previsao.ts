@@ -1,9 +1,11 @@
 import { GRUPOS } from '../content/grupos';
-import { visaoDoGrupo } from './casal';
+import { suspenso, visaoDoGrupo } from './casal';
+import { BODAS_NAO, bodasDoPar } from './casamento';
 import { config } from './config';
-import { retratoFechado } from './descobertas';
+import { retratoFechado, semFesta } from './descobertas';
 import { inicioDoDia } from './momentos';
-import type { Estado, Quem } from './tipos';
+import { DIA } from './seguranca';
+import { outra, type Estado, type Quem } from './tipos';
 
 /**
  * O lembrete "Veja a previsão do teuamor": há um retrato novo, com as respostas dos dois, que a pessoa ainda não abriu.
@@ -38,4 +40,13 @@ export function previsaoDoDia(e: Estado, q: Quem, dia: number, agora: number): {
   const r = querPrevisao(e, q) ? retratoParaVer(e, q, agora) : null;
   const em = r && horariosDaPrevisao(r.em).find((t) => inicioDoDia(t) === dia);
   return r && em ? { em, g: r.g } : null;
+}
+
+/** Um respondeu a data da união: o outro recebe até dois avisos para responder também, se não disse que não é o caso deles. */
+export function uniaoDoDia(e: Estado, q: Quem, dia: number, agora: number): number | null {
+  const c = e.casal.casamento;
+  const p = e.pessoas[q];
+  if (!e.casal.ativo || suspenso(e) || !c?.partes[outra(q)] || c.partes[q] || semFesta(e, q, agora)) return null;
+  if (p.avisosFechados?.some((x) => x === BODAS_NAO || x === bodasDoPar(c))) return null;
+  return horariosDaPrevisao(c.ate - config.casamento.guardarDias * DIA).find((t) => inicioDoDia(t) === dia) ?? null;
 }

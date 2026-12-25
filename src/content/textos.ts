@@ -569,7 +569,6 @@ export const SOL_E_NUVEM = {
   perguntaDe: (quando: string) => `Sua pergunta de ${quando}. Só você vê a resposta.`,
   legenda: 'Ponto: Perguntas desativadas. Círculo vazio: sem resposta ou pulou (não conta como nuvem).',
   calendario: 'Seu calendário',
-  verCalendario: 'Ver calendário',
   /** O percentual de cada dia é o do desenho que aparece nele. */
   comoLer: 'Cada dia mostra o que você marcou mais e a parte dele no dia. Toque para ver as marcas.',
   semHora: 'As horas deste dia já foram apagadas. Ficou só o resultado.',

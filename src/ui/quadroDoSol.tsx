@@ -27,7 +27,7 @@ export function SolContraNuvem({ sol, nuvem, f = 1 }: { sol: number; nuvem: numb
     <View accessible accessibilityLabel={[...lados.map(([nome, n, v]) => `${nome}: ${v}%, ${n} ${n === 1 ? 'marca' : 'marcas'}`), coracaoEmPalavras(parteSol / 100)].join('. ')} style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {lados.map(([nome, n, v, Arte]) => (
-          <View key={nome} style={{ flex: 1, gap: 2 }}>
+          <View key={nome} style={{ flex: 1, gap: 2, alignItems: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Arte t={42} />
               <T style={{ fontFamily: fonte.titulo, fontSize: 32, lineHeight: 38 }}>{Math.round(v * f)}%</T>
@@ -36,13 +36,13 @@ export function SolContraNuvem({ sol, nuvem, f = 1 }: { sol: number; nuvem: numb
           </View>
         ))}
       </View>
-      <View style={{ height: 88, marginTop: -20, justifyContent: 'flex-end' }}>
+      <View style={{ height: 44, marginVertical: -8, justifyContent: 'center' }}>
         <View style={{ height: 14, flexDirection: 'row', gap: 3, width: `${f * 100}%` }}>
           {lados.map(([nome, n, , , tom]) => (n ? <View key={nome} style={{ flex: n, borderRadius: 7, backgroundColor: tom }} /> : null))}
         </View>
         {/* O coração anda até onde o sol termina, sem sair da barra. */}
-        <View style={{ position: 'absolute', bottom: 0, left: `${Math.max(10, Math.min(90, parteSol * f))}%`, marginLeft: -36 }}>
-          <Coracao t={72} sol={0.5 + (parteSol / 100 - 0.5) * f} />
+        <View style={{ position: 'absolute', top: 0, left: `${Math.max(7, Math.min(93, parteSol * f))}%`, marginLeft: -23 }}>
+          <Coracao t={46} sol={0.5 + (parteSol / 100 - 0.5) * f} />
         </View>
       </View>
     </View>
@@ -69,7 +69,7 @@ function Escondido() {
     <View accessible accessibilityLabel={SOL_E_NUVEM.oculto} style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {([['Sol', Sol], ['Nuvem', Nuvem]] as const).map(([nome, Arte]) => (
-          <View key={nome} style={{ flex: 1, gap: 2 }}>
+          <View key={nome} style={{ flex: 1, gap: 2, alignItems: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Arte t={42} />
               <View style={{ height: 38, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -112,7 +112,6 @@ export function MeuSolENuvem() {
         {!aberto ? <Escondido /> : <SolContraNuvem sol={sol} nuvem={marcas.length - sol} f={f} />}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 }}>
           <Botao jeito="texto" style={{ paddingHorizontal: 0 }} texto="Ver minha semana" onPress={() => nav.navigate('SolNuvem', { parte: 'semana' })} />
-          <Botao jeito="texto" style={{ paddingHorizontal: 0 }} texto={SOL_E_NUVEM.verCalendario} onPress={() => nav.navigate('SolNuvem', { parte: 'semana', calendario: true })} />
           <Botao jeito="texto" sigiloso style={{ paddingHorizontal: 0 }} texto="Ajuda" onPress={() => nav.navigate('Contatos')} />
         </View>
       </Bloco>

@@ -249,6 +249,7 @@ function Inicio() {
         </View>
       )}
 
+      <AvisoDasBodas />
       {passo?.escolher ? <EscolherNoInicio n={passo.escolher} /> : null}
       <PodeFaltar />
       <CartaoConfigurar />
@@ -274,7 +275,6 @@ function Inicio() {
       ) : null}
 
       <AvisoDeCombinado />
-      <AvisoDasBodas />
       {pedidos.map((x) => (
         <CartaoPedido key={x.id} id={x.id} />
       ))}

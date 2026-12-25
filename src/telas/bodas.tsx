@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { BODAS, CARTOES_DO_ANO, diaPorExtenso, MESES, porExtenso } from '../content/bodas';
 import { suspenso } from '../core/casal';
-import { cartoesAbertos, CARTOES, diaEMes, DIAS_DO_MES, diasDosCartoes, lerDiaEMes, tentativasHoje, type Casamento } from '../core/casamento';
+import { BODAS_NAO as NAO, bodasDoPar, cartoesAbertos, CARTOES, diaEMes, DIAS_DO_MES, diasDosCartoes, lerDiaEMes, tentativasHoje, type Casamento } from '../core/casamento';
 import { config } from '../core/config';
 import { semFesta } from '../core/descobertas';
 import type { Estado, Pessoa, Quem } from '../core/tipos';
@@ -23,11 +23,16 @@ import { Fora } from './juntos';
 const nomeDoPar = (e: Estado, par: Quem) => e.pessoas[par].apelido || 'seu par';
 /** A chave de um aviso muda quando há algo novo, para o X fechar só o que a pessoa já viu. */
 const novidade = (n: number) => `bodas-${n}`;
-const NAO = 'bodas-nao';
 
 /** O dia e o mês em uma roda. O ano nunca é pedido. */
 function Marcar({ aoGuardar }: { aoGuardar: () => void }) {
-  const { eu, e, agora, fazer } = useLoja();
+  const nav = useNavigation();
+  const { eu, par, e, agora, agir, fazer } = useLoja();
+  /** Responder desfaz a recusa de antes, e recusar encerra os avisos sem o par saber. */
+  const recusar = (sim: boolean) => agir((x) => {
+    const y = x.pessoas[eu];
+    y.avisosFechados = [...(y.avisosFechados ?? []).filter((z) => z !== NAO), ...(sim ? [NAO] : [])].slice(-60);
+  });
   const minha = e.casal.casamento?.partes[eu];
   const [[mes, dia], setQuando] = useState<[number, number]>(() => (minha && minha !== 'guardada' ? lerDiaEMes(minha) : [new Date(agora).getMonth(), 15]));
   const dias = Array.from({ length: DIAS_DO_MES[mes] }, (_, i) => `${i + 1}`);
@@ -40,8 +45,24 @@ function Marcar({ aoGuardar }: { aoGuardar: () => void }) {
         { nome: 'Dia', itens: dias, i: certo - 1, mudar: (i) => setQuando([mes, i + 1]), largura: 1 },
         { nome: 'Mês', itens: MESES, i: mes, mudar: (i) => setQuando([i, dia]), volta: true, largura: 2 },
       ]} />
-      <Botao texto={BODAS.guardar} onPress={() => { fazer('dizerCasamento', { dia: diaEMes(mes, certo) }); aoGuardar(); }} />
+      <Botao texto={BODAS.guardar} onPress={() => { recusar(false); fazer('dizerCasamento', { dia: diaEMes(mes, certo) }); aoGuardar(); }} />
+      {!minha && e.casal.casamento?.partes[par] ? <Botao texto={BODAS.recusar} onPress={() => { recusar(true); nav.goBack(); }} /> : null}
     </Bloco>
+  );
+}
+
+/** Só na prévia: a notificação que chega ao par, e o toque nela. */
+function NotificacaoDaPrevia() {
+  const { e, par, agir } = useLoja();
+  const nome = nomeDoPar(e, par);
+  return (
+    <View style={{ gap: 8, marginTop: 8 }}>
+      <T tipo="pequeno">{BODAS.previa(nome)}</T>
+      <Toque accessibilityRole="button" accessibilityLabel={BODAS.previaAbrir(nome)} onPress={() => agir((x) => void (x.ativa = par))} style={({ pressed }) => ({ borderRadius: 18, padding: 14, gap: 2, backgroundColor: cor.tinta, opacity: pressed ? 0.8 : 1 })}>
+        <T tipo="pequeno" style={{ color: cor.linha }}>Nós em Dia</T>
+        <T tipo="forte" style={{ color: cor.branco }}>{BODAS.notificacao}</T>
+      </Toque>
+    </View>
   );
 }
 
@@ -127,15 +148,17 @@ export function Bodas() {
           </Bloco>
           {minha && !mudando ? (
             <Bloco fundo={cor.solClaro}>
-              <T tipo="forte">{BODAS.espera(nome)}</T>
+              <T tipo="forte">{BODAS.espera}</T>
               {minha === 'guardada' ? null : <T>{BODAS.marcou(porExtenso(minha))}</T>}
               {acabou ? null : <Botao jeito="contorno" texto={BODAS.mudar} onPress={() => setMudando(true)} />}
+              {config.previa ? <NotificacaoDaPrevia /> : null}
             </Bloco>
           ) : acabou ? <Bloco><T>{BODAS.amanha}</T></Bloco> : <Marcar aoGuardar={() => setMudando(false)} />}
         </>
       )}
-      <T tipo="pequeno">{BODAS.regras}</T>
-      <T tipo="pequeno">{BODAS.some}</T>
+      {/* Antes de bater, a página não conta qual é a surpresa. */}
+      {c?.data ? <T tipo="pequeno">{BODAS.regras}</T> : null}
+      <T tipo="pequeno">{c?.data ? BODAS.some : BODAS.antes}</T>
       {c?.data || minha ? (
         apagando ? (
           <Bloco fundo={cor.solClaro}>
@@ -157,8 +180,9 @@ function oQueAvisar(e: Estado, eu: Quem, par: Quem, p: Pessoa, agora: number): {
     return n ? { chave: novidade(n), titulo: BODAS.novo(n), texto: CARTOES_DO_ANO[n - 1].nome, botao: BODAS.ver } : undefined;
   }
   if (c?.partes[eu]) return undefined;
+  if (p.avisosFechados?.includes(NAO)) return undefined;
   if (c?.naoBateu) return { chave: `bodas-x${c.ate}`, titulo: BODAS.naoBateu, texto: BODAS.naoBateuComo, botao: BODAS.tentar };
-  if (c?.partes[par]) return { chave: `bodas-par${c.ate}`, titulo: BODAS.falta, texto: BODAS.faltaComo(nomeDoPar(e, par)), botao: BODAS.contar };
+  if (c?.partes[par]) return { chave: bodasDoPar(c), titulo: BODAS.falta, texto: BODAS.faltaComo(nomeDoPar(e, par)), botao: BODAS.contar };
   return p.avisosFechados?.some((x) => x.startsWith('bodas-')) ? undefined : { chave: NAO, titulo: BODAS.chamada, texto: BODAS.presente, botao: BODAS.sim };
 }
 export function AvisoDasBodas() {

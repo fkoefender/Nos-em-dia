@@ -75,8 +75,24 @@ describe('o primeiro ano dos recém-casados', () => {
     rodar(e, 'A', 'pausar', { valor: true }, HOJE);
     for (const q of ['A', 'B'] as const) expect(visaoPara(e, q, HOJE).casal.casamento).toBeUndefined();
   });
+  it('quem falta responder recebe até dois avisos, e nenhum se disse que não é o caso', () => {
+    const e = casal();
+    for (const q of ['A', 'B'] as const) { e.pessoas[q].logada = true; e.pessoas[q].avisos.ligados = true; }
+    dizerCasamento(e, 'A', '09-10', HOJE);
+    const avisos = (q: 'A' | 'B') => { A.atualizarAgenda(e, q, HOJE); return e.pessoas[q].agenda.filter((a) => a.tipo === 'uniao').map((a) => a.em); };
+    expect(avisos('A')).toEqual([]);
+    expect(avisos('B')).toEqual([new Date(2026, 11, 26, 12).getTime(), new Date(2026, 11, 28, 12).getTime()]);
+    e.pessoas.B.avisosFechados = ['bodas-nao'];
+    expect(avisos('B')).toEqual([]);
+    e.pessoas.B.avisosFechados = [];
+    dizerCasamento(e, 'B', '09-10', HOJE);
+    expect(avisos('B')).toEqual([]);
+  });
+  it('antes de bater, nenhum texto conta qual é a surpresa', () => {
+    expect([BODAS.chamada, BODAS.presente, BODAS.falta, BODAS.faltaComo('Teo'), BODAS.como, BODAS.espera, BODAS.antes, BODAS.linha, BODAS.notificacao, BODAS.naoBateuComo].join(' ')).not.toMatch(/cart(ão|ões)|bodas|por mês/i);
+  });
   it('os textos não cruzam a linha, não prometem prêmio e não falam em rastrear', () => {
-    const t = JSON.stringify([BODAS, CARTOES_DO_ANO, ...Array.from({ length: 13 }, (_, n) => [BODAS.abertos(n), BODAS.novo(n), BODAS.cartao(n, 'x')]), BODAS.espera('Teo'), BODAS.faltaComo('Teo'), BODAS.bateuEm(porExtenso('09-01'))]);
+    const t = JSON.stringify([BODAS, CARTOES_DO_ANO, ...Array.from({ length: 13 }, (_, n) => [BODAS.abertos(n), BODAS.novo(n), BODAS.cartao(n, 'x')]), BODAS.espera, BODAS.faltaComo('Teo'), BODAS.bateuEm(porExtenso('09-01'))]);
     expect(conferirLinha(t)).toEqual({ ok: true });
     expect(t).not.toMatch(/prêmio|promoç|sorte|rastre|anônim|agradeç|desculp/i);
     expect(CARTOES_DO_ANO).toHaveLength(CARTOES);

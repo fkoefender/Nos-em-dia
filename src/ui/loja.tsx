@@ -226,7 +226,8 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   const hoje = new Date().setHours(0, 0, 0, 0);
   const deJuntos = dono && e.pessoas[dono].avisos.juntos?.length ? [0, 1, 2, 3, 4, 5, 6].map((d) => avisoDoDia(e, dono, new Date(hoje).setDate(new Date(hoje).getDate() + d))?.junto ?? '').join() : '';
   const retrato = dono && e.pessoas[dono].avisos.ligados ? retratoParaVer(e, dono, Date.now() + e.relogio) : null;
-  const marca = `${doCombinado}|${deJuntos}|${retrato ? `${retrato.g} ${retrato.em}` : ''}`;
+  const uniao = dono && e.casal.casamento?.partes[outra(dono)] && !e.casal.casamento.partes[dono] ? e.casal.casamento.ate : '';
+  const marca = `${uniao}|${doCombinado}|${deJuntos}|${retrato ? `${retrato.g} ${retrato.em}` : ''}`;
   const agendado = useRef<string | null>(null);
   useEffect(() => {
     if (!dono || agendado.current === marca) return;

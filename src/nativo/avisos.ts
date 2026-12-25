@@ -5,6 +5,7 @@ import type { Estado, Quem, RespostaAviso } from '../core/tipos';
 import { outra } from '../core/tipos';
 import { perguntaDoAviso } from '../core/momentos';
 import { AVISOS_JUNTOS } from '../content/juntos';
+import { BODAS } from '../content/bodas';
 import { PREVISAO, TITULO_LEMBRETE } from '../content/textos';
 import { horariosDoLembrete, lembretesVisiveis } from '../core/acoes';
 
@@ -53,6 +54,8 @@ export async function agendar(e: Estado, q: Quem) {
               ? { title: AVISOS_JUNTOS.titulos[a.junto!], ...(a.junto === 'marcar' ? { categoryIdentifier: 'marcar', data: { vez: a.vez } } : {}) }
               : a.tipo === 'previsao'
                 ? { title: Platform.OS === 'android' ? PREVISAO.titulo : 'Você tem uma novidade no app', data: { retrato: a.g } }
+                : a.tipo === 'uniao'
+                  ? { title: BODAS.notificacao, data: { abrir: 'uniao' } }
                 : { title: 'Você tem uma pergunta para continuar', data: { abrir: 'pergunta' } },
       trigger: em(a.em, a.tipo === 'previsao' ? CANAL_RESERVADO : CANAL),
     });
@@ -81,11 +84,12 @@ export function ouvirRespostas(aoResponder: (enviadoEm: number, valor: RespostaA
   return () => sub.remove();
 }
 
-/** O toque no lembrete do retrato leva ao tema, também quando o app estava fechado. */
-export function ouvirRetrato(abrir: (g: number) => void) {
+/** O toque no lembrete do retrato leva ao tema, e o da data da união, à pergunta. Vale também quando o app estava fechado. */
+export function ouvirRetrato(abrir: (g: number) => void, abrirUniao: () => void) {
   const ver = (r: Notifications.NotificationResponse | null) => {
-    const g = r?.notification.request.content.data?.retrato;
-    if (typeof g === 'number') abrir(g);
+    const { retrato, abrir: tela } = r?.notification.request.content.data ?? {};
+    if (typeof retrato === 'number') abrir(retrato);
+    if (tela === 'uniao') abrirUniao();
   };
   const inicial = Notifications.getLastNotificationResponse();
   if (inicial) {

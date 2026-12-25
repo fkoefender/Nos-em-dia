@@ -9,7 +9,7 @@ import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso } from './toqu
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
 import { apagarRitmo, esquecerRitmo, ladoDoMeio, lerRitmo, pontos } from './niveis';
 import { guardarRelatorio, planoGratis } from './plano';
-import { previsaoDoDia } from './previsao';
+import { previsaoDoDia, uniaoDoDia } from './previsao';
 import { avisoDoDia, limparJuntos, retirarParte } from './juntos';
 import { resumirDias } from './ano';
 import { juntosDeExemplo } from './exemplo';
@@ -704,6 +704,11 @@ export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
     const novo = previsaoDoDia(e, q, dia, agora);
     if (novo && ocupados.length < p.avisos.porDia) {
       if (novo.em > agora) p.agenda.push({ em: novo.em, tipo: 'previsao', porque: 'sorteio', g: novo.g });
+      ocupados.push(config.previsao.hora);
+    }
+    const uniao = uniaoDoDia(e, q, dia, agora);
+    if (uniao && uniao > agora && ocupados.length < p.avisos.porDia) {
+      p.agenda.push({ em: uniao, tipo: 'uniao', porque: 'sorteio' });
       ocupados.push(config.previsao.hora);
     }
     const etapa = plano?.etapas.find((x) => !x.feita && x.em >= hoje && x.em <= dia && !agendadas.has(x.id)); // dia cheio: sai no seguinte

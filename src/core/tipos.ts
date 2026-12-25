@@ -106,7 +106,7 @@ export type Pessoa = {
   rascunhos?: Record<string, { em: number; valor: unknown }>;
   lembretes: Lembrete[];
   /** Notificações já marcadas no aparelho e ainda sem resposta. */
-  agenda: { em: number; tipo: 'momento' | 'pergunta' | 'plano' | 'junto' | 'previsao'; /** O tema do retrato novo. */ g?: number; porque: 'sorteio' | 'ia'; momento?: string; /** Qual aviso de "Um tempo para vocês", e de que semana. */ junto?: AvisoJunto; vez?: number; /** Horário do primeiro envio, quando a pergunta foi adiada. */ adiadaDe?: number }[];
+  agenda: { em: number; tipo: 'momento' | 'pergunta' | 'plano' | 'junto' | 'previsao' | 'uniao'; /** O tema do retrato novo. */ g?: number; porque: 'sorteio' | 'ia'; momento?: string; /** Qual aviso de "Um tempo para vocês", e de que semana. */ junto?: AvisoJunto; vez?: number; /** Horário do primeiro envio, quando a pergunta foi adiada. */ adiadaDe?: number }[];
   /** `conferido`: última vez que a pessoa disse, no app, se quer receber menos ou continuar. */
   avisos: { /** Lembrete de retrato novo. Vem ligado com as notificações. */ previsao?: boolean; /** Avisos de "Um tempo para vocês", que a pessoa liga à parte. */ juntos?: Junto['tipo'][]; ligados: boolean; desde?: number; porDia: number; rotina: MomentoRotina[]; conferido?: number; /** Texto da notificação: da lista ou escrito pela pessoa. Fica no aparelho e nunca vai para IA, servidor ou estatística. */ pergunta?: string };
   /** Próximo passo que a própria pessoa escolheu no fim da sessão. */

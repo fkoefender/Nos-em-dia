@@ -88,3 +88,7 @@ export function casamentoPara(c: Casal, q: Quem): Casamento | undefined {
   const par = outra(q);
   return { ...x, partes: { ...x.partes, ...(x.partes[par] ? { [par]: 'guardada' } : {}) }, vezes: x.vezes?.[q] && { [q]: x.vezes[q] } };
 }
+
+/** As chaves dos avisos que a pessoa fecha no Início. */
+export const BODAS_NAO = 'bodas-nao';
+export const bodasDoPar = (c: Casamento) => `bodas-par${c.ate}`;

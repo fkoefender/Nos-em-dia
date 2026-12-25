@@ -237,6 +237,8 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
         <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, maxHeight: '88%', backgroundColor: cor.fundo, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
           <ScrollView contentContainerStyle={{ width: '100%', maxWidth: LARGURA, alignSelf: 'center', padding: 20, paddingBottom: 24 + margem.bottom, gap: 10 }}>
             <T tipo="titulo">Atalhos da prévia</T>
+            <Botao texto="Fazer o cadastro do zero" onPress={() => { trocarTudo(A.estadoInicial()); setAberto(false); ir('Entrada'); }} />
+            <T tipo="pequeno">Cadastre a primeira pessoa. Depois, toque em Trocar para cadastrar a segunda.</T>
             <T>Nada disso existe no app final. As respostas são inventadas e ficam só neste aparelho.</T>
             <T tipo="forte">Preencher o próximo tema pelos dois, com resultado:</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -265,7 +267,6 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
             </View>
             <Botao jeito="contorno" texto="Testar as formas de pagar" onPress={testarPagar} />
             <Botao jeito="contorno" texto="Abrir o casal de exemplo" onPress={() => { trocarTudo(A.casalDeExemplo(Date.now())); setAberto(false); ir('Casa'); }} />
-            <Botao jeito="contorno" texto="Recomeçar do zero" onPress={() => { trocarTudo(A.estadoInicial()); setAberto(false); ir('Entrada'); }} />
             <Botao jeito="texto" texto="Fechar" onPress={() => setAberto(false)} />
           </ScrollView>
         </View>
