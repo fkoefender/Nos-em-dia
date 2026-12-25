@@ -2,7 +2,7 @@ import { config } from './config';
 import { diasDesde, tomDosDias } from './dias';
 import { diasDeHistorico, precisaAssinar, planoDoCasal } from './assinatura';
 import { DIA } from './seguranca';
-import { atualizacaoPara, medidasDe, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from './casal';
+import { atualizacaoPara, medidasDe, NOME_NIVEL, nosDiasGratis, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from './casal';
 import { podeResponder } from './gratis';
 import { combinados } from './descobertas';
 import { GRUPOS, grupo, TEMAS } from '../content/grupos';
@@ -67,7 +67,7 @@ export function compararCom(e: Estado, em: number, agora: number): Comparado[] {
 export function datasParaComparar(e: Estado, agora: number): number[] {
   if (!e.casal.ativo || suspenso(e) || precisaAssinar(e, agora)) return [];
   const datas = e.casal.relatorios.filter((r) => agora - r > DIA / 2).sort((a, b) => b - a);
-  if (planoDoCasal(e, agora)?.plano === 'essencial') return datas.slice(0, 1);
+  if (planoDoCasal(e, agora)?.plano === 'essencial' && !nosDiasGratis(e, agora)) return datas.slice(0, 1);
   const janela = agora - diasDeHistorico(e, agora) * DIA;
   const primeiro = Math.max(janela, Math.min(...e.casal.historico.map((h) => h.em)));
   const visiveis = datas.filter((d) => d >= janela);

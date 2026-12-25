@@ -59,13 +59,16 @@ export function escolherTemas(e: Estado, q: Quem, temas: number[], agora: number
 
 /**
  * `aberto`: dá para responder. `escolher`: está entre os livres e ainda cabe. `ver`: já tem respostas ou nível, que continuam na tela,
- * mas responder de novo pede um plano. `plano`: só abre com um plano.
+ * mas responder de novo pede um plano. `par`: está livre, e quem ainda escolhe é o par. `plano`: só abre com um plano.
  */
-export type Acesso = 'aberto' | 'escolher' | 'ver' | 'plano';
+export type Acesso = 'aberto' | 'escolher' | 'par' | 'ver' | 'plano';
+/** Quantos temas ainda cabem na escolha do par, depois de a pessoa ter feito a dela. */
+export const faltaDoPar = (e: Estado, q: Quem) => (faltaEscolher(e, q) ? 0 : Math.max(0, config.gratis.temas - temasDoGratis(e, q).length));
 export function acessoAo(e: Estado, q: Quem, g: number, agora: number): Acesso {
   if (!noGratis(e, agora) || temasDoGratis(e, q).includes(g) || rodadaAberta(e.pessoas[q].grupos[g])) return 'aberto';
   if (rodadaPronta(e.pessoas[q].grupos[g]) || e.casal.niveis[g]) return 'ver';
-  return config.gratis.livres.includes(g) && faltaEscolher(e, q) ? 'escolher' : 'plano';
+  if (!config.gratis.livres.includes(g)) return 'plano';
+  return faltaEscolher(e, q) ? 'escolher' : faltaDoPar(e, q) ? 'par' : 'plano';
 }
 export const podeResponder = (e: Estado, q: Quem, g: number, agora: number) => temaLiberado(e, g) && acessoAo(e, q, g, agora) === 'aberto';
 

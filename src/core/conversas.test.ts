@@ -40,6 +40,17 @@ describe('limite das conversas com IA', () => {
     const vez = podeConversar(e, 'A', 'separada', T0 + 3 * DIA);
     expect(vez).toEqual({ pode: false, motivo: 'total', quando: Date.UTC(2026, 1, 10, 12) });
   });
+  it('assinar nos dias grátis nunca diminui as conversas', () => {
+    const e = casal();
+    e.casal.comecou = T0;
+    e.pessoas.A.semanaExtra = { dias: 7 };
+    assinar(e, 'A', 'essencial', 'mes', T0);
+    inteira(e, 'c1', T0);
+    inteira(e, 'c2', T0 + 6 * HORA);
+    expect(podeConversar(e, 'A', 'separada', T0 + 6 * DIA).pode).toBe(false);
+    expect(podeConversar(e, 'A', 'separada', T0 + 7 * DIA).pode).toBe(true);
+    expect(podeConversar(e, 'A', 'separada', T0 + 15 * DIA).pode).toBe(false);
+  });
   it('no período grátis, valem 2 a cada 7 dias; depois dele, falta um plano', () => {
     const e = casal();
     const inicio = e.casal.relatorios[0];
@@ -136,6 +147,7 @@ describe('relatórios do plano', () => {
       const e = casal();
       assinar(e, 'A', plano, 'mes', T0);
       e.casal.relatorios = [T0];
+      e.casal.comecou = T0 - 30 * DIA;
       for (let i = 1; i <= extras; i++) {
         expect(podeRelatorio(e, T0 + i * HORA).pode).toBe(true);
         e.casal.relatorios.push(T0 + i * HORA);

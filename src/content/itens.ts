@@ -111,7 +111,7 @@ export const GRADE = {
   todos: 'Tudo o que você marcou já vem no Grátis.',
   vem: 'No Grátis',
   comeco: (dias: number) => `Só nos ${dias} primeiros dias do Grátis`,
-  comecoComo: (dias: number) => `Os ${dias} dias contam do primeiro retrato do casal.`,
+  comecoComo: (dias: number) => `Os ${dias} dias contam do primeiro tema que os dois terminarem.`,
   fora: 'Só com um plano',
   nada: 'Você não marcou nada, e tudo bem.',
   sim: 'Vem no plano',

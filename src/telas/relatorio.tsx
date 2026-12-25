@@ -17,7 +17,7 @@ import { contar, semFesta } from '../core/descobertas';
 import { inicioDoDia } from '../core/momentos';
 import { proximoDeDomingo } from '../core/plano';
 import { chamadaDoTema, medirCasal, medirPessoa, type Medicao, type TemaMedido } from '../core/medicao';
-import { acessoAo, noGratis, podeResponder } from '../core/gratis';
+import { acessoAo, faltaDoPar, noGratis, podeResponder } from '../core/gratis';
 import { lerCurso } from '../core/rascunhos';
 import { fotoDoCasal, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, type OQueMudou } from '../core/relatorio';
 import { cartoesDoRelatorio, destaquesMeus, type Cartao } from '../core/cartoes';
@@ -152,7 +152,7 @@ function useProximoPasso() {
   return (g: number): { texto: string; ir: () => void } => {
     if (rodadaPronta(p.grupos[g]) && !rodadaPronta(p.grupos[g])!.pulada) return { texto: 'Ver minhas respostas', ir: () => nav.navigate('Respostas', { g }) };
     const acesso = acessoAo(e, eu, g, agora);
-    if (acesso !== 'aberto') return { texto: acesso === 'escolher' ? ESCOLHER.este : FECHADO.curto, ir: () => nav.navigate('Grupo', { g }) };
+    if (acesso !== 'aberto') return { texto: acesso === 'escolher' ? ESCOLHER.este : acesso === 'par' ? ESCOLHER.doPar(faltaDoPar(e, eu)) : FECHADO.curto, ir: () => nav.navigate('Grupo', { g }) };
     if (!A.temaLiberado(e, g)) return { texto: 'Conhecer este tema', ir: () => nav.navigate('Grupo', { g }) };
     return { texto: rodadaAberta(p.grupos[g]) ? 'Voltar de onde parei' : 'Responder agora', ir: () => nav.navigate('Perguntas', { g }) };
   };

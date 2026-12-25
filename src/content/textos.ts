@@ -3,7 +3,7 @@ import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
 /** O nome da IA. Não diz sozinho que é uma IA: por isso "a IA do app" vem junto onde ele aparece pela primeira vez. Fica só aqui. */
 export const NOME_IA = 'Duanima';
-export const VERSAO_ACEITE = '2026-12-25.2';
+export const VERSAO_ACEITE = '2026-12-25.3';
 
 export const ACEITE = {
   titulo: 'O retrato é de vocês. A última palavra também.',
@@ -26,7 +26,17 @@ export const PERMISSOES = {
 export const COPIA_TELAS_DO_CASAL = 'Toques nas telas do casal, se houver, podem ser pedidos ao encarregado. O mesmo vale para a última tela aberta.';
 export const PERMISSAO_CASAL = 'Aceito que meu par veja os níveis do casal. Entendo que, por sermos só dois, ele ou ela pode supor algo sobre mim.';
 
-export const PERMISSAO_CHECAGEM = 'Aceito responder a 5 perguntas sobre a minha segurança. O app usa as respostas na hora e não as guarda.';
+/** Diz o que fica de verdade, a pedido (25/12/2026). Nunca explica o que cada resposta causa: quem lê por cima do ombro não pode descobrir nada. */
+export const PERMISSAO_CHECAGEM = 'Aceito responder a 5 perguntas sobre a minha segurança. O app não guarda o que eu marquei em cada uma. Ele guarda, com proteção, a data e se alguma resposta pediu cuidado. O servidor recebe só essa segunda parte, sem a data, e a prova deste aceite.';
+export const CHECAGEM_PROTEGE = {
+  titulo: 'Este espaço protege você',
+  linhas: [
+    'Seu par não vê estas respostas nem o que ficou guardado delas.',
+    'Elas não entram no retrato, na História nem no PDF dos seus dados.',
+    'O app não avisa ninguém por conta própria. Quem decide se liga ou conta é você.',
+    'Se você precisar agora, ligue 190. Para conversar sobre violência, ligue 180, de graça, a qualquer hora.',
+  ],
+};
 export const AJUDA_LIMITE = 'Ninguém acompanha as conversas em tempo real, e o app não chama a polícia nem o socorro. Em perigo, ligue 190.';
 export const PERMISSAO_INTIMIDADE = 'Aceito responder sobre a minha vida íntima. Aceito também que meu par responda sobre a nossa relação, inclusive a vida íntima, e que o app use essas respostas para mostrar os níveis do casal. Posso retirar isso quando quiser.';
 /** Exigência da Apple (5.1.2) e da LGPD: dizer quem recebe, para quê e por quanto tempo. */
@@ -47,7 +57,7 @@ export const SEMANA_CONVITE = {
   juntos: 'Façam juntos, em casa ou pelo WhatsApp, cada um no próprio celular. Se seu par já tiver baixado o app, fica mais fácil.',
   acabou: (dias: number) => `O tempo acabou. O convite continua valendo, e vocês têm ${dias} dias grátis.`,
   ate: (data: string) => `O período grátis agora vai até ${data}.`,
-  semData: 'Eles contam a partir do primeiro retrato de vocês, junto com os outros dias grátis.',
+  semData: 'Eles começam a contar quando os dois terminarem o primeiro tema, junto com os outros dias grátis.',
   ganharam: (dias: number) => `Vocês ganharam mais ${dias} dias grátis.`,
   mensagem: 'Comecei a usar o Nós em Dia, um app com perguntas para casais. Se quiser conhecer, o link é este:',
 };
@@ -59,6 +69,34 @@ export const CONECTAR = {
   oQue: 'Um vê o apelido do outro e, se os dois permitirem depois, os níveis do casal. As respostas de cada um não aparecem para o outro.',
   recusar: (dias: number) => `Você pode recusar e usar o app só para você. Leia com calma: os ${dias} dias grátis não mudam.`,
 };
+
+/**
+ * As duas escolhas de quem pode perder o celular (decisão do produto, 25/12/2026): o e-mail garante a volta; sem ele, nada fica ligado a um e-mail
+ * e a pessoa assume o risco. As duas têm o mesmo peso. Sem e-mail não é "nada gravado": o que forma os níveis vai ao servidor depois da conexão.
+ */
+export const LOGIN = {
+  titulo: 'Se você perder o celular',
+  curto: 'Escolher como guardar suas respostas',
+  semEmail: 'Você escolheu seguir sem e-mail',
+  pergunta: 'Como você prefere seguir? Dá para mudar depois, na aba Você.',
+  com: {
+    nome: 'Cadastrar meu e-mail',
+    linhas: [
+      'Se você perder ou trocar de celular, entra com o mesmo e-mail e continua de onde parou.',
+      'O e-mail fica guardado longe das suas respostas. Seu par não vê nem recebe nada.',
+      'Também é o que libera as notificações.',
+    ],
+  },
+  sem: {
+    nome: 'Seguir sem e-mail',
+    linhas: [
+      'Nenhum e-mail fica gravado. Suas respostas ficam neste celular.',
+      'Depois que você e seu par se conectarem, o que forma os níveis de vocês vai também para o servidor, com um código no lugar do nome.',
+      'Se você perder ou trocar de celular, ou apagar o app, perde tudo. Ninguém consegue recuperar, nem a nossa equipe.',
+    ],
+    aceito: 'Entendi que posso perder tudo e quero seguir sem e-mail',
+  },
+} as const;
 
 export const PROTECAO = [
   ['Seu login fica de um lado, suas respostas do outro.', 'Entre os dois existe só um código aleatório, guardado com chave própria.'],
@@ -415,7 +453,7 @@ export const CREDITOS = {
 
 /** Aviso aprovado (24/12/2026): aparece antes da primeira pergunta e durante a espera. */
 /** Igual para os dois, para ninguém descobrir quem falta. */
-export const PODE_FALTAR = 'O resultado do casal ainda não apareceu. Pode faltar uma resposta de um de vocês, em um tema ou em Ajuda.';
+export const PODE_FALTAR = 'O resultado do casal ainda não apareceu. Pode faltar uma resposta de um de vocês, em um tema ou nas cinco perguntas de cada um.';
 /** Só dentro de Ajuda e igual para todos. Não diz a regra da volta, para não indicar o que o par respondeu. */
 /** Igual para todos, qualquer que seja a resposta: não diz se há algo fora do ar. */
 export const AJUDA_DE_NOVO = 'Se o resultado do casal não voltar, responda de novo daqui a uma semana.';

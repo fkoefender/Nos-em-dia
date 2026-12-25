@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { CONECTAR, CONVERSA, ESPERA, PERMISSAO_CASAL, SEMANA_CONVITE, SO_ANDROID } from '../content/textos';
+import { CONECTAR, CONVERSA, ESPERA, LOGIN, PERMISSAO_CASAL, SEMANA_CONVITE, SO_ANDROID } from '../content/textos';
+import { ESPERANDO } from '../content/chegada';
 import { PRESENTE } from '../content/pagar';
 import * as A from '../core/acoes';
 import * as S from '../core/assinatura';
@@ -12,42 +13,52 @@ import { contarEtapa } from '../core/contador';
 import { umaVez } from '../core/toques';
 import { DIA } from '../core/seguranca';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
-import { Celebracao, Descoberta, Encontro } from '../ui/prazer';
+import { Celebracao, Encontro } from '../ui/prazer';
 import { sortear, marcarVisto, semFesta } from '../core/descobertas';
 import { colar, copiar, extrairCodigo } from '../nativo/copiar';
 import { compartilhar } from '../nativo/compartilhar';
 import { SEM_REDE, useLoja } from '../ui/loja';
+import { Passos } from '../ui/passos';
 import type { Rotas } from '../ui/rotas';
 import { porExtenso } from '../ui/tempo';
 import { cor } from '../ui/tema';
+import { useProximo } from './escolher';
 
 export function Login() {
   const nav = useNavigation();
   const { inicio, volta } = useRoute<RouteProp<Rotas, 'Login'>>().params ?? {};
   const { eu, e, agir } = useLoja();
+  const [qual, setQual] = useState<'com' | 'sem' | null>(null);
+  const [ciente, setCiente] = useState(false);
   const depois = () => volta ? nav.goBack() : (inicio && A.faltaNaConexao(e, eu) ? nav.navigate('Convite') : nav.navigate('Casa'));
+  const seguir = () => {
+    agir((x, em) => {
+      if (qual === 'com') { x.pessoas[eu].logada = true; delete x.pessoas[eu].semEmail; } else x.pessoas[eu].semEmail = em;
+    });
+    depois();
+  };
+  const F = LOGIN;
   return (
     <Tela
       voltar
       rodape={
-        <>
-          <Botao
-            texto={config.previa ? 'Simular a entrada' : 'Entrar com e-mail'}
-            onPress={() => {
-              agir((x) => (x.pessoas[eu].logada = true));
-              depois();
-            }}
-          />
-          <Botao jeito="texto" texto="Agora não" onPress={depois} />
-        </>
+        <Botao
+          texto={qual === 'com' ? (config.previa ? 'Simular o cadastro' : F.com.nome) : qual === 'sem' ? F.sem.nome : 'Escolha uma das duas'}
+          desligado={!qual || (qual === 'sem' && !ciente)}
+          onPress={seguir}
+        />
       }
     >
-      <T tipo="titulo">Guardar minha história</T>
-      <Descoberta o="login" />
-      <T>Entre para salvar suas respostas e continuar depois. Com o login você também recebe notificações e usa outro aparelho.</T>
-      <T>Até seu par aceitar o convite, suas respostas ficam só neste aparelho. A cópia de segurança é opcional, e só você tem a chave: sem ela, ninguém recupera a cópia.</T>
-      <T>Sem login, tudo funciona neste aparelho, mas se perde se o app for removido.</T>
-      {config.previa ? <Bloco fundo={cor.solClaro}><T>Na prévia, a entrada é simulada e nenhum e-mail é pedido.</T></Bloco> : null}
+      <T tipo="titulo">{F.titulo}</T>
+      <T>{F.pergunta}</T>
+      {(['com', 'sem'] as const).map((k) => (
+        <Bloco key={k} fundo={qual === k ? cor.ceuClaro : undefined}>
+          <Escolha marcado={qual === k} texto={F[k].nome} onPress={() => setQual(k)} />
+          {F[k].linhas.map((t) => <T key={t}>{t}</T>)}
+          {k === 'sem' && qual === 'sem' ? <Escolha quadrado marcado={ciente} texto={F.sem.aceito} onPress={() => setCiente(!ciente)} /> : null}
+        </Bloco>
+      ))}
+      {config.previa ? <T tipo="pequeno">Na prévia, o cadastro é simulado e nenhum e-mail é pedido.</T> : null}
     </Tela>
   );
 }
@@ -102,6 +113,7 @@ export function Convite() {
   const [aceita, setAceita] = useState(false);
   const [mensagem, setMensagem] = useState(SEMANA_CONVITE.mensagem);
   const [enviado, setEnviado] = useState('');
+  const [mudando, setMudando] = useState(false);
   const { casal } = e;
   const conv = casal.convite;
   const meu = conv?.de === eu ? conv : undefined;
@@ -144,15 +156,24 @@ export function Convite() {
       </Tela>
     );
   }
+  if (casal.conectou[par] && casal.confirmou[eu] && !(usoAberto && A.conferirUso(e, eu, Date.now() + e.relogio))) {
+    return (
+      <Tela voltar={sair} titulo="Conexão">
+        <View style={{ alignItems: 'center' }}><Circulos visao={{ situacao: 'a_confirmar' }} largura={220} /></View>
+        <T tipo="grande">{ESPERANDO.titulo2(nomePar)}</T>
+        <T>{ESPERANDO.textoConectado}</T>
+        <Passos feitos={3} lista={ESPERANDO.passos} />
+        <EnquantoIsso inicio={inicio} sair={sair} />
+      </Tela>
+    );
+  }
   if (casal.conectou[eu]) {
     return (
       <Tela voltar={sair} titulo="Conexão">
         <Circulos visao={{ situacao: 'comecar' }} largura={220} />
         <T tipo="titulo">{casal.conectou[par] ? `Você e ${nomePar} estão conectados` : `Falta ${nomePar} confirmar que é você`}</T>
         {usoAberto && A.conferirUso(e, eu, Date.now() + e.relogio) ? <CartaoUso /> : null}
-        {casal.confirmou[eu] ? (
-          <T>O retrato do casal aparece quando os dois permitirem e responderem.</T>
-        ) : casal.conectou[par] ? (
+        {casal.conectou[par] ? (
           <>
             <T>Falta uma permissão, que é sua e pode esperar.</T>
             <Escolha quadrado marcado={aceita} texto={PERMISSAO_CASAL} onPress={() => setAceita(!aceita)} />
@@ -186,24 +207,8 @@ export function Convite() {
   };
   const { segundos, dias } = config.convite.semana;
   const oferta = A.ofereceSemana(e, eu);
-  return (
-    <Tela voltar={sair} titulo="Convidar seu par">
-      {meu && !vencido ? (
-        <>
-          <T tipo="titulo">Convite enviado</T>
-          <Contagem />
-        </>
-      ) : (
-        <>
-          <T tipo="titulo">Convide seu par</T>
-          <T>{oferta ? `${SEMANA_CONVITE.chamada} ` : ''}{SEMANA_CONVITE.vontade}</T>
-          {oferta ? <Bloco fundo={cor.solClaro}>
-            <T>{SEMANA_CONVITE.antes(porExtenso(segundos), diasGratis(e))}</T>
-            <T>Se der tempo, vocês dois ganham mais {dias} dias.</T>
-            <T>{SEMANA_CONVITE.juntos}</T>
-          </Bloco> : null}
-        </>
-      )}
+  const escrever = (
+    <>
       <T tipo="forte">Como seu par chama você?</T>
       <Campo rotulo="Seu apelido" valor={apelido} mudar={setApelido} dica="Um apelido, sem sobrenome" linhas={1} maximo={20} />
       <T tipo="forte">Mensagem que vai com o link</T>
@@ -219,30 +224,66 @@ export function Convite() {
       />
       {presente ? <T tipo="pequeno">Vai junto: {PRESENTE.noConvite}</T> : null}
       <T>{SO_ANDROID}</T>
-      <Botao texto={meu && !vencido ? 'Copiar de novo' : 'Copiar link'} desligado={!apelido.trim()} onPress={() => void copiarLink()} />
-      {presente || S.planoDoCasal(e, agora) ? null : <Botao jeito="texto" texto={PRESENTE.chamada} onPress={() => nav.navigate('Planos', { presente: true })} />}
-      {enviado ? <T tipo="forte">{enviado}</T> : null}
-      {meu && !vencido ? (
-        <>
-          <Bloco fundo={cor.ceuClaro}>
-            <T>Se o link não conectar, seu par pode digitar este código no app:</T>
-            <T tipo="titulo" style={{ letterSpacing: 6 }}>{meu.codigo}</T>
-            <T tipo="pequeno">Vale {config.convite.dias} dias e serve uma vez. A conexão só acontece com o sim do seu par.</T>
-          </Bloco>
-          {config.previa ? <T tipo="pequeno">Na prévia o link não abre. Para seguir, toque em Trocar, no alto, e entre como a outra pessoa.</T> : null}
+    </>
+  );
+  const dar = presente || S.planoDoCasal(e, agora) ? null : <Botao jeito="texto" texto={PRESENTE.chamada} onPress={() => nav.navigate('Planos', { presente: true })} />;
+  if (meu && !vencido) {
+    return (
+      <Tela voltar={sair} titulo="Seu convite">
+        <View style={{ alignItems: 'center' }}><Circulos visao={{ situacao: 'a_confirmar' }} largura={200} /></View>
+        <T tipo="grande">{ESPERANDO.titulo}</T>
+        <Contagem />
+        <T>{ESPERANDO.textoCopiado}</T>
+        {enviado ? <T tipo="forte">{enviado}</T> : null}
+        <Passos feitos={1} lista={ESPERANDO.passos} />
+        <EnquantoIsso inicio={inicio} sair={sair} />
+        <T tipo="sub" style={{ marginTop: 10 }}>{ESPERANDO.deNovo}</T>
+        <Bloco>
+          <T>Seu par também pode digitar este código no app:</T>
+          <T tipo="titulo" style={{ letterSpacing: 6 }}>{meu.codigo}</T>
+          <T tipo="pequeno">Vale {config.convite.dias} dias e serve uma vez. A conexão só acontece com o sim do seu par.</T>
+          <Botao jeito="contorno" texto="Copiar de novo" desligado={!apelido.trim()} onPress={() => void copiarLink()} />
           <Botao jeito="contorno" texto="Enviar por outro app" onPress={() => compartilhar(texto(meu.codigo)).then((t) => { setEnviado(t); if (t) enviou(); }, () => setEnviado('Não deu para abrir o envio. Tente de novo.'))} />
-          <Botao jeito="texto" texto="Cancelar o convite" onPress={() => { fazer('cancelarConvite'); setEnviado(''); }} />
-        </>
-      ) : null}
-      {meu && !vencido ? (
-        <Botao jeito="contorno" texto={inicio ? 'Continuar' : 'Continuar sem esperar'} onPress={sair} />
-      ) : (
-        <>
-          <Botao jeito="contorno" texto="Agora não" onPress={sair} />
-          <Botao jeito="texto" texto="Recebi um convite" onPress={() => nav.navigate('Conectar')} />
-        </>
-      )}
+          <Botao jeito="texto" texto={ESPERANDO.mudar} onPress={() => setMudando(!mudando)} />
+          {mudando ? escrever : null}
+        </Bloco>
+        {dar}
+        <Botao jeito="texto" texto="Cancelar o convite" onPress={() => { fazer('cancelarConvite'); setEnviado(''); }} />
+        {config.previa ? <T tipo="pequeno">Na prévia o link não abre. Para seguir, toque em Trocar, no alto, e entre como a outra pessoa.</T> : null}
+      </Tela>
+    );
+  }
+  return (
+    <Tela voltar={sair} titulo="Convidar seu par">
+      <T tipo="titulo">Convide seu par</T>
+      <T>{oferta ? `${SEMANA_CONVITE.chamada} ` : ''}{SEMANA_CONVITE.vontade}</T>
+      {oferta ? <Bloco fundo={cor.solClaro}>
+        <T>{SEMANA_CONVITE.antes(porExtenso(segundos), diasGratis(e))}</T>
+        <T>Se der tempo, vocês dois ganham mais {dias} dias.</T>
+        <T>{SEMANA_CONVITE.juntos}</T>
+      </Bloco> : null}
+      {escrever}
+      <Botao texto="Copiar link" desligado={!apelido.trim()} onPress={() => void copiarLink()} />
+      {dar}
+      {enviado ? <T tipo="forte">{enviado}</T> : null}
+      <Botao jeito="contorno" texto="Agora não" onPress={sair} />
+      <Botao jeito="texto" texto="Recebi um convite" onPress={() => nav.navigate('Conectar')} />
     </Tela>
+  );
+}
+
+/** O que já dá para fazer sozinho enquanto o par não chega. Na criação da conta, o caminho segue pelo botão de continuar. */
+function EnquantoIsso({ inicio, sair }: { inicio?: boolean; sair: () => void }) {
+  const nav = useNavigation();
+  const proximo = useProximo();
+  if (inicio) return <Botao texto="Continuar" onPress={sair} />;
+  return (
+    <Bloco fundo={cor.solClaro}>
+      <T tipo="sub">{ESPERANDO.enquanto}</T>
+      {proximo ? <Botao texto={proximo.g ? ESPERANDO.responder : ESPERANDO.escolher} onPress={proximo.ir} /> : null}
+      <Botao jeito="contorno" texto={ESPERANDO.escrever} onPress={() => nav.navigate('SolNuvem', { parte: 'escritos' })} />
+      <Botao jeito="texto" texto={ESPERANDO.inicio} onPress={() => nav.navigate('Casa')} />
+    </Bloco>
   );
 }
 

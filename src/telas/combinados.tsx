@@ -90,7 +90,7 @@ export function AvisoDeCombinado() {
 export function CartaoPedido({ id }: { id: string }) {
   const { e, eu, p, agir, fazer } = useLoja();
   const [outra, setOutra] = useState<string | null>(() => lerRascunho<string>(p, `proposta-${id}`) ?? null);
-  useRascunho<string>(outra?.trim() ? outra : null, (v) => agir((y, em) => guardarRascunho(y, eu, `proposta-${id}`, v, em)));
+  const limpar = useRascunho<string>(outra?.trim() ? outra : null, (v) => agir((y, em) => guardarRascunho(y, eu, `proposta-${id}`, v, em)));
   const x = e.casal.pedidos.find((y) => y.id === id)!;
   const nome = e.pessoas[eu === 'A' ? 'B' : 'A'].apelido;
   const r = (v: 'aceito' | 'recusado' | 'outra_proposta', t?: string) => fazer('responderPedido', { id, r: v, proposta: t });
@@ -103,15 +103,15 @@ export function CartaoPedido({ id }: { id: string }) {
         <>
           {x.tipo === 'tarefa' ? <T>{PEDIDO.recebeu}</T> : null}
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Botao style={{ flex: 1 }} texto={x.tipo === 'lembrete' ? 'Quero estar presente' : 'Aceitar'} onPress={() => r('aceito')} />
-            <Botao style={{ flex: 1 }} jeito="contorno" texto={x.tipo === 'lembrete' ? 'Agora não' : 'Recusar'} onPress={() => r('recusado')} />
+            <Botao style={{ flex: 1 }} texto={x.tipo === 'lembrete' ? 'Quero estar presente' : 'Aceitar'} onPress={() => { limpar(); r('aceito'); }} />
+            <Botao style={{ flex: 1 }} jeito="contorno" texto={x.tipo === 'lembrete' ? 'Agora não' : 'Recusar'} onPress={() => { limpar(); r('recusado'); }} />
           </View>
           {x.situacao === 'enviado' ? <Botao jeito="texto" texto="Propor outra coisa" onPress={() => setOutra('')} /> : null}
         </>
       ) : (
         <>
           <Campo rotulo="Sua proposta" valor={outra} mudar={setOutra} linhas={2} />
-          <Botao texto="Enviar proposta" desligado={!outra.trim()} onPress={() => { r('outra_proposta', outra); setOutra(null); }} />
+          <Botao texto="Enviar proposta" desligado={!outra.trim()} onPress={() => { limpar(); r('outra_proposta', outra); setOutra(null); }} />
         </>
       )}
     </Bloco>
@@ -174,7 +174,7 @@ function Criar({ fechar }: { fechar: (enviou: boolean) => void }) {
   const { e, eu, par, p, agir, fazer } = useLoja();
   const [texto, setTexto] = useState(() => lerRascunho<string>(p, CHAVE) ?? '');
   const [conferindo, setConferindo] = useState(false);
-  useRascunho<string>(texto.trim() ? texto : null, (v) => agir((y, em) => guardarRascunho(y, eu, CHAVE, v, em)));
+  const limpar = useRascunho<string>(texto.trim() ? texto : null, (v) => agir((y, em) => guardarRascunho(y, eu, CHAVE, v, em)));
   const nome = e.pessoas[par].apelido || 'Seu par';
   const limpo = A.limparTexto(e, eu, texto);
   const conferir = () => {
@@ -185,7 +185,7 @@ function Criar({ fechar }: { fechar: (enviou: boolean) => void }) {
   };
   if (conferindo) {
     return (
-      <Tela voltar={() => setConferindo(false)} ajuda titulo={COMBINADOS.criar} rodape={<Botao texto={`Enviar para ${nome}`} onPress={() => { fazer('pedir', { id: A.novoId(), texto: limpo, tipo: 'tarefa' }); setTexto(''); fechar(true); }} />}>
+      <Tela voltar={() => setConferindo(false)} ajuda titulo={COMBINADOS.criar} rodape={<Botao texto={`Enviar para ${nome}`} onPress={() => { fazer('pedir', { id: A.novoId(), texto: limpo, tipo: 'tarefa' }); limpar(); setTexto(''); fechar(true); }} />}>
         <T tipo="titulo">{JUNTOS.pergunta.confere(nome)}</T>
         <Bloco fundo={cor.solClaro}><T tipo="sub">“{limpo}”</T></Bloco>
         <T>{PEDIDO.escrever(nome)}</T>

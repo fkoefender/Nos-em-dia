@@ -1,4 +1,4 @@
-import { grupo } from '../content/grupos';
+import { GRUPOS, grupo } from '../content/grupos';
 import { config } from './config';
 import { diasDesde, haDias, tomDosDias, type Tom } from './dias';
 import { alinhamento, aoAcaso, calcular, confianca, emComum, juntas, ladoDoMeio, lerRevisao, nota, pontos, destravar } from './niveis';
@@ -70,6 +70,7 @@ export function recalcular(e: Estado, g: number, agora: number): void {
   const [ga, gb] = QUEM.map((q) => e.pessoas[q].grupos[g]);
   const [ra, rb] = [rodadaPronta(ga), rodadaPronta(gb)];
   if (!ga || !gb || !ra || !rb) return;
+  comecarGratis(e, agora);
   const anterior = e.casal.niveis[g];
   // "Falta confirmar" promete o nível quando os dois terminarem, então ele não espera outra novidade.
   const revistos = !!ra.revisadoEm && !!rb.revisadoEm;
@@ -110,7 +111,31 @@ export function suspenso(e: Estado): boolean {
   return !!e.casal.indisponivel || e.casal.pausas.length > 0 || QUEM.some((q) => emRisco(e.pessoas[q]) || e.pessoas[q].checagemPendente);
 }
 
-/** Contam do primeiro relatório do casal. */
+/**
+ * Os dias grátis contam de quando os dois terminam o primeiro tema (decisão do produto, 25/12/2026), sem depender do nível nem de um toque.
+ * Enquanto falta a checagem de um dos dois, nada começa: a data diria ao outro o que falta.
+ */
+export function comecarGratis(e: Estado, agora: number) {
+  if (e.casal.comecou !== undefined || !e.casal.ativo || !checagensFeitas(e)) return;
+  if (!GRUPOS.some((g) => QUEM.every((q) => { const r = rodadaPronta(e.pessoas[q].grupos[g.id]); return r && !r.pulada; }))) return;
+  e.casal.comecou = agora;
+  for (const q of QUEM) comecarPlano(e.pessoas[q]);
+}
+/** Guarda quantos temas a pessoa já tinha, para os primeiros dias contarem só os novos. */
+export const comecarPlano = (p: Pessoa) => void (p.plano ??= { feitas: [], semResposta: 0, temasNoInicio: Math.max(1, GRUPOS.filter((g) => !g.opcional && rodadaPronta(p.grupos[g.id])).length) });
+
+/** Os casais de antes desta regra não têm a data guardada: vale o primeiro nível ou retrato deles. */
+export function inicioDoGratis(e: Estado): number | null {
+  const em = e.casal.comecou ?? Math.min(...e.casal.historico.map((h) => h.em), ...e.casal.relatorios);
+  return Number.isFinite(em) ? em : null;
+}
+export const fimDoGratis = (e: Estado): number | null => {
+  const de = inicioDoGratis(e);
+  return de === null ? null : de + diasGratis(e) * DIA;
+};
+/** Antes de o primeiro tema ficar pronto, os dias ainda não contam. */
+export const nosDiasGratis = (e: Estado, agora: number) => agora < (fimDoGratis(e) ?? Infinity);
+
 export const diasGratis = (e: Estado) => config.assinatura.diasGratis + Math.max(0, ...QUEM.map((q) => e.pessoas[q].semanaExtra?.dias ?? 0));
 
 export const checagensFeitas = (e: Estado) => QUEM.every((q) => e.pessoas[q].checagens.length > 0);

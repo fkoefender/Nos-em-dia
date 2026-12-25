@@ -37,6 +37,7 @@ import { Planos } from './src/telas/planos';
 import { Conectar, Convite, Login } from './src/telas/vinculo';
 import { Preenchi } from './src/telas/preenchi';
 import { SolNuvem } from './src/telas/solNuvem';
+import { Trava } from './src/telas/trava';
 import { Ajustes, Lembretes, Momentos } from './src/telas/voce';
 import { ProvedorLoja, useLoja } from './src/ui/loja';
 import { Abrindo } from './src/ui/naoabriu';
@@ -129,7 +130,7 @@ export default function App() {
     <SafeAreaProvider>
       <SemTelaBranca>
         <ProvedorLoja>
-          <Navegacao />
+          <Trava><Navegacao /></Trava>
         </ProvedorLoja>
       </SemTelaBranca>
     </SafeAreaProvider>

@@ -137,7 +137,7 @@ function Rodada({ x, atras, pronto }: { x: Junto; atras: { current: (() => void)
   const cartas = cartasDe(x);
   const [marcas, setMarcas] = useState<number[]>(() => lerRascunho<number[]>(p, chave) ?? []);
   const i = Math.min(marcas.length, cartas.length - 1);
-  useRascunho<number[]>(marcas.length && marcas.length < cartas.length ? marcas : null, (v) => agir((y, em) => guardarRascunho(y, eu, chave, v, em)));
+  const limpar = useRascunho<number[]>(marcas.length && marcas.length < cartas.length ? marcas : null, (v) => agir((y, em) => guardarRascunho(y, eu, chave, v, em)));
   const voltar = () => setMarcas(marcas.slice(0, -1));
   atras.current = marcas.length ? voltar : null;
   const marcar = (n: number) => {
@@ -145,6 +145,7 @@ function Rodada({ x, atras, pronto }: { x: Junto; atras: { current: (() => void)
     setMarcas(novas);
     if (novas.length < cartas.length) return;
     atras.current = null;
+    limpar();
     pronto(novas);
   };
   return (

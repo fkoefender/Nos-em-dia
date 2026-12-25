@@ -2,14 +2,14 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, pergunta, RETOMADA } from '../content/grupos';
-import { ESCOLHER } from '../content/gratis';
+import { ESCOLHER, FECHADO } from '../content/gratis';
 import { PARECE } from '../content/juntos';
 import { CHAT, CONVERSA, ESPERA, FALTA_CONFIRMAR, DUANIMA, MAIS_PRECISO, NOME_IA, PEDIDO, PERMISSAO_INTIMIDADE, PORQUE, PRAZO, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { atualizacaoPara, cincoNovas, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
 import { conversaAberta, podeConversar } from '../core/conversas';
-import { acessoAo, podeResponder } from '../core/gratis';
+import { acessoAo, faltaDoPar, podeResponder } from '../core/gratis';
 import { aoAcaso } from '../core/niveis';
 import { disseNao, guardarCurso, lerCurso } from '../core/rascunhos';
 import { ladoDe, perguntasDaTrava, quantas } from '../core/retomada';
@@ -115,12 +115,12 @@ export function Tema() {
     </>
   );
   // Um tema que ainda não é do casal mostra só do que trata e como abre.
-  if (acesso === 'plano' || acesso === 'escolher') {
+  if (acesso === 'plano' || acesso === 'escolher' || acesso === 'par') {
     return (
       <Tela voltar titulo={G.nome}>
         <T tipo="grande">{G.nome}</T>
         <T>{G.sobre}</T>
-        {acesso === 'plano' ? <TemaFechado g={g} /> : <><T tipo="pequeno">{ESCOLHER.como}</T><Botao texto={ESCOLHER.este} onPress={() => nav.navigate('Escolher', { g })} /></>}
+        {acesso === 'plano' ? <TemaFechado g={g} /> : acesso === 'par' ? <><T>{ESCOLHER.doParComo(faltaDoPar(e, eu))}</T><Botao jeito="contorno" texto={FECHADO.botao} onPress={() => nav.navigate('Planos')} /></> : <><T tipo="pequeno">{ESCOLHER.como}</T><Botao texto={ESCOLHER.este} onPress={() => nav.navigate('Escolher', { g })} /></>}
       </Tela>
     );
   }

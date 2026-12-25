@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DIVIDIDO, PAGAR, PRESENTE } from '../content/pagar';
 import * as A from './acoes';
-import { assinar, planoDoCasal, precisaAssinar } from './assinatura';
+import { assinar, diasDeHistorico, manterPlano, planoDoCasal, precisaAssinar, trocaPara, trocarPlano } from './assinatura';
 import { config } from './config';
+import { acessoAo } from './gratis';
 import { conferirLinha } from './linha';
 import { comecoDoPresente, darPresente, desistirDaParte, fimDoPresente, maisMeses, parteDe, pagarParte, pararDividido, responderPresente, situacaoDividido, situacaoPresente } from './pagar';
 import { DIA } from './seguranca';
@@ -12,7 +13,7 @@ const T0 = new Date(2027, 0, 31, 15, 0).getTime();
 /** Conectados, com os dias grátis já terminados e sem plano. */
 function casal() {
   const e = A.casalDeExemplo(T0 - 60 * DIA);
-  e.casal.relatorios = [T0 - 40 * DIA];
+  e.casal.comecou = T0 - 40 * DIA;
   return e;
 }
 
@@ -83,11 +84,33 @@ describe('as formas de pagar', () => {
   });
   it('o presente espera o fim dos dias grátis e do plano que já existe', () => {
     const e = casal();
-    e.casal.relatorios = [T0];
+    e.casal.comecou = T0;
     darPresente(e, 'B', 'juntos', 'ano', T0, T0 + 30 * DIA);
     responderPresente(e, 'A', true, T0);
     expect(situacaoPresente(e, T0)).toBe('vai_comecar');
     expect(comecoDoPresente(e)).toBe(T0 + 30 * DIA);
+  });
+  it('aceito nos dias grátis, o presente abre os temas na hora e só gasta o tempo depois deles', () => {
+    const e = casal();
+    e.casal.comecou = T0 - DIA;
+    expect(acessoAo(e, 'A', 6, T0)).toBe('plano');
+    darPresente(e, 'A', 'essencial', 'ano', T0);
+    expect(acessoAo(e, 'A', 6, T0)).toBe('plano');
+    responderPresente(e, 'B', true, T0);
+    for (const q of ['A', 'B'] as const) expect(acessoAo(e, q, 6, T0)).toBe('aberto');
+    expect(comecoDoPresente(e)).toBe(T0 + 6 * DIA);
+    expect(fimDoPresente(e)).toBe(maisMeses(T0 + 6 * DIA, 12));
+    // Nada diminui: o gráfico continua com os dias do começo até eles acabarem.
+    expect(diasDeHistorico(e, T0)).toBe(60);
+    expect(diasDeHistorico(e, T0 + 6 * DIA)).toBe(15);
+  });
+  it('aceito antes do primeiro tema dos dois, abre os temas e ainda não tem data para acabar', () => {
+    const e = casal();
+    Object.assign(e.casal, { comecou: undefined, historico: [], relatorios: [] });
+    darPresente(e, 'A', 'juntos', 'mes', T0);
+    responderPresente(e, 'B', true, T0);
+    expect(situacaoPresente(e, T0)).toBe('valendo');
+    expect(planoDoCasal(e, T0 + 90 * DIA)).toMatchObject({ plano: 'juntos', fim: null });
   });
   it('um que assina tudo tira do caminho a divisão que não abriu', () => {
     const e = casal();
@@ -95,6 +118,40 @@ describe('as formas de pagar', () => {
     assinar(e, 'B', 'essencial', 'mes', T0);
     expect(e.casal.dividido).toBeUndefined();
     expect(planoDoCasal(e, T0)!.de).toBe('B');
+  });
+  it('subir de plano em até 7 dias só completa o valor, e a data não muda', () => {
+    const e = casal();
+    assinar(e, 'A', 'essencial', 'mes', T0);
+    expect(trocaPara(e, 'B', 'juntos', 'mes', T0)).toBeNull();
+    expect(trocaPara(e, 'A', 'juntos', 'mes', T0 + 7 * DIA - 1)).toEqual({ como: 'completa', paga: 15, fim: maisMeses(T0, 1) });
+    expect(trocaPara(e, 'A', 'essencial', 'ano', T0)).toMatchObject({ como: 'completa', paga: 171 });
+    expect(trocarPlano(e, 'A', 'juntos', 'mes', T0 + 2 * DIA)).toBe(true);
+    expect(e.pessoas.A.assinatura).toEqual({ plano: 'juntos', ciclo: 'mes', em: T0 });
+    // Os 7 dias contam da assinatura, e uma troca não abre outros 7.
+    expect(trocaPara(e, 'A', 'completo', 'mes', T0 + 8 * DIA)!.como).toBe('proporcional');
+  });
+  it('depois dos 7 dias, subir cobra só a diferença dos dias que faltam', () => {
+    const e = casal();
+    const em = new Date(2027, 3, 1, 12).getTime();
+    assinar(e, 'A', 'essencial', 'mes', em);
+    expect(trocaPara(e, 'A', 'juntos', 'mes', em + 15 * DIA)).toEqual({ como: 'proporcional', paga: 7.5, fim: maisMeses(em, 1) });
+    expect(trocaPara(e, 'A', 'juntos', 'mes', maisMeses(em, 1) + 1)).toMatchObject({ paga: 15 });
+  });
+  it('descer de plano espera o mês pago acabar, não devolve nada e pode ser desfeito', () => {
+    const e = casal();
+    assinar(e, 'A', 'completo', 'mes', T0);
+    const fim = maisMeses(T0, 1);
+    expect(trocarPlano(e, 'A', 'essencial', 'mes', T0 + DIA)).toBe(true);
+    expect(planoDoCasal(e, fim - 1)!.plano).toBe('completo');
+    expect(planoDoCasal(e, fim)).toMatchObject({ plano: 'essencial', em: fim, de: 'A' });
+    // O celular do par faz a mesma conta.
+    expect(visaoPara(e, 'B', T0 + DIA).par.assinatura!.depois).toEqual({ plano: 'essencial', em: fim });
+    manterPlano(e, 'A');
+    expect(planoDoCasal(e, fim)!.plano).toBe('completo');
+    const anual = casal();
+    assinar(anual, 'A', 'juntos', 'ano', T0);
+    expect(trocaPara(anual, 'A', 'essencial', 'ano', T0)!.como).toBe('espera');
+    expect(trocarPlano(anual, 'A', 'essencial', 'ano', T0)).toBe(false);
   });
   it('os textos não cruzam a linha, não dizem metade do preço e não expõem o par', () => {
     const t = (x: unknown): string[] => (typeof x === 'string' ? [x] : typeof x === 'function' ? [x('Juntos', 'um mês') as string] : Object.values(x as object).flatMap(t));

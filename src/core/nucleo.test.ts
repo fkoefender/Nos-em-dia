@@ -9,7 +9,7 @@ import { DESCOBERTAS } from '../content/descobertas';
 import * as A from './acoes';
 import { agradecer, esquecerRelato, lembrancas, marcarVisto, semFesta, sortear } from './descobertas';
 import { anuncioAtual } from './anuncio';
-import { diasGratis, NAO_DISPONIVEL, recalcular, rotuloPara, visaoDoGrupo } from './casal';
+import { diasGratis, inicioDoGratis, NAO_DISPONIVEL, nosDiasGratis, recalcular, rotuloPara, visaoDoGrupo } from './casal';
 import { CONFIG_PADRAO, aplicarConfig, config } from './config';
 import { conferirLinha } from './linha';
 import { inicioDaSemana, conversaSobreAvisos, inicioDoDia, mapaDaSemana, padroes, perguntaDoAviso, planejarDia, rotinaComRespostas, rotinaPadrao } from './momentos';
@@ -625,7 +625,29 @@ describe('plano do período grátis', () => {
     Object.assign(e.pessoas.A.avisos, { ligados: true, desde: AGORA });
     return e;
   };
-  it('conta do primeiro relatório e espera quem se atrasa', () => {
+  it('começa quando os dois terminam o primeiro tema, sem depender do retrato', () => {
+    const e = casal();
+    responderTudo(e, 'A', 1, dez(3));
+    expect(planoGratis(e, 'A', AGORA)).toBeNull();
+    expect(nosDiasGratis(e, AGORA + 90 * DIA)).toBe(true);
+    responderTudo(e, 'B', 1, dez(3));
+    expect(e.casal.relatorios).toEqual([]);
+    expect(inicioDoGratis(e)).toBe(AGORA);
+    expect(planoGratis(e, 'A', AGORA)).toMatchObject({ dia: 1, total: 7 });
+    expect(nosDiasGratis(e, AGORA + 7 * DIA)).toBe(false);
+    // Outro tema, ou apagar o que foi respondido, não muda a data.
+    AMBOS.forEach((q) => responderTudo(e, q, 2, dez(3)));
+    expect(inicioDoGratis(e)).toBe(AGORA);
+  });
+  it('não começa enquanto falta a checagem de um dos dois, para a data não contar isso ao par', () => {
+    const e = casal();
+    e.pessoas.B.checagens = [];
+    AMBOS.forEach((q) => responderTudo(e, q, 1, dez(3)));
+    expect(e.casal.comecou).toBeUndefined();
+    A.salvarChecagem(e, 'B', [], AGORA + DIA);
+    expect(e.casal.comecou).toBe(AGORA + DIA);
+  });
+  it('conta do primeiro tema dos dois e espera quem se atrasa', () => {
     const e = pronto();
     expect(planoGratis(e, 'A', AGORA)).toMatchObject({ dia: 1, total: 7, atual: undefined });
     expect(planoGratis(e, 'A', AGORA)!.etapas.map((x) => x.id)).toEqual(['tema2', 'bom', 'balanco']);

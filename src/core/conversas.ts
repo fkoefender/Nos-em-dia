@@ -1,5 +1,5 @@
 import { planoDoCasal, planos } from './assinatura';
-import { diasGratis } from './casal';
+import { fimDoGratis, nosDiasGratis } from './casal';
 import { config } from './config';
 import { DIA } from './seguranca';
 import type { Conversa, Creditos, Estado, Pessoa, Quem } from './tipos';
@@ -47,22 +47,24 @@ export function podeConversar(e: Estado, q: Quem, tipo: TipoConversa, agora: num
   const contam = todas.filter((c) => !c.credito && conta(c, agora));
   const campo = tipo === 'separada' ? 'separadas' : 'aTres';
   const plano = planoDoCasal(e, agora);
-  const primeiro = e.casal.relatorios[0];
-  const fimGratis = primeiro === undefined ? Infinity : primeiro + diasGratis(e) * DIA;
+  const fimGratis = fimDoGratis(e) ?? Infinity;
   if (config.assinatura.ligada && !plano && agora >= fimGratis) return { pode: false, motivo: 'plano' };
 
   // Quem saiu cedo não gasta o total, mas as 5 horas correm. Quando o app encerra, não correm.
   const ultima = Math.max(0, ...todas.filter((c) => c.por !== 'app').map((c) => c.em));
   const intervalo = ultima + config.assinatura.intervaloHoras * HORA;
   let total = 0;
+  // Nos dias grátis, quem já tem plano fica com o que for maior: assinar ou ganhar um presente nunca diminui as conversas.
   if (plano) {
     const mes = mesDoPlano(plano.em, agora);
     if (contam.filter((c) => c.em >= mes.desde).length >= planos().find((x) => x.id === plano.plano)![campo]) total = mes.ate;
-  } else {
+  }
+  if (!plano || (total && agora < fimGratis)) {
     const janela = config.conversas.gratis.aCadaDias * DIA;
     const recentes = contam.filter((c) => agora - c.em < janela).sort((a, b) => b.em - a.em);
     const n = config.conversas.gratis[campo];
-    if (recentes.length >= n) total = recentes[n - 1].em + janela;
+    const livre = recentes.length >= n ? recentes[n - 1].em + janela : 0;
+    total = plano ? Math.min(total, livre) : livre;
   }
   const quando = Math.max(intervalo, total);
   if (quando <= agora) return { pode: true };
@@ -146,9 +148,9 @@ export function comprarCreditos(p: Pessoa, quantidade: number, id: string, agora
 /** Um por semana em qualquer plano, mais os extras do mês. No período grátis, pedir antes é livre. */
 export function podeRelatorio(e: Estado, agora: number): Vez {
   const plano = planoDoCasal(e, agora);
-  const primeiro = e.casal.relatorios[0];
-  if (!config.assinatura.ligada || primeiro === undefined) return { pode: true };
-  if (!plano) return agora < primeiro + diasGratis(e) * DIA ? { pode: true } : { pode: false, motivo: 'plano' };
+  // O primeiro retrato é grátis, mesmo que o casal só peça depois.
+  if (!config.assinatura.ligada || !e.casal.relatorios.length || nosDiasGratis(e, agora)) return { pode: true };
+  if (!plano) return { pode: false, motivo: 'plano' };
   const mes = mesDoPlano(plano.em, agora);
   let semanal = -Infinity;
   let extras = 0;

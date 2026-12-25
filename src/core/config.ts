@@ -116,13 +116,17 @@ export const CONFIG_PADRAO = {
   quando: { dias: 90, minimoParaMostrar: 6, minimoPorLado: 6, minimoSemanas: 3, parte: 0.65, diferenca: 0.3, firmeza: 3, frases: 2 },
   /** A ordem em que o app sugere os temas a quem tem todos. */
   ordemDosTemas: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+  /** Com a trava ligada, depois de quantos segundos fora o app pede o desbloqueio de novo. */
+  travaSegundos: 30,
   /** Decisão do produto (25/12/2026): sem plano, o casal faz 4 temas. Cada um escolhe metade, entre os livres. Os livres são uma sugestão, fácil de trocar aqui. */
   gratis: { temas: 4, livres: [1, 2, 3, 5, 8, 10, 11, 13] },
-  /** Decisão do produto (24/12/2026): 7 dias grátis desde o primeiro relatório, que vão a 14 com a semana do convite. */
+  /** Decisão do produto (24/12/2026): 7 dias grátis, que vão a 14 com a semana do convite. Contam do primeiro tema que os dois terminam (25/12/2026). */
+  /** `trocaDias`: até quando, depois de assinar, quem sobe de plano só completa o valor. */
   assinatura: {
     /** Na prévia a compra é simulada. Sem `previa`, assinar fica desligado até existirem os produtos nas lojas. */
     ligada: true,
     diasGratis: 7,
+    trocaDias: 7,
     /** Valores e quantidades por casal; `separadas` vale para cada pessoa. */
     planos: [
       { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 190.9, separadas: 2, aTres: 2, relatoriosExtras: 0, historicoDias: 15, jogo: 8, perguntas: 2, combinam: false },

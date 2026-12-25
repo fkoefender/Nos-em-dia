@@ -185,13 +185,19 @@ function oQueAvisar(e: Estado, eu: Quem, par: Quem, p: Pessoa, agora: number): {
   if (c?.partes[par]) return { chave: bodasDoPar(c), titulo: BODAS.falta, texto: BODAS.faltaComo(nomeDoPar(e, par)), botao: BODAS.contar };
   return p.avisosFechados?.some((x) => x.startsWith('bodas-')) ? undefined : { chave: NAO, titulo: BODAS.chamada, texto: BODAS.presente, botao: BODAS.sim };
 }
+/** Há algo do primeiro ano para mostrar agora? */
+export function temAvisoDasBodas(e: Estado, eu: Quem, agora: number) {
+  if (!conectados(e.casal) || suspenso(e) || semFesta(e, eu, agora)) return false;
+  const p = e.pessoas[eu];
+  const x = oQueAvisar(e, eu, eu === 'A' ? 'B' : 'A', p, agora);
+  return !!x && !p.avisosFechados?.includes(x.chave);
+}
 export function AvisoDasBodas() {
   const nav = useNavigation();
   const { e, eu, par, p, agora } = useLoja();
-  const { fechou, fechar } = useFechados();
-  if (!conectados(e.casal) || suspenso(e) || semFesta(e, eu, agora)) return null;
-  const x = oQueAvisar(e, eu, par, p, agora);
-  if (!x || fechou(x.chave)) return null;
+  const { fechar } = useFechados();
+  const x = temAvisoDasBodas(e, eu, agora) && oQueAvisar(e, eu, par, p, agora);
+  if (!x) return null;
   return (
     <Aviso fundo={cor.ceuClaro} titulo={x.titulo} fechar={() => fechar(x.chave)}>
       <T>{x.texto}</T>

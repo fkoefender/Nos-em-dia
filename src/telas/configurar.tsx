@@ -10,13 +10,15 @@ import { marcadosEm, mesesDaRetrospectiva, planosDoItem, quandoAparece, TODOS_OS
 import { diasDaPergunta, type ComData } from '../core/juntos';
 import { ajustarRotina, perguntaDoAviso } from '../core/momentos';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
-import type { ItemId, MomentoRotina } from '../core/tipos';
+import type { ItemId, MomentoRotina, Pessoa } from '../core/tipos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { fixarWidget, podeFixar } from '../nativo/widget';
 import { Bloco, Botao, Caixa, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Icone } from '../ui/icones';
 import { useLoja } from '../ui/loja';
 import { useRascunho } from '../ui/rascunho';
+import { TRAVA } from '../content/trava';
+import { EscolhasDaTrava } from './trava';
 import type { Rotas } from '../ui/rotas';
 import { horaCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
@@ -195,6 +197,12 @@ export function Configurar() {
       </Bloco>
 
       <Bloco fundo={cor.branco}>
+        <T tipo="sub">{TRAVA.titulo}</T>
+        <T>{TRAVA.texto}</T>
+        <EscolhasDaTrava />
+      </Bloco>
+
+      <Bloco fundo={cor.branco}>
         <T tipo="sub">Movimento e vibração</T>
         <Escolha quadrado marcado={efeitos} texto="Animações na tela e vibração leve ao tocar" onPress={() => setEfeitos(!efeitos)} />
       </Bloco>
@@ -246,10 +254,11 @@ function Passo({ sinal, rotulo, desligado, onPress }: { sinal: 'mais' | 'menos';
 }
 
 /** Para quem saiu antes de passar pela caixa. Some depois de configurar ou de "Agora não". */
+export const faltaConfigurar = (p: Pessoa) => !p.configurou && !p.permissoes.momentos;
 export function CartaoConfigurar() {
   const nav = useNavigation();
   const { p, eu, agir } = useLoja();
-  if (p.configurou || p.permissoes.momentos) return null;
+  if (!faltaConfigurar(p)) return null;
   return (
     <Bloco fundo={cor.solClaro}>
       <T tipo="sub">{CONFIGURAR.titulo}</T>

@@ -21,6 +21,8 @@ export const ESCOLHER = {
   chamada: (n: number) => `Escolher ${quantos(n)}`,
   este: 'Escolher este tema',
   livre: 'Livre para escolher',
+  doPar: (n: number) => `Falta seu par escolher ${n}`,
+  doParComo: (n: number) => `Este tema é um dos livres. Falta seu par escolher ${n}. Se for este, ele abre para os dois.`,
   /** No Início, embaixo de "Os 15 temas". */
   noInicio: (n: number, total: number) => (n ? `No grátis, vocês fazem ${total}. Você ainda escolhe ${n}.` : `No grátis, vocês fazem ${total}. Os outros abrem com um plano.`),
   emUmaLinha: `No grátis, são ${temas} temas, um por vez.`,

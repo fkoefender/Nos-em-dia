@@ -3,15 +3,16 @@ import { BackHandler, Linking, Platform, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { ESPERANDO } from '../content/chegada';
 import { ESCOLHER, FECHADO } from '../content/gratis';
 import { GRUPOS, grupo, porNome } from '../content/grupos';
 import * as A from '../core/acoes';
-import { atualizacaoPara, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { atualizacaoPara, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, nosDiasGratis, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { conversaSobreAvisos, perguntaAberta } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
-import { acessoAo, iguaisNoGratis, noGratis, osDoisEscolheram, podeTrocar } from '../core/gratis';
+import { acessoAo, faltaDoPar, iguaisNoGratis, noGratis, osDoisEscolheram, podeTrocar } from '../core/gratis';
 import { planoGratis, relatorioDeDomingo } from '../core/plano';
 import { temaParaRefazer } from '../core/relatorio';
 import { retratoFechado, semFesta } from '../core/descobertas';
@@ -29,13 +30,13 @@ import { dataCurta, diaMes, periodo, quandoFoi } from '../ui/tempo';
 import { cor, LARGURA, tomPrazo } from '../ui/tema';
 import { useProximo } from './escolher';
 import { PodeFaltar } from './perguntas';
-import { CartaoConfigurar } from './configurar';
+import { CartaoConfigurar, faltaConfigurar } from './configurar';
 import { CartaoPlano } from './plano';
 import { CartaoAnual } from './planos';
 import { AvisosDoPlano } from './pagar';
 import { CartaoUso } from './vinculo';
 import { AvisoDeCombinado, CartaoPedido, pedidosParaMim } from './combinados';
-import { AvisoDasBodas } from './bodas';
+import { AvisoDasBodas, temAvisoDasBodas } from './bodas';
 import { UmTempo } from './juntos';
 import { Historia } from './historia';
 import { Relatorio } from './relatorio';
@@ -204,6 +205,11 @@ function Inicio() {
   const { fechou, fechar } = useFechados();
   const chaveTrio = `t${trio?.em}${trio?.aceito}`;
   const nuvens = A.muitasNuvens(p);
+  // Até terminar o primeiro tema, no máximo dois cartões por vez, do que é preciso fazer para o que pode esperar.
+  const primeiro = !GRUPOS.some((g) => rodadaPronta(p.grupos[g.id]));
+  const ganhou = !!p.semanaExtra && !p.semanaExtra.vista && gratis && nosDiasGratis(e, agora);
+  const fila = [A.conferirUso(e, eu, agora) && 'uso', passo?.escolher && 'escolher', proximo && 'proximo', temAvisoDasBodas(e, eu, agora) && 'bodas', ganhou && 'semana', faltaConfigurar(p) && 'configurar'].filter(Boolean);
+  const cabe = (x: string) => !primeiro || fila.slice(0, 2).includes(x);
   const fimGratis = planoGratis(e, eu, agora)?.ate;
   // Os pedidos de combinado são respondidos em Combinados. Aqui fica só o aviso, e o lembrete que um marca para o outro.
   const pedidos = fora ? [] : pedidosParaMim(e, eu, agora).filter((x) => x.tipo === 'lembrete');
@@ -216,7 +222,7 @@ function Inicio() {
     : e.casal.conectou[eu] ? ['Vocês estão quase conectados', 'Ver a conexão']
     : e.casal.conectou[par] ? [`${e.pessoas[par].apelido || 'Alguém'} entrou pelo seu convite`, 'Confirmar que é meu par']
     : recebi ? ['Você recebeu um convite', 'Ver o convite']
-    : conv?.de === eu ? [vencido ? 'O convite venceu' : 'Convite enviado', 'Ver o convite']
+    : conv?.de === eu ? [vencido ? 'O convite venceu' : ESPERANDO.titulo, vencido ? 'Ver o convite' : 'Ver como está']
     : ['O retrato do casal precisa dos dois', 'Convidar meu par'];
 
   const calma = semFesta(e, eu, agora);
@@ -249,13 +255,13 @@ function Inicio() {
         </View>
       )}
 
-      <AvisoDasBodas />
+      {cabe('bodas') ? <AvisoDasBodas /> : null}
       {passo?.escolher ? <EscolherNoInicio n={passo.escolher} /> : null}
       <PodeFaltar />
-      <CartaoConfigurar />
+      {cabe('configurar') ? <CartaoConfigurar /> : null}
       <CartaoMomento />
-      {p.semanaExtra && !p.semanaExtra.vista ? (
-        <Aviso titulo={SEMANA_CONVITE.ganharam(p.semanaExtra.dias)} fechar={() => agir((x) => void (x.pessoas[eu].semanaExtra!.vista = true))}>
+      {ganhou && cabe('semana') ? (
+        <Aviso titulo={SEMANA_CONVITE.ganharam(p.semanaExtra!.dias)} fechar={() => agir((x) => void (x.pessoas[eu].semanaExtra!.vista = true))}>
           <T>{fimGratis ? SEMANA_CONVITE.ate(dataCurta(fimGratis)) : SEMANA_CONVITE.semData}</T>
         </Aviso>
       ) : null}
@@ -328,7 +334,7 @@ function Inicio() {
               const novo = fechado({ g, v });
               const prazo = novo ? undefined : atualizacaoPara(e, eu, g.id, v, agora);
               const tom = prazo?.tom && tomPrazo[prazo.tom];
-              const detalhe = [acesso === 'escolher' ? ESCOLHER.livre : novo ? 'Retrato novo' : ativo ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.podeMudar && 'ainda pode mudar', g.opcional && 'opcional'].filter(Boolean).join(', ');
+              const detalhe = [acesso === 'escolher' ? ESCOLHER.livre : acesso === 'par' ? ESCOLHER.doPar(faltaDoPar(e, eu)) : novo ? 'Retrato novo' : ativo ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.podeMudar && 'ainda pode mudar', g.opcional && 'opcional'].filter(Boolean).join(', ');
               return (
                 <Toque
                   key={g.id}

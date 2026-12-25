@@ -65,7 +65,8 @@ describe('a configuração inicial e a grade dos planos', () => {
       const e = A.casalDeExemplo(T0);
       const v = (x: ItemId) => valorDoItem(x, c, diasGratis(e));
       const n = (x: ItemId) => +String(v(x)).match(/\d+/)![0];
-      if (c !== 'gratis') assinar(e, 'A', c, 'mes', T0);
+      // Com plano, a conta é a de depois dos dias grátis: durante eles, vale o que for maior.
+      if (c !== 'gratis') { assinar(e, 'A', c, 'mes', T0); e.casal.comecou = T0 - 30 * DIA; }
       e.pessoas.A.uso = []; e.casal.conversas = [];
       // Conversas seguidas, com o intervalo entre elas, até o app dizer que acabou.
       const seguidas = (tipo: 'separada' | 'aTres') => { let k = 0; while (k < 40 && podeConversar(e, 'A', tipo, T0 + k * HORAS).pode) { const id = `${tipo}${k}`; comecarConversa(e, 'A', tipo, id, T0 + k * HORAS); encerrarConversa(e, 'A', tipo, id, 'completa', T0 + k * HORAS + 1); k++; } return k; };

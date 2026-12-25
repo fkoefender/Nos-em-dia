@@ -132,7 +132,7 @@ function UmaPergunta({ x, curta, atras }: { x: Junto; curta?: boolean; atras?: R
   const pronta = completo(x);
   const aberta = pronta && !fechou(e, eu, x);
   const J = JUNTOS.pergunta;
-  useRascunho<string>(!minha && texto.trim() ? texto : null, (v) => agir((y, em) => guardarRascunho(y, eu, chave, v, em)));
+  const limpar = useRascunho<string>(!minha && texto.trim() ? texto : null, (v) => agir((y, em) => guardarRascunho(y, eu, chave, v, em)));
   const escrevendo = fase !== 'ver' && !minha;
   useEffect(() => {
     if (!atras || !escrevendo) return;
@@ -150,6 +150,7 @@ function UmaPergunta({ x, curta, atras }: { x: Junto; curta?: boolean; atras?: R
   };
   const enviar = () => {
     fazer('guardarJunto', { tipo: 'pergunta', vez: x.vez, texto: limpo });
+    limpar();
     setTexto('');
     setFase('ver');
   };
@@ -220,7 +221,7 @@ function Combinar({ x }: { x: Junto }) {
   const [texto, setTexto] = useState(salvo);
   const [fase, setFase] = useState<'ver' | 'escrever' | 'conferir'>(salvo ? 'escrever' : 'ver');
   const [de, setDe] = useState(eu);
-  useRascunho<string>(fase !== 'ver' && texto.trim() ? texto : null, (v) => agir((y, em) => guardarRascunho(y, eu, chave, v, em)));
+  const limpar = useRascunho<string>(fase !== 'ver' && texto.trim() ? texto : null, (v) => agir((y, em) => guardarRascunho(y, eu, chave, v, em)));
   const nome = e.pessoas[par].apelido || 'Seu par';
   const feito = conviteDe(e, x, agora);
   if (feito?.situacao === 'aceito') return <Bloco fundo={cor.solClaro}><T tipo="forte">{C.feito}</T><T>{feito.proposta ?? feito.texto}</T><MeuHorario id={feito.id} /></Bloco>;
@@ -251,6 +252,7 @@ function Combinar({ x }: { x: Junto }) {
   };
   const enviar = () => {
     fazer('pedir', { id: `${x.id}-${A.novoId()}`, texto: limpo, tipo: 'tarefa' });
+    limpar();
     setTexto('');
     setFase('ver');
   };

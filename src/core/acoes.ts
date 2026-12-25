@@ -2,7 +2,7 @@ import { limparCasamento } from './casamento';
 import { ladoDe } from './retomada';
 import { config } from './config';
 import { embaralhar, semente, sorteador } from './acaso';
-import { recalcular, rodadaAberta, rodadaPronta, suspenso } from './casal';
+import { comecarGratis, recalcular, rodadaAberta, rodadaPronta, suspenso } from './casal';
 import { DIA, emRisco, enxugarChecagens, lerSinais, temRisco } from './seguranca';
 import { ajustarRotina, inicioDaSemana, inicioDoDia, planejarDia, rotinaPadrao, seguidasSemResposta } from './momentos';
 import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso } from './toques';
@@ -139,6 +139,7 @@ export function salvarChecagem(e: Estado, q: Quem, respostas: boolean[], agora: 
   e.pessoas[q].checagens.push({ em: agora, risco: temRisco(respostas) });
   e.pessoas[q].checagemPendente = false;
   enxugarChecagens(e.pessoas[q]);
+  comecarGratis(e, agora);
 }
 
 /** Texto livre da conversa separada. Um sinal de violência pede a checagem de novo, em Ajuda, e tira o resultado do ar. */
@@ -837,6 +838,8 @@ export function casalDeExemplo(agora: number): Estado {
   const sentirFazer: Record<number, [Cena, Cena]> = { 2: [2, 1], 11: [3, 2] };
   perfis.forEach(([g, perfil], i) => (['A', 'B'] as Quem[]).forEach((q) => preencherExemplo(e, q, g, perfil, t0 + i * DIA, q === 'A' ? sentirFazer[g] : undefined)));
   (['A', 'B'] as Quem[]).forEach((q) => preencherExemplo(e, q, 2, 'alinhados', agora - 2 * DIA));
+  // O exemplo fica dentro dos dias grátis, para mostrar o que vem neles.
+  e.casal.comecou = agora - 5 * DIA;
   guardarRelatorio(e, agora - 5 * DIA);
   pedir(e, 'A', 'Cuidar da louça antes de dormir, de segunda a quinta', 'tarefa', agora - 5 * DIA);
   pedir(e, 'B', 'Uma hora sem telas no sábado', 'tarefa', agora - 4 * DIA);

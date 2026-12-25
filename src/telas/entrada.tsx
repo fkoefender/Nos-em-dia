@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { ACEITE, CONVITE, ESPERA, NOME_APP, PAGINA_CONVITE, PERMISSOES, PROTECAO, SOBRE_O_PAR } from '../content/textos';
+import { CHEGADA } from '../content/chegada';
 import { COMECO } from '../content/gratis';
 import * as A from '../core/acoes';
 import { noGratis } from '../core/gratis';
@@ -9,12 +10,15 @@ import { diasGratis } from '../core/casal';
 import { config } from '../core/config';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
+import { Passos } from '../ui/passos';
 import { porExtenso } from '../ui/tempo';
 import { cor } from '../ui/tema';
 
+const IDADE_NA_LOJA = 'No app das lojas, a idade também é conferida pelo sinal da loja ou do celular.';
+
 export function Entrada() {
   const nav = useNavigation();
-  const { trocarTudo, e, par, agora } = useLoja();
+  const { trocarTudo, e, eu, par, agora } = useLoja();
   const [viu, setViu] = useState(false);
   const [idade, setIdade] = useState(false);
   const conv = e.casal.convite;
@@ -30,6 +34,26 @@ export function Entrada() {
         {CONVITE.oQueE.map((t) => (
           <T key={t}>{t}</T>
         ))}
+      </Tela>
+    );
+  }
+  // Já tocou em Conectar: a tela não oferece convite nem casal de exemplo, e diz o que vem antes das perguntas.
+  if (e.casal.conectou[eu]) {
+    return (
+      <Tela fundo={cor.ceuClaro} rodape={<Botao texto={CHEGADA.botao} desligado={!idade} onPress={() => nav.navigate('Permissoes')} />}>
+        <View style={{ alignItems: 'center' }}><Circulos visao={{ situacao: 'nivel', passo: 'alinhando' }} largura={210} /></View>
+        <T tipo="grande">{CHEGADA.titulo(e.pessoas[par].apelido)}</T>
+        <T>{CHEGADA.texto}</T>
+        <Passos feitos={0} lista={CHEGADA.passos} />
+        {ACEITE.itens.map((t) => (
+          <T key={t}>{t}</T>
+        ))}
+        <T>
+          <T tipo="forte">Bom saber: </T>
+          {ACEITE.bomSaber}
+        </T>
+        <Escolha quadrado marcado={idade} texto="Tenho 18 anos ou mais" onPress={() => setIdade(!idade)} />
+        {config.previa ? <T tipo="pequeno">{IDADE_NA_LOJA}</T> : null}
       </Tela>
     );
   }
@@ -71,7 +95,7 @@ export function Entrada() {
         {ACEITE.bomSaber}
       </T>
       <Escolha quadrado marcado={idade} texto="Tenho 18 anos ou mais" onPress={() => setIdade(!idade)} />
-      {config.previa ? <T tipo="pequeno">No app das lojas, a idade também é conferida pelo sinal da loja ou do celular.</T> : null}
+      {config.previa ? <T tipo="pequeno">{IDADE_NA_LOJA}</T> : null}
     </Tela>
   );
 }

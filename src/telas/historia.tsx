@@ -10,7 +10,7 @@ import { useNavigation } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { TEMAS } from '../content/grupos';
 import * as A from '../core/acoes';
-import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, suspenso } from '../core/casal';
+import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, nosDiasGratis, suspenso } from '../core/casal';
 import { lembrancas } from '../core/descobertas';
 import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
 import { medirCasal, type TemaMedido } from '../core/medicao';
@@ -105,7 +105,7 @@ function Caminhos({ medicao }: { medicao: ReturnType<typeof medirCasal> }) {
   const temas = medicao?.temas ?? TEMAS.map((g) => ({ grupo: g.id, nome: g.nome, medicoes: [] }));
   const { fins, mudancas } = colunasDoTempo(temas, agora, diasDeHistorico(e, agora));
   // O Essencial compara só com o último relatório, e isso já está em "O que mudou", no Relatório.
-  const livre = !!datasParaComparar(e, agora).length && planoDoCasal(e, agora)?.plano !== 'essencial';
+  const livre = !!datasParaComparar(e, agora).length && (nosDiasGratis(e, agora) || planoDoCasal(e, agora)?.plano !== 'essencial');
   const i = mudancas.findIndex((x) => x.k === tocada);
   const toque = livre ? mudancas[i] : undefined;
   // A mudança do dia tocado também entra: compara com a coluna de antes.

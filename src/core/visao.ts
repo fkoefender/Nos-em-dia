@@ -4,7 +4,7 @@ import { novaPessoa, novoCasal } from './acoes';
 import { osDoisEscolheram } from './gratis';
 import { juntosPara } from './juntos';
 import { emRisco } from './seguranca';
-import { checagensFeitas, suspenso } from './casal';
+import { checagensFeitas, comecarPlano, inicioDoGratis, suspenso } from './casal';
 import { structuredCloneSimples } from './config';
 import type { Casal, Estado, GrupoPessoa, Pessoa, Publicado, Quem } from './tipos';
 import { outra } from './tipos';
@@ -76,7 +76,7 @@ export function visaoPara(e: Estado, q: Quem, agora: number): Visao {
     par: {
       apelido: c.conectou[par] || c.conectou[q] ? dele.apelido : '',
       semanaExtra: dele.semanaExtra && { dias: dele.semanaExtra.dias },
-      assinatura: dele.assinatura && { plano: dele.assinatura.plano, ciclo: dele.assinatura.ciclo, em: dele.assinatura.em },
+      assinatura: dele.assinatura && { plano: dele.assinatura.plano, ciclo: dele.assinatura.ciclo, em: dele.assinatura.em, depois: dele.assinatura.depois },
       // Os temas de um só aparecem para o outro quando os dois já escolheram.
       escolhidos: osDoisEscolheram(e) ? dele.escolhidos : undefined,
       intimidade: c.ativo && dele.permissoes.intimidade && eu.permissoes.intimidade,
@@ -117,7 +117,6 @@ function mudarDeLado(e: Estado, quem: Quem) {
 export function aplicarVisao(e: Estado, v: Visao) {
   mudarDeLado(e, v.quem);
   const eu = e.pessoas[v.quem];
-  const comecouAgora = !e.casal.relatorios.length && v.casal.relatorios.length > 0;
   e.casal = { ...novoCasal(), ...v.casal };
   const { lembretes, apelido, semanaExtra, ...campos } = v.eu;
   for (const k of ['minuto', 'conferirUso', 'uso', 'creditos', 'assinatura'] as const) {
@@ -129,7 +128,7 @@ export function aplicarVisao(e: Estado, v: Visao) {
   // "Feito" e a nova hora de um lembrete vindo do par ficam só no aparelho.
   const meus = new Map(eu.lembretes.map((l) => [l.id, l]));
   eu.lembretes = [...eu.lembretes.filter((l) => l.origem !== 'par'), ...lembretes.map((l) => ({ ...l, ...meus.get(l.id) }))];
-  if (comecouAgora && !eu.plano) eu.plano = { feitas: [], semResposta: 0, temasNoInicio: Math.max(1, Object.keys(eu.grupos).length) };
+  if (inicioDoGratis(e) !== null) comecarPlano(eu);
   const par = novaPessoa();
   Object.assign(par, { apelido: v.par.apelido, semanaExtra: v.par.semanaExtra, assinatura: v.par.assinatura, escolhidos: v.par.escolhidos, desejos: v.par.sonhos });
   par.permissoes.intimidade = v.par.intimidade;

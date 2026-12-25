@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { DIVIDIDO, PAGAR, PRESENTE } from '../content/pagar';
+import { DIVIDIDO, PAGAR, PRESENTE, TROCA } from '../content/pagar';
 import * as S from '../core/assinatura';
 import { config } from '../core/config';
 import { decidiuPlano } from '../core/contador';
@@ -58,6 +58,31 @@ export function FormasDePagar({ plano, ciclo, soPresente, feito }: { plano: Plan
   );
 }
 
+/** O que a troca faz, quanto custa e quando vale, tudo antes do botão. */
+export function Trocar({ plano, ciclo, feito }: { plano: PlanoId; ciclo: Ciclo; feito: (recado: string) => void }) {
+  const { e, eu, agora, agir } = useLoja();
+  const t = S.trocaPara(e, eu, plano, ciclo, agora);
+  const a = S.vigente(e.pessoas[eu].assinatura, agora);
+  if (!t || !a) return null;
+  const [de, para] = [S.nomePlano(a.plano), S.nomePlano(plano)];
+  const trocar = () => {
+    if (agir((x, em) => S.trocarPlano(x, eu, plano, ciclo, em))) feito(t.como === 'depois' ? '' : TROCA.feita(para));
+  };
+  // Descer é sempre para o mensal: o anual é uma compra nova, feita quando o atual termina.
+  const linhas = t.como === 'espera' ? [TROCA.espera(dataCurta(t.em))]
+    : t.como === 'depois' ? [TROCA.depois(de, para, S.precoDe(plano, 'mes'), dataCurta(t.em))]
+    : [TROCA[t.como](de, para, S.reais(t.paga)), ciclo === 'mes' ? TROCA.renova(para, S.precoDe(plano, ciclo), dataCurta(t.fim)) : TROCA.vale(para, `${dataCurta(t.fim)} de ${new Date(t.fim).getFullYear()}`)];
+  const podeDesistir = agora - a.em < config.assinatura.diasGratis * DIA && (t.como === 'depois' || t.como === 'espera');
+  return (
+    <Bloco>
+      {linhas.map((x) => <T key={x}>{x}</T>)}
+      {podeDesistir ? <T>{TROCA.desistir}</T> : null}
+      {t.como === 'espera' ? null : <Botao texto={t.como === 'depois' ? TROCA.descer(dataCurta(t.em)) : TROCA.subir(S.reais(t.paga))} desligado={!config.previa} onPress={trocar} />}
+      {config.previa ? <T tipo="pequeno">{PAGAR.previa}</T> : null}
+    </Bloco>
+  );
+}
+
 /** Parar a própria parte, com o que acontece dito antes. */
 export function PararParte() {
   const { e, agora, agir } = useLoja();
@@ -90,7 +115,7 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
   const kd = (o: string) => `d${d!.em}${o}`;
   const kx = (o: string) => `p${x!.em}${o}`;
   const fim = P.fimDoPresente(e);
-  const comeco = P.comecoDoPresente(e);
+  const comeco = P.abreDoPresente(e);
   return (
     <>
       {d && sd === 'espera' && !visto(kd('e')) ? (
@@ -137,7 +162,12 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
       ) : null}
       {x && sx === 'vai_comecar' && !visto(kx('c')) ? (
         <Aviso fundo={cor.ceuClaro} titulo={PRESENTE.vai(S.nomePlano(x.plano), PAGAR.presente.tempo[x.ciclo])} fechar={comX(kx('c'))}>
-          <T>{comeco === null ? PRESENTE.semData : PRESENTE.comeca(dataCurta(comeco))}</T>
+          <T>{PRESENTE.comeca(dataCurta(comeco!))}</T>
+        </Aviso>
+      ) : null}
+      {x && sx === 'valendo' && !emPlanos && agora - P.abreDoPresente(e)! < 7 * DIA && !visto(kx('a')) ? (
+        <Aviso fundo={cor.ceuClaro} titulo={PRESENTE.abriu(S.nomePlano(x.plano))} fechar={comX(kx('a'))}>
+          <T>{PRESENTE.valendo(fim === null ? null : dataCurta(fim))}</T>
         </Aviso>
       ) : null}
       {x && sx === 'valendo' && !emPlanos && fim !== null && fim - agora <= Math.min(...config.assinatura.avisosAnual) * DIA && !visto(kx('f')) ? (

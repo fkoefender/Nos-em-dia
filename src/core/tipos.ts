@@ -61,7 +61,8 @@ export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };
 
 export type PlanoId = 'essencial' | 'juntos' | 'completo';
 export type Ciclo = 'mes' | 'ano';
-export type Assinatura = { plano: PlanoId; ciclo: Ciclo; em: number; resposta?: 'mais_um_ano' | 'nao'; avisoVisto?: number };
+/** `depois`: o plano menor que começa quando o mês já pago terminar. */
+export type Assinatura = { plano: PlanoId; ciclo: Ciclo; em: number; depois?: { plano: PlanoId; em: number }; resposta?: 'mais_um_ano' | 'nao'; avisoVisto?: number };
 
 /** Conta das conversas com IA. Sem tema, sem texto e sem motivo do fim: `app` cobre falha e segurança. */
 export type Conversa = { id: string; em: number; falas: number; fim?: number; por?: 'app' | 'pessoa' | 'completa'; /** Quem usou um crédito para abrir. */ credito?: Quem };
@@ -132,6 +133,11 @@ export type Pessoa = {
   conferirUso?: number;
   /** Falso quando a pessoa desliga movimento e vibração. */
   efeitos?: boolean;
+  /** Pede o desbloqueio do celular para abrir o app, e esconde o app nas fotos da tela e na lista de abertos. Ficam só no aparelho e nascem desligados. */
+  trava?: boolean;
+  esconde?: boolean;
+  /** Quando a pessoa escolheu seguir sem e-mail, já avisada de que pode perder tudo. */
+  semEmail?: number;
   /** Textos de descoberta já mostrados, por ocasião. */
   vistos?: Partial<Record<string, number[]>>;
   /** Data do último retrato que esta pessoa abriu, por tema. */
@@ -239,6 +245,8 @@ export type Casal = {
   juntos: Junto[];
   trio?: Trio;
   relatorios: number[];
+  /** Quando os dois terminaram o primeiro tema. É daqui que contam os dias grátis, e apagar respostas não muda isto. */
+  comecou?: number;
   /** O dia em que os dois começaram, como AAAA-MM-DD. Só existe com o sim dos dois. */
   inicioJuntos?: Dia;
   inicioProposto?: { dia: Dia; de: Quem; em: number };

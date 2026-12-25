@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
-import { ACEITE, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, GESTOS, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE, PREVISAO, SOL_E_NUVEM } from '../content/textos';
+import { ACEITE, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, GESTOS, LOGIN, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE, PREVISAO, SOL_E_NUVEM } from '../content/textos';
 import { DADOS } from '../content/dados';
 import { PREENCHI } from '../content/juntos';
 import * as A from '../core/acoes';
@@ -19,6 +19,8 @@ import { contarAcao } from '../core/preencher';
 import type { Estado, Gesto, Lembrete } from '../core/tipos';
 import { fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
+import { TRAVA } from '../content/trava';
+import { EscolhasDaTrava } from './trava';
 import { porNoCalendario, temCalendario } from '../nativo/calendario';
 import { fixarWidget, podeFixar, temWidget } from '../nativo/widget';
 import { Bloco, Botao, Campo, Circulos, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
@@ -116,8 +118,8 @@ export function Voce() {
         { nome: 'Planos e preços', detalhe: plano ? `Plano ${config.assinatura.planos.find((x) => x.id === plano.plano)!.nome}` : 'O grátis, os três planos e as formas de pagar', desenho: 'plano', ir: () => nav.navigate('Planos') },
       ]} />
       <Grupo titulo="Sua privacidade" tom={cor.solClaro} itens={[
-        ...(p.logada ? [] : [{ nome: 'Salvar meu caminho', detalhe: 'Entrar para usar em outro aparelho', desenho: 'conta', ir: () => nav.navigate('Login', {}) } satisfies Item]),
-        { nome: 'Permissões', detalhe: 'O que você aceitou, e como mudar', desenho: 'permissao', ir: () => nav.navigate('Ajustes', { parte: 'permissoes' }) },
+        ...(p.logada ? [] : [{ nome: LOGIN.titulo, detalhe: p.semEmail ? LOGIN.semEmail : LOGIN.curto, desenho: 'conta', ir: () => nav.navigate('Login', {}) } satisfies Item]),
+        { nome: 'Permissões', detalhe: 'Senha para abrir o app e o que você aceitou', desenho: 'permissao', ir: () => nav.navigate('Ajustes', { parte: 'permissoes' }) },
         { nome: 'Meus dados', detalhe: 'Ver ou apagar tudo', desenho: 'dados', ir: () => nav.navigate('Ajustes', { parte: 'dados' }) },
         { nome: 'Como protegemos você', detalhe: 'O que fica guardado e quem vê', desenho: 'escudo', ir: () => nav.navigate('Protecao') },
       ]} />
@@ -145,6 +147,9 @@ function Permitidas() {
   const permissao = (c: 'estatisticas' | 'percurso') => agir((x, em) => A.mudarPermissao(x, eu, c, !p.permissoes[c], em));
   return (
     <>
+      <T tipo="sub">{TRAVA.titulo}</T>
+      <EscolhasDaTrava />
+      <T tipo="sub" style={{ marginTop: 16 }}>O que você aceitou</T>
       <T>Toque para aceitar ou retirar. O app continua funcionando sem elas.</T>
       <Escolha quadrado marcado={p.permissoes.estatisticas} texto={PERMISSOES.estatisticas} onPress={() => permissao('estatisticas')} />
       <Escolha quadrado marcado={p.permissoes.percurso} texto={PERMISSOES.percurso} onPress={() => permissao('percurso')} />

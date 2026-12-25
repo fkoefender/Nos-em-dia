@@ -74,6 +74,7 @@ describe('gerar PDF dos seus dados', () => {
     for (const x of ['SONHONOVO', 'PARTEMINHA', 'Os temas de vocês dois hoje']) expect(dez).toContain(x);
     expect(de(10)).toMatchObject({ temas: 0, combinados: 0 });
     expect(de(null).temas).toBeGreaterThan(0);
+    e.casal.comecou = QUARTA - 30 * DIA;
     for (const [plano, dias] of [['essencial', 15], ['juntos', 30], ['completo', null]] as const) {
       assinar(e, 'A', plano, 'mes', QUARTA);
       expect(diasDoPlano(e, QUARTA)).toBe(dias);

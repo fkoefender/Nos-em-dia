@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommonActions, type NavigationContainerRefWithCurrent } from '@react-navigation/native';
 import { GRUPOS } from '../content/grupos';
 import * as A from '../core/acoes';
-import { recalcular, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
+import { inicioDoGratis, recalcular, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { pontos, sentirPraticar } from '../core/niveis';
 import { config } from '../core/config';
 import { escolherTemas, faltaEscolher, noGratis, osDoisEscolheram, paraEscolher, temasDoGratis } from '../core/gratis';
@@ -195,7 +195,8 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
       delete x.casal.presente;
       delete x.casal.ofertaAdiada;
       const limite = em - 15 * DIA;
-      if (!x.casal.relatorios[0] || x.casal.relatorios[0] > limite) x.casal.relatorios.unshift(limite);
+      // Volta aos dias grátis só pelo cadastro do zero.
+      x.casal.comecou = Math.min(limite, inicioDoGratis(x) ?? limite);
       if (plano) assinar(x, 'A', plano, 'mes', em);
     });
   /** Ninguém pagou ainda: dá para testar cada forma de pagar, trocando de pessoa no alto. */

@@ -1,4 +1,4 @@
-import { diasGratis } from './casal';
+import { fimDoGratis } from './casal';
 import { config } from './config';
 import { DIA } from './seguranca';
 import type { Assinatura, Ciclo, Estado, PlanoId, Quem } from './tipos';
@@ -12,7 +12,7 @@ import { outra } from './tipos';
  */
 export type Valendo = Pick<Assinatura, 'plano' | 'ciclo' | 'em' | 'resposta'> & { fim: number | null };
 
-const valor = (id: PlanoId, ciclo: Ciclo) => config.assinatura.planos.find((x) => x.id === id)![ciclo];
+export const valor = (id: PlanoId, ciclo: Ciclo) => config.assinatura.planos.find((x) => x.id === id)![ciclo];
 /** A parte de cada um, sempre exata em centavos. */
 export const parteDe = (id: PlanoId, ciclo: Ciclo) => Math.round(valor(id, ciclo) * 50) / 100;
 
@@ -25,7 +25,7 @@ export function maisMeses(em: number, n: number): number {
   d.setDate(Math.min(dia, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
   return d.getTime();
 }
-const fimDe = (ciclo: Ciclo, em: number) => maisMeses(em, ciclo === 'ano' ? 12 : 1);
+export const fimDe = (ciclo: Ciclo, em: number) => maisMeses(em, ciclo === 'ano' ? 12 : 1);
 
 // ---------- Cada um paga a sua parte ----------
 
@@ -87,16 +87,19 @@ export function situacaoPresente(e: Estado, agora: number): SituacaoPresente | n
   const x = e.casal.presente;
   if (!x) return null;
   if (x.aceito === undefined) return x.voltou || agora >= prazoDoPresente(x.em) ? 'nao_ativado' : 'enviado';
-  const de = comecoDoPresente(e);
-  if (de === null || agora < de) return 'vai_comecar';
-  return agora < fimDe(x.ciclo, de) ? 'valendo' : 'acabou';
+  if (agora < abreDoPresente(e)!) return 'vai_comecar';
+  return agora < (fimDoPresente(e) ?? Infinity) ? 'valendo' : 'acabou';
 }
-/** Conta só depois do aceite, dos dias grátis e do plano que já estava pago. Sem o primeiro retrato, ainda não há data. */
-export function comecoDoPresente(e: Estado): number | null {
+/** O que veio no plano abre no aceite (decisão do produto, 25/12/2026), ou quando acaba o plano que já estava pago. */
+export function abreDoPresente(e: Estado): number | null {
   const x = e.casal.presente;
-  const primeiro = e.casal.relatorios[0];
-  if (x?.aceito === undefined || primeiro === undefined) return null;
-  return Math.max(x.aceito, primeiro + diasGratis(e) * DIA, x.depoisDe ?? 0);
+  return x?.aceito === undefined ? null : Math.max(x.aceito, x.depoisDe ?? 0);
+}
+/** O tempo do presente só é gasto depois dos dias grátis. Antes do primeiro tema dos dois, ainda não há data. */
+export function comecoDoPresente(e: Estado): number | null {
+  const abre = abreDoPresente(e);
+  const fim = fimDoGratis(e);
+  return abre === null || fim === null ? null : Math.max(abre, fim);
 }
 export function fimDoPresente(e: Estado): number | null {
   const de = comecoDoPresente(e);
@@ -121,6 +124,6 @@ export function responderPresente(e: Estado, q: Quem, aceita: boolean, agora: nu
 export function pagoJunto(e: Estado, agora: number): Valendo | null {
   const { dividido: d, presente: x } = e.casal;
   if (d && situacaoDividido(e, agora) === 'valendo') return { plano: d.plano, ciclo: d.ciclo, em: d.abriu!, fim: fimDoDividido(e) };
-  if (x && situacaoPresente(e, agora) === 'valendo') return { plano: x.plano, ciclo: x.ciclo, em: comecoDoPresente(e)!, fim: fimDoPresente(e) };
+  if (x && situacaoPresente(e, agora) === 'valendo') return { plano: x.plano, ciclo: x.ciclo, em: abreDoPresente(e)!, fim: fimDoPresente(e) };
   return null;
 }

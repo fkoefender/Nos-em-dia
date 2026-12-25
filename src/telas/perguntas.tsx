@@ -4,11 +4,11 @@ import { StackActions, useFocusEffect, useNavigation, useRoute, type RouteProp }
 import { DADOS } from '../content/dados';
 import { ESCOLHER } from '../content/gratis';
 import { grupo, GRUPOS, RETOMADA } from '../content/grupos';
-import { REGRA_DO_NIVEL, MESMA_RESPOSTA, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_NO_FIM, AJUDA_VOLTA, CHECAGEM, CONTATOS, CONTESTAR, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
+import { REGRA_DO_NIVEL, MESMA_RESPOSTA, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_NO_FIM, AJUDA_VOLTA, CHECAGEM, CHECAGEM_PROTEGE, CONTATOS, CONTESTAR, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
-import { acessoAo, noGratis } from '../core/gratis';
-import { emRisco } from '../core/seguranca';
+import { acessoAo, faltaDoPar, noGratis } from '../core/gratis';
+import { DIA, emRisco } from '../core/seguranca';
 import { config } from '../core/config';
 import type { Resposta } from '../core/tipos';
 import { Bloco, Botao, Escolha, Linha, T, Tela } from '../ui/base';
@@ -59,7 +59,7 @@ export function Perguntas() {
     return (
       <Tela voltar titulo={G.nome}>
         <T>{G.sobre}</T>
-        {acesso === 'escolher' ? <Botao texto={ESCOLHER.este} onPress={() => nav.dispatch(StackActions.replace('Escolher', { g }))} /> : <TemaFechado g={g} jaTem={acesso === 'ver'} />}
+        {acesso === 'par' ? <T>{ESCOLHER.doParComo(faltaDoPar(e, eu))}</T> : acesso === 'escolher' ? <Botao texto={ESCOLHER.este} onPress={() => nav.dispatch(StackActions.replace('Escolher', { g }))} /> : <TemaFechado g={g} jaTem={acesso === 'ver'} />}
       </Tela>
     );
   }
@@ -153,12 +153,16 @@ export function ListaContatos() {
 /** Igual para os dois, enquanto nenhum resultado apareceu: ninguém descobre quem falta nem por quê. */
 export function PodeFaltar() {
   const nav = useNavigation();
-  const { e, agora } = useLoja();
+  const { e, p, agora } = useLoja();
+  // Antes de terminar um tema, o que falta é responder. E o aviso espera um dia, para não aparecer logo depois das perguntas.
+  const fim = Math.min(...GRUPOS.map((g) => rodadaPronta(p.grupos[g.id])?.fim ?? Infinity));
+  if (!Number.isFinite(fim) || (p.checagens.length > 0 && agora - fim < DIA)) return null;
   if (!e.casal.ativo || suspenso(e) || GRUPOS.some((g) => visaoDoGrupo(e, g.id, agora).situacao !== 'comecar')) return null;
   return (
     <Bloco>
       <T>{PODE_FALTAR}</T>
-      <Botao sigiloso jeito="contorno" texto="Abrir a Ajuda" onPress={() => nav.navigate('Contatos')} />
+      {/* Quem ainda deve as cinco vai direto a elas. Quem já respondeu não tem o que fazer na Ajuda. */}
+      {p.checagens.length ? null : <Botao sigiloso jeito="contorno" texto="Abrir as cinco perguntas" onPress={() => nav.navigate('Checagem')} />}
     </Bloco>
   );
 }
@@ -244,7 +248,13 @@ export function Checagem() {
     >
       <T tipo="titulo">Cinco perguntas só suas</T>
       <T>Elas aparecem para todo mundo no começo. Depois, ficam em Ajuda. Seu par não vê as respostas.</T>
-      {!aceita && !jaAceitou ? <Bloco fundo={cor.ceuClaro}><T>{PERMISSAO_CHECAGEM}</T></Bloco> : null}
+      {!aceita ? (
+        <Bloco fundo={cor.solClaro}>
+          <T tipo="sub">{CHECAGEM_PROTEGE.titulo}</T>
+          {CHECAGEM_PROTEGE.linhas.map((t) => <T key={t}>{t}</T>)}
+        </Bloco>
+      ) : null}
+      {!aceita ? <Bloco fundo={cor.ceuClaro}><T>{PERMISSAO_CHECAGEM}</T></Bloco> : null}
       {!aceita ? <T>Responda quando a tela estiver só com você.</T> : null}
       {!aceita && !jaAceitou ? <T tipo="pequeno">Enquanto você não responder, o app funciona só para você, e o resultado do casal não aparece.</T> : null}
       {(aceita ? CHECAGEM : []).map((t, i) => (
@@ -281,7 +291,7 @@ export function Resumo() {
   const G = grupo(g);
   const seguir = () => {
     // Nenhuma resposta muda o caminho: quem olha a tela junto não percebe nada. Nos temas com pergunta de segurança, todos veem o link de ajuda nesta página.
-    if (!p.logada) nav.navigate('Login', { inicio: true });
+    if (!p.logada && !p.semEmail) nav.navigate('Login', { inicio: true });
     else if (A.faltaNaConexao(e, eu)) nav.navigate('Convite');
     else nav.navigate('Casa');
   };
