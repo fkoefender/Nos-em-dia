@@ -1,21 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { ACEITE, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, GESTOS, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE } from '../content/textos';
+import Svg, { Path } from 'react-native-svg';
+import { ACEITE, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, GESTOS, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE, SOL_E_NUVEM } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, suspenso } from '../core/casal';
+import { planoDoCasal } from '../core/assinatura';
 import { config } from '../core/config';
 import type { Estado, Gesto, Lembrete } from '../core/tipos';
-import { ANO } from '../content/juntos';
 import { textoDo } from '../core/juntos';
-import { mapaDaSemana, fraseDiscreta, perguntaDoAviso } from '../core/momentos';
+import { fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { porNoCalendario, temCalendario } from '../nativo/calendario';
 import { fixarWidget, podeFixar, temWidget } from '../nativo/widget';
-import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { DiaEHora, Opcao } from '../ui/lembrar';
 import { useLoja } from '../ui/loja';
-import { QuandoAparecem } from '../ui/quando';
 import { Toque } from '../ui/toque';
 import type { Rotas } from '../ui/rotas';
 import { diaHora, horaCurta } from '../ui/tempo';
@@ -34,54 +34,140 @@ function Confirmar({ botao, aviso, sim, fazer }: { botao: string; aviso: string;
   );
 }
 
+type Desenho = 'lembrar' | 'sino' | 'casal' | 'plano' | 'permissao' | 'dados' | 'escudo' | 'conta' | 'sobre';
+const TRACOS: Record<Desenho, string> = {
+  lembrar: 'M5 7h14v13H5zM5 11h14M9 4v4M15 4v4',
+  sino: 'M6 17h12c-1.5-1.5-1.5-3-1.5-6a4.5 4.5 0 0 0-9 0c0 3 0 4.5-1.5 6zM10.5 20h3',
+  casal: 'M9 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM15 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
+  plano: 'M4 7h16v10H4zM4 11h16M7 14.5h3',
+  permissao: 'M5 12.5l4.5 4.5L19 7.5',
+  dados: 'M7 4h7l4 4v12H7zM10 12h5M10 16h5',
+  escudo: 'M12 4l7 2.5v5c0 4-3 7-7 8.5-4-1.5-7-4.5-7-8.5v-5z',
+  conta: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c.5-3.5 3-5.5 7-5.5s6.5 2 7 5.5',
+  sobre: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 11v5M12 8v.1',
+};
+
+type Item = { nome: string; detalhe: string; desenho: Desenho; ir: () => void };
+
+/** Um assunto por quadro, com poucas linhas. O que cada linha faz fica na página dela. */
+function Grupo({ titulo, tom, itens, children }: { titulo: string; tom: string; itens: Item[]; children?: ReactNode }) {
+  return (
+    <View style={{ gap: 6, marginTop: 6 }}>
+      <T tipo="sub">{titulo}</T>
+      <View style={{ borderWidth: 1, borderColor: cor.linha, borderRadius: 20, overflow: 'hidden' }}>
+        {itens.map((x, i) => (
+          <Toque key={x.nome} tipo="link" accessibilityRole="button" onPress={x.ir} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: cor.linha, backgroundColor: pressed ? cor.ceuClaro : cor.branco })}>
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: tom, alignItems: 'center', justifyContent: 'center' }}>
+              <Svg width={24} height={24} viewBox="0 0 24 24">
+                <Path d={TRACOS[x.desenho]} stroke={cor.tinta} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+            </View>
+            <View style={{ flex: 1 }}>
+              <T tipo="forte">{x.nome}</T>
+              <T tipo="pequeno">{x.detalhe}</T>
+            </View>
+            <Svg width={18} height={18} viewBox="0 0 18 18">
+              <Path d="M7 4l5 5-5 5" stroke={cor.texto2} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </Svg>
+          </Toque>
+        ))}
+      </View>
+      {children}
+    </View>
+  );
+}
+
 export function Voce() {
   const nav = useNavigation();
-  const { e, eu, p, agir, fazer, sinc } = useLoja();
-  const [copia, setCopia] = useState(false);
-  const [noServidor, setNoServidor] = useState<unknown>(null);
-  const pausado = e.casal.pausas.includes(eu);
-  const permissao = (c: 'estatisticas' | 'percurso') => agir((x, em) => A.mudarPermissao(x, eu, c, !p.permissoes[c], em));
+  const { e, eu, p, agora, agir } = useLoja();
+  const lembretes = A.lembretesVisiveis(e, eu).filter((l) => !l.feito).length;
+  const plano = planoDoCasal(e, agora);
+  const casal: Item[] = e.casal.ativo ? [{ nome: 'Resultado e vínculo', detalhe: 'Pausar o resultado ou desfazer o vínculo', desenho: 'casal', ir: () => nav.navigate('Ajustes', { parte: 'casal' }) }] : [];
   return (
     <Tela>
       <T tipo="grande">{p.apelido || 'Você'}</T>
-      <View>
-        <Linha titulo="Minha semana a dois e notificações" detalhe={p.avisos.ligados ? 'Notificações ligadas' : 'Notificações desligadas'} onPress={() => nav.navigate('Momentos')} />
-        <Linha titulo="Meus lembretes" detalhe="Momentos que você separou" onPress={() => nav.navigate('Lembretes', {})} />
-        {p.logada ? null : <Linha titulo="Salvar meu caminho" detalhe="Entrar para usar em outro aparelho" onPress={() => nav.navigate('Login', {})} />}
-        <Linha titulo="Planos e preços" detalhe="Para os dois, com um só pagamento" onPress={() => nav.navigate('Planos')} />
-        <Linha titulo="Como protegemos você" onPress={() => nav.navigate('Protecao')} />
-      </View>
+      <Grupo titulo="No dia a dia" tom={cor.solClaro} itens={[
+        { nome: 'Meus lembretes', detalhe: lembretes ? `${lembretes} ${lembretes === 1 ? 'momento separado' : 'momentos separados'}` : 'Separe um momento para o seu par', desenho: 'lembrar', ir: () => nav.navigate('Lembretes', {}) },
+        { nome: 'Notificações e widget', detalhe: p.avisos.ligados ? `Ligadas, até ${p.avisos.porDia} por dia` : 'Notificações desligadas', desenho: 'sino', ir: () => nav.navigate('Momentos') },
+      ]} />
+      <Grupo titulo="Vocês dois" tom={cor.ceuClaro} itens={[
+        ...casal,
+        { nome: 'Planos e preços', detalhe: plano ? `Plano ${config.assinatura.planos.find((x) => x.id === plano.plano)!.nome}` : 'Para os dois, com um só pagamento', desenho: 'plano', ir: () => nav.navigate('Planos') },
+      ]} />
+      <Grupo titulo="Sua privacidade" tom={cor.solClaro} itens={[
+        ...(p.logada ? [] : [{ nome: 'Salvar meu caminho', detalhe: 'Entrar para usar em outro aparelho', desenho: 'conta', ir: () => nav.navigate('Login', {}) } satisfies Item]),
+        { nome: 'Permissões', detalhe: 'O que você aceitou, e como mudar', desenho: 'permissao', ir: () => nav.navigate('Ajustes', { parte: 'permissoes' }) },
+        { nome: 'Meus dados', detalhe: 'Ver ou apagar tudo', desenho: 'dados', ir: () => nav.navigate('Ajustes', { parte: 'dados' }) },
+        { nome: 'Como protegemos você', detalhe: 'O que fica guardado e quem vê', desenho: 'escudo', ir: () => nav.navigate('Protecao') },
+      ]} />
+      <Grupo titulo="O app" tom={cor.ceuClaro} itens={[{ nome: 'Sobre o app', detalhe: 'Bom saber, privacidade e contato', desenho: 'sobre', ir: () => nav.navigate('Ajustes', { parte: 'sobre' }) }]}>
+        <Escolha quadrado marcado={p.efeitos !== false} texto="Movimento e vibração leve" onPress={() => agir((x) => void (x.pessoas[eu].efeitos = p.efeitos === false))} />
+      </Grupo>
+    </Tela>
+  );
+}
 
-      <Escolha quadrado marcado={p.efeitos !== false} texto="Efeitos ligados: movimento e vibração leve" onPress={() => agir((x) => void (x.pessoas[eu].efeitos = p.efeitos === false))} />
+const TITULO_DO_AJUSTE = { permissoes: 'Permissões', casal: 'Resultado e vínculo', dados: 'Meus dados', sobre: 'Sobre o app' };
 
-      <T tipo="sub" style={{ marginTop: 12 }}>Permissões</T>
+/** As páginas curtas da aba Você, uma para cada assunto. */
+export function Ajustes() {
+  const { parte } = useRoute<RouteProp<Rotas, 'Ajustes'>>().params;
+  return (
+    <Tela voltar ajuda titulo={TITULO_DO_AJUSTE[parte]}>
+      {parte === 'permissoes' ? <Permitidas /> : parte === 'casal' ? <NossoVinculo /> : parte === 'dados' ? <MeusDados /> : <Sobre />}
+    </Tela>
+  );
+}
+
+function Permitidas() {
+  const { e, eu, p, agir, fazer } = useLoja();
+  const permissao = (c: 'estatisticas' | 'percurso') => agir((x, em) => A.mudarPermissao(x, eu, c, !p.permissoes[c], em));
+  return (
+    <>
+      <T>Toque para aceitar ou retirar. O app continua funcionando sem elas.</T>
       <Escolha quadrado marcado={p.permissoes.estatisticas} texto={PERMISSOES.estatisticas} onPress={() => permissao('estatisticas')} />
       <Escolha quadrado marcado={p.permissoes.percurso} texto={PERMISSOES.percurso} onPress={() => permissao('percurso')} />
+      <T tipo="pequeno">Quem sai deixa de entrar nas próximas somas. Os totais já somados não mudam.</T>
       {e.casal.ativo ? <Escolha quadrado marcado={p.permissoes.intimidade} texto={PERMISSAO_INTIMIDADE} onPress={() => agir((x, em) => A.mudarPermissao(x, eu, 'intimidade', !p.permissoes.intimidade, em))} /> : null}
       <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
-      <T tipo="pequeno">Quem sai deixa de entrar nas próximas somas. Os totais já somados não mudam.</T>
       {p.permissoes.momentos ? (
         <Confirmar botao="Retirar a permissão de sol e nuvem" aviso="O app para de perguntar e apaga o seu mapa. Lembretes e outros avisos continuam como estão." sim="Retirar e apagar o mapa" fazer={() => {
           const novo = agir((x, em) => { A.retirarMomentos(x, eu, em); return x; });
           agendar(novo, eu).catch(() => {});
         }} />
       ) : null}
+    </>
+  );
+}
 
-      {e.casal.ativo ? (
-        <>
-          <T tipo="sub" style={{ marginTop: 12 }}>O casal</T>
-          <Botao jeito="contorno" texto={pausado ? 'Retomar o resultado do casal' : 'Pausar o resultado do casal'} onPress={() => fazer('pausar', { valor: !pausado })} />
-          <T tipo="pequeno">{pausado ? 'Você pausou. ' : ''}Os dois veem só “Não disponível agora”, sem saber quem pausou nem por quê.</T>
-          <Confirmar
-            botao="Desfazer o vínculo"
-            aviso="Seu par vai perceber que o vínculo acabou. Cada um fica com o que é seu, e a história do casal deixa de aparecer para os dois. Se você tem medo da reação, ligue antes para o 180 ou o 190."
-            sim="Desfazer agora"
-            fazer={() => fazer('desfazer')}
-          />
-        </>
-      ) : null}
+function NossoVinculo() {
+  const { e, eu, fazer } = useLoja();
+  const pausado = e.casal.pausas.includes(eu);
+  if (!e.casal.ativo) return <T>Não há um vínculo agora.</T>;
+  return (
+    <>
+      <T tipo="sub">O resultado do casal</T>
+      <T>{pausado ? 'Você pausou. ' : ''}Com a pausa, os dois veem só “Não disponível agora”, sem saber quem pausou nem por quê.</T>
+      <Botao jeito="contorno" texto={pausado ? 'Retomar o resultado do casal' : 'Pausar o resultado do casal'} onPress={() => fazer('pausar', { valor: !pausado })} />
+      <T tipo="sub" style={{ marginTop: 16 }}>O vínculo</T>
+      <T>Ao desfazer, cada um fica com o que é seu, e a história do casal deixa de aparecer para os dois.</T>
+      <Confirmar
+        botao="Desfazer o vínculo"
+        aviso="Seu par vai perceber que o vínculo acabou. Cada um fica com o que é seu, e a história do casal deixa de aparecer para os dois. Se você tem medo da reação, ligue antes para o 180 ou o 190."
+        sim="Desfazer agora"
+        fazer={() => fazer('desfazer')}
+      />
+    </>
+  );
+}
 
-      <T tipo="sub" style={{ marginTop: 12 }}>Meus dados</T>
+function MeusDados() {
+  const nav = useNavigation();
+  const { e, eu, p, agir, sinc } = useLoja();
+  const [copia, setCopia] = useState(false);
+  const [noServidor, setNoServidor] = useState<unknown>(null);
+  return (
+    <>
       <Botao jeito="contorno" texto={copia ? 'Esconder meus dados' : 'Ver tudo o que guardei'} onPress={() => { if (!copia) sinc.baixar().then(setNoServidor); setCopia(!copia); }} />
       <T tipo="pequeno">O app anota neste aparelho por quais etapas você passou, sem código nem data. Isso não é enviado a ninguém.</T>
       {copia ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, sonhos: p.desejos, guardados: p.guardados, momentos: p.momentos, meuAno: p.ano, olharDeFora: p.olhares, retratoParece: p.parece, contagens: p.contagens, juntos: e.casal.juntos.flatMap((x) => (x.partes[eu] ? [{ pergunta: textoDo(x), ...x.partes[eu] }] : [])), rascunhos: p.rascunhos, lembretes: p.lembretes, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])), percurso: { toques: e.percurso[eu].toques, eventos: e.percurso[eu].eventos, ultima: e.percurso[eu].ultima }, etapas: Object.keys(e.contador?.[eu] ?? {}), noServidor: noServidor ?? undefined }, null, 1)}</T></Bloco> : null}
@@ -96,8 +182,13 @@ export function Voce() {
           nav.reset({ index: 0, routes: [{ name: 'Entrada' }] });
         }}
       />
+    </>
+  );
+}
 
-      <T tipo="sub" style={{ marginTop: 12 }}>Sobre o app</T>
+function Sobre() {
+  return (
+    <>
       <T>{ACEITE.bomSaber}</T>
       {([['Política de privacidade', config.links.privacidade], ['Apagar conta e dados pela internet', config.links.apagar]] as const).map(([nome, url]) =>
         url ? <Botao key={nome} jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={nome} onPress={() => void Linking.openURL(url).catch(() => {})} /> : <T key={nome} tipo="pequeno">{nome}: ainda não publicada</T>,
@@ -106,21 +197,16 @@ export function Voce() {
         <T key={x} tipo="pequeno">{x}: ainda não definido</T>
       ))}
       <T tipo="pequeno">Nesta versão, nada é cobrado.</T>
-    </Tela>
+    </>
   );
 }
 
 export function Momentos() {
-  // O sentido só aparece se a pessoa pedir: alguém pode estar olhando a tela.
-  const [sentido, setSentido] = useState(false);
-  const { p, eu, par, agora, agir, e } = useLoja();
+  const { p, eu, par, agir, e } = useLoja();
   const nav = useNavigation();
-  const [semana, setSemana] = useState(0);
-  const [texto, setTexto] = useState('');
   const [frase, setFrase] = useState<string | null>(null);
   const propria = !config.avisos.perguntas.includes(perguntaDoAviso(p, e.pessoas[par].apelido));
   const botoes = `☀ Sol      ☁ Nuvem      🕧 ${config.avisos.adiarMinutos} min`;
-  const mapa = mapaDaSemana(p.momentos, p.avisos.rotina, agora - semana * 7 * 86_400_000);
   const mudar = async (campo: Partial<typeof p.avisos>) => {
     if (campo.ligados && !(await pedirPermissao())) return;
     const novo = agir((x, em) => {
@@ -133,48 +219,14 @@ export function Momentos() {
     agendar(novo, eu).catch(() => {});
   };
   return (
-    <Tela voltar ajuda titulo="Minha semana a dois">
+    <Tela voltar ajuda titulo="Notificações e widget">
       {p.permissoes.momentos ? null : (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">{ATIVAR.titulo}</T>
-          <T>Marque sol ou nuvem com um toque e veja a sua semana. O app só guarda isso se você aceitar.</T>
+          <T>{SOL_E_NUVEM.convite}</T>
           <Botao texto="Saber mais" onPress={() => nav.navigate('Ativar')} />
         </Bloco>
       )}
-      <T tipo="titulo">Só você vê este mapa</T>
-      <Botao jeito="texto" texto={sentido ? 'Esconder' : 'O que querem dizer o sol e a nuvem?'} onPress={() => setSentido(!sentido)} />
-      {sentido ? <T>Sol: {ATIVAR.sol} Nuvem: {ATIVAR.nuvem}</T> : null}
-      <View accessibilityLabel="Mapa da semana" style={{ gap: 8 }}>
-        <View style={{ flexDirection: 'row' }}>
-          <View style={{ width: 88 }} />
-          {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((d, i) => <T key={i} tipo="pequeno" style={{ flex: 1, textAlign: 'center' }}>{d}</T>)}
-        </View>
-        {mapa.map((l) => (
-          <View key={l.momento.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <T tipo="pequeno" style={{ width: 88 }}>{l.momento.nome}</T>
-            {l.dias.map((v, i) => (
-              <View key={i} accessibilityLabel={v ? { sol: 'Sol', nuvem: 'Nuvem', pulou: 'Pulou', sem_resposta: 'Sem resposta' }[v] : 'Sem pergunta'} style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                {v === 'sol' ? <Sol t={34} /> : v === 'nuvem' ? <Nuvem t={34} /> : <View style={{ width: v ? 14 : 5, height: v ? 14 : 5, borderRadius: 7, borderWidth: v ? 2 : 0, borderColor: cor.texto2, backgroundColor: v ? 'transparent' : cor.linha }} />}
-              </View>
-            ))}
-          </View>
-        ))}
-      </View>
-      <T tipo="pequeno">Ponto: o app não perguntou. Círculo vazio: sem resposta ou pulou, e isso não conta como nuvem.</T>
-      <Botao jeito="texto" texto={semana ? 'Voltar para esta semana' : 'Ver a semana passada'} onPress={() => setSemana(semana ? 0 : 1)} />
-      <QuandoAparecem />
-      {p.permissoes.momentos ? <Linha titulo={ANO.titulo} detalhe="Um quadradinho por dia, só para você" onPress={() => nav.navigate('MeuAno')} /> : null}
-      <Campo rotulo="Anotação privada" valor={texto} mudar={setTexto} dica="Escrever só para mim" />
-      <Botao jeito="contorno" texto="Guardar na minha história" desligado={!texto.trim()} onPress={() => {
-        const s = agir((x, em) => {
-          const lido = A.conferirTexto(x, eu, texto);
-          x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, texto), em });
-          return lido;
-        });
-        setTexto('');
-        if (s.vida || s.violencia) nav.navigate('Contatos');
-      }} />
-
       {p.permissoes.momentos ? (
         <>
           <T tipo="forte">Que pergunta deve aparecer?</T>

@@ -1,3 +1,4 @@
+export type ParteDoSol = 'semana' | 'horarios' | 'ano' | 'escritos';
 export type Rotas = {
   Entrada: undefined;
   Permissoes: undefined;
@@ -8,7 +9,8 @@ export type Rotas = {
   Login: { inicio?: boolean; volta?: boolean };
   Convite: { inicio?: boolean } | undefined;
   Conectar: undefined;
-  Casa: { aba?: 'inicio' | 'relatorio' | 'historia' | 'voce' } | undefined;
+  /** `sol`: abre o Retrato em Só meu, já nesta parte do sol e nuvem. */
+  Casa: { aba?: 'inicio' | 'relatorio' | 'historia' | 'voce'; sol?: ParteDoSol } | undefined;
   Grupo: { g: number };
   Separada: { g: number };
   Trio: { g?: number } | undefined;
@@ -32,7 +34,7 @@ export type Rotas = {
   Retrospectiva: undefined;
   RelatorioEmTelas: { lado: 'nosso' | 'meu' };
   Olhar: undefined;
-  MeuAno: undefined;
+  Ajustes: { parte: 'permissoes' | 'casal' | 'dados' | 'sobre' };
 };
 declare global {
   namespace ReactNavigation {

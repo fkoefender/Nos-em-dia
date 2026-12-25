@@ -201,7 +201,7 @@ export function Contestar() {
             </Bloco>
           ) : null}
           {motivo === 'mudou' ? <Botao jeito="contorno" texto="Responder o tema de novo" onPress={() => nav.navigate('Perguntas', { g: g! })} /> : null}
-          {motivo === 'outro' ? <Botao jeito="contorno" texto="Abrir Você e meus dados" onPress={() => nav.navigate('Casa', { aba: 'voce' })} /> : null}
+          {motivo === 'outro' ? <Botao jeito="contorno" texto="Abrir Você" onPress={() => nav.navigate('Casa', { aba: 'voce' })} /> : null}
           {g ? (
             <Bloco fundo={cor.solClaro}>
               <T tipo="sub">Sua visão, ao lado do resultado</T>

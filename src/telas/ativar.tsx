@@ -62,7 +62,7 @@ export function Ativar() {
     });
     agendar(novo, eu).catch(() => {});
     if (ligar && !liberou) return setNegou(true);
-    nav.navigate('Momentos');
+    nav.goBack();
   };
   return (
     <Tela

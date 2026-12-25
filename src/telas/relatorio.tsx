@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { DESCOBERTAS } from '../content/descobertas';
@@ -31,6 +31,7 @@ import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Apagar } from './historia';
+import { SolENuvem } from './solNuvem';
 import { DIA } from '../core/seguranca';
 import { ConviteRelatorio } from './emTelas';
 import { PodeFaltar } from './perguntas';
@@ -42,9 +43,15 @@ const Secao = ({ t }: { t: string }) => <T tipo="sub" style={{ marginTop: 10 }}>
 export function Relatorio() {
   const { e, agora } = useLoja();
   const temNosso = !!medirCasal(e, agora);
-  const [lado, setLado] = useState<'nosso' | 'meu'>(temNosso ? 'nosso' : 'meu');
+  // Quem vem de "Escrever só para mim" cai direto nos escritos.
+  const sol = useRoute<RouteProp<Rotas, 'Casa'>>().params?.sol;
+  const [lado, setLado] = useState<'nosso' | 'meu'>(temNosso && !sol ? 'nosso' : 'meu');
+  const rolagem = useRef<ScrollViewInstance>(null);
+  const chegou = useRef(Date.now());
+  // Só ao chegar: o que está em cima ainda pode mudar de altura enquanto a tela monta.
+  const aoMedir = (y: number) => { if (sol && Date.now() - chegou.current < 1500) rolagem.current?.scrollTo({ y: Math.max(0, y - 8), animated: false }); };
   return (
-    <Tela>
+    <Tela rolagem={rolagem}>
       {/* A frase fica ao lado do título e desce só quando a tela é estreita demais. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 4 }}>
         <T tipo="grande">Retrato</T>
@@ -57,7 +64,7 @@ export function Relatorio() {
           </View>
         ))}
       </View>
-      {lado === 'nosso' ? <DoCasal /> : <SoMeu />}
+      {lado === 'nosso' ? <DoCasal /> : <SoMeu solNuvem={<View onLayout={(x) => aoMedir(x.nativeEvent.layout.y)}><SolENuvem inicial={sol} /></View>} />}
     </Tela>
   );
 }
@@ -84,7 +91,7 @@ function MaisEMenosPerto({ mais, menos }: { mais: string; menos: string }) {
   );
 }
 
-function SoMeu() {
+function SoMeu({ solNuvem }: { solNuvem: ReactNode }) {
   const nav = useNavigation();
   const { p, agora } = useLoja();
   const m = medirPessoa(p);
@@ -96,6 +103,7 @@ function SoMeu() {
         <T tipo="titulo">{respondeu ? 'Ainda faltam respostas para o seu retrato' : 'Seu retrato começa com o primeiro tema'}</T>
         <T>{respondeu ? 'Cada tema precisa de pelo menos 3 respostas sobre o que você sente e 3 sobre o que você faz.' : 'São 10 perguntas: 5 sobre o que você sente e 5 sobre o que você faz. Depois delas, cada tema ganha um gráfico aqui.'}</T>
         <Botao texto={respondeu ? 'Responder de novo' : aberta ? 'Continuar o primeiro tema' : 'Responder ao primeiro tema'} onPress={() => nav.navigate('Perguntas', { g: 1 })} />
+        {solNuvem}
       </>
     );
   }
@@ -120,6 +128,7 @@ function SoMeu() {
       <T>Retrato de hoje, com {m.temas.length} de {GRUPOS.length} temas.</T>
       <ConviteRelatorio lado="meu" />
       <Cartoes cartoes={cartoes} />
+      {solNuvem}
       <Bloco fundo={cor.ceuClaro}>
         <T tipo="titulo">O que você sente e o que você faz</T>
         <T>{SENTIR_FAZER_COMO}</T>

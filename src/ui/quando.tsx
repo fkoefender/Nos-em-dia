@@ -35,7 +35,7 @@ export function QuandoAparecem() {
   const px = (n: number) => (n / alto) * 72;
   if (!p.permissoes.momentos) return null;
   return (
-    <View style={{ gap: 12, marginTop: 12 }}>
+    <View style={{ gap: 12 }}>
       <T tipo="titulo">{QUANDO.titulo}</T>
       {!p.horarios ? (
         <Bloco>

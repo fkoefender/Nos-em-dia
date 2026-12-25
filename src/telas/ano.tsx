@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
-import { useIsFocused, useNavigation } from '@react-navigation/native';
+import { useIsFocused } from '@react-navigation/native';
 import { ANO } from '../content/juntos';
 import { PERMISSAO_MOMENTOS } from '../content/textos';
 import { mudarPermissao } from '../core/acoes';
 import { quadroDoAno, type Quadradinho } from '../core/ano';
 import { useSemFoto } from '../nativo/semfoto';
-import { Bloco, Botao, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Bloco, Botao, Escolha, Nuvem, Sol, T } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
@@ -23,10 +23,14 @@ const Quadrado = ({ v, lado, marcado }: { v?: Quadradinho['valor']; lado: number
   </View>
 );
 
-/** Um ano de sol e nuvem. Abre coberto e volta a ficar coberto ao sair. Só mostra os dias: não conta, não compara e não conclui nada. */
-export function MeuAno() {
+/** Só existe enquanto o quadro está descoberto: o resto do Retrato pode ser fotografado. */
+function SemFoto() {
   useSemFoto();
-  const nav = useNavigation();
+  return null;
+}
+
+/** Um ano de sol e nuvem. Abre coberto e volta a ficar coberto ao sair. Só mostra os dias: não conta, não compara e não conclui nada. */
+export function QuadroDoAno() {
   const { p, eu, agora, agir } = useLoja();
   const naFrente = useIsFocused();
   const [aberto, setAberto] = useState(false);
@@ -47,14 +51,8 @@ export function MeuAno() {
   const depois = i === null ? undefined : comMarca.find((k) => k > i);
   const hora = (em: number) => { const x = new Date(em); return `${x.getHours()}h${String(x.getMinutes()).padStart(2, '0')}`; };
   return (
-    <Tela voltar ajuda titulo={ANO.titulo}>
-      <T tipo="forte">{ANO.privado}</T>
-      {!p.permissoes.momentos ? (
-        <>
-          <T>{ANO.coberto}</T>
-          <Botao texto="Saber mais" onPress={() => nav.navigate('Ativar')} />
-        </>
-      ) : !p.quadroDoAno ? (
+    <>
+      {!p.quadroDoAno ? (
         <Bloco>
           <T>{ANO.aceitar}</T>
           <Escolha quadrado marcado={aceita} texto={PERMISSAO_MOMENTOS} onPress={() => setAceita(!aceita)} />
@@ -67,6 +65,7 @@ export function MeuAno() {
         </Bloco>
       ) : (
         <>
+          <SemFoto />
           <T tipo="pequeno">{dataCurta(dias[0].em)} de {new Date(dias[0].em).getFullYear()} a hoje</T>
           {/* O leitor de tela usa as setas, dia a dia, em vez de 365 quadradinhos. */}
           <View onLayout={(x) => setLargura(x.nativeEvent.layout.width)} aria-hidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: vao }}>
@@ -96,6 +95,6 @@ export function MeuAno() {
           <Botao jeito="contorno" texto="Cobrir de novo" onPress={() => setAberto(false)} />
         </>
       )}
-    </Tela>
+    </>
   );
 }

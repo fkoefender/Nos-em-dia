@@ -11,10 +11,10 @@ import { lembrancas } from '../core/descobertas';
 import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
 import { medirCasal } from '../core/medicao';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
-import { antesEHoje, compararCom, datasParaComparar, semanasDeMomentos, type Mudanca } from '../core/relatorio';
+import { antesEHoje, compararCom, datasParaComparar, type Mudanca } from '../core/relatorio';
 import { diasDeHistorico, planoDoCasal } from '../core/assinatura';
 import type { Desejo } from '../core/tipos';
-import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Escolha, Linha, T, Tela } from '../ui/base';
 import { Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
 import { useLoja } from '../ui/loja';
 import { ConviteRetrospectiva } from './retrospectiva';
@@ -54,7 +54,7 @@ function Lembranca() {
         <Botao style={{ flex: 1 }} jeito="contorno" texto="Manter" onPress={() => setFechou(true)} />
         <Botao style={{ flex: 1 }} jeito="contorno" texto="Esconder" onPress={() => { agir((x) => void (x.pessoas[eu].guardados.find((y) => y.id === g.id)!.escondido = true)); setFechou(true); }} />
       </View>
-      <T tipo="pequeno">Ao esconder, ela não volta mais por conta própria. O texto continua em Pensamentos guardados.</T>
+      <T tipo="pequeno">Ao esconder, ela não volta mais por conta própria. O texto continua no Retrato, em Só meu.</T>
     </Descoberta>
   );
 }
@@ -92,27 +92,6 @@ export function MinhasMudancas() {
         );
       })}
     </Tela>
-  );
-}
-
-/** A parte de cada um nas marcas da semana. O número de marcas vai junto, porque 100% de 2 não é o mesmo que 100% de 20. */
-function SemanaDeMarcas({ de, sol, nuvem }: { de: number; sol: number; nuvem: number }) {
-  const n = sol + nuvem;
-  const parteSol = Math.round((sol / n) * 100);
-  const partes = [{ nome: 'sol', arte: <Sol t={26} />, v: parteSol }, { nome: 'nuvem', arte: <Nuvem t={26} />, v: 100 - parteSol }];
-  return (
-    <View accessible accessibilityLabel={`Semana de ${dataCurta(de)}: ${partes.map((x) => `${x.v}% ${x.nome}`).join(', ')}, em ${n} ${n === 1 ? 'marca' : 'marcas'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <View style={{ flex: 1 }}>
-        <T>Semana de {diaMes(de)}</T>
-        <T tipo="pequeno">{n} {n === 1 ? 'marca' : 'marcas'}</T>
-      </View>
-      {partes.map((x) => (
-        <View key={x.nome} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          {x.arte}
-          <T tipo="forte" style={{ width: 48 }}>{x.v}%</T>
-        </View>
-      ))}
-    </View>
   );
 }
 
@@ -221,7 +200,6 @@ export function Historia() {
   const linha = lado === 'minha' ? minhaLinha(e, eu) : nossaLinha(e, eu, agora);
   const medicao = medirCasal(e, agora);
   const mudancas = antesEHoje(p);
-  const semanas = semanasDeMomentos(p);
   // Com a história do casal aberta, as frases ficam lá, com o botão de apagar.
   const frases = fora ? e.casal.frases.filter((f) => f.de === eu) : [];
   return (
@@ -261,18 +239,6 @@ export function Historia() {
             agir((x, em) => void x.pessoas[eu].desejos.push({ id: String(em), texto: A.limparTexto(x, eu, texto), em, situacao: 'aberto', doCasal: false }));
             setTexto('');
           }} />
-          <T tipo="sub" style={{ marginTop: 10 }}>Pensamentos guardados</T>
-          {p.guardados.length ? p.guardados.map((g) => (
-            <Bloco key={g.id}>
-              <T>“{g.texto}” ({dataCurta(g.em)})</T>
-              <Apagar tipo="guardado" id={g.id} nome={g.texto} />
-            </Bloco>
-          )) : <T>Nas conversas, toque em Guardar para manter um trecho aqui.</T>}
-          {semanas.length ? <T tipo="sub" style={{ marginTop: 10 }}>Sol e nuvem por semana</T> : null}
-          {semanas.slice(0, 8).map((x) => (
-            <SemanaDeMarcas key={x.de} de={x.de} sol={x.sol} nuvem={x.nuvem} />
-          ))}
-          {semanas.length ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Ver por horário e dia da semana" onPress={() => nav.navigate('Momentos')} /> : null}
           {frases.length ? <T tipo="sub" style={{ marginTop: 10 }}>Frases que você levou para o casal</T> : null}
           {frases.map((f) => (
             <Bloco key={f.id}>

@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { useState, type ReactNode, type RefObject } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, ClipPath, Defs, G, Path } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
@@ -7,7 +7,7 @@ import type { VisaoGrupo } from '../core/casal';
 import { cor, fonte, LARGURA } from './tema';
 import { Toque } from './toque';
 
-export function Tela({ children, fundo = cor.fundo, voltar, titulo, ajuda, rodape, rolar = true }: { /** Link para a Ajuda no alto, igual ao das abas. */ ajuda?: boolean; children: ReactNode; fundo?: string; voltar?: boolean | (() => void); titulo?: string; rodape?: ReactNode; rolar?: boolean }) {
+export function Tela({ children, fundo = cor.fundo, voltar, titulo, ajuda, rodape, rolar = true, rolagem }: { /** Para levar a pessoa a uma parte da tela. */ rolagem?: RefObject<ScrollViewInstance | null>; /** Link para a Ajuda no alto, igual ao das abas. */ ajuda?: boolean; children: ReactNode; fundo?: string; voltar?: boolean | (() => void); titulo?: string; rodape?: ReactNode; rolar?: boolean }) {
   const nav = useNavigation();
   const topo = (voltar || titulo) && (
     <View style={[s.topo, !voltar && { paddingLeft: 20 }]}>
@@ -31,7 +31,7 @@ export function Tela({ children, fundo = cor.fundo, voltar, titulo, ajuda, rodap
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {topo}
         {rolar ? (
-          <ScrollView contentContainerStyle={s.conteudo} keyboardShouldPersistTaps="handled">
+          <ScrollView ref={rolagem} contentContainerStyle={s.conteudo} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
         ) : (

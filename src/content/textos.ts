@@ -442,6 +442,23 @@ export const AVISOS_POR_DIA = (n: number, momentos: number) =>
   n < momentos ? `Até ${n} perguntas por dia. A cada dia, o app escolhe ${n} destes ${momentos} momentos, perto da hora marcada:` : `Até ${momentos} ${momentos === 1 ? 'pergunta' : 'perguntas'} por dia, perto da hora marcada:`;
 
 /** Sol e nuvem por horário e dia. Conta e pergunta; nunca explica o motivo nem avalia a pessoa. */
+export const SOL_E_NUVEM = {
+  titulo: 'Sol, nuvem e escritos',
+  sobre: 'Só você vê. Abre fechado, para ninguém ler ao passar. Toque no que quer ver.',
+  soEscritos: 'Só você vê.',
+  partes: {
+    semana: ['Minha semana', 'Cada marca, dia a dia'],
+    horarios: ['Horários e dias', 'Quando cada um aparece'],
+    ano: ['Meu ano', 'Um quadradinho por dia'],
+    escritos: ['Meus escritos', 'O que você guardou'],
+  },
+  convite: 'Marque sol ou nuvem com um toque e veja a sua semana. O app só guarda isso se você aceitar.',
+  legenda: 'Ponto: o app não perguntou. Círculo vazio: sem resposta ou pulou, e isso não conta como nuvem.',
+  porSemana: 'Semana a semana',
+  nenhumEscrito: 'O que você escrever aqui, ou guardar nas conversas, aparece embaixo.',
+  ajustar: 'Mudar a pergunta e os horários',
+} as const;
+
 export const QUANDO = {
   titulo: 'Quando o sol e a nuvem aparecem',
   sobre: (dias: number) => `Suas marcas dos últimos ${dias} dias, por horário e dia da semana.`,

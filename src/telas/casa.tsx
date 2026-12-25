@@ -52,7 +52,7 @@ export function Casa() {
   // O voltar do Android leva de qualquer aba ao Início, e só dali sai do app.
   useFocusEffect(useCallback(() => {
     if (Platform.OS !== 'android' || aba === 'inicio') return;
-    const x = BackHandler.addEventListener('hardwareBackPress', () => { nav.setParams({ aba: 'inicio' } as never); return true; });
+    const x = BackHandler.addEventListener('hardwareBackPress', () => { nav.setParams({ aba: 'inicio', sol: undefined } as never); return true; });
     return () => x.remove();
   }, [aba, nav]));
   const domingo = relatorioDeDomingo(e, agora);
@@ -75,7 +75,7 @@ export function Casa() {
       <View style={{ borderTopWidth: 1, borderTopColor: cor.linha, paddingBottom: margem.bottom }}>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', width: '100%', maxWidth: LARGURA, alignSelf: 'center' }}>
           {ABAS.map(([id, nome]) => (
-            <Toque key={id} tipo="aba" accessibilityRole="tab" accessibilityState={{ selected: aba === id }} onPress={() => (aba === id ? setVolta(volta + 1) : nav.setParams({ aba: id } as never))} style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+            <Toque key={id} tipo="aba" accessibilityRole="tab" accessibilityState={{ selected: aba === id }} onPress={() => { if (aba === id) setVolta(volta + 1); nav.setParams({ aba: id, sol: undefined } as never); }} style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 5 }}>
               <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: aba === id ? cor.coral : 'transparent' }} />
               <T tipo={aba === id ? 'forte' : 'pequeno'} style={{ fontSize: 14, lineHeight: 18 }}>{nome}</T>
             </Toque>
@@ -110,7 +110,7 @@ function CartaoMomento() {
         <>
           <T tipo="sub">Anotado</T>
           <T>{ultimo.valor === 'sol' ? 'O que aconteceu entre vocês que ajudou?' : 'Aconteceu alguma coisa entre vocês, ou foi só o momento?'}</T>
-          <Botao jeito="contorno" texto="Escrever só para mim" onPress={() => nav.navigate('Momentos')} />
+          <Botao jeito="contorno" texto="Escrever só para mim" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'escritos' })} />
         </>
       ) : (
         <>
@@ -123,7 +123,7 @@ function CartaoMomento() {
               </Toque>
             ))}
           </View>
-          <Botao jeito="texto" texto="Ver minha semana a dois" onPress={() => nav.navigate('Momentos')} />
+          <Botao jeito="texto" texto="Ver minha semana" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'semana' })} />
         </>
       )}
     </Bloco>
@@ -269,7 +269,7 @@ function Inicio() {
       ) : null}
       {!ativo && (conv?.de === eu || e.casal.conectou[eu]) ? (
         <Descoberta o="espera">
-          <Botao jeito="contorno" texto="Responder só para mim" onPress={() => nav.navigate('Momentos')} />
+          <Botao jeito="contorno" texto="Responder só para mim" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'escritos' })} />
         </Descoberta>
       ) : null}
 
@@ -296,7 +296,7 @@ function Inicio() {
         <Bloco fundo={cor.ceuClaro}>
           <T tipo="sub">A nuvem apareceu algumas vezes</T>
           <T>Quer escrever, só para você, o que gostaria que fosse diferente entre vocês?</T>
-          <Botao jeito="contorno" texto="Escrever" onPress={() => nav.navigate('Momentos')} />
+          <Botao jeito="contorno" texto="Escrever" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'escritos' })} />
           <Botao jeito="texto" sigiloso texto="Ver contatos" onPress={() => nav.navigate('Contatos')} />
         </Bloco>
       ) : null}

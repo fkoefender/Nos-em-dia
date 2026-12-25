@@ -17,7 +17,6 @@ import { Respostas, Separada, Tema } from './src/telas/tema';
 import { Bom, Balanco, Proximo } from './src/telas/plano';
 import { Ativar } from './src/telas/ativar';
 import { Configurar } from './src/telas/configurar';
-import { MeuAno } from './src/telas/ano';
 import { Cartao, Juntos } from './src/telas/juntos';
 import { Olhar } from './src/telas/olhar';
 import { RelatorioEmTelas } from './src/telas/emTelas';
@@ -28,7 +27,7 @@ import { Creditos } from './src/telas/limite';
 import { TelaTrio } from './src/telas/trio';
 import { Planos } from './src/telas/planos';
 import { Conectar, Convite, Login } from './src/telas/vinculo';
-import { Lembretes, Momentos } from './src/telas/voce';
+import { Ajustes, Lembretes, Momentos } from './src/telas/voce';
 import { ProvedorLoja, useLoja } from './src/ui/loja';
 import { BarraPrevia } from './src/ui/previa';
 import type { Rotas } from './src/ui/rotas';
@@ -84,7 +83,7 @@ function Navegacao() {
           <Pilha.Screen name="Retrospectiva" component={Retrospectiva} />
           <Pilha.Screen name="RelatorioEmTelas" component={RelatorioEmTelas} />
           <Pilha.Screen name="Olhar" component={Olhar} />
-          <Pilha.Screen name="MeuAno" component={MeuAno} />
+          <Pilha.Screen name="Ajustes" component={Ajustes} />
           <Pilha.Screen name="Contatos" component={Contatos} />
         </Pilha.Navigator>
       </NavigationContainer>
