@@ -27,7 +27,7 @@ export type Medicao = {
   temas: TemaMedido[];
   contagem: Record<Passo | 'a_confirmar' | 'sem', number>;
   /** `de`: o tema alinhado que serve de exemplo para o tema do foco. */
-  cruzamento: { texto: string; pergunta: string; de?: number } | null;
+  cruzamento: { texto: string; pergunta: string; de?: number; /** O tema que recebe a sugestão. */ para?: number } | null;
   foco: { grupo: number; nome: string; porque: string; /** Quando o tema chegou ao nível em que está. */ desde?: number; pergunta: string } | null;
 };
 
@@ -53,17 +53,20 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
   // A cada semana, outra pergunta e outro exemplo: o casal volta e encontra algo novo, mesmo sem responder nada.
   const semana = Math.round(inicioDaSemana(agora) / (7 * DIA));
   const bons = de('alinhados');
-  const melhoraram = bons.filter((t) => t.direcao === 'perto');
-  const proximo = (melhoraram.length ? melhoraram : bons)[semana % (melhoraram.length || bons.length || 1)];
+  // Sobre a vida íntima, o app não sugere levar nada, nem dela nem para ela.
+  const exemplos = bons.filter((t) => t.grupo !== 9);
+  const melhoraram = exemplos.filter((t) => t.direcao === 'perto');
+  const proximo = (melhoraram.length ? melhoraram : exemplos)[semana % (melhoraram.length || exemplos.length || 1)];
   const distantes = [...de('desalinhados'), ...de('afastando')];
   const n = distantes.length + de('alinhados').length;
   const abertos = quantos(['a_confirmar', 'sem_nivel']);
   const dizer = (x: { texto: string | ((n: number) => string); pergunta: string | ((n: number) => string) }, k: number) => ({ texto: typeof x.texto === 'string' ? x.texto : x.texto(k), pergunta: typeof x.pergunta === 'string' ? x.pergunta : x.pergunta(k) });
-  const alvo = [...distantes].sort((a, b) => PESO[a.nivel!] - PESO[b.nivel!] || Number(b.passo === 'desalinhando') - Number(a.passo === 'desalinhando') || Number(b.direcao === 'longe') - Number(a.direcao === 'longe'))[0];
-  // O cruzamento fala do mesmo tema do foco, porque os dois ficam no mesmo quadro. Sobre a vida íntima, o app não sugere levar nada.
-  const distante = alvo?.grupo === 9 ? undefined : alvo;
-  const cruzamento = proximo && distante ? { ...CRUZAMENTO.doisLados(proximo.nome, distante.nome), de: proximo.grupo }
-    : proximo ? (distantes.length ? null : dizer(CRUZAMENTO.perto, n))
+  // Pedido de prioridade: um Alinhado com um Desalinhado. Sem nenhum, vem um Desalinhando e, por último, um Alinhando.
+  const ordem = [...distantes].sort((a, b) => PESO[a.nivel!] - PESO[b.nivel!] || Number(b.passo === 'desalinhando') - Number(a.passo === 'desalinhando') || Number(b.direcao === 'longe') - Number(a.direcao === 'longe'));
+  const alvo = ordem[0];
+  const distante = ordem.find((t) => t.grupo !== 9);
+  const cruzamento = proximo && distante ? { ...CRUZAMENTO.doisLados(proximo.nome, distante.nome), de: proximo.grupo, para: distante.grupo }
+    : bons.length ? (distantes.length ? null : dizer(CRUZAMENTO.perto, n))
     : de('afastando').length && distantes.every((t) => t.direcao === 'perto') ? CRUZAMENTO.subindo
     : de('afastando').length ? (de('desalinhados').length ? CRUZAMENTO.baseEmParte : CRUZAMENTO.base)
     : distantes.length ? dizer(CRUZAMENTO.longe, n) : dizer(CRUZAMENTO.semNivel, abertos);
@@ -139,3 +142,6 @@ export function medirPessoa(p: Pessoa): MedicaoMinha | null {
     foco: { grupo: alvo.tema.grupo, nome: alvo.tema.nome, hoje: alvo.hoje, pergunta: emRisco(p) || p.checagemPendente ? PERGUNTA_MEDICAO.calma : PERGUNTA_MEDICAO[alvo.hoje] },
   };
 }
+
+/** O convite de cada tema. "Alinhar" é a conversa dos dois, e só aparece quando o nível já é conhecido: em dúvida, o resultado pode ser qualquer um. */
+export const chamadaDoTema = (t: TemaMedido) => (t.situacao === 'a_confirmar' ? 'Tirar a dúvida' : t.nivel === 'afastando' || t.nivel === 'desalinhados' ? 'Alinhar este tema' : 'Conversar sobre este tema');

@@ -63,14 +63,14 @@ export function useDescoberta(o: Ocasiao, dados: Dados = {}): string | null {
 }
 
 /** Cartão de descoberta. Some inteiro quando não há o que mostrar. */
-export function Descoberta({ o, dados, fundo = cor.solClaro, children }: { o: Ocasiao; dados?: Dados; fundo?: string; children?: ReactNode }) {
+export function Descoberta({ o, dados, fundo = cor.solClaro, children }: { o: Ocasiao; dados?: Dados; fundo?: string; /** Com função, o conteúdo sabe o que a frase já disse e não repete. */ children?: ReactNode | ((texto: string) => ReactNode) }) {
   const texto = useDescoberta(o, dados);
   if (!texto) return null;
   return (
     <Entra de="dentro">
       <Bloco fundo={fundo}>
         <T tipo="sub">{texto}</T>
-        {children}
+        {typeof children === 'function' ? children(texto) : children}
       </Bloco>
     </Entra>
   );

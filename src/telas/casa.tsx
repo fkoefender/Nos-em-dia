@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GRUPOS, grupo } from '../content/grupos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
-import { conversaSobreAvisos } from '../core/momentos';
+import { conversaSobreAvisos, perguntaAberta } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
@@ -13,8 +13,9 @@ import { NOME_PASSO, relatorioDeDomingo } from '../core/plano';
 import { temaParaRefazer } from '../core/relatorio';
 import { DIA } from '../core/seguranca';
 import { combinados, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
-import { ATIVAR, ESPERA, SEMANA_CONVITE } from '../content/textos';
+import { ESPERA, SEMANA_CONVITE } from '../content/textos';
 import { Bloco, Botao, Campo, Circulos, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { MeuHorario, OpcoesDeLembrar, SEM_LEMBRAR, useGuardarLembrar } from '../ui/lembrar';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import { Celebracao, Descoberta, Encontro } from '../ui/prazer';
@@ -22,6 +23,7 @@ import type { Rotas } from '../ui/rotas';
 import { dataCurta, diaHora } from '../ui/tempo';
 import { cor, LARGURA } from '../ui/tema';
 import { PodeFaltar } from './perguntas';
+import { CartaoConfigurar } from './configurar';
 import { CartaoPlano } from './plano';
 import { CartaoAnual } from './planos';
 import { CartaoUso } from './vinculo';
@@ -73,21 +75,24 @@ export function Casa() {
   );
 }
 
+/** Sol e nuvem só aparecem perto dos horários que a pessoa escolheu, e por um minuto depois da resposta. */
 function CartaoMomento() {
-  const { p, eu, agora, agir, fazer } = useLoja();
+  const { p, eu, agora, agir } = useLoja();
   const nav = useNavigation();
   const ultimo = p.momentos.at(-1);
   const recente = ultimo && agora - ultimo.em < 60_000 && ultimo.valor !== 'sem_resposta';
-  if (!p.permissoes.momentos) {
-    return (
-      <Bloco>
-        <T tipo="sub">{ATIVAR.titulo}</T>
-        <T>Um toque por vez, o app conhece melhor os momentos de vocês.</T>
-        <Botao jeito="contorno" texto="Saber mais" onPress={() => nav.navigate('Ativar')} />
-      </Bloco>
-    );
-  }
-  const marcar = (v: 'sol' | 'nuvem') => agir((x, em) => A.marcarMomento(x, eu, v, 'app', em));
+  const aberta = perguntaAberta(p, agora);
+  if (!recente && !aberta) return null;
+  const marcar = (v: 'sol' | 'nuvem') => {
+    const enviadoEm = aberta?.enviadoEm;
+    const novo = agir((x, em) => {
+      if (enviadoEm === undefined) A.marcarMomento(x, eu, v, 'app', em);
+      else A.responderAviso(x, eu, enviadoEm, v, em);
+      A.atualizarAgenda(x, eu, em);
+      return x;
+    });
+    agendar(novo, eu).catch(() => {});
+  };
   return (
     <Bloco>
       {recente ? (
@@ -177,6 +182,8 @@ function Inicio() {
       </View>
 
       <PodeFaltar />
+      <CartaoConfigurar />
+      <CartaoMomento />
       {p.semanaExtra && !p.semanaExtra.vista ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">{SEMANA_CONVITE.ganharam(p.semanaExtra.dias)}</T>
@@ -201,11 +208,16 @@ function Inicio() {
 
       {selo ? (
         <Descoberta key={selo.id} o="combinado" dados={{ ...apelidos, combinado: selo.proposta ?? selo.texto }}>
-          <T>{selo.proposta ?? selo.texto}</T>
-          <View style={{ alignSelf: 'flex-start', borderWidth: 2, borderColor: cor.coral, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 6, transform: [{ rotate: '-3deg' }] }}>
-            <T tipo="forte">{apelidos.apelidoA} + {apelidos.apelidoB}</T>
-          </View>
-          <Botao jeito="contorno" texto="Guardar" onPress={() => agir((x) => void (x.pessoas[eu].selos ??= []).push(selo.id))} />
+          {(frase) => (
+            <>
+              {frase.includes(selo.proposta ?? selo.texto) ? null : <T>{selo.proposta ?? selo.texto}</T>}
+              <View style={{ alignSelf: 'flex-start', borderWidth: 2, borderColor: cor.coral, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 6, transform: [{ rotate: '-3deg' }] }}>
+                <T tipo="forte">{apelidos.apelidoA} + {apelidos.apelidoB}</T>
+              </View>
+              <MeuHorario id={selo.id} />
+              <Botao jeito="contorno" texto="Fechar" onPress={() => agir((x) => void (x.pessoas[eu].selos ??= []).push(selo.id))} />
+            </>
+          )}
         </Descoberta>
       ) : null}
       {obrigado ? (
@@ -248,7 +260,6 @@ function Inicio() {
       ) : null}
 
       <SobreAvisos />
-      <CartaoMomento />
       {A.muitasNuvens(p) ? (
         <Bloco fundo={cor.ceuClaro}>
           <T tipo="sub">A nuvem apareceu algumas vezes</T>
@@ -336,11 +347,16 @@ function Anuncio() {
 }
 
 function CartaoPedido({ id }: { id: string }) {
-  const { e, eu, agir, fazer } = useLoja();
+  const { e, eu, fazer } = useLoja();
   const [outra, setOutra] = useState<string | null>(null);
+  const [lembrar, setLembrar] = useState(SEM_LEMBRAR);
+  const guardarLembrar = useGuardarLembrar();
   const x = e.casal.pedidos.find((y) => y.id === id)!;
   const nome = e.pessoas[eu === 'A' ? 'B' : 'A'].apelido;
-  const r = (v: 'aceito' | 'recusado' | 'outra_proposta', t?: string) => fazer('responderPedido', { id, r: v, proposta: t });
+  const r = (v: 'aceito' | 'recusado' | 'outra_proposta', t?: string) => {
+    fazer('responderPedido', { id, r: v, proposta: t });
+    if (v !== 'recusado' && x.tipo === 'tarefa' && (lembrar.avisar || lembrar.calendario)) void guardarLembrar(id, lembrar, v === 'aceito');
+  };
   return (
     <Bloco>
       <T tipo="pequeno">{x.situacao === 'enviado' ? (x.tipo === 'lembrete' ? `Algo importante para ${nome}` : `${nome} pediu`) : `${nome} propôs outra coisa`}</T>
@@ -348,6 +364,7 @@ function CartaoPedido({ id }: { id: string }) {
       {x.quando ? <T tipo="pequeno">{diaHora(x.quando)}</T> : null}
       {outra === null ? (
         <>
+          {x.tipo === 'tarefa' ? <OpcoesDeLembrar v={lembrar} mudar={setLembrar} /> : null}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Botao style={{ flex: 1 }} texto={x.tipo === 'lembrete' ? 'Quero estar presente' : 'Aceitar'} onPress={() => r('aceito')} />
             <Botao style={{ flex: 1 }} jeito="contorno" texto={x.tipo === 'lembrete' ? 'Agora não' : 'Recusar'} onPress={() => r('recusado')} />
@@ -357,6 +374,7 @@ function CartaoPedido({ id }: { id: string }) {
       ) : (
         <>
           <Campo rotulo="Sua proposta" valor={outra} mudar={setOutra} linhas={2} />
+          {x.tipo === 'tarefa' ? <OpcoesDeLembrar v={lembrar} mudar={setLembrar} espera={nome} /> : null}
           <Botao texto="Enviar proposta" desligado={!outra.trim()} onPress={() => { r('outra_proposta', outra); setOutra(null); }} />
         </>
       )}

@@ -20,6 +20,8 @@ export type Rotas = {
   Lembretes: { texto?: string };
   Contatos: undefined;
   Ativar: { passo?: 2 } | undefined;
+  /** `inicio`: logo depois do cadastro, sem seta de voltar. */
+  Configurar: { inicio?: boolean } | undefined;
   Proximo: undefined;
   Bom: undefined;
   Balanco: undefined;
@@ -27,6 +29,7 @@ export type Rotas = {
   Juntos: undefined;
   Cartao: undefined;
   Retrospectiva: undefined;
+  RelatorioEmTelas: { lado: 'nosso' | 'meu' };
   Olhar: undefined;
   MeuAno: undefined;
 };

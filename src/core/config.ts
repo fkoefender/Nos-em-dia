@@ -80,6 +80,8 @@ export const CONFIG_PADRAO = {
     ],
     reveladorasInteiras: ['ama', 'amar', 'amo', 'sex', 'nude', 'hiv', 'aids', 'medo', 'briga', 'brigas', 'brigou', 'bateu', 'bater', 'morrer', 'matar'],
     horasEntre: 2,
+    /** Por quanto tempo a pergunta de sol e nuvem fica no Início depois do horário. */
+    janelaHoras: 3,
     /** Quanto o horário varia em volta do momento informado, em horas. */
     folga: 0.5,
     /** O botão de relógio adia a pergunta uma única vez. */

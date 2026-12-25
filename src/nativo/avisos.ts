@@ -5,7 +5,7 @@ import type { Estado, Quem, RespostaAviso } from '../core/tipos';
 import { outra } from '../core/tipos';
 import { perguntaDoAviso } from '../core/momentos';
 import { TITULO_LEMBRETE } from '../content/textos';
-import { lembretesVisiveis, semanasAdiante } from '../core/acoes';
+import { horariosDoLembrete, lembretesVisiveis } from '../core/acoes';
 
 const CANAL = 'momentos';
 
@@ -47,9 +47,7 @@ export async function agendar(e: Estado, q: Quem) {
     });
   }
   for (const l of lembretesVisiveis(e, q)) {
-    if (l.feito) continue;
-    const vezes = l.semanal ? Array.from({ length: config.lembretes.semanasMarcadas }, (_, n) => semanasAdiante(l.quando, Date.now(), n)) : [l.quando];
-    for (const t of vezes) if (t > Date.now()) await Notifications.scheduleNotificationAsync({ content: { title: TITULO_LEMBRETE }, trigger: em(t) });
+    for (const t of horariosDoLembrete(e, l, Date.now())) await Notifications.scheduleNotificationAsync({ content: { title: TITULO_LEMBRETE }, trigger: em(t) });
   }
 }
 

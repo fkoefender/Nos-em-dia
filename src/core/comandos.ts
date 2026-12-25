@@ -83,7 +83,7 @@ export const COMANDOS = {
     if (!e.casal.trio?.aceito || !A.trioAtual(e, agora)) A.convidarTrio(e, q, tema(a), agora, talvez(a, 'credito'));
   }),
   trioAceitar: doCasal(({ e, q, a, agora }) => A.aceitarTrio(e, q, agora, ident(a))),
-  trioFalar: doCasal(({ e, q, a, agora }) => A.falarNoTrio(e, q, texto(a, 'texto', 600), agora)),
+  trioFalar: doCasal(({ e, q, a, agora }) => A.falarNoTrio(e, q, texto(a, 'texto', 600), agora, a.id === undefined ? undefined : ident(a))),
   trioEncerrar: ({ e, q, a, agora }) => A.encerrarTrio(e, q, agora, talvez(a, 'completa') ? 'completa' : 'pessoa'),
   /** O aparelho reconheceu um relato de violência ou de risco: o texto não sai dele. */
   trioParar: ({ e, q, agora }) => A.pararTrio(e, q, agora),

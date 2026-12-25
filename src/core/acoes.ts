@@ -15,7 +15,7 @@ import { roteiro } from './trio';
 import { comecarConversa, encerrarConversa } from './conversas';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
 import { VERSAO_ACEITE } from '../content/textos';
-import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Rodada, RespostaAviso, ToqueDoWidget, Gesto, Lembrete } from './tipos';
+import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Rodada, RespostaAviso, ToqueDoWidget, Gesto, Lembrar, Lembrete } from './tipos';
 import { outra } from './tipos';
 
 export const novaOp = () => `${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}`.padEnd(8, '0');
@@ -361,7 +361,57 @@ function tirarMarcadosParaOutro(e: Estado) {
 export function cancelarPedido(e: Estado, q: Quem, id: string) {
   if (!e.casal.pedidos.some((x) => x.id === id && x.de === q)) return;
   e.casal.pedidos = e.casal.pedidos.filter((x) => x.id !== id);
-  e.pessoas[outra(q)].lembretes = e.pessoas[outra(q)].lembretes.filter((l) => l.pedido !== id);
+  tirarDoPedido(e, id);
+}
+
+function tirarDoPedido(e: Estado, id: string) {
+  for (const q of ['A', 'B'] as Quem[]) e.pessoas[q].lembretes = e.pessoas[q].lembretes.filter((l) => l.pedido !== id);
+}
+
+/** Até quando vale um combinado. Antes do aceite, é só um pedido. */
+export const combinadoAte = (e: Estado, id?: string): number | undefined => {
+  const x = e.casal.pedidos.find((y) => y.id === id);
+  return x?.situacao === 'aceito' ? x.em + config.combinadoDias * DIA : undefined;
+};
+
+/** Notificação e calendário de um combinado. Cada pessoa marca só para si, e o par não vê. Sem nenhum dos dois, o horário sai. */
+export function lembrarDoCombinado(e: Estado, q: Quem, id: string, l: Lembrar, agora: number) {
+  const p = e.pessoas[q];
+  p.lembretes = p.lembretes.filter((x) => x.pedido !== id || x.origem !== 'tarefa');
+  const x = e.casal.pedidos.find((y) => y.id === id);
+  if (!x || (!l.avisar && !l.calendario)) return;
+  p.lembretes.push({ id: novoId(), texto: x.proposta ?? x.texto, quando: quandoLembrar(l, agora), origem: 'tarefa', pedido: id, semanal: l.semanal, calendario: l.calendario, semAviso: !l.avisar || undefined });
+  acertarCombinados(e, q);
+}
+/** Pelo calendário, e não somando horas: no dia em que o relógio muda, a hora escolhida continua a mesma. */
+export function quandoLembrar(l: Pick<Lembrar, 'dia' | 'hora'>, agora: number): number {
+  const d = new Date(inicioDoDia(agora));
+  d.setDate(d.getDate() + l.dia);
+  d.setHours(l.hora);
+  return d.getTime();
+}
+
+/** O horário de um combinado segue o que o casal combinou: o texto aceito, o dia do aceite e o fim. */
+function acertarCombinados(e: Estado, q: Quem) {
+  const p = e.pessoas[q];
+  p.lembretes = p.lembretes.filter((l) => {
+    if (l.origem !== 'tarefa') return true;
+    const x = e.casal.pedidos.find((y) => y.id === l.pedido);
+    if (!x || x.situacao === 'recusado') return false;
+    l.texto = x.proposta ?? x.texto;
+    if (x.situacao !== 'aceito') return true;
+    // O dia escolhido passou antes do aceite: vale o mesmo dia da semana seguinte.
+    if (l.quando < x.em) l.quando = semanasAdiante(l.quando, x.em);
+    return l.quando <= combinadoAte(e, x.id)!;
+  });
+}
+
+/** Os próximos horários em que o celular avisa. */
+export function horariosDoLembrete(e: Estado, l: Lembrete, agora: number): number[] {
+  if (l.feito || l.semAviso) return [];
+  const fim = l.origem === 'tarefa' ? (combinadoAte(e, l.pedido) ?? 0) : Infinity;
+  const vezes = l.semanal ? Array.from({ length: config.lembretes.semanasMarcadas }, (_, n) => semanasAdiante(l.quando, agora, n)) : [l.quando];
+  return vezes.filter((t) => t > agora && t <= fim);
 }
 
 export const pedidosAbertos = (e: Estado, agora: number) =>
@@ -373,7 +423,10 @@ export const pedidosAbertos = (e: Estado, agora: number) =>
  */
 export function apagarItem(e: Estado, q: Quem, tipo: 'combinado' | 'frase' | 'sonho' | 'guardado' | 'junto' | 'olhar', id: string) {
   const p = e.pessoas[q];
-  if (tipo === 'combinado') e.casal.pedidos = e.casal.pedidos.filter((x) => x.id !== id || x.tipo !== 'tarefa' || x.situacao !== 'aceito');
+  if (tipo === 'combinado') {
+    e.casal.pedidos = e.casal.pedidos.filter((x) => x.id !== id || x.tipo !== 'tarefa' || x.situacao !== 'aceito');
+    if (!e.casal.pedidos.some((x) => x.id === id)) tirarDoPedido(e, id);
+  }
   else if (tipo === 'frase') e.casal.frases = e.casal.frases.filter((x) => x.id !== id || x.de !== q);
   else if (tipo === 'junto') retirarParte(e, q, id);
   else if (tipo === 'olhar') p.olhares = p.olhares?.filter((x) => x.id !== id);
@@ -432,7 +485,9 @@ export function concluirLembrete(e: Estado, q: Quem, id: string, agora: number) 
 /** Pedido do par só vai ao calendário com a autorização dele; em suspensão, nenhum vai. */
 export const podeIrAoCalendario = (e: Estado, l: Lembrete) => !suspenso(e) && (l.origem !== 'par' || !!l.calendario);
 
-export const lembretesVisiveis = (e: Estado, q: Quem) => e.pessoas[q].lembretes.filter((l) => l.origem === 'proprio' || l.origem === 'plano' || !suspenso(e));
+/** O horário de um pedido só aparece depois do aceite. */
+export const lembretesVisiveis = (e: Estado, q: Quem) =>
+  e.pessoas[q].lembretes.filter((l) => l.origem === 'proprio' || l.origem === 'plano' || (!suspenso(e) && (l.origem !== 'tarefa' || combinadoAte(e, l.pedido) !== undefined)));
 
 // ---------- Conversa a três ----------
 
@@ -482,7 +537,7 @@ export function trioAtual(e: Estado, agora: number) {
   return agora - t.em > limite ? undefined : t;
 }
 
-export function falarNoTrio(e: Estado, q: Quem, texto: string, agora: number): 'ok' | 'pausa' | 'contatos' | 'fora_da_vez' {
+export function falarNoTrio(e: Estado, q: Quem, texto: string, agora: number, id = novoId()): 'ok' | 'pausa' | 'contatos' | 'fora_da_vez' {
   const t = e.casal.trio;
   if (!t?.aceito || t.fim || (t.pausaAte && agora < t.pausaAte)) return 'fora_da_vez';
   const passo = passoDoTrio(e, t);
@@ -501,7 +556,7 @@ export function falarNoTrio(e: Estado, q: Quem, texto: string, agora: number): '
   t.pausaAte = undefined;
   t.falas.push({ quem: 'app', texto: passo.pergunta, em: agora }, { quem: q, texto: texto.trim(), em: agora });
   if (passo.tipo === 'combinado') {
-    pedir(e, q, texto, 'tarefa', agora);
+    pedir(e, q, texto, 'tarefa', agora, undefined, false, id);
     t.fim = agora;
     if (t.conversa) encerrarConversa(e, q, 'aTres', t.conversa, 'completa', agora);
   } else t.passo++;
@@ -555,6 +610,8 @@ export function responderAviso(e: Estado, q: Quem, enviadoEm: number, valor: Res
 /** Retira a permissão de sol e nuvem e apaga o mapa. As outras notificações continuam. */
 export function retirarMomentos(e: Estado, q: Quem, agora: number) {
   mudarPermissao(e, q, 'momentos', false, agora);
+  // Quem retirou já decidiu: a caixa do começo não volta a oferecer.
+  e.pessoas[q].configurou ??= agora;
   e.pessoas[q].momentos = [];
   delete e.pessoas[q].ano;
   atualizarAgenda(e, q, agora);
@@ -595,6 +652,7 @@ export function guardarRotina(e: Estado, q: Quem, porDia: number, rotina: Pessoa
 export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
   const p = e.pessoas[q];
   for (const l of p.lembretes) if (l.semanal && agora - l.quando > DIA) l.quando = semanasAdiante(l.quando, agora);
+  acertarCombinados(e, q);
   for (const a of p.agenda) {
     if (a.em < agora && a.tipo === 'momento') p.momentos.push({ em: a.em, valor: 'sem_resposta', origem: 'notificacao', enviadoEm: a.adiadaDe ?? a.em, porque: a.porque, momento: a.momento, adiada: !!a.adiadaDe || undefined });
   }
@@ -624,7 +682,7 @@ export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
     d.setDate(d.getDate() + i);
     const dia = d.getTime();
     const semana = inicioDaSemana(dia);
-    const ocupados = [...lembretes.filter((l) => !l.feito).map((l) => l.quando), ...(i === 0 ? jaHoje : [])]
+    const ocupados = [...lembretes.filter((l) => !l.feito && !l.semAviso).map((l) => l.quando), ...(i === 0 ? jaHoje : [])]
       .filter((t) => inicioDoDia(t) === dia)
       .map((t) => (t - dia) / 3_600_000);
     const etapa = plano?.etapas.find((x) => !x.feita && x.em >= hoje && x.em <= dia && !agendadas.has(x.id)); // dia cheio: sai no seguinte

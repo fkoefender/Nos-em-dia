@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, pergunta, RETOMADA } from '../content/grupos';
 import { PARECE } from '../content/juntos';
-import { CONVERSA, ESPERA, FALTA_CONFIRMAR, PERMISSAO_INTIMIDADE, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
+import { CONVERSA, ESPERA, FALTA_CONFIRMAR, LEMBRAR, PERMISSAO_INTIMIDADE, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
@@ -16,6 +16,7 @@ import { GraficoNiveis } from '../ui/grafico';
 import { Descoberta, Entra } from '../ui/prazer';
 import { abrirRetrato, retratoFechado, semFesta } from '../core/descobertas';
 import { Exemplo } from '../ui/exemplo';
+import { OpcoesDeLembrar, SEM_LEMBRAR, useGuardarLembrar } from '../ui/lembrar';
 import { SEM_REDE, useLoja } from '../ui/loja';
 import { useRascunho } from '../ui/rascunho';
 import type { Rotas } from '../ui/rotas';
@@ -231,7 +232,7 @@ function MinhasRespostas({ g }: { g: number }) {
  * Algo que vai para o par: primeiro o sim ou não, depois o texto, e por fim o que ele vai ler.
  * Nada é enviado antes do último toque.
  */
-function ParaOPar({ pergunta: titulo, explica, sim, escreva, rotulo, dica, maximo, onde, nomePar, texto, mudar, seguro, enviar, pular, extra }: {
+function ParaOPar({ pergunta: titulo, explica, sim, escreva, rotulo, dica, maximo, onde, nomePar, texto, mudar, seguro, enviar, pular, extra, opcoes }: {
   pergunta: string;
   explica: string;
   sim: string;
@@ -247,6 +248,8 @@ function ParaOPar({ pergunta: titulo, explica, sim, escreva, rotulo, dica, maxim
   enviar: () => void;
   pular: () => void;
   extra?: ReactNode;
+  /** O que a pessoa escolhe para si, logo abaixo do texto. */
+  opcoes?: ReactNode;
 }) {
   const [fase, setFase] = useState<'escolher' | 'escrever' | 'conferir'>(texto ? 'escrever' : 'escolher');
   if (fase === 'escolher') {
@@ -265,6 +268,7 @@ function ParaOPar({ pergunta: titulo, explica, sim, escreva, rotulo, dica, maxim
         <T tipo="titulo">{escreva}</T>
         <T>Antes de enviar, você confere como vai aparecer.</T>
         <Campo rotulo={rotulo} valor={texto} mudar={mudar} dica={dica} linhas={3} maximo={maximo} />
+        {opcoes}
         <Botao texto="Continuar" desligado={!texto.trim()} onPress={() => (disseNao(texto) ? pular() : seguro(texto) && setFase('conferir'))} />
         {extra}
         <Botao jeito="texto" texto="Desistir e não enviar nada" onPress={pular} />
@@ -300,6 +304,9 @@ export function Separada() {
   const [etapas, setEtapas] = useState<Record<number, Etapa>>(volta?.etapas ?? {});
   const { texto, relato, sugerida, recado } = etapas[passo] ?? ETAPA;
   const mudar = (x: Partial<Etapa>, em = passo) => setEtapas((l) => ({ ...l, [em]: { ...(l[em] ?? ETAPA), ...x } }));
+  const lembrar = etapas[passo]?.lembrar ?? SEM_LEMBRAR;
+  const guardarLembrar = useGuardarLembrar();
+  const [negou, setNegou] = useState('');
   const setTexto = (t: string) => mudar({ texto: t });
   const setRecado = (t: string) => mudar({ recado: t });
   const [cenas, setCenas] = useState<Record<number, Cena>>(volta?.cenas ?? {});
@@ -619,7 +626,8 @@ export function Separada() {
           texto={texto}
           mudar={setTexto}
           seguro={seguro}
-          enviar={() => { const id = A.novoId(); fazer('pedir', { id, texto, tipo: 'tarefa' }); setEnviados([...enviados, { tipo: 'pedido', id, texto }]); avancar(); }}
+          opcoes={<OpcoesDeLembrar v={lembrar} mudar={(x) => mudar({ lembrar: x })} espera={nomePar} />}
+          enviar={() => { const id = A.novoId(); fazer('pedir', { id, texto, tipo: 'tarefa' }); void guardarLembrar(id, lembrar).then(setNegou); setEnviados([...enviados, { tipo: 'pedido', id, texto }]); avancar(); }}
           pular={avancar}
           extra={ideia ? <Bloco fundo={cor.ceuClaro}><T tipo="forte">Uma opção entre outras</T><T>{G.ideia}</T><T>Faz sentido para vocês, ou você faria de outro jeito?</T></Bloco> : <Botao jeito="texto" texto="Quero ver uma ideia" onPress={() => setIdeia(true)} />}
         />
@@ -657,6 +665,7 @@ export function Separada() {
         <Bloco key={x.id} fundo={cor.branco}>
           <T tipo="forte">{x.tipo === 'frase' ? 'Sua frase' : 'Seu pedido'}</T>
           <T>“{x.texto.trim()}”</T>
+          {x.tipo === 'pedido' && p.lembretes.some((l) => l.pedido === x.id) ? <T tipo="pequeno">{LEMBRAR.espera(nomePar)}{negou ? ` ${negou}` : ''}</T> : null}
           <Botao jeito="contorno" texto="Desfazer o envio" leitura={`Desfazer o envio: ${x.texto.trim()}`} onPress={() => {
             if (x.tipo === 'frase') fazer('apagarDoCasal', { tipo: 'frase', id: x.id });
             else fazer('cancelarPedido', { id: x.id });

@@ -162,6 +162,39 @@ export function planejarDia(p: {
   return { avisos, pausado: false };
 }
 
+/**
+ * A pergunta de sol e nuvem que vale agora no Início. Só existe perto de um horário que a pessoa escolheu:
+ * com notificações, depois de cada uma que saiu; sem elas, depois de cada momento da rotina, até o número do dia.
+ * Some quando a pessoa responde ou quando o tempo passa.
+ */
+export function perguntaAberta(p: Pessoa, agora: number): { /** A notificação que esta resposta fecha. */ enviadoEm?: number } | null {
+  if (!p.permissoes.momentos) return null;
+  const vale = (em: number) => em <= agora && agora - em < config.avisos.janelaHoras * 3_600_000;
+  const respondeu = (desde: number) => p.momentos.some((m) => (respondido(m) || m.valor === 'pulou') && m.em >= desde && m.em <= agora);
+  if (p.avisos.ligados && p.logada) {
+    const saiu = [...p.agenda.filter((a) => a.tipo === 'momento'), ...p.momentos.filter((m) => m.valor === 'sem_resposta')].map((x) => x.em).filter(vale);
+    const em = Math.max(...saiu);
+    return saiu.length && !respondeu(em) ? { enviadoEm: em } : null;
+  }
+  const hoje = inicioDoDia(agora);
+  // O momento de antes de dormir continua valendo depois da meia-noite.
+  const horas = [hoje, inicioDoDia(hoje - 1)].flatMap((dia) => p.avisos.rotina.map((r) => dia + r.hora * 3_600_000)).filter(vale);
+  const em = Math.max(...horas);
+  if (!horas.length || respondeu(em)) return null;
+  const noDia = p.momentos.filter((m) => respondido(m) && m.em >= inicioDoDia(em)).length;
+  return noDia < p.avisos.porDia ? {} : null;
+}
+
+/** Só para a prévia: quando a próxima pergunta de sol e nuvem vai aparecer no app. */
+export function proximaPergunta(p: Pessoa, agora: number): number | null {
+  if (!p.permissoes.momentos) return null;
+  const hoje = inicioDoDia(agora);
+  const l = p.avisos.ligados && p.logada
+    ? p.agenda.filter((a) => a.tipo === 'momento').map((a) => a.em)
+    : [hoje, inicioDoDia(hoje + 1.5 * DIA)].flatMap((dia) => p.avisos.rotina.map((r) => dia + r.hora * 3_600_000));
+  return l.filter((em) => em > agora).sort((a, b) => a - b)[0] ?? null;
+}
+
 /** Semana de segunda a domingo, por momento da rotina. Ponto = o app não perguntou. */
 export function mapaDaSemana(momentos: Momento[], rotina: MomentoRotina[], agora: number) {
   const seg = inicioDaSemana(agora);

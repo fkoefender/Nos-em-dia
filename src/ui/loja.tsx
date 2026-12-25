@@ -202,6 +202,18 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
     if (dono) configurarWidget(comWidget, pergunta).catch(() => {});
   }, [dono, comWidget, pergunta]);
 
+  // O aceite do par pode chegar pelo servidor: o horário do combinado passa a valer na hora, e sai quando ele acaba.
+  const doCombinado = dono ? A.lembretesVisiveis(e, dono).filter((l) => l.origem === 'tarefa' && !l.feito && !l.semAviso).map((l) => `${l.id} ${l.quando}`).join() : '';
+  const agendado = useRef<string | null>(null);
+  useEffect(() => {
+    if (!dono || agendado.current === doCombinado) return;
+    const primeira = agendado.current === null;
+    agendado.current = doCombinado;
+    if (primeira) return;
+    const novo = valor.agir((x, em) => { A.atualizarAgenda(x, x.ativa, em); return x; });
+    agendar(novo, novo.ativa).catch(() => {});
+  }, [valor, dono, doCombinado]);
+
   const efeitos = !e || e.pessoas[e.ativa].efeitos !== false;
   useEffect(() => ligarVibracao(efeitos), [efeitos]);
 

@@ -13,7 +13,6 @@ const NIVEIS = PASSOS.map((p) => ({ nome: NOME_NIVEL[p], tom: BARRA[p].tom }));
 const RUMO = [BARRA.alinhados.tom, cor.neutro, BARRA.desalinhando.tom];
 const TOM_SENTIR_FAZER = { sente_mais: cor.sol, perto: cor.ceu, pratica_mais: cor.coral };
 const EQUILIBRIO = (['perto', 'sente_mais', 'pratica_mais'] as const).map((id) => ({ nome: SENTIR_FAZER_NOME[id][0], tom: TOM_SENTIR_FAZER[id] }));
-const juntar = (l: readonly string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l.at(-1)}` : l[0]);
 /** Com poucos casos, só a contagem: um percentual de 2 parece mais do que é. */
 const dizer = (n: number, total: number) => (total >= config.analise.minimoTemas ? `${Math.round((n / total) * 100)}%, ${n} de ${total}` : `${n} de ${total}`);
 
@@ -84,7 +83,6 @@ export function AnaliseDoCasal({ a }: { a: ReturnType<typeof analisarCasal> }) {
       {a.areas.length ? (
         <Bloco>
           <T tipo="forte">{ANALISE.area.titulo}</T>
-          {a.destaque ? <T>{ANALISE.area.mais}<T tipo="forte">{juntar(a.destaque.mais)}</T>. {ANALISE.area.menos}<T tipo="forte">{juntar(a.destaque.menos)}</T>.</T> : null}
           <Areas areas={a.areas} itens={NIVEIS} direita={(x) => `Alinhados: ${dizer(x.partes[3], x.total)}`} />
         </Bloco>
       ) : null}

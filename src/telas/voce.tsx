@@ -8,11 +8,12 @@ import { config } from '../core/config';
 import type { Estado, Gesto, Lembrete } from '../core/tipos';
 import { ANO } from '../content/juntos';
 import { textoDo } from '../core/juntos';
-import { inicioDoDia, mapaDaSemana, fraseDiscreta, perguntaDoAviso } from '../core/momentos';
+import { mapaDaSemana, fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { porNoCalendario, temCalendario } from '../nativo/calendario';
 import { fixarWidget, podeFixar, temWidget } from '../nativo/widget';
 import { Bloco, Botao, Campo, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { DiaEHora, Opcao } from '../ui/lembrar';
 import { useLoja } from '../ui/loja';
 import { QuandoAparecem } from '../ui/quando';
 import { Toque } from '../ui/toque';
@@ -294,14 +295,6 @@ function EscolherGesto({ gesto, semanal, mudar }: { gesto?: Gesto; semanal: bool
   );
 }
 
-function Opcao({ marcado, t, f, caixa }: { marcado: boolean; t: string; f: () => void; caixa?: boolean }) {
-  return (
-    <Toque accessibilityRole={caixa ? 'checkbox' : 'radio'} aria-checked={marcado} onPress={f} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: marcado ? cor.tinta : cor.linha, backgroundColor: marcado ? cor.solClaro : cor.branco }}>
-      <T tipo="forte" style={{ fontSize: 15 }}>{t}</T>
-    </Toque>
-  );
-}
-
 function CartaoLembrete({ l, salvar }: { l: Lembrete; salvar: (f: (x: Estado, em: number) => void) => void }) {
   const { e, eu, par } = useLoja();
   const [aberto, setAberto] = useState<'gesto' | 'calendario' | null>(null);
@@ -312,7 +305,7 @@ function CartaoLembrete({ l, salvar }: { l: Lembrete; salvar: (f: (x: Estado, em
   return (
     <Bloco>
       <T tipo="forte">{l.texto}</T>
-      <T tipo="pequeno">{diaHora(l.quando)}{l.semanal ? ', toda semana' : ''}{l.origem === 'par' ? `, pedido de ${e.pessoas[par].apelido}` : ''}</T>
+      <T tipo="pequeno">{diaHora(l.quando)}{l.semanal ? ', toda semana' : ''}{l.origem === 'par' ? `, pedido de ${e.pessoas[par].apelido}` : l.origem === 'tarefa' ? ', combinado de vocês' : ''}{l.semAviso ? ', sem notificação' : ''}</T>
       {convite ? <T>{convite}</T> : null}
       <Botao jeito="contorno" texto="Feito" onPress={() => salvar((x, em) => A.concluirLembrete(x, eu, l.id, em))} />
       {aberto === 'gesto' ? (
@@ -347,7 +340,7 @@ export function Lembretes() {
   const [semanal, setSemanal] = useState(false);
   const [autoriza, setAutoriza] = useState(false);
   const lista = A.lembretesVisiveis(e, eu).filter((l) => !l.feito);
-  const quando = inicioDoDia(agora) + dia * 86_400_000 + hora * 3_600_000;
+  const quando = A.quandoLembrar({ dia, hora }, agora);
   const livre = !suspenso(e);
   const salvar = (f: (x: Estado, em: number) => void) => {
     const novo = agir((x, em) => {
@@ -375,12 +368,7 @@ export function Lembretes() {
       {lista.map((l) => <CartaoLembrete key={l.id} l={l} salvar={salvar} />)}
       <Campo rotulo="Um momento ou um gesto" valor={texto} mudar={setTexto} dica="Perguntar como foi a entrevista" linhas={2} maximo={160} />
       <T tipo="pequeno">Evite escrever doenças ou segredos do seu par.</T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {[1, 2, 3, 4, 5, 6, 7].map((d) => <Opcao key={d} marcado={dia === d} t={d === 1 ? 'Amanhã' : diaHora(inicioDoDia(agora) + d * 86_400_000).split(' às')[0]} f={() => setDia(d)} />)}
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {[8, 12, 18, 20].map((h) => <Opcao key={h} marcado={hora === h} t={`${h}h`} f={() => setHora(h)} />)}
-      </View>
+      <DiaEHora dia={dia} hora={hora} mudar={(d, h) => { setDia(d); setHora(h); }} />
       {livre ? <EscolherGesto gesto={gesto} semanal={semanal} mudar={(g, s) => { setGesto(g); setSemanal(s); }} /> : null}
       <Botao texto="Separar este momento" desligado={!texto.trim()} onPress={() => criar(false)} />
       <T tipo="pequeno">Só você vê o que marca para si.</T>

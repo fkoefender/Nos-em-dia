@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as T from '../content/textos';
 import { GRUPOS, RETOMADA } from '../content/grupos';
-import { ANO, JUNTOS, OLHAR, PARECE, PERGUNTAS_JUNTOS, RETRO, TEMAS_DO_CARTAO } from '../content/juntos';
+import { ANO, EM_TELAS, JUNTOS, OLHAR, PARECE, PERGUNTAS_JUNTOS, RETRO, TEMAS_DO_CARTAO } from '../content/juntos';
 import { minhasParaEnviar } from './visao';
 import { DESCOBERTAS } from '../content/descobertas';
 import * as A from './acoes';
@@ -62,7 +62,7 @@ describe('conteúdo', () => {
     const nomes = { A: 'Lua', B: 'Teo' };
     const trio = roteiro({ grupo: 1, convidou: 'A', em: 0, aceito: true, passo: 0, falas: [] }, nomes, 'Rotina').map((x) => x.pergunta);
     const { bomSaber: _limites, ...aceite } = T.ACEITE;
-    const textos = JSON.stringify([GRUPOS, RETOMADA, T.CONVERSA.marcar, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.FALTA_CONFIRMAR, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.SENTIR_FAZER_LEGENDA, T.SENTIR_FAZER_ANTES, T.PERGUNTA_MEDICAO, T.WIDGET, T.CONVERSA.sobre, T.CONVERSA.comIA, T.CONVERSA.semIA, T.CONVERSA.igual, trio, PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO, JUNTOS, OLHAR, PARECE, ANO, RETRO, RETRO.semanasDe(13, 14), RETRO.tema('Dinheiro', 'Desalinhando', 'Alinhados'), RETRO.assistir(6)]).match(/"[^"]+"/g)!;
+    const textos = JSON.stringify([GRUPOS, RETOMADA, T.CONVERSA.marcar, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.FALTA_CONFIRMAR, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.SENTIR_FAZER_LEGENDA, T.SENTIR_FAZER_ANTES, T.PERGUNTA_MEDICAO, T.WIDGET, T.CONFIGURAR, T.CONFIGURAR.avisosComSol(3), T.LEMBRAR, T.LEMBRAR.espera('Teo'), T.LEMBRAR.abreDepois('Teo'), T.LEMBRAR.discreta(T.TITULO_LEMBRETE), T.CONVERSA.sobre, T.CONVERSA.comIA, T.CONVERSA.semIA, T.CONVERSA.igual, trio, PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO, JUNTOS, OLHAR, PARECE, ANO, RETRO, RETRO.semanasDe(13, 14), RETRO.tema('Dinheiro', 'Desalinhando', 'Alinhados'), RETRO.assistir(6), EM_TELAS, EM_TELAS.nosso.mesmos(14), EM_TELAS.nosso.combinado(3), EM_TELAS.meu.comparadas(49)]).match(/"[^"]+"/g)!;
     expect(textos.filter((t) => !conferirLinha(t).ok)).toEqual([]);
   });
 });
@@ -834,7 +834,7 @@ describe('lembretes', () => {
   });
 
   it('os textos mostram cuidado, nunca falta de memória', () => {
-    const textos = [T.TITULO_LEMBRETE, ...Object.values(T.CALENDARIO), ...T.GESTOS.flatMap((g) => [g.nome, g.convite])].join(' ');
+    const textos = [T.TITULO_LEMBRETE, ...Object.values(T.CALENDARIO), ...Object.values(T.LEMBRAR).map((x) => (typeof x === 'string' ? x : x('Teo'))), ...T.GESTOS.flatMap((g) => [g.nome, g.convite])].join(' ');
     expect(textos).not.toMatch(/esque[cç]|atrasad|pendente/i);
   });
 

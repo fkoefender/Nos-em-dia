@@ -39,10 +39,12 @@ export type RespostaAviso = 'sol' | 'nuvem' | 'pulou' | 'adiar';
 export type MomentoRotina = { id: string; nome: string; hora: number };
 /** Toque guardado pelo widget até o app abrir. */
 export type ToqueDoWidget = { id: string; valor: 'sol' | 'nuvem'; em: number };
-export type Lembrete = { id: string; texto: string; quando: number; origem: 'proprio' | 'par' | 'tarefa' | 'plano'; feito?: boolean; adiado?: boolean; gesto?: Gesto; semanal?: boolean; pedido?: string; /** Só em pedido do par: ele autorizou pôr no calendário. */ calendario?: boolean };
+export type Lembrete = { id: string; texto: string; quando: number; origem: 'proprio' | 'par' | 'tarefa' | 'plano'; feito?: boolean; adiado?: boolean; gesto?: Gesto; semanal?: boolean; pedido?: string; /** Em pedido do par: ele autorizou pôr no calendário. Em combinado: a pessoa quis o horário no calendário dela. */ calendario?: boolean; /** Só em combinado: a pessoa não quis a notificação. */ semAviso?: boolean };
+/** O que a pessoa escolhe para um combinado, só para si. `dia`: daqui a quantos dias. */
+export type Lembrar = { avisar: boolean; calendario: boolean; dia: number; hora: number; semanal: boolean };
 export type Gesto = 'perguntar' | 'ouvir' | 'junto' | 'agradecer';
 /** Um passo da conversa separada, como a pessoa o deixou. */
-export type Etapa = { texto: string; relato: string | null; sugerida: Cena | null; recado: string; falas?: { de: 'app' | 'pessoa'; texto: string }[] };
+export type Etapa = { texto: string; relato: string | null; sugerida: Cena | null; recado: string; falas?: { de: 'app' | 'pessoa'; texto: string }[]; /** Só no passo do pedido. */ lembrar?: Lembrar };
 /** `rodada`: fim da rodada de respostas a que a conversa se refere. */
 export type CursoConversa = { rodada: number; modo: 'ia' | 'prontas'; conversa: string; passo: number; /** Só nas perguntas de marcar: as do tema, na ordem em que entram. */ fila?: number[]; cenas: Record<number, Cena>; etapas: Record<number, Etapa>; escreveu: boolean };
 /** O que a pessoa já escolheu em "Algo não parece certo?". Há um só por pessoa. `detalhe` e `quando` são a posição da opção; -1 é "outra coisa". */
@@ -70,6 +72,8 @@ export type Pessoa = {
   momentos: Momento[];
   /** Aceitou o texto que inclui mostrar sol e nuvem por horário e dia. Quem aceitou só o texto antigo precisa aceitar este. */
   horarios?: boolean;
+  /** Quando passou pela caixa de configuração do começo, tenha guardado ou não. */
+  configurou?: number;
   /** Aceitou o texto que inclui o quadro do ano. */
   quadroDoAno?: boolean;
   /** O resultado de cada dia que já passou do prazo da hora. A chave é o dia, AAAA-MM-DD. */

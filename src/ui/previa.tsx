@@ -7,6 +7,7 @@ import * as A from '../core/acoes';
 import { recalcular, rodadaPronta } from '../core/casal';
 import { pontos, sentirPraticar } from '../core/niveis';
 import { marcarVisto } from '../core/descobertas';
+import { proximaPergunta } from '../core/momentos';
 import { juntosDeExemplo } from '../core/exemplo';
 import { DIA } from '../core/seguranca';
 import type { Estado, Quem } from '../core/tipos';
@@ -22,7 +23,7 @@ const ANTES = 'previa-antes-das-13';
 
 /** Barra que só existe na prévia: troca de pessoa, passa o tempo e preenche respostas inventadas. */
 export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Rotas> }) {
-  const { e, eu, par, agir, trocarTudo } = useLoja();
+  const { e, eu, par, agir, trocarTudo, agora } = useLoja();
   const margem = useSafeAreaInsets();
   const [aberto, setAberto] = useState(false);
   const nome = (q: Quem) => e.pessoas[q].apelido || (q === 'A' ? 'Primeira pessoa' : 'Segunda pessoa');
@@ -88,6 +89,7 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
     setAbrirJa(false);
     abrir13();
   });
+  const proxima = proximaPergunta(e.pessoas[eu], agora);
   const trocar = () => {
     agir((x, em) => {
       // A segunda pessoa sempre chega por convite, como no app: sem isso, as duas ficariam se convidando.
@@ -171,6 +173,7 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
                 <Botao key={t} jeito="contorno" texto={t as string} onPress={() => { agir((x) => { x.relogio += (d as number) * DIA; A.limparVencidos(x, Date.now() + x.relogio); }); setAberto(false); }} />
               ))}
             </View>
+            {proxima ? <Botao jeito="contorno" texto="Ir até a próxima pergunta de sol e nuvem" onPress={() => { agir((x, em) => { x.relogio += proxima - em + 60_000; A.limparVencidos(x, Date.now() + x.relogio); }); setAberto(false); ir('Casa'); }} /> : null}
             {base.casal13 ? <Botao texto="Abrir Lua e Teo depois de 13 semanas" onPress={abrir13} /> : null}
             {antes ? <Botao jeito="contorno" texto="Voltar ao que eu tinha antes das 13 semanas" onPress={voltarAoMeu} /> : null}
             <Botao jeito="contorno" texto="Abrir o casal de exemplo" onPress={() => { trocarTudo(A.casalDeExemplo(Date.now())); setAberto(false); ir('Casa'); }} />

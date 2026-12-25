@@ -1,72 +1,25 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle, ClipPath, Defs, G, Path, Rect, Text as TextoSvg } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Rect, Text as TextoSvg } from 'react-native-svg';
 import { RETRO } from '../content/juntos';
 import { NOME_APP } from '../content/textos';
 import { planoDoCasal } from '../core/assinatura';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL } from '../core/casal';
 import { config } from '../core/config';
 import { retrospectiva, type Retro } from '../core/retrospectiva';
-import type { Passo } from '../core/tipos';
 import { enviarDesenho } from '../nativo/imagem';
 import { Botao, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
-import { Entra, useMovimento } from '../ui/prazer';
+import { Entra } from '../ui/prazer';
+import { Conta, ConviteTelas, DISTANCIA, DoisCirculos, gigante, grande, Pontos, TelasCurtas, type TelaCurta } from '../ui/telas';
 import { diaMes } from '../ui/tempo';
-import { cor, fonte, LARGURA } from '../ui/tema';
-import { Toque } from '../ui/toque';
+import { cor, fonte } from '../ui/tema';
 
 const [L, H] = [360, 540];
-const NATIVO = Platform.OS !== 'web';
-/** Metade da distância entre os centros, em raios. É a mesma ideia dos círculos de cada tema. */
-const DISTANCIA: Record<Passo, number> = { desalinhados: 1.12, desalinhando: 0.95, alinhando: 0.68, alinhados: 0.42 };
-
-/** Os dois círculos andando de uma distância a outra. A parte em comum se forma sozinha, dentro do círculo azul. */
-function DoisCirculos({ de, para, raio, espera = 300 }: { de: number; para: number; raio: number; espera?: number }) {
-  const mover = useMovimento();
-  const [v] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (!mover) return v.setValue(1);
-    const a = Animated.timing(v, { toValue: 1, duration: 1400, delay: espera, easing: Easing.inOut(Easing.cubic), useNativeDriver: NATIVO });
-    a.start();
-    return () => a.stop();
-  }, [mover, v, espera]);
-  const x = (k: number) => v.interpolate({ inputRange: [0, 1], outputRange: [de * raio * k, para * raio * k] });
-  const bola = { position: 'absolute', width: raio * 2, height: raio * 2, borderRadius: raio } as const;
-  return (
-    <View style={{ width: raio * 4.4, height: raio * 2, alignSelf: 'center', alignItems: 'center' }}>
-      <Animated.View style={[bola, { backgroundColor: cor.sol, transform: [{ translateX: x(-1) }] }]} />
-      <Animated.View style={[bola, { backgroundColor: cor.ceu, overflow: 'hidden', transform: [{ translateX: x(1) }] }]}>
-        <Animated.View style={[bola, { backgroundColor: cor.coral, transform: [{ translateX: x(-2) }] }]} />
-      </Animated.View>
-    </View>
-  );
-}
-
-/** O número sobe até o valor. */
-function Conta({ ate, espera, style }: { ate: number; espera: number; style: object }) {
-  const mover = useMovimento();
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (!mover) return setN(ate);
-    const inicio = Date.now() + espera;
-    const id = setInterval(() => {
-      const f = Math.max(0, Math.min(1, (Date.now() - inicio) / 900));
-      setN(Math.round(ate * (1 - (1 - f) ** 3)));
-      if (f === 1) clearInterval(id);
-    }, 33);
-    return () => clearInterval(id);
-  }, [ate, espera, mover]);
-  return <T style={style}>{n}</T>;
-}
-
-const gigante = { fontFamily: fonte.titulo, fontSize: 132, lineHeight: 138, color: cor.tinta } as const;
-const grande = { fontSize: 40, lineHeight: 45 } as const;
 
 /** As telas que têm o que mostrar, na ordem. A última é sempre o cartão. */
-function montar(r: Retro, agora: number, cartao: ReactNode): { id: string; fundo: string; claro?: boolean; corpo: ReactNode }[] {
+function montar(r: Retro, agora: number, cartao: ReactNode): TelaCurta[] {
   const pontos = r.totalSemanas <= 53 ? r.totalSemanas : 0;
   return [
     { id: 'abre', fundo: cor.tinta, claro: true, corpo: (
@@ -82,13 +35,7 @@ function montar(r: Retro, agora: number, cartao: ReactNode): { id: string; fundo
         <Entra ms={400}><T tipo="titulo">{RETRO.semanasTeaser}</T></Entra>
         <Entra espera={1100} ms={350} de="dentro"><Conta ate={r.semanas} espera={1100} style={gigante} /></Entra>
         <Entra espera={1900} ms={400}><T tipo="titulo">{RETRO.semanasDe(r.semanas, r.totalSemanas)}</T></Entra>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-          {Array.from({ length: pontos }, (_, i) => (
-            <Entra key={i} de="dentro" ms={220} espera={1300 + i * Math.min(70, 1400 / pontos)}>
-              <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 2.5, borderColor: cor.tinta, backgroundColor: i < r.semanas ? cor.tinta : 'transparent' }} />
-            </Entra>
-          ))}
-        </View>
+        <Pontos cheios={r.semanas} total={pontos} />
       </>
     ) },
     ...(r.tema ? [{ id: 'tema', fundo: cor.ceuClaro, corpo: (
@@ -128,31 +75,13 @@ function montar(r: Retro, agora: number, cartao: ReactNode): { id: string; fundo
   ];
 }
 
-/** Telas curtas que passam sozinhas: tocar à direita avança, à esquerda volta, segurar para. Só o cartão do fim pode sair do aparelho, e só no toque. */
+/** Só o cartão do fim pode sair do aparelho, e só no toque. */
 export function Retrospectiva() {
   const { e, agora } = useLoja();
-  const nav = useNavigation();
-  const mover = useMovimento();
   const desenho = useRef<ComponentRef<typeof Svg>>(null);
   const [aviso, setAviso] = useState('');
   // A tela não muda enquanto é vista, mesmo se chegar algo novo do par.
   const [{ r, em }] = useState(() => ({ r: retrospectiva(e, agora, config.previa), em: agora }));
-  const vale = !!retrospectiva(e, agora, config.previa);
-  const [i, setI] = useState(0);
-  const [leitor, setLeitor] = useState(false);
-  const [segura, setSegura] = useState(false);
-  const [v] = useState(() => new Animated.Value(0));
-  const passou = useRef(0);
-  const segurou = useRef(false);
-
-  // Com leitor de tela, nada passa sozinho. No navegador, a resposta é sempre sim, então não serve.
-  useEffect(() => {
-    if (!NATIVO) return;
-    AccessibilityInfo.isScreenReaderEnabled().then(setLeitor, () => {});
-    const s = AccessibilityInfo.addEventListener('screenReaderChanged', setLeitor);
-    return () => s.remove();
-  }, []);
-
   const linhas = r ? ([r.semanas && RETRO.semanas(r.semanas), r.combinados && RETRO.combinados(r.combinados), r.sonhos && RETRO.sonhos(r.sonhos)].filter((x) => !!x) as string[]) : [];
   const cartao = r ? (
     <Entra de="dentro" ms={450} style={{ flex: 1, maxHeight: 480 }}>
@@ -169,30 +98,7 @@ export function Retrospectiva() {
       </Svg>
     </Entra>
   ) : null;
-  const telas = r && vale ? montar(r, em, cartao) : [];
-  const ultima = i === telas.length - 1;
-  const sozinha = mover && !leitor && telas.length > 0 && !ultima;
-
-  const ir = (k: number) => {
-    if (k < 0 || k >= telas.length) return;
-    passou.current = 0;
-    v.setValue(0);
-    setSegura(false);
-    setI(k);
-  };
-  useEffect(() => {
-    if (!sozinha || segura) return;
-    const a = Animated.timing(v, { toValue: 1, duration: config.retrospectiva.telaMs * (1 - passou.current), easing: Easing.linear, useNativeDriver: false });
-    a.start(({ finished }) => {
-      if (!finished) return;
-      passou.current = 0;
-      v.setValue(0);
-      setI(i + 1);
-    });
-    return () => v.stopAnimation((x) => void (passou.current = x));
-  }, [i, sozinha, segura, v]);
-
-  if (!telas.length) {
+  if (!r || !retrospectiva(e, agora, config.previa)) {
     return (
       <Tela voltar titulo={RETRO.titulo}>
         <T tipo="titulo">{NAO_DISPONIVEL}</T>
@@ -200,47 +106,16 @@ export function Retrospectiva() {
       </Tela>
     );
   }
-  const t = telas[i];
-  const tom = t.claro ? cor.branco : cor.tinta;
-  const lado = (nome: string, k: number, largura: `${number}%`) => (
-    <Toque tipo="link" accessibilityRole="button" accessibilityLabel={nome} disabled={k < 0} delayLongPress={250}
-      onPress={() => ir(k)}
-      onLongPress={() => { segurou.current = true; setSegura(true); }}
-      onPressOut={() => { if (segurou.current) setSegura(false); segurou.current = false; }}
-      style={{ width: largura }} />
-  );
   return (
-    <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: t.fundo }}>
-      <View style={{ flex: 1, width: '100%', maxWidth: LARGURA, alignSelf: 'center', paddingHorizontal: 24 }}>
-        <View accessible accessibilityLabel={`Tela ${i + 1} de ${telas.length}`} style={{ flexDirection: 'row', gap: 5, paddingTop: 12 }}>
-          {telas.map((x, k) => (
-            <View key={x.id} style={{ flex: 1, height: 4, borderRadius: 2, overflow: 'hidden' }}>
-              <View style={[StyleSheet.absoluteFill, { backgroundColor: tom, opacity: 0.25 }]} />
-              {k < i || (k === i && !sozinha) ? <View style={[StyleSheet.absoluteFill, { backgroundColor: tom }]} /> : null}
-              {k === i && sozinha ? <Animated.View style={{ height: 4, backgroundColor: tom, width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} /> : null}
-            </View>
-          ))}
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
-          <T tipo="forte" style={{ flex: 1, color: tom }}>{RETRO.titulo}</T>
-        </View>
-        <View key={t.id} style={{ flex: 1, justifyContent: 'center', gap: 6, paddingBottom: ultima ? 12 : 48 }}>{t.corpo}</View>
-        {/* As áreas de toque ficam por cima do conteúdo e abaixo dos botões. */}
-        {ultima ? null : <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>{lado('Tela anterior', i - 1, '32%')}{lado('Próxima tela', i + 1, '68%')}</View>}
-        {ultima ? (
-          <View style={{ gap: 6, paddingBottom: 12 }}>
-            <T tipo="pequeno" style={{ color: cor.tinta }}>{RETRO.aviso}</T>
-            {aviso ? <T tipo="forte">{aviso}</T> : null}
-            {config.previa && planoDoCasal(e, agora)?.plano !== config.retrospectiva.plano ? <T tipo="pequeno" style={{ color: cor.tinta }}>Só na prévia: no app, a retrospectiva vem com o plano Completo, depois de 3 meses.</T> : null}
-            <Botao texto="Compartilhar" onPress={() => void enviarDesenho(desenho.current, 'nos-em-dia.png', { width: L * 3, height: H * 3 }).then(setAviso)} />
-            <Botao jeito="texto" texto={RETRO.deNovo} onPress={() => { setAviso(''); ir(0); }} />
-          </View>
-        ) : null}
-        <Toque tipo="voltar" accessibilityRole="button" accessibilityLabel="Fechar" hitSlop={8} onPress={() => nav.goBack()} style={{ position: 'absolute', top: 18, right: 14, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-          <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M6 6l12 12M18 6L6 18" stroke={tom} strokeWidth={2.4} strokeLinecap="round" /></Svg>
-        </Toque>
-      </View>
-    </SafeAreaView>
+    <TelasCurtas titulo={RETRO.titulo} telas={montar(r, em, cartao)} fim={(deNovo) => (
+      <>
+        <T tipo="pequeno" style={{ color: cor.tinta }}>{RETRO.aviso}</T>
+        {aviso ? <T tipo="forte">{aviso}</T> : null}
+        {config.previa && planoDoCasal(e, agora)?.plano !== config.retrospectiva.plano ? <T tipo="pequeno" style={{ color: cor.tinta }}>Só na prévia: no app, a retrospectiva vem com o plano Completo, depois de 3 meses.</T> : null}
+        <Botao texto="Compartilhar" onPress={() => void enviarDesenho(desenho.current, 'nos-em-dia.png', { width: L * 3, height: H * 3 }).then(setAviso)} />
+        <Botao jeito="texto" texto={RETRO.deNovo} onPress={() => { setAviso(''); deNovo(); }} />
+      </>
+    )} />
   );
 }
 
@@ -249,17 +124,5 @@ export function ConviteRetrospectiva() {
   const { e, agora } = useLoja();
   const nav = useNavigation();
   const r = retrospectiva(e, agora, config.previa);
-  if (!r) return null;
-  const n = montar(r, agora, null).length;
-  return (
-    <Toque tipo="link" accessibilityRole="button" accessibilityLabel={`${RETRO.titulo}. ${RETRO.assistir(n)}`} onPress={() => nav.navigate('Retrospectiva')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: cor.tinta, borderRadius: 28, padding: 20, opacity: pressed ? 0.85 : 1 })}>
-      <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: cor.sol, alignItems: 'center', justifyContent: 'center' }}>
-        <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z" fill={cor.tinta} /></Svg>
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <T tipo="sub" style={{ color: cor.branco }}>{RETRO.titulo}</T>
-        <T style={{ color: cor.branco }}>{RETRO.assistir(n)}</T>
-      </View>
-    </Toque>
-  );
+  return r ? <ConviteTelas titulo={RETRO.titulo} detalhe={RETRO.assistir(montar(r, agora, null).length)} onPress={() => nav.navigate('Retrospectiva')} /> : null;
 }

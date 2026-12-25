@@ -51,6 +51,23 @@ describe('medição do casal', () => {
     expect(m.foco!.grupo).toBe(11);
     expect(JSON.stringify(m.cruzamento)).not.toMatch(/dist[âa]n/);
   });
+  it('liga um tema alinhado a um Desalinhado; sem nenhum, a um Desalinhando e, por último, a um Alinhando', () => {
+    /** O tema 9 nunca entra, nem como exemplo nem como sugestão. */
+    const para = (temas: [number, 'alinhados' | 'afastando' | 'desalinhados', (1 | -1)?][]) => {
+      const e = vazio();
+      for (const [g] of temas) osDois(e, g, 3);
+      for (const [g, nivel, lado] of temas) {
+        e.casal.niveis[g].nivel = nivel;
+        e.casal.historico = [...e.casal.historico.filter((h) => h.grupo !== g), { grupo: g, nivel, em: T0, lado }];
+      }
+      const c = medirCasal(e, T0)!.cruzamento;
+      return [c?.de, c?.para];
+    };
+    expect(para([[8, 'alinhados'], [4, 'afastando', 1], [5, 'afastando', -1], [11, 'desalinhados'], [9, 'desalinhados']])).toEqual([8, 11]);
+    expect(para([[8, 'alinhados'], [4, 'afastando', 1], [5, 'afastando', -1], [9, 'desalinhados']])).toEqual([8, 5]);
+    expect(para([[8, 'alinhados'], [4, 'afastando', 1], [9, 'desalinhados']])).toEqual([8, 4]);
+    expect(para([[9, 'alinhados'], [4, 'desalinhados']])[0]).toBeUndefined();
+  });
   it('só diz a direção entre medições das mesmas perguntas', () => {
     const e = vazio();
     osDois(e, 11, 0);

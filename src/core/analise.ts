@@ -33,13 +33,6 @@ export const AREAS: { nome: string; temas: number[] }[] = [
 export const PASSOS = ['desalinhados', 'desalinhando', 'alinhando', 'alinhados'] as const satisfies readonly Passo[];
 export type Area = { nome: string; total: number; partes: number[]; alinhados: number };
 
-/** Onde a parte de Alinhados é maior e onde é menor, com os empates. Se for igual em todas, não há o que destacar. */
-const extremos = (l: Area[]) => {
-  const v = l.map((a) => a.alinhados / a.total);
-  const [mais, menos] = [Math.max(...v), Math.min(...v)];
-  return mais > menos ? { mais: l.filter((_, i) => v[i] === mais).map((a) => a.nome), menos: l.filter((_, i) => v[i] === menos).map((a) => a.nome) } : null;
-};
-
 export function analisarCasal(e: Estado, m: Medicao, agora: number) {
   const c = config.analise;
   const comNivel = m.temas.filter((t) => t.passo);
@@ -62,7 +55,6 @@ export function analisarCasal(e: Estado, m: Medicao, agora: number) {
     const l = comNivel.filter((t) => a.temas.includes(t.grupo));
     return l.length ? [{ nome: a.nome, total: l.length, partes: PASSOS.map((n) => l.filter((t) => t.passo === n).length), alinhados: l.filter((t) => t.passo === 'alinhados').length }] : [];
   });
-  const cheias = areas.filter((a) => a.total >= 2);
   const recentes = comNivel.filter((t) => agora - t.medicoes.at(-1)!.em < config.diasValeAtualizar * DIA).length;
   return {
     comNivel: comNivel.length,
@@ -72,8 +64,7 @@ export function analisarCasal(e: Estado, m: Medicao, agora: number) {
     percentual: comNivel.length >= c.minimoTemas,
     antes,
     movimento,
-    areas: cheias.length >= 2 ? areas : [],
-    destaque: cheias.length >= 2 ? extremos(cheias) : null,
+    areas: areas.filter((a) => a.total >= 2).length >= 2 ? areas : [],
     recentes,
   };
 }

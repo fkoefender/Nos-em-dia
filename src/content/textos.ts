@@ -347,6 +347,23 @@ export const ATIVAR = {
   par: 'Seu par não vê essas respostas, e elas não mudam o nível do casal.',
 };
 
+/** A caixa que aparece logo depois do cadastro. */
+export const CONFIGURAR = {
+  titulo: 'Deixe o app do seu jeito',
+  texto: 'Leva cerca de 1 minuto. Nada aqui é obrigatório, e dá para mudar tudo depois, na aba Você.',
+  chamada: 'Escolha se e quando o app pode perguntar por sol ou nuvem, e como as notificações aparecem.',
+  solNuvem: 'Perto dos horários que você escolher, o app pergunta como está entre vocês, e você responde com um toque.',
+  horarios: 'O horário é aproximado. A pergunta só aparece no app perto dessas horas, e some depois que você responde.',
+  widget: 'Pôr também um botão de sol e nuvem na tela inicial do celular',
+  avisosComSol: (n: number) => `Até ${n} por dia: a pergunta de sol e nuvem, novidades e perguntas para continuar.`,
+  avisosSemSol: 'Só novidades do app e perguntas que você deixou para continuar.',
+  soNoApp: 'Sem notificações, a pergunta aparece quando você abre o app perto desses horários.',
+  conta: 'As notificações precisam de uma conta. Você cria a sua no próximo passo.',
+  celular: 'O celular também vai pedir a sua permissão.',
+  semConta: 'Sem conta, o app não envia notificações. O resto pode ser guardado assim mesmo.',
+  celularNegou: 'Suas escolhas ficaram guardadas. O celular não liberou as notificações, e tudo funciona sem elas. Se quiser ligar, use os ajustes do aparelho.',
+};
+
 /** O que muda entre os dois lados de cada aba, logo abaixo dos botões. As frases do relatório foram aprovadas assim (24/12/2026). O nome do lado vai em negrito. */
 export const LADOS = {
   relatorio: {
@@ -365,7 +382,7 @@ export const ANALISE = {
   meu: 'Cruzando as suas respostas',
   titulo: (n: number, total: number) => ` dos temas com nível estão em Alinhados: ${n} de ${total}.`,
   antes: (total: number, dia: string, antes: string, hoje: string) => `Olhando só os ${total} temas que já tinham nível em ${dia}: eram ${antes} e agora são ${hoje}.`,
-  area: { titulo: 'Por área da relação', mais: 'Mais alinhados em ', menos: 'Menos em ' },
+  area: { titulo: 'Por área da relação' },
   refez: { titulo: 'Para onde os temas andaram', sobre: (n: number) => (n === 1 ? 'Em um tema, dá para comparar a medição de agora com a de antes. Hoje, ele está:' : `Em ${n} temas, dá para comparar a medição de agora com a de antes. Hoje, eles estão:`), nomes: ['Mais perto', 'Igual', 'Mais longe'] },
   emDia: { titulo: 'O que é recente neste retrato', sobre: (n: number, total: number, dias: number) => `${n} de ${total} temas foram medidos nos últimos ${dias} dias. Os outros mostram como vocês estavam na última vez que responderam.` },
   respostas: { titulo: 'O que mudou para você', sobre: (n: number) => `Em ${n} perguntas, dá para comparar a sua resposta de agora com a de antes. Hoje, você está:`, ver: 'Ver o que mudou', nomes: ['Mais perto', 'Igual', 'Mais longe'] },
@@ -434,6 +451,24 @@ export const CALENDARIO = {
   semanal: 'No calendário entra só a próxima data. A repetição fica no app.',
   autorizar: 'Meu par pode pôr este lembrete no calendário dele, só com a palavra Lembrete, a data e a hora. Se eu cancelar o pedido, a cópia no calendário pode continuar lá.',
   soNoApp: 'Este lembrete fica só no app',
+};
+
+/** Notificação e calendário de um combinado, em todo lugar onde se escreve ou se aceita um. */
+export const LEMBRAR = {
+  titulo: 'Quer separar um horário para isto?',
+  so: 'Vale só para você. Seu par escolhe à parte e não vê o que você marcar.',
+  avisar: 'Receber notificação',
+  calendario: 'Pôr no meu calendário',
+  semanal: 'Repetir toda semana, até o combinado terminar',
+  espera: (nome: string) => `O horário começa a valer quando ${nome} aceitar.`,
+  discreta: (titulo: string) => `A notificação diz só “${titulo}”, sem mostrar o combinado.`,
+  liga: 'As notificações do app ficam ligadas neste celular, e ele pede a sua permissão.',
+  conta: 'Para o celular avisar, é preciso ter uma conta.',
+  negou: 'O celular não liberou as notificações. O horário ficou guardado em Meus lembretes. Para o celular avisar, use os ajustes do aparelho.',
+  abre: 'O calendário do celular abre já preenchido, e você salva.',
+  abreDepois: (nome: string) => `Quando ${nome} aceitar, um botão no Início abre o calendário já preenchido.`,
+  aviso: 'Entra só como “Lembrete”. Quem vê o seu calendário também vê o horário, e ele fica lá até você apagar.',
+  botao: 'Notificação ou calendário',
 };
 
 export const MARCAR_PARA_OUTRO = {

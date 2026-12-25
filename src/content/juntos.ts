@@ -213,3 +213,31 @@ export const RETRO = {
   sonhos: (n: number) => (n === 1 ? '1 sonho realizado' : `${n} sonhos realizados`),
   semanas: (n: number) => `${n} ${n === 1 ? 'semana' : 'semanas'} com algo de nós dois`,
 };
+
+/** O relatório em telas que passam sozinhas, no jeito da retrospectiva. Só o que o relatório já mostra. */
+export const EM_TELAS = {
+  convite: { nosso: 'O relatório de vocês, em telas', meu: 'O seu relatório, em telas' },
+  completo: 'Ver o relatório completo',
+  nosso: {
+    abre: 'O relatório de vocês',
+    alinhados: 'Quanto de vocês está alinhado hoje?',
+    antes: 'E antes, quantos temas estavam alinhados?',
+    mesmos: (n: number) => `Contando só os ${n} temas que vocês mediram nas duas datas.`,
+    tema: 'O tema que mais andou',
+    combinado: (n: number) => (n === 1 ? 'O que vocês combinaram' : `O mais novo dos ${n} combinados de vocês`),
+    fim: 'E agora, uma pergunta para os dois',
+    semPergunta: 'Qual tema vocês querem conversar primeiro?',
+  },
+  meu: {
+    abre: 'O seu relatório',
+    soVoce: 'Só você vê.',
+    parecidos: 'Em quantos temas o que você sente e o que você faz estão parecidos?',
+    mais: 'Onde você se sente mais perto?',
+    menos: 'E onde se sente menos perto?',
+    respostas: 'Quantas respostas suas mudaram?',
+    comparadas: (n: number) => `de ${n} que dá para comparar`,
+    andou: 'O que você sente e o que você faz ficaram parecidos em',
+    fim: 'E agora, uma pergunta para você',
+    semPergunta: 'O que você quer olhar primeiro?',
+  },
+};
