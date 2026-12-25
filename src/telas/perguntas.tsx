@@ -268,9 +268,8 @@ export function Resumo() {
   const [vendo, setVendo] = useState(false);
   const G = grupo(g);
   const seguir = () => {
-    // Uma resposta deste tema pede cuidado: os contatos vêm antes de qualquer convite do app.
-    if (p.checagemPendente) nav.reset({ index: 1, routes: [{ name: 'Casa' }, { name: 'Contatos' }] });
-    else if (!p.logada) nav.navigate('Login', { inicio: true });
+    // Nenhuma resposta muda o caminho: quem olha a tela junto não percebe nada. Nos temas com pergunta de segurança, todos veem o link de ajuda nesta página.
+    if (!p.logada) nav.navigate('Login', { inicio: true });
     else if (A.faltaNaConexao(e, eu)) nav.navigate('Convite');
     else nav.navigate('Casa');
   };

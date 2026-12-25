@@ -66,8 +66,8 @@ export function Tema() {
     if (novo) agir((x) => abrirRetrato(x.pessoas[eu], g, v.em));
   }, [novo, g, v.em]);
 
-  /** As 5 perguntas e a IA, em todo tema já respondido. Em "Falta confirmar", quem ainda deve a sua parte já tem os dois no alto. */
-  const maisPreciso = temConversa && !confirmar && v.situacao !== 'sem_nivel';
+  /** As 5 perguntas são para tirar a dúvida: só em "Falta confirmar". Quem ainda deve a sua parte já tem o botão no alto. Uma conversa parada no meio sempre pode seguir. */
+  const maisPreciso = temConversa && !confirmar && (v.situacao === 'a_confirmar' || !!curso);
   const cartaoPreciso = maisPreciso ? (
     <Bloco>
       <T tipo="sub">{curso ? 'Você parou no meio' : MAIS_PRECISO.titulo}</T>
@@ -219,7 +219,6 @@ export function Respostas() {
 /** As respostas da própria pessoa em um tema. Aparece também dentro da página do tema, por isso nenhum toque daqui entra no registro das telas do casal. */
 function MinhasRespostas({ g }: { g: number }) {
   const { eu, p, agir } = useLoja();
-  const nav = useNavigation();
   const [mudando, setMudando] = useState<number | null>(null);
   const rodadas = p.grupos[g]?.rodadas.filter((r) => r.fim) ?? [];
   const atual = rodadas.at(-1);
@@ -259,12 +258,8 @@ function MinhasRespostas({ g }: { g: number }) {
                   marcado={(nova ? original : atual.revistas[q.id] ?? original) === c}
                   texto={q.cenas[c]}
                   onPress={() => {
-                    const pendente = agir((x, em) => {
-                      A.corrigirResposta(x, eu, g, q.id, c, em);
-                      return x.pessoas[eu].checagemPendente;
-                    });
+                    agir((x, em) => A.corrigirResposta(x, eu, g, q.id, c, em));
                     setMudando(null);
-                    if (pendente) nav.navigate('Contatos');
                   }}
                 />
               ))

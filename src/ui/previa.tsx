@@ -187,7 +187,7 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
       {suspenso(e) ? (
         <View style={{ backgroundColor: cor.solClaro, paddingHorizontal: 20, paddingVertical: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%', maxWidth: LARGURA - 40, alignSelf: 'center' }}>
-            <T tipo="pequeno" style={{ flex: 1, color: cor.tinta }}>Os resultados saíram do ar por uma escolha neste teste.</T>
+            <T tipo="pequeno" style={{ flex: 1, color: cor.tinta }}>Só na prévia: uma resposta de segurança ou uma pausa tirou os resultados do ar.</T>
             <Pressable accessibilityRole="button" onPress={trazerDeVolta} style={{ minHeight: 44, justifyContent: 'center' }}><T tipo="forte" style={{ textDecorationLine: 'underline' }}>Trazer de volta</T></Pressable>
           </View>
         </View>

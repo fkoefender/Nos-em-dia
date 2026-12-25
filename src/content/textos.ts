@@ -151,7 +151,7 @@ export const FALTA_CONFIRMAR = {
   curto: 'O app ainda não tem certeza do nível.',
   comecou: 'Você já começou a tirar a dúvida deste tema e parou no meio. O que você já respondeu está guardado.',
 };
-/** Depois das 10 perguntas, em qualquer nível: mais respostas, sem começar o tema de novo. */
+/** Em "Falta confirmar", depois de a pessoa fazer a sua parte: mais respostas, sem começar o tema de novo. */
 export const MAIS_PRECISO = {
   titulo: 'Quer um nível mais preciso?',
   texto: '5 perguntas novas, sobre o que deixou dúvida. Elas se somam às que você já deu. Seu par não vê. O nível se ajusta quando os dois tiverem respostas novas.',
@@ -392,7 +392,7 @@ export const GRATIS = {
   depois: (dias: number) => `Depois dos ${dias} dias, sem assinar`,
   continua: (plano: string) => `O que continua do ${plano}`,
   extras: (plano: string) => `Os extras do ${plano}`,
-  itens: ['Os 15 temas, com o nível de vocês em cada tema', 'As 5 perguntas de marcar, sem limite', 'Lembretes, widget e a História de vocês'],
+  itens: ['Os 15 temas, com o nível de vocês em cada tema', 'As 5 perguntas para confirmar um nível, sem limite', 'Lembretes, widget e a História de vocês'],
 } as const;
 export const CREDITOS = {
   oQue: `1 crédito vale 1 conversa com ${NOME_IA}, a IA do app, ou 1 retrato do casal, sem esperar.`,
