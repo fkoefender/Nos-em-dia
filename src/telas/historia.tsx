@@ -19,6 +19,7 @@ import { diasDeHistorico, limitesJuntos, planoDoCasal, planos } from '../core/as
 import type { Desejo } from '../core/tipos';
 import { Bloco, Botao, Campo, DoisLados, Escolha, Linha, T, Tela } from '../ui/base';
 import { Apagar } from '../ui/apagar';
+import { MudouNaHistoria } from '../ui/analise';
 import { BarraQueAbre } from '../ui/barraQueAbre';
 import { Cadeado } from '../ui/fechado';
 import { Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
@@ -335,6 +336,7 @@ export function Historia() {
           <Caminhos medicao={medicao} />
           <OQueCombinam />
           <ConviteRetrospectiva />
+          {medicao ? <MudouNaHistoria m={medicao} /> : null}
           <UmTempo />
           <LinhaDoTempo key="nossa" marcos={linha} nota="Combinados, frases e sonhos que vocês dividirem também entram aqui." />
         </>

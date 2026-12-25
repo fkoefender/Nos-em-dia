@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { ESCOLHER, FECHADO } from '../content/gratis';
 import { GRUPOS } from '../content/grupos';
-import { IAMIGO, ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME, SIGNIFICADO } from '../content/textos';
+import { DUANIMA, ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME, SIGNIFICADO } from '../content/textos';
 import * as A from '../core/acoes';
 import { analisarCasal, analisarPessoa, EQUILIBRIOS, PASSOS, percentuais } from '../core/analise';
 import { precisaAssinar } from '../core/assinatura';
@@ -22,7 +22,7 @@ import { lerCurso } from '../core/rascunhos';
 import { fotoDoCasal, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, type OQueMudou } from '../core/relatorio';
 import { cartoesDoRelatorio, destaquesMeus, type Cartao } from '../core/cartoes';
 import { Cartoes, type CartaoNaTela } from '../ui/cartoes';
-import { AnaliseDoCasal, AnaliseMinha } from '../ui/analise';
+import { AnaliseDoCasal, AnaliseMinha, Recente } from '../ui/analise';
 import { Bloco, Botao, Circulos, DoisLados, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
@@ -114,7 +114,7 @@ function SoMeu({ solNuvem }: { solNuvem: ReactNode }) {
     ...(andou ? [{ id: 'andou', nome: 'O que se aproximou', fundo: cor.ceu, titulo: `Em ${andou.nome}, o que você sente passou a aparecer no que você faz`, texto: SENTIR_FAZER_ANTES[andou.antes as 'sente_mais' | 'pratica_mais'] }] : []),
     { id: 'olhar', nome: 'Olhar primeiro', fundo: cor.sol, titulo: m.foco.nome, texto: SENTIR_FAZER[m.foco.hoje] },
     // Sempre a última: depois de ver tudo, a pergunta leva à conversa.
-    { id: 'pergunta', nome: `Uma pergunta para você, sobre ${m.foco.nome}`, fundo: cor.ceuClaro, titulo: m.foco.pergunta, botao: <Botao texto={IAMIGO.conversar} onPress={() => nav.navigate('Separada', { g: m.foco.grupo, ia: true })} /> },
+    { id: 'pergunta', nome: `Uma pergunta para você, sobre ${m.foco.nome}`, fundo: cor.ceuClaro, titulo: m.foco.pergunta, botao: <Botao texto={DUANIMA.conversar} onPress={() => nav.navigate('Separada', { g: m.foco.grupo, ia: true })} /> },
   ];
   return (
     <>
@@ -377,6 +377,7 @@ function DoCasal() {
     <>
       <T>{dataCurta(agora - 6 * 86_400_000)} a {dataCurta(agora)}, com os últimos dados que vocês salvaram.{noGratis(e, agora) ? ` ${ESCOLHER.retrato(m.temas.filter((t) => t.passo).length)}` : ''}</T>
       <ConviteRelatorio lado="nosso" />
+      <Recente a={a} />
       <Cartoes cartoes={cartoes} />
       {!mudou || semNovidade(mudou) ? (
         <Descoberta

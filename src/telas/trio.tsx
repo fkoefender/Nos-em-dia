@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo } from '../content/grupos';
-import { CHAT, CONVERSA, IAMIGO, NOME_IA, PEDIDO } from '../content/textos';
+import { CHAT, CONVERSA, DUANIMA, NOME_IA, PEDIDO } from '../content/textos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
 import { podeConversar } from '../core/conversas';
@@ -137,7 +137,7 @@ export function TelaTrio() {
           ))}
         </Bloco>
       ) : null}
-      {t.falas.map((f, i) => <Balao key={i} minha={f.quem === eu} em={f.em} nome={f.quem === eu ? undefined : f.quem === 'app' ? (comIA ? IAMIGO.nome : 'Nós em Dia') : nomes[f.quem]} fundo={f.quem === 'app' ? cor.ceuClaro : undefined}>{f.texto}</Balao>)}
+      {t.falas.map((f, i) => <Balao key={i} minha={f.quem === eu} em={f.em} nome={f.quem === eu ? undefined : f.quem === 'app' ? (comIA ? DUANIMA.nome : 'Nós em Dia') : nomes[f.quem]} fundo={f.quem === 'app' ? cor.ceuClaro : undefined}>{f.texto}</Balao>)}
       {pausado ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">Uma pausa de 20 minutos</T>
@@ -145,7 +145,7 @@ export function TelaTrio() {
         </Bloco>
       ) : (
         <>
-          <Balao key={`p${t.passo}`} minha={false} nome={comIA ? IAMIGO.nome : 'Nós em Dia'} fundo={cor.ceuClaro}>{passo.pergunta}</Balao>
+          <Balao key={`p${t.passo}`} minha={false} nome={comIA ? DUANIMA.nome : 'Nós em Dia'} fundo={cor.ceuClaro}>{passo.pergunta}</Balao>
           {t.pergunta?.passo === t.passo ? <Denunciar key={t.passo} fala={passo.pergunta} /> : null}
           {minhaVez ? null : <Recado>{`É a vez de ${nomes[passo.vez]}.${config.previa ? ' Na prévia, use Trocar, no alto, para responder no lugar dessa pessoa.' : ''}`}</Recado>}
         </>

@@ -4,13 +4,16 @@ import { useNavigation } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { GRUPOS } from '../content/grupos';
 import { ANALISE, SENTIR_FAZER_NOME } from '../content/textos';
-import { PASSOS, percentuais, type analisarCasal, type analisarPessoa, type Area } from '../core/analise';
+import { mudaramDeNivel, PASSOS, percentuais, type analisarCasal, type analisarPessoa, type Area } from '../core/analise';
 import { NOME_NIVEL } from '../core/casal';
 import { config } from '../core/config';
+import type { Medicao } from '../core/medicao';
 import type { Passo } from '../core/tipos';
 import { Bloco, Botao, T } from './base';
 import { BARRA, LegendaSentirFazer } from './grafico';
+import { useLoja } from './loja';
 import { cor } from './tema';
+import { diaMes } from './tempo';
 
 const NIVEIS = PASSOS.map((p) => ({ nome: NOME_NIVEL[p], tom: BARRA[p].tom }));
 const RUMO = [BARRA.alinhados.tom, cor.neutro, BARRA.desalinhando.tom];
@@ -134,9 +137,28 @@ function Refeitos({ m }: { m: NonNullable<ReturnType<typeof analisarCasal>['movi
 
 const Secao = ({ t }: { t: string }) => <T tipo="sub" style={{ marginTop: 10 }}>{t}</T>;
 
+/** Um número só, com a barra e uma frase. */
+const BarraSimples = ({ titulo, n, total, frase }: { titulo: string; n: number; total: number; frase: string }) => (
+  <Bloco>
+    <T tipo="forte">{titulo}: {Math.round((n / total) * 100)}%</T>
+    <Faixa partes={[n, total - n]} tons={[cor.tinta, cor.linha]} />
+    <T>{frase}</T>
+  </Bloco>
+);
+/** Embaixo dos cartões em tela cheia do Retrato. */
+export function Recente({ a }: { a: ReturnType<typeof analisarCasal> }) {
+  if (a.comNivel < config.analise.minimoTemas || a.recentes >= a.comNivel) return null;
+  return <BarraSimples titulo={ANALISE.emDia.titulo} n={a.recentes} total={a.comNivel} frase={ANALISE.emDia.sobre(a.recentes, a.comNivel, config.temaAtualizado.amarelo)} />;
+}
+/** Embaixo da Retrospectiva, na História. */
+export function MudouNaHistoria({ m }: { m: Medicao }) {
+  const { e, agora } = useLoja();
+  const x = mudaramDeNivel(e, m, agora);
+  return x ? <BarraSimples titulo={ANALISE.historia.titulo} n={x.n} total={x.total} frase={ANALISE.historia.sobre(x.n, x.total, diaMes(x.desde))} /> : null;
+}
+
 export function AnaliseDoCasal({ a }: { a: ReturnType<typeof analisarCasal> }) {
-  const antigos = a.comNivel >= config.analise.minimoTemas && a.recentes < a.comNivel;
-  if (!a.areas.length && !a.movimento && !antigos) return null;
+  if (!a.areas.length && !a.movimento) return null;
   return (
     <>
       <Secao t={ANALISE.casal} />
@@ -151,13 +173,6 @@ export function AnaliseDoCasal({ a }: { a: ReturnType<typeof analisarCasal> }) {
           <T tipo="forte">{ANALISE.refez.titulo}</T>
           <T>{ANALISE.refez.sobre(a.movimento.total, GRUPOS.length)}</T>
           <Refeitos m={a.movimento} />
-        </Bloco>
-      ) : null}
-      {antigos ? (
-        <Bloco>
-          <T tipo="forte">{ANALISE.emDia.titulo}: {Math.round((a.recentes / a.comNivel) * 100)}%</T>
-          <Faixa partes={[a.recentes, a.comNivel - a.recentes]} tons={[cor.tinta, cor.linha]} />
-          <T>{ANALISE.emDia.sobre(a.recentes, a.comNivel, config.temaAtualizado.amarelo)}</T>
         </Bloco>
       ) : null}
     </>

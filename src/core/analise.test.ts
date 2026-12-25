@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import lua from '../../scripts/casal-13-semanas.json';
 import { GRUPOS } from '../content/grupos';
 import * as A from './acoes';
-import { analisarCasal, analisarPessoa, AREAS, percentuais } from './analise';
+import { analisarCasal, analisarPessoa, AREAS, mudaramDeNivel, percentuais } from './analise';
 import { medirCasal, medirPessoa } from './medicao';
 import type { Estado } from './tipos';
 
@@ -30,6 +30,18 @@ describe('números do relatório', () => {
     for (const x of a.areas) expect(x.partes).toEqual([0, 1, 2, 3].map((i) => x.temas.filter((t) => t.lugar === i).length));
     expect(a.movimento!.temas.map((l) => l.length)).toEqual(a.movimento!.partes);
     for (const t of a.movimento!.temas.flat()) expect(t.para).toBe(m.temas.find((x) => x.grupo === t.grupo)!.passo);
+  });
+  it('na História, conta quem trocou de nível só nos dias que o plano mostra', () => {
+    const e = casal();
+    const conta = () => mudaramDeNivel(e, medirCasal(e, lua.em)!, lua.em)!;
+    const juntos = conta();
+    e.pessoas.A.assinatura!.plano = 'completo';
+    const tudo = conta();
+    expect(juntos.total).toBe(15);
+    expect(tudo.desde).toBeLessThan(juntos.desde);
+    expect(tudo.n).toBeGreaterThan(juntos.n);
+    e.casal.historico = e.casal.historico.filter((h, i, l) => l.findIndex((x) => x.grupo === h.grupo) === i);
+    expect(mudaramDeNivel(e, medirCasal(e, lua.em)!, lua.em)).toBeNull();
   });
   it('conta as respostas dadas de novo e deixa fora a área com quase nada', () => {
     const p = casal().pessoas.A;

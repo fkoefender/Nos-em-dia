@@ -1,8 +1,8 @@
 import { config } from '../core/config';
 import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
-/** O nome da IA. Pode mudar antes de publicar, por isso fica só aqui. */
-export const NOME_IA = 'IAmigo';
+/** O nome da IA. Não diz sozinho que é uma IA: por isso "a IA do app" vem junto onde ele aparece pela primeira vez. Fica só aqui. */
+export const NOME_IA = 'Duanima';
 export const VERSAO_ACEITE = '2026-12-25.2';
 
 export const ACEITE = {
@@ -162,7 +162,7 @@ export const MAIS_PRECISO = {
   botao: 'Adicionar 5 respostas',
 };
 /** O nome da IA do app. Onde ele aparece pela primeira vez na tela, a palavra "IA" vem junto. */
-export const IAMIGO = {
+export const DUANIMA = {
   nome: NOME_IA,
   conversar: `Conversar com ${NOME_IA}`,
   dois: 'Só você e a IA',
@@ -352,13 +352,13 @@ export const CONVERSA = {
   /** Uma por passo de revisão, quando a IA não responde e na prévia. */
   seguir: ['Como foi a última vez que isso aconteceu?', 'E como terminou?', 'O que você gostaria que tivesse sido diferente?'],
   cena: 'Pelo que você contou, esta cena parece mais próxima. Faz sentido?',
-  falhou: `O ${NOME_IA} não respondeu agora. Seguimos com as perguntas prontas, e esta conversa não contou.`,
+  falhou: `${NOME_IA} não respondeu agora. Seguimos com as perguntas prontas, e esta conversa não contou.`,
   previa: 'Na prévia, as perguntas já vêm prontas e nada é enviado.',
   terminouAntes: 'Esta conversa terminou antes e não contou.',
-  comIA: { nome: `Com ${NOME_IA}, a IA do app`, texto: 'Ele lê o que você escreve e faz a próxima pergunta a partir disso. Conta no limite de conversas.' },
+  comIA: { nome: `Com ${NOME_IA}, a IA do app`, texto: 'A IA lê o que você escreve e faz a próxima pergunta a partir disso. Conta no limite de conversas.' },
   semIA: { nome: 'Com 5 perguntas de marcar', texto: 'São perguntas novas sobre as suas respostas que mais travam o resultado. Nenhuma IA participa, e não há limite.' },
   igual: 'O resultado segue a mesma regra nos dois jeitos: quem escolhe a resposta final é você.',
-  previaEscolha: `Na prévia, o ${NOME_IA} ainda não está ligado: no lugar dele, aparecem sempre as mesmas perguntas.`,
+  previaEscolha: `Na prévia, a IA ainda não está ligada: no lugar dela, aparecem sempre as mesmas perguntas.`,
   marcar: {
     porque: 'Escolhemos estas perguntas pelas suas respostas que ficaram em branco, no meio ou que contrariam as outras. O app não usa as do seu par para isso, e ele ou ela não vê o que você marcar.',
     impar: 'São 5 para sempre haver um lado com mais respostas. O que você marcar aqui também entra na conta.',
@@ -483,6 +483,7 @@ export const ANALISE = {
     continua: 'Continua em',
   },
   emDia: { titulo: 'O que é recente neste retrato', sobre: (n: number, total: number, dias: number) => (n ? `${n} de ${total} temas ${n === 1 ? 'foi atualizado' : 'foram atualizados'} nos últimos ${dias} dias. Os outros mostram` : `Nenhum tema foi atualizado nos últimos ${dias} dias. O retrato mostra`) + ' como vocês estavam na última vez que responderam.' },
+  historia: { titulo: 'O que mudou na história de vocês', sobre: (n: number, total: number, desde: string) => `${n ? `${n} de ${total} temas ${n === 1 ? 'mudou' : 'mudaram'} de nível desde ${desde}. Os outros continuam` : `Desde ${desde}, os ${total} temas continuam`} no mesmo nível.` },
   respostas: { titulo: 'O que mudou para você', sobre: (n: number) => `Em ${n} perguntas, dá para comparar a sua resposta de agora com a de antes. Hoje, você está:`, ver: 'Ver o que mudou', nomes: ['Mais perto', 'Igual', 'Mais longe'] },
   equilibrio: { titulo: 'Sentir e fazer, por área' },
 };

@@ -1,5 +1,5 @@
 import { GRUPOS, porNome, TEMAS } from '../content/grupos';
-import { diasDeHistorico } from './assinatura';
+import { diasDeHistorico, naJanela } from './assinatura';
 import { medidasDe } from './casal';
 import { config } from './config';
 import { diasDesde, tomDosDias } from './dias';
@@ -78,6 +78,14 @@ export function analisarCasal(e: Estado, m: Medicao, agora: number) {
     areas: porArea(new Map(comNivel.map((t) => [t.grupo, PASSOS.indexOf(t.passo!)])), PASSOS.length),
     recentes,
   };
+}
+
+/** Quantos temas trocaram de nível nos dias que o plano mostra. Só conta: não diz se foi para mais perto ou mais longe. */
+export function mudaramDeNivel(e: Estado, m: Medicao, agora: number): { n: number; total: number; desde: number } | null {
+  const janela = agora - diasDeHistorico(e, agora) * DIA;
+  const temas = m.temas.filter((t) => t.passo).map((t) => naJanela(t.medicoes, janela));
+  if (temas.length < config.analise.minimoTemas || !temas.some((l) => l.length > 1)) return null;
+  return { n: temas.filter((l) => l.some((x) => x.passo !== l[0].passo)).length, total: temas.length, desde: Math.max(janela, Math.min(...temas.map((l) => l[0].em))) };
 }
 
 export const EQUILIBRIOS = ['perto', 'sente_mais', 'pratica_mais'] as const satisfies readonly Equilibrio[];

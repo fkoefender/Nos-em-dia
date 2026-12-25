@@ -4,7 +4,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { grupo, pergunta, RETOMADA } from '../content/grupos';
 import { ESCOLHER } from '../content/gratis';
 import { PARECE } from '../content/juntos';
-import { CHAT, CONVERSA, ESPERA, FALTA_CONFIRMAR, IAMIGO, MAIS_PRECISO, NOME_IA, PEDIDO, PERMISSAO_INTIMIDADE, PORQUE, PRAZO, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
+import { CHAT, CONVERSA, ESPERA, FALTA_CONFIRMAR, DUANIMA, MAIS_PRECISO, NOME_IA, PEDIDO, PERMISSAO_INTIMIDADE, PORQUE, PRAZO, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { atualizacaoPara, cincoNovas, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
@@ -90,11 +90,11 @@ export function Tema() {
       {temConversa && temIA && !curso ? (
         <Bloco fundo={cor.solClaro}>
           <View>
-            <T tipo="sub">{IAMIGO.conversar}</T>
-            <T tipo="forte">{IAMIGO.dois}</T>
+            <T tipo="sub">{DUANIMA.conversar}</T>
+            <T tipo="forte">{DUANIMA.dois}</T>
           </View>
-          <T>{IAMIGO.explica}</T>
-          <Botao texto={IAMIGO.comecar} leitura={`${IAMIGO.conversar} sobre ${G.nome}`} onPress={() => nav.navigate('Separada', { g, ia: true })} />
+          <T>{DUANIMA.explica}</T>
+          <Botao texto={DUANIMA.comecar} leitura={`${DUANIMA.conversar} sobre ${G.nome}`} onPress={() => nav.navigate('Separada', { g, ia: true })} />
         </Bloco>
       ) : null}
       {e.casal.ativo && (v.situacao === 'nivel' || (cinco && !G.opcional)) ? (
@@ -524,7 +524,7 @@ export function Separada() {
               <T>{CONVERSA.comIA.texto}</T>
               <T tipo="pequeno">{CONVERSA.sobre}</T>
               <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
-              <Botao jeito="contorno" texto={IAMIGO.conversar} desligado={!p.permissoes.ia} onPress={() => (limite.pode ? void comecar() : setTentou(true))} />
+              <Botao jeito="contorno" texto={DUANIMA.conversar} desligado={!p.permissoes.ia} onPress={() => (limite.pode ? void comecar() : setTentou(true))} />
             </Bloco>
             <T tipo="pequeno">{SOBRE_O_PAR}</T>
           </>
@@ -630,7 +630,7 @@ export function Separada() {
       return (
         <Dialogo
           key={`${passo}-${vez}`}
-          titulo={IAMIGO.nome}
+          titulo={DUANIMA.nome}
           voltar={voltar}
           historia={historia}
           pular={{ texto: 'Pular esta', ir: () => escolher(null) }}
@@ -653,7 +653,7 @@ export function Separada() {
     }
     const cenasDaPergunta = A.ordemDasCenas(eu, q.id, 50).filter((c) => c !== sugerida);
     return (
-      <Chat titulo={IAMIGO.nome} sub={CHAT.sub} voltar={voltar}>
+      <Chat titulo={DUANIMA.nome} sub={CHAT.sub} voltar={voltar}>
         {historia}
         <Mensagens falas={etapas[passo]?.falas ?? [{ de: 'app', texto: rev.texto }, { de: 'pessoa', texto: relato }]} />
         {guardado ? <Descoberta o="guardada" fundo={cor.ceuClaro} /> : <Botao jeito="texto" style={{ alignSelf: 'flex-end', minHeight: 36, paddingVertical: 4, paddingHorizontal: 0 }} texto="Guardar este trecho" onPress={() => {
@@ -680,7 +680,7 @@ export function Separada() {
     if (modo === 'ia') {
       return (
         <Dialogo
-          titulo={IAMIGO.nome}
+          titulo={DUANIMA.nome}
           voltar={voltar}
           historia={<>{conversaAteAqui(3)}<Recado>Suas respostas foram atualizadas. O nível do casal muda quando os dois tiverem revisto.</Recado></>}
           pular={{ texto: 'Continuar sem escrever', ir: concluir }}
