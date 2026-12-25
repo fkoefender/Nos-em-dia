@@ -250,6 +250,7 @@ export const RECOMPENSA = {
 /**
  * Para quem terminou as 10 perguntas: um gesto simples com o par, do tema que acabou de responder. É igual para todos e não olha as respostas.
  * Nunca pede toque, dinheiro, senha, prestação de contas nem afastamento de alguém, não promete melhora e não cobra nada do par.
+ * Quem vive controle ou medo pode não ter marcado nada: nenhuma ideia pode soar como "ceda", "agradeça a quem controla" ou "faça as pazes".
  * Em Carinho e intimidade, só palavras e lembranças.
  */
 export const MIMO = {
@@ -261,14 +262,14 @@ export const MIMO = {
     1: ['Vale mandar uma foto de um dia bom de vocês', 'Vale contar ao seu par uma coisa boa que aconteceu hoje', 'Vale combinar um café da manhã juntos'],
     2: ['Vale perguntar “o que foi bom no seu dia?”', 'Vale guardar o celular enquanto seu par conta uma história', 'Vale contar uma coisa que ainda não deu tempo de contar'],
     3: ['Vale agradecer uma vez em que seu par ouviu você', 'Vale dizer uma coisa em que vocês dois concordam', 'Vale começar a próxima conversa com “eu queria entender”'],
-    4: ['Vale agradecer um pedido de desculpas que fez bem a você', 'Vale mandar uma mensagem leve depois de um dia difícil', 'Vale dizer uma coisa boa que vocês aprenderam juntos'],
+    4: ['Vale agradecer um pedido de desculpas que fez bem a você', 'Vale lembrar uma vez em que vocês riram juntos', 'Vale dizer uma coisa boa que vocês aprenderam juntos'],
     5: ['Vale cumprir uma promessa pequena', 'Vale dizer uma coisa boa que você pensa do seu par e nunca disse', 'Vale agradecer uma vez em que seu par cumpriu a palavra'],
     6: ['Vale fazer companhia ao seu par numa coisa chata do dia', 'Vale perguntar se deu certo aquilo que preocupava seu par', 'Vale agradecer uma ajuda que passou sem ninguém notar'],
-    7: ['Vale pedir a opinião do seu par e só ouvir', 'Vale elogiar uma escolha que seu par fez', 'Vale dizer “faz do seu jeito” em uma coisa pequena'],
+    7: ['Vale cada um contar uma coisa que gosta de fazer do seu jeito', 'Vale elogiar uma escolha que seu par fez', 'Vale cada um escolher uma coisa pequena do fim de semana'],
     8: ['Vale dizer ao seu par uma qualidade que você viu hoje', 'Vale elogiar seu par na frente de alguém querido', 'Vale agradecer uma coisa pequena, dessas que quase ninguém nota'],
     9: ['Vale mandar uma mensagem carinhosa no meio do dia', 'Vale contar uma lembrança doce do começo de vocês', 'Vale mostrar uma música que lembra vocês dois'],
-    10: ['Vale agradecer uma tarefa que seu par sempre faz', 'Vale fazer uma tarefa pequena sem ninguém pedir', 'Vale perguntar qual tarefa seu par acha mais chata'],
-    11: ['Vale contar um sonho que não custa nada', 'Vale lembrar juntos da melhor compra que vocês já fizeram', 'Vale agradecer um cuidado do seu par com as coisas de vocês'],
+    10: ['Vale agradecer uma tarefa que seu par sempre faz', 'Vale dividir uma tarefa pequena hoje', 'Vale perguntar qual tarefa seu par acha mais chata'],
+    11: ['Vale contar um sonho que não custa nada', 'Vale lembrar juntos da melhor compra que vocês já fizeram', 'Vale contar uma coisa simples que deixa você feliz'],
     12: ['Vale contar uma história engraçada da sua família', 'Vale perguntar como vai alguém querido do seu par', 'Vale elogiar um amigo ou uma amiga do seu par'],
     13: ['Vale convidar seu par para uma volta a pé', 'Vale chamar seu par para ver um episódio com você', 'Vale propor um jogo rápido depois do jantar'],
     14: ['Vale perguntar de um projeto ou passatempo do seu par', 'Vale comemorar uma conquista pequena do seu par', 'Vale mandar ao seu par algo que tem a cara dele ou dela'],
