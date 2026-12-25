@@ -20,7 +20,7 @@ export function useMovimento() {
 }
 
 /** Entrada curta de um conteúdo. Troque a `key` para repetir. */
-export function Entra({ children, de = 'baixo', ms = 260, espera = 0, style }: { children: ReactNode; de?: 'lado' | 'baixo' | 'dentro'; ms?: number; espera?: number; style?: StyleProp<ViewStyle> }) {
+export function Entra({ children, de = 'baixo', ms = 260, espera = 0, style }: { children: ReactNode; de?: 'lado' | 'outroLado' | 'baixo' | 'dentro'; ms?: number; espera?: number; style?: StyleProp<ViewStyle> }) {
   const mover = useMovimento();
   const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -30,7 +30,7 @@ export function Entra({ children, de = 'baixo', ms = 260, espera = 0, style }: {
     return () => a.stop();
   }, [mover, v, ms, espera]);
   const passo = (inicio: number, fim: number) => v.interpolate({ inputRange: [0, 1], outputRange: [inicio, fim] });
-  const transform = de === 'lado' ? [{ translateX: passo(28, 0) }] : de === 'baixo' ? [{ translateY: passo(14, 0) }] : [{ scale: passo(0.7, 1) }];
+  const transform = de === 'lado' || de === 'outroLado' ? [{ translateX: passo(de === 'lado' ? 28 : -28, 0) }] : de === 'baixo' ? [{ translateY: passo(14, 0) }] : [{ scale: passo(0.7, 1) }];
   return <Animated.View style={[{ opacity: v, transform }, style]}>{children}</Animated.View>;
 }
 

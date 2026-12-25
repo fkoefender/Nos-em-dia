@@ -19,6 +19,7 @@ import { CHAMARIZ, ESPERA, PRAZO, SEMANA_CONVITE, SOL_E_NUVEM, TRIO_AVISO } from
 import { Aviso, useFechados } from '../ui/aviso';
 import { Bloco, Botao, Circulos, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Cadeado, Rasura } from '../ui/fechado';
+import { useDeslizar } from '../ui/deslizar';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import { Celebracao, Descoberta, Encontro, Entra } from '../ui/prazer';
@@ -56,9 +57,18 @@ export function Casa() {
   // O voltar do Android leva de qualquer aba ao Início, e só dali sai do app.
   useFocusEffect(useCallback(() => {
     if (Platform.OS !== 'android' || aba === 'inicio') return;
-    const x = BackHandler.addEventListener('hardwareBackPress', () => { nav.setParams({ aba: 'inicio', sol: undefined } as never); return true; });
+    const x = BackHandler.addEventListener('hardwareBackPress', () => { nav.setParams({ aba: 'inicio' }); return true; });
     return () => x.remove();
   }, [aba, nav]));
+  // Deslizar para o lado troca de aba, na ordem em que elas aparecem embaixo.
+  const [lado, setLado] = useState<'lado' | 'outroLado'>();
+  const deslizar = useDeslizar((n) => {
+    const nova = ABAS[ABAS.findIndex(([id]) => id === aba) + n];
+    if (!nova) return;
+    setLado(n > 0 ? 'lado' : 'outroLado');
+    nav.setParams({ aba: nova[0] });
+  });
+  const tela = aba === 'inicio' ? <Inicio /> : aba === 'relatorio' ? <Relatorio /> : aba === 'historia' ? <Historia /> : <Voce />;
   const domingo = relatorioDeDomingo(e, agora);
   const tentou = useRef(0);
   // Uma tentativa por domingo: se o servidor discordar, a tela não insiste.
@@ -69,11 +79,13 @@ export function Casa() {
   }, [domingo, fazer]);
   return (
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
-      <View style={{ flex: 1 }} key={`${aba}${volta}`}>{aba === 'inicio' ? <Inicio /> : aba === 'relatorio' ? <Relatorio /> : aba === 'historia' ? <Historia /> : <Voce />}</View>
+      <View {...deslizar} style={{ flex: 1, overflow: 'hidden' }}>
+        {lado ? <Entra key={`${aba}${volta}`} de={lado} style={{ flex: 1 }}>{tela}</Entra> : <View key={`${aba}${volta}`} style={{ flex: 1 }}>{tela}</View>}
+      </View>
       <View style={{ borderTopWidth: 1, borderTopColor: cor.linha, paddingBottom: margem.bottom }}>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', width: '100%', maxWidth: LARGURA, alignSelf: 'center' }}>
           {ABAS.map(([id, nome]) => (
-            <Toque key={id} tipo="aba" accessibilityRole="tab" accessibilityState={{ selected: aba === id }} onPress={() => { if (aba === id) setVolta(volta + 1); nav.setParams({ aba: id, sol: undefined } as never); }} style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+            <Toque key={id} tipo="aba" accessibilityRole="tab" accessibilityState={{ selected: aba === id }} onPress={() => { if (aba === id) setVolta(volta + 1); setLado(undefined); nav.setParams({ aba: id }); }} style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 5 }}>
               <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: aba === id ? cor.coral : 'transparent' }} />
               <T tipo={aba === id ? 'forte' : 'pequeno'} style={{ fontSize: 14, lineHeight: 18 }}>{nome}</T>
             </Toque>
