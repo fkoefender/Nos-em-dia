@@ -625,9 +625,12 @@ export function retirarMomentos(e: Estado, q: Quem, agora: number) {
 
 /** Dados salvos por uma versão anterior recebem os campos novos. */
 export function completar(e: Estado) {
-  e.casal.marcarParaOutro ??= [];
-  e.casal.juntos ??= [];
   e.casal.conectou ??= { ...e.casal.confirmou };
+  // Um campo que ainda não existia quando a pessoa guardou: sem ele, a tela que o usa daria erro toda vez que o app abrisse.
+  const inicio = estadoInicial();
+  e.casal = { ...inicio.casal, ...e.casal };
+  for (const q of ['A', 'B'] as Quem[]) e.pessoas[q] = { ...inicio.pessoas[q], ...e.pessoas[q] };
+  e.casal.juntos ??= [];
   if (e.casal.convite) e.casal.convite.de ??= e.casal.confirmou.B && !e.casal.confirmou.A ? 'B' : 'A';
   if (e.casal.marcarParaOutro.length < 2) tirarMarcadosParaOutro(e);
   for (const q of ['A', 'B'] as Quem[]) {

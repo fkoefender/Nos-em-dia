@@ -1,6 +1,6 @@
 // Monta a prévia de um arquivo só: `npm run previa` gera previa/index.html e previa/app.js.
 import { execSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const tmp = 'dist-previa';
@@ -18,12 +18,14 @@ mkdirSync('previa');
 writeFileSync('previa/app.js', js);
 // O casal inventado da simulação de 13 semanas. Fica fora do app: só a prévia carrega este arquivo. Nos testes locais (file:) ele não abre sozinho.
 writeFileSync('previa/base.js', `globalThis.casal13=${readFileSync('scripts/casal-13-semanas.json', 'utf8').trim()};globalThis.casal13.abrir=location.protocol!=='file:';\n`);
+copyFileSync('scripts/abrir-previa.js', 'previa/abrir.js');
 writeFileSync(
   'previa/index.html',
   `<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <title>Nós em Dia</title>
 <meta name="claude:search" content="Prévia navegável de um aplicativo de celular para casais, em português. A pessoa responde perguntas com cenas do dia a dia, vê o nível de cada tema em dois círculos que se aproximam ou se afastam, conversa em separado ou a três, abre o retrato e a história. Respostas inventadas, guardadas só no navegador.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -38,8 +40,7 @@ textarea:focus-visible,input:focus-visible{outline:none}
 </head>
 <body>
 <div id="root"><p id="abrindo">Abrindo Nós em Dia…</p></div>
-<script src="base.js" defer></script>
-<script src="app.js" defer></script>
+<script src="abrir.js"></script>
 </body>
 </html>
 `,

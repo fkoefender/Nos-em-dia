@@ -5,6 +5,7 @@ import { DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@r
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { config } from './src/core/config';
@@ -29,6 +30,8 @@ import { Planos } from './src/telas/planos';
 import { Conectar, Convite, Login } from './src/telas/vinculo';
 import { Ajustes, Lembretes, Momentos } from './src/telas/voce';
 import { ProvedorLoja, useLoja } from './src/ui/loja';
+import { Abrindo } from './src/ui/naoabriu';
+import { Protecao as SemTelaBranca } from './src/ui/protecao';
 import { BarraPrevia } from './src/ui/previa';
 import type { Rotas } from './src/ui/rotas';
 import { telaAberta } from './src/ui/toque';
@@ -92,12 +95,20 @@ function Navegacao() {
 
 export default function App() {
   const [prontas, erro] = useFonts({ Outfit_600SemiBold, Figtree_400Regular, Figtree_600SemiBold });
-  if (!prontas && !erro) return null;
+  // As letras podem demorar 12 segundos para desistir. Depois de 2, o app abre com as letras do aparelho.
+  const [cansou, setCansou] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setCansou(true), 2000);
+    return () => clearTimeout(t);
+  }, []);
+  if (!prontas && !erro && !cansou) return <Abrindo />;
   return (
     <SafeAreaProvider>
-      <ProvedorLoja>
-        <Navegacao />
-      </ProvedorLoja>
+      <SemTelaBranca>
+        <ProvedorLoja>
+          <Navegacao />
+        </ProvedorLoja>
+      </SemTelaBranca>
     </SafeAreaProvider>
   );
 }

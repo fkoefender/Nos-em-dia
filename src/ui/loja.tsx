@@ -9,7 +9,7 @@ import { abrirTela, apagarSuspensos, mesmaTela, podeRegistrar, registrarToque, s
 import { ligarVibracao, ouvirTelas, ouvirToques } from './toque';
 import { perguntaDoAviso } from '../core/momentos';
 import { gravar, ler, recomecar } from '../nativo/guardar';
-import { NaoAbriu } from './naoabriu';
+import { Abrindo, NaoAbriu } from './naoabriu';
 import { configurarWidget, descartarToques, lerToques } from '../nativo/widget';
 import { agendar, ouvirRespostas } from '../nativo/avisos';
 import { criarSinc, esperandoPar, rodarAqui, SEM_REDE, type Nome, type Sinc } from './sinc';
@@ -54,7 +54,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   const [e, setE] = useState<Estado | null>(null);
   const atual = useRef<Estado | null>(null);
   const [semRede, setSemRede] = useState(false);
-  const [falhou, setFalhou] = useState(false);
+  const [falhou, setFalhou] = useState<string | null>(null);
   const [tentativa, setTentativa] = useState(0);
   // As telas mostram horários: sem isto, um app parado aberto ficaria com a hora de quando foi tocado.
   const [, bater] = useState(0);
@@ -124,7 +124,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
         if (salvo) inicial = { ...inicial, ...JSON.parse(salvo) };
       } catch {
         // Sem leitura, nada é gravado: seguir com um estado vazio apagaria o que a pessoa já respondeu.
-        if (vivo) setFalhou(true);
+        if (vivo) setFalhou('');
         return;
       }
       // O percurso é só o registro de uso. Sem ele, o app abre do mesmo jeito.
@@ -133,11 +133,17 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       const contador = await ler(CHAVE_CONTADOR).then((x) => x && JSON.parse(x)).catch(() => null);
       if (contador) inicial = { ...inicial, contador };
       if (!vivo) return;
-      A.completar(inicial);
-      if (config.previa) A.juntarNaPrevia(inicial, Date.now() + inicial.relogio);
-      A.limparVencidos(inicial, Date.now() + inicial.relogio);
-      A.atualizarAgenda(inicial, inicial.ativa, Date.now() + inicial.relogio);
-      valor.aplicar(inicial);
+      try {
+        A.completar(inicial);
+        if (config.previa) A.juntarNaPrevia(inicial, Date.now() + inicial.relogio);
+        A.limparVencidos(inicial, Date.now() + inicial.relogio);
+        A.atualizarAgenda(inicial, inicial.ativa, Date.now() + inicial.relogio);
+        valor.aplicar(inicial);
+      } catch (erro) {
+        // Um dado guardado que o app não entende: melhor uma tela com saída do que uma tela em branco.
+        if (vivo) setFalhou(erro instanceof Error ? erro.message : String(erro));
+        return;
+      }
       valor.colherWidget().catch(() => {});
       agendar(inicial, inicial.ativa).catch(() => {});
       valor.sinc.abrir().catch(() => {});
@@ -217,9 +223,9 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   const efeitos = !e || e.pessoas[e.ativa].efeitos !== false;
   useEffect(() => ligarVibracao(efeitos), [efeitos]);
 
-  const tentar = () => { setFalhou(false); setTentativa((n) => n + 1); };
-  if (falhou) return <NaoAbriu tentar={tentar} recomecar={() => void recomecar().then(tentar, tentar)} />;
-  if (!e) return null;
+  const tentar = () => { setFalhou(null); setTentativa((n) => n + 1); };
+  if (falhou !== null) return <NaoAbriu detalhe={config.previa ? falhou : undefined} tentar={tentar} recomecar={() => void recomecar().then(tentar, tentar)} />;
+  if (!e) return <Abrindo />;
   const eu = e.ativa;
   return (
     <Contexto value={{ e, eu, par: outra(eu), p: e.pessoas[eu], agora: Date.now() + e.relogio, agir: valor.agir, fazer: valor.fazer, perguntar: valor.perguntar, sinc: valor.sinc, semRede, trocarTudo: (x) => void valor.aplicar(x) }}>{children}</Contexto>

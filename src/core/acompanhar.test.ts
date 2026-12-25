@@ -232,3 +232,20 @@ describe('o que mudou por último', () => {
     expect(mudouPorUltimo(e, domingo + 29 * DIA)).toBeNull();
   });
 });
+
+describe('dados guardados por uma versão antiga', () => {
+  it('um campo que não existia ganha o valor do começo, e o resto fica como estava', () => {
+    const e = A.estadoInicial();
+    e.pessoas.A.apelido = 'Lua';
+    e.casal.confirmou = { A: true, B: false };
+    const velho = JSON.parse(JSON.stringify(e));
+    delete velho.pessoas.A.lembretes;
+    delete velho.pessoas.B.momentos;
+    delete velho.casal.frases;
+    delete velho.casal.conectou;
+    A.completar(velho);
+    expect(velho.pessoas.A).toMatchObject({ apelido: 'Lua', lembretes: [] });
+    expect(velho.pessoas.B.momentos).toEqual([]);
+    expect(velho.casal).toMatchObject({ frases: [], conectou: { A: true, B: false } });
+  });
+});
