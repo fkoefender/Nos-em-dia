@@ -10,10 +10,9 @@ import { conversaSobreAvisos, perguntaAberta } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
-import { NOME_PASSO, relatorioDeDomingo } from '../core/plano';
+import { relatorioDeDomingo } from '../core/plano';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { temaParaRefazer } from '../core/relatorio';
-import { DIA } from '../core/seguranca';
 import { combinados, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
 import { CHAMARIZ, ESPERA, PRAZO, SEMANA_CONVITE } from '../content/textos';
 import { Bloco, Botao, Campo, Circulos, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
@@ -257,15 +256,6 @@ function Inicio() {
       ) : null}
 
       <CartaoPlano />
-      {p.proximo && (p.proximo.quando ? agora < p.proximo.quando + DIA : agora - (p.proximo.em ?? 0) < 7 * DIA) && (p.proximo.passo !== 'tema' || proximo) ? (
-        <Bloco>
-          <T tipo="pequeno">Próximo passo que você escolheu</T>
-          <T tipo="sub">{NOME_PASSO[p.proximo.passo]}</T>
-          {p.proximo.quando ? <T tipo="pequeno">Separado para {diaHora(p.proximo.quando)}</T> : null}
-          <Botao jeito="contorno" texto="Mudar" onPress={() => nav.navigate('Proximo')} />
-        </Bloco>
-      ) : null}
-
       {proximo ? (
         <Bloco>
           <T tipo="sub">{parou ? 'Continue de onde parou' : rodadaPronta(p.grupos[1]) ? 'Próximo tema sugerido' : 'Comece por aqui'}</T>

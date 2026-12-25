@@ -81,7 +81,7 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
       grupo: foco.grupo,
       nome: foco.nome,
       porque: alvo ? `Está em ${NOME_NIVEL[alvo.passo!]}${alvo.direcao === 'longe' ? ', mais longe que na vez anterior' : alvo.direcao === 'perto' ? `, ${alvo.passo === 'alinhando' ? 'e' : 'mas'} mais perto que na vez anterior` : ''}.`
-        : foco.situacao === 'a_confirmar' ? FALTA_CONFIRMAR.texto : `Faz mais de ${config.temaAtualizado.amarelo} dias que vocês responderam.`,
+        : foco.situacao === 'a_confirmar' ? FALTA_CONFIRMAR.curto : `Faz mais de ${config.temaAtualizado.amarelo} dias que vocês responderam.`,
       desde: alvo?.medicoes.findLast((x, i, l) => l[i - 1]?.passo !== x.passo)?.em,
       pergunta: PROXIMO_PASSO[foco.grupo - 1][semana % 3],
     } : null,
@@ -144,4 +144,4 @@ export function medirPessoa(p: Pessoa): MedicaoMinha | null {
 }
 
 /** O convite de cada tema. "Alinhar" é a conversa dos dois, e só aparece quando o nível já é conhecido: em dúvida, o resultado pode ser qualquer um. */
-export const chamadaDoTema = (t: TemaMedido) => (t.situacao === 'a_confirmar' ? 'Tirar a dúvida' : t.nivel === 'afastando' || t.nivel === 'desalinhados' ? 'Alinhar este tema' : t.nivel === 'alinhados' ? 'Abrir este tema' : 'Conversar sobre este tema');
+export const chamadaDoTema = (t: TemaMedido) => (t.situacao === 'a_confirmar' ? 'Ver o tema' : t.nivel === 'afastando' || t.nivel === 'desalinhados' ? 'Alinhar este tema' : t.nivel === 'alinhados' ? 'Abrir este tema' : 'Conversar sobre este tema');

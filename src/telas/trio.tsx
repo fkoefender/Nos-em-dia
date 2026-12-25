@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo } from '../content/grupos';
-import { CONVERSA, LEMBRAR } from '../content/textos';
+import { CHAT, CONVERSA, LEMBRAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
 import { podeConversar } from '../core/conversas';
 import { lerSinais } from '../core/seguranca';
-import { Bloco, Botao, Campo, T, Tela } from '../ui/base';
+import { Bloco, Botao, T, Tela } from '../ui/base';
+import { Balao, Chat, Compositor, Recado } from '../ui/chat';
 import { OpcoesDeLembrar, SEM_LEMBRAR, useGuardarLembrar } from '../ui/lembrar';
 import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
@@ -18,6 +19,8 @@ import { AceiteIA, EsperaConversa } from './limite';
 import { ListaContatos } from './perguntas';
 
 const IA_DOS_DOIS = 'A IA só participa se os dois aceitarem. Sem isso, a conversa acontece com as perguntas prontas, sem limite.';
+
+const CURTO = { minHeight: 36, paddingVertical: 4 };
 
 export function TelaTrio() {
   const nav = useNavigation();
@@ -50,7 +53,7 @@ export function TelaTrio() {
         {tentou && !vez.pode ? <EsperaConversa vez={vez} usar={() => convidar(true)} prontas={() => convidar()} /> : (
           <>
             <T tipo="titulo">Conversar com {nomes[par]} sobre {grupo(g).nome}</T>
-            <T>Uma vez de cada, por texto, cada um no próprio aparelho. De 20 a 30 minutos.</T>
+            <T>Uma vez de cada, por texto, cada um no próprio aparelho.</T>
             <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
             <T tipo="pequeno">{IA_DOS_DOIS}{config.previa ? ` ${CONVERSA.previa}` : ''}</T>
             <Botao texto={`Convidar ${nomes[par]}`} onPress={() => (p.permissoes.ia && !vez.pode ? setTentou(true) : convidar())} />
@@ -112,11 +115,27 @@ export function TelaTrio() {
     }
     if (r !== 'fora_da_vez') setTexto('');
   };
+  const comIA = !!t.conversa && sinc.ligado;
+  const combinando = passo.tipo === 'combinado';
   return (
-    <Tela voltar={casa} titulo={`${tema}, a três`}>
-      <T tipo="pequeno">{t.conversa && sinc.ligado ? CONVERSA.sobre : 'Perguntas prontas do app. Nenhuma IA participa.'}</T>
+    <Chat
+      titulo={`${tema}, a três`}
+      sub={CHAT.aTres(nomes.A, nomes.B, comIA)}
+      voltar={casa}
+      rodape={
+        <>
+          {!pausado && minhaVez && combinando ? <OpcoesDeLembrar v={lembrar} mudar={setLembrar} espera={nomes[par]} /> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {!pausado && minhaVez && combinando ? <Botao jeito="texto" style={CURTO} texto="Terminar sem combinar" onPress={() => { fazer('trioEncerrar', { completa: true }); casa(); }} /> : null}
+            <Botao jeito="texto" style={CURTO} texto="Encerrar a conversa" onPress={() => { fazer('trioEncerrar'); casa(); }} />
+          </View>
+          {!pausado && minhaVez ? <Compositor rotulo="Sua fala" valor={texto} mudar={setTexto} dica={combinando ? 'Um pedido, com as suas palavras' : CHAT.escreva} maximo={600} enviar={enviar} leitura={combinando ? 'Enviar pedido' : 'Enviar'} /> : null}
+        </>
+      }
+    >
+      <Recado>{comIA ? CONVERSA.sobre : 'Perguntas prontas do app. Nenhuma IA participa.'}</Recado>
       {frases.length && t.passo === 0 ? (
-        <Bloco>
+        <Bloco fundo={cor.branco}>
           <T tipo="forte">Frases que vocês trouxeram</T>
           {frases.map((f) => (
             <View key={f.id}>
@@ -126,17 +145,7 @@ export function TelaTrio() {
           ))}
         </Bloco>
       ) : null}
-      {t.falas.map((f, i) => {
-        const minha = f.quem === eu;
-        return f.quem === 'app' ? (
-          <T key={i} tipo="forte" style={{ color: cor.texto2 }}>{f.texto}</T>
-        ) : (
-          <View key={i} style={{ maxWidth: '88%', alignSelf: minha ? 'flex-end' : 'flex-start', backgroundColor: f.quem === 'A' ? cor.sol : cor.ceu, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12 }}>
-            <T tipo="pequeno" style={{ color: cor.tinta }}>{nomes[f.quem]}</T>
-            <T>{f.texto}</T>
-          </View>
-        );
-      })}
+      {t.falas.map((f, i) => <Balao key={i} minha={f.quem === eu} em={f.em} nome={f.quem === eu ? undefined : f.quem === 'app' ? 'Nós em Dia' : nomes[f.quem]} fundo={f.quem === 'app' ? cor.ceuClaro : undefined}>{f.texto}</Balao>)}
       {pausado ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">Uma pausa de 20 minutos</T>
@@ -144,21 +153,11 @@ export function TelaTrio() {
         </Bloco>
       ) : (
         <>
-          <T tipo="titulo">{passo.pergunta}</T>
+          <Balao key={`p${t.passo}`} minha={false} nome="Nós em Dia" fundo={cor.ceuClaro}>{passo.pergunta}</Balao>
           {t.pergunta?.passo === t.passo ? <Denunciar key={t.passo} fala={passo.pergunta} /> : null}
-          {minhaVez ? (
-            <>
-              <Campo rotulo="Sua fala" valor={texto} mudar={setTexto} dica={passo.tipo === 'combinado' ? 'Um pedido, com as suas palavras' : 'Escreva com calma'} linhas={3} />
-              {passo.tipo === 'combinado' ? <OpcoesDeLembrar v={lembrar} mudar={setLembrar} espera={nomes[par]} /> : null}
-              <Botao texto={passo.tipo === 'combinado' ? 'Enviar pedido' : 'Enviar'} desligado={!texto.trim()} onPress={enviar} />
-              {passo.tipo === 'combinado' ? <Botao jeito="texto" texto="Terminar sem combinar" onPress={() => { fazer('trioEncerrar', { completa: true }); casa(); }} /> : null}
-            </>
-          ) : (
-            <Bloco><T>É a vez de {nomes[passo.vez]}.{config.previa ? ' Na prévia, use Trocar, no alto, para responder no lugar dessa pessoa.' : ''}</T></Bloco>
-          )}
+          {minhaVez ? null : <Recado>{`É a vez de ${nomes[passo.vez]}.${config.previa ? ' Na prévia, use Trocar, no alto, para responder no lugar dessa pessoa.' : ''}`}</Recado>}
         </>
       )}
-      <Botao jeito="texto" texto="Encerrar a conversa" onPress={() => { fazer('trioEncerrar'); casa(); }} />
-    </Tela>
+    </Chat>
   );
 }

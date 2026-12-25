@@ -18,12 +18,13 @@ export const DESCOBERTAS = {
     'Primeiro tema completo. O próximo começa quando você quiser.',
     'Dez respostas suas, no seu ritmo.',
   ],
+  /** Ao terminar as 10 perguntas de um tema. Comemora o que a pessoa fez, nunca o que respondeu. */
   resumo: [
-    'Uma das cenas mais próximas que você marcou foi “{cenaProxima}”.',
-    'Sobre o que sente, você marcou “{cenaSente}”. Sobre o que faz, “{cenaFaz}”. O que você percebe ao ler as duas juntas?',
-    'Quando o assunto foi “{tema}”, você escolheu “{cena}”. Você esperava essa resposta?',
-    'Hoje você escolheu “{cenaBoa}”. Daqui a um tempo, dá para ver se a escolha mudou.',
-    'De tudo o que você marcou hoje, o que mais chamou a sua atenção?',
+    'Dez de dez em {tema}!',
+    'Mandou bem! {tema} está completo.',
+    'Dez respostas suas em {tema}. Que capricho!',
+    'Feito! {tema} ganhou o seu olhar de hoje.',
+    'Pronto! Mais um pedacinho da história: {tema}.',
   ],
   login: [
     'Quer guardar este cartão? Ele é o primeiro da sua história.',
@@ -48,7 +49,7 @@ export const DESCOBERTAS = {
   ],
   convite: [
     'Comecei a responder umas perguntas sobre a gente. Quer responder também? São 10, e um não vê a resposta do outro.',
-    'Achei um app com perguntas para casais. Topa fazer o primeiro tema? Leva cerca de 10 minutos.',
+    'Achei um app com perguntas para casais. Topa fazer o primeiro tema comigo?',
     'Que tal 10 perguntas sobre nós dois? Cada um responde no próprio celular.',
     'Fiquei com vontade de fazer isto com você: 10 perguntas, cada um no seu ritmo.',
     'Tenho um convite: perguntas sobre a gente, sem certo nem errado. Se quiser, é só abrir.',

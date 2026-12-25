@@ -13,7 +13,8 @@ import { useLoja } from '../ui/loja';
 import { useRascunho } from '../ui/rascunho';
 import { cor } from '../ui/tema';
 import { Denunciar } from './denunciar';
-import { Fala, ForaDoTema } from './dialogo';
+import { Balao, Digitando } from '../ui/chat';
+import { ForaDoTema } from './dialogo';
 import { AceiteIA } from './limite';
 
 type Passo = 'motivo' | 'tema' | 'qual' | 'detalhe' | 'quando' | 'contar' | 'ia' | 'confirmar' | 'responder' | 'fim' | 'aberta';
@@ -102,6 +103,7 @@ export function Contestar() {
   if (longe) {
     return (
       <Tela voltar={() => setLonge(false)} titulo={CONTESTAR.entrada[0]}>
+        <T tipo="forte">{CONVERSA.fora}</T>
         <ForaDoTema voltar={() => setLonge(false)} sair={() => nav.goBack()} />
       </Tela>
     );
@@ -128,8 +130,8 @@ export function Contestar() {
     <Tela voltar={fechar} titulo={CONTESTAR.entrada[0]}>
       {passo === 'motivo' ? <T>Escolha o que mais se parece com o que você quer dizer. Seu par não é avisado.</T> : null}
       {passo !== 'motivo' && passo !== 'fim' && passo !== 'aberta' ? <T tipo="pequeno">{escolhas.join('. ')}</T> : null}
-      {passo === 'ia' ? falas.map((f, i) => <Fala key={i} minha={f.minha}>{f.texto}</Fala>) : null}
-      {espera ? <T tipo="pequeno">A IA está lendo…</T> : titulo[passo] ? <T tipo="titulo">{titulo[passo]}</T> : null}
+      {passo === 'ia' ? falas.map((f, i) => <Balao key={i} minha={f.minha} fundo={f.minha ? undefined : cor.cinza}>{f.texto}</Balao>) : null}
+      {espera ? <Digitando /> : titulo[passo] ? <T tipo="titulo">{titulo[passo]}</T> : null}
 
       {passo === 'motivo'
         ? (Object.keys(CONTESTAR.motivos) as Motivo[]).map((m) => (

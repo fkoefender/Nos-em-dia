@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import * as A from '../core/acoes';
 import { rodadaPronta } from '../core/casal';
 import { inicioDoDia } from '../core/momentos';
-import { NOME_PASSO, escolherPasso, marcarEtapa, planoGratis, type EtapaPlano, type Passo } from '../core/plano';
+import { marcarEtapa, planoGratis, type EtapaPlano } from '../core/plano';
 import { GRUPOS } from '../content/grupos';
 import { agendar } from '../nativo/avisos';
 import { Bloco, Botao, Campo, Escolha, T, Tela } from '../ui/base';
@@ -15,10 +15,10 @@ import { dataCurta, diaHora } from '../ui/tempo';
 import { cor } from '../ui/tema';
 
 const MOTIVO: Record<EtapaPlano, [string, string, string]> = {
-  tema2: ['Um tema novo, escolhido por você', '10 perguntas, cerca de 10 minutos.', 'Responder'],
+  tema2: ['Um tema novo, escolhido por você', 'São 10 perguntas, no seu ritmo.', 'Responder'],
   bom: ['O que foi bom nesta semana?', 'Uma frase basta.', 'Escrever'],
   relatorio: ['O retrato da semana está pronto', 'Veja o que mudou e conversem, se quiserem.', 'Abrir o retrato'],
-  tema3: ['Mais um tema e a situação dos pedidos', '10 perguntas, cerca de 10 minutos.', 'Responder'],
+  tema3: ['Mais um tema e a situação dos pedidos', 'São 10 perguntas, no seu ritmo.', 'Responder'],
   balanco: ['Nossos primeiros dias', 'O que vocês fizeram juntos até aqui.', 'Ver'],
 };
 
@@ -66,7 +66,7 @@ export function Bom() {
       return lido;
     });
     if (s.vida || s.violencia) nav.navigate('Contatos');
-    else nav.navigate('Proximo');
+    else nav.navigate('Casa');
   };
   return (
     <Tela voltar rodape={<Botao texto="Guardar" desligado={!texto.trim()} onPress={guardar} />}>
@@ -91,7 +91,7 @@ export function Balanco() {
       o="balanco"
       dados={{ total: String(p.total), temas: contar(juntos, 'tema', 'temas'), combinados: contar(feitas.length, 'combinado', 'combinados'), dias: p.dia > 1 ? String(p.dia - 1) : undefined }}
       arte={<Entra de="dentro" ms={1200}><Desenho feitas={10} t={150} /></Entra>}
-      seguir={() => { agir((x) => marcarEtapa(x, eu, 'balanco')); nav.navigate('Proximo'); }}
+      seguir={() => { agir((x) => marcarEtapa(x, eu, 'balanco')); casa(); }}
     >
       <Entra espera={700}><Bloco fundo={cor.branco}><T tipo="titulo">{juntos} {juntos === 1 ? 'tema respondido' : 'temas respondidos'} pelos dois</T></Bloco></Entra>
       <Entra espera={900}><Bloco fundo={cor.branco}>
@@ -108,43 +108,3 @@ export function Balanco() {
     </Celebracao>
   );
 }
-
-/** Fim de cada sessão: a pessoa escolhe o que fazer depois e se quer ser lembrada. */
-export function Proximo() {
-  const nav = useNavigation();
-  const { e, eu, p, agora, agir } = useLoja();
-  const [passo, setPasso] = useState<Passo>('tema');
-  const [dias, setDias] = useState<number | null>(null);
-  const emDias = (n: number) => {
-    const d = new Date(inicioDoDia(agora));
-    d.setDate(d.getDate() + n);
-    return d.setHours(19, 0, 0, 0);
-  };
-  const opcoes: Passo[] = ['tema', 'separada', ...(e.casal.relatorios.length ? (['relatorio'] as Passo[]) : [])];
-  const guardar = () => {
-    const novo = agir((x, em) => {
-      escolherPasso(x, eu, passo, dias === null ? null : emDias(dias), em);
-      A.atualizarAgenda(x, eu, em);
-      return x;
-    });
-    agendar(novo, eu).catch(() => {});
-    nav.navigate('Casa');
-  };
-  return (
-    <Tela rodape={<><Botao texto="Pronto por hoje" onPress={guardar} /><Botao jeito="texto" texto="Decidir depois" onPress={() => nav.navigate('Casa')} /></>}>
-      <T tipo="titulo">Qual é o próximo passo?</T>
-      {opcoes.map((x) => <Escolha key={x} marcado={passo === x} texto={NOME_PASSO[x]} onPress={() => setPasso(x)} />)}
-      <T tipo="sub" style={{ marginTop: 8 }}>Quer separar um horário?</T>
-      <Escolha marcado={dias === null} texto="Não, eu volto quando quiser" onPress={() => setDias(null)} />
-      {p.logada && p.avisos.ligados ? (
-        [1, 2, 4].map((n) => <Escolha key={n} marcado={dias === n} texto={diaHora(emDias(n))} onPress={() => setDias(n)} />)
-      ) : (
-        <View style={{ gap: 8 }}>
-          <T tipo="pequeno">Para receber o aviso, ligue as notificações. Na tela do celular aparece só “Você separou este momento”.</T>
-          <Botao jeito="contorno" texto="Ligar notificações" onPress={() => nav.navigate('Momentos')} />
-        </View>
-      )}
-    </Tela>
-  );
-}
-

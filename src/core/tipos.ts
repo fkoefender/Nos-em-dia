@@ -44,7 +44,7 @@ export type Lembrete = { id: string; texto: string; quando: number; origem: 'pro
 export type Lembrar = { avisar: boolean; calendario: boolean; dia: number; hora: number; semanal: boolean };
 export type Gesto = 'perguntar' | 'ouvir' | 'junto' | 'agradecer';
 /** Um passo da conversa separada, como a pessoa o deixou. */
-export type Etapa = { texto: string; relato: string | null; sugerida: Cena | null; recado: string; falas?: { de: 'app' | 'pessoa'; texto: string }[]; /** Só no passo do pedido. */ lembrar?: Lembrar };
+export type Etapa = { texto: string; relato: string | null; sugerida: Cena | null; recado: string; falas?: { de: 'app' | 'pessoa'; texto: string; em?: number }[]; /** Só no passo do pedido. */ lembrar?: Lembrar };
 /** `rodada`: fim da rodada de respostas a que a conversa se refere. */
 export type CursoConversa = { rodada: number; modo: 'ia' | 'prontas'; conversa: string; passo: number; /** Só nas perguntas de marcar: as do tema, na ordem em que entram. */ fila?: number[]; cenas: Record<number, Cena>; etapas: Record<number, Etapa>; escreveu: boolean };
 /** O que a pessoa já escolheu em "Algo não parece certo?". Há um só por pessoa. `detalhe` e `quando` são a posição da opção; -1 é "outra coisa". */
@@ -98,7 +98,6 @@ export type Pessoa = {
   /** `conferido`: última vez que a pessoa disse, no app, se quer receber menos ou continuar. */
   avisos: { ligados: boolean; desde?: number; porDia: number; rotina: MomentoRotina[]; conferido?: number; /** Texto da notificação: da lista ou escrito pela pessoa. Fica no aparelho e nunca vai para IA, servidor ou estatística. */ pergunta?: string };
   /** Próximo passo que a própria pessoa escolheu no fim da sessão. */
-  proximo?: { passo: 'tema' | 'separada' | 'relatorio'; quando?: number; /** Quando a pessoa escolheu. */ em?: number };
   plano?: { feitas: string[]; temasNoInicio: number; semResposta: number };
   /** Conversas separadas com IA. Só a própria pessoa vê a conta. */
   uso?: Conversa[];

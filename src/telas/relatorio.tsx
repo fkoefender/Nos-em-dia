@@ -173,7 +173,7 @@ function useProximoPasso() {
 function useTirarDuvida() {
   const nav = useNavigation();
   const { p } = useLoja();
-  return (g: number) => (rodadaPronta(p.grupos[g])?.revisadoEm ? undefined : { texto: lerCurso(p, g) ? 'Voltar de onde parei' : 'Tirar a dúvida', ir: () => nav.navigate('Separada', { g }) });
+  return (g: number) => (rodadaPronta(p.grupos[g])?.revisadoEm ? undefined : { texto: lerCurso(p, g) ? 'Voltar de onde parei' : FALTA_CONFIRMAR.botao, ir: () => nav.navigate('Separada', { g, direto: !lerCurso(p, g) }) });
 }
 
 /** O retrato pelos níveis: quantos temas em cada um, em percentual dos que já têm nível, e como era no começo da janela do plano. */
@@ -241,7 +241,7 @@ function CartaoTema({ t }: { t: TemaMedido }) {
       <T tipo="forte">{t.rotulo}</T>
       <GraficoNiveis medicoes={t.medicoes} agora={agora} nome={t.nome} atual={t.passo} vazio={t.rotulo} />
       {parou ? <T tipo="forte">{FALTA_CONFIRMAR.comecou}</T> : null}
-      {confirmar ? <T>{FALTA_CONFIRMAR.texto}{minha?.revisadoEm ? ' Você já reviu as suas.' : ''}</T> : null}
+      {confirmar ? <T>{minha?.revisadoEm ? FALTA_CONFIRMAR.feita : FALTA_CONFIRMAR.minha}</T> : null}
       {t.direcao ? <T tipo="pequeno">{t.direcao === 'primeira' ? PRIMEIRA_MEDICAO : fraseDoCaminho(t.direcao, t.passo!, t.medicoes.at(-2)?.passo)}{t.valeAtualizar ? ` Atualizado ${haDias(diasDesde(t.medicoes.at(-1)!.em, agora))}.` : ''}</T> : null}
       {confirmar && acao ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}
       {t.valeAtualizar && !confirmar && minha && !rodadaAberta(p.grupos[t.grupo]) && tomDosDias(diasDesde(minha.fim!, agora)) ? <Botao texto={`Atualizar ${t.nome}`} onPress={() => nav.navigate('Perguntas', { g: t.grupo })} /> : null}
@@ -495,7 +495,7 @@ function GuardarRelatorio() {
   const { e, eu, p, agora, fazer } = useLoja();
   const vez = podeRelatorio(e, agora);
   const hoje = e.casal.relatorios.find((r) => agora - r < DIA / 2);
-  const guardar = (credito: boolean) => { fazer('relatorio', { credito }); nav.navigate('Proximo'); };
+  const guardar = (credito: boolean) => fazer('relatorio', { credito });
   if (hoje) return <Bloco fundo={cor.ceuClaro}><T tipo="sub">O retrato de hoje já foi tirado</T><T>Os números acima continuam se atualizando.</T></Bloco>;
   if (vez.pode) return <Botao texto="Tirar o retrato de hoje" onPress={() => guardar(false)} />;
   if (vez.motivo === 'plano') return <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />;

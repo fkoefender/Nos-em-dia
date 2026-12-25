@@ -1,11 +1,10 @@
 import { DESCOBERTAS, type Ocasiao } from '../content/descobertas';
-import { grupo, RETOMADA } from '../content/grupos';
 import { RECOMPENSA } from '../content/juntos';
 import { semente, sorteador } from './acaso';
-import { rodadaPronta, type Medida } from './casal';
+import type { Medida } from './casal';
 import { config } from './config';
 import { DIA, emRisco, lerSinais } from './seguranca';
-import type { Cena, Estado, Guardado, Pessoa, Quem } from './tipos';
+import type { Estado, Guardado, Pessoa, Quem } from './tipos';
 
 export type Dados = Record<string, string | undefined>;
 
@@ -44,27 +43,6 @@ export function semFesta(e: Estado, q: Quem, agora: number): boolean {
   const p = e.pessoas[q];
   const nuvens = p.momentos.filter((m) => m.valor === 'sol' || m.valor === 'nuvem').slice(-4);
   return pedeCuidado(e, q, agora) || (nuvens.length === 4 && nuvens.every((m) => m.valor === 'nuvem'));
-}
-
-/** Cenas que podem voltar no resumo. Uma cena de 0 ou 1 só entra nos textos que fazem uma pergunta. */
-export function dadosDoResumo(p: Pessoa, g: number, acaso: () => number = Math.random): Dados {
-  const r = rodadaPronta(p.grupos[g]);
-  const lista = grupo(g)
-    .perguntas.filter((q) => !q.seguranca)
-    .map((q) => ({ mede: q.mede, c: r?.revistas[q.id] ?? r?.respostas[q.id]?.cena, cenas: r?.marcadas?.includes(q.id) ? RETOMADA[q.id].cenas : q.cenas }))
-    .filter((x): x is { mede: typeof x.mede; c: Cena; cenas: string[] } => x.c != null);
-  const uma = (l: typeof lista) => {
-    const x = l[Math.floor(acaso() * l.length)];
-    return x && x.cenas[x.c];
-  };
-  return {
-    tema: grupo(g).nome,
-    cena: uma(lista),
-    cenaProxima: uma(lista.filter((x) => x.c === 3)),
-    cenaBoa: uma(lista.filter((x) => x.c >= 2)),
-    cenaSente: uma(lista.filter((x) => x.mede === 'sentimento')),
-    cenaFaz: uma(lista.filter((x) => x.mede === 'pratica')),
-  };
 }
 
 /** Lembranças de pelo menos 7 dias, sem as escondidas e sem relatos de sofrimento ou violência. */

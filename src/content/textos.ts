@@ -31,7 +31,7 @@ export const permissaoIA = (x: { empresa: string; pais: string; guardaDias: numb
 export const SOBRE_O_PAR = 'Fale do que você sente e vive. Não conte doenças, religião ou segredos do seu par.';
 
 export const CONVITE = {
-  oQueE: ['Um retrato do casal feito com o que cada um responde. As conclusões são de vocês.', 'São 10 perguntas para começar, cerca de 10 minutos. Dá para parar e continuar depois.', 'Ninguém lê suas respostas, nem seu par. Vocês dois veem só o nível de cada tema.', 'Você decide se quer participar. O app não avisa se você não quiser.'],
+  oQueE: ['Um retrato do casal feito com o que cada um responde. As conclusões são de vocês.', 'São 10 perguntas para começar. Dá para parar e continuar depois.', 'Ninguém lê suas respostas, nem seu par. Vocês dois veem só o nível de cada tema.', 'Você decide se quer participar. O app não avisa se você não quiser.'],
 };
 
 /** Regras em "Semana grátis pelo convite", no documento das perguntas. A semana extra não vai a anúncio nem à página da loja. */
@@ -141,8 +141,12 @@ export const PRIMEIRA_MEDICAO = 'Foi a primeira vez. O movimento aparece quando 
 
 /** Quando as respostas não bastam para ter certeza do nível. */
 export const FALTA_CONFIRMAR = {
+  minha: 'As primeiras respostas de vocês deixaram dúvida. Com 5 perguntas novas de cada um, o app cruza de novo e mostra o nível quando os dois terminarem.',
+  botao: 'Responder às 5 perguntas',
+  comIA: 'Prefiro conversar com a IA',
+  feita: 'A sua parte está pronta! O nível aparece quando os dois terminarem as perguntas novas.',
+  respondi: 'A sua parte está pronta! O resultado do casal aparece quando os dois terminam.',
   curto: 'O app ainda não tem certeza do nível.',
-  texto: 'Ainda não dá para ter certeza do nível: uma resposta diferente poderia mudar o resultado. Cada um responde a 5 perguntas novas de marcar, ou conversa com a IA, e o nível aparece quando os dois terminarem.',
   comecou: 'Você já começou a tirar a dúvida deste tema e parou no meio. O que você já respondeu está guardado.',
 };
 /** O que os níveis mostram quando são vistos juntos. Descreve e pergunta; quem conclui é o casal. */
@@ -345,12 +349,31 @@ export const CONVERSA = {
   jaFazParte: 'Ela já faz parte do que vocês têm.',
   acabouGratis: 'Os dias grátis terminaram. As 5 perguntas de marcar continuam abertas.',
 };
+/** A conversa com a IA em forma de mensagens. O nome e o "IA" ficam sempre no alto, para ninguém achar que fala com uma pessoa. */
+export const CHAT = {
+  sub: 'IA do Nós em Dia. Só você vê.',
+  escreva: 'Mensagem',
+  cena: 'Qual destas respostas parece mais com o que você contou?',
+  tinha: (antes: string) => `Antes, você tinha marcado “${antes}”.`,
+  escolheu: (cena: string) => `Marquei: “${cena}”`,
+  outras: 'Se não for essa, escolha a sua:',
+  aTres: (a: string, b: string, ia: boolean) => `${a}, ${b} e ${ia ? 'a IA do Nós em Dia' : 'o app'}`,
+} as const;
 export const DENUNCIA = {
   motivos: { ofensiva: 'Foi ofensiva ou desrespeitosa', perigosa: 'Pode fazer mal a alguém', conselho: 'Disse o que eu devo fazer', errada: 'Entendeu errado ou inventou algo', outra: 'Outro motivo' },
   oQueVai: 'Enviamos só esta fala da IA, sem dizer de quem é a conversa. O que você escreveu não vai junto, mas a fala pode repetir palavras suas.',
   obrigado: 'Recebemos. A equipe vai rever esta fala.',
   semRede: 'Não deu para enviar agora. Confira a internet e tente de novo.',
 };
+/** O cartão do que não custa nada, ao lado dos planos pagos. Só entra aqui o que o app já faz sem assinatura. */
+export const GRATIS = {
+  nome: 'Grátis',
+  para: 'Para os dois, sem cartão.',
+  aqui: 'Vocês estão aqui.',
+  comeco: (dias: number) => `Nos primeiros ${dias} dias`,
+  sempre: 'Sempre',
+  itens: ['Os 15 temas, com o nível de vocês em cada tema', 'As 5 perguntas de marcar, sem limite', 'Lembretes, widget e a História de vocês'],
+} as const;
 export const CREDITOS = {
   oQue: '1 crédito vale 1 conversa com a IA ou 1 retrato do casal, sem esperar.',
   regra: (semana: number) => `Você usa até ${semana} por semana. O que sobrar não vence.`,
@@ -380,7 +403,7 @@ export const ATIVAR = {
 /** A caixa que aparece logo depois do cadastro. */
 export const CONFIGURAR = {
   titulo: 'Deixe o app do seu jeito',
-  texto: 'Leva cerca de 1 minuto. Nada aqui é obrigatório, e dá para mudar tudo depois, na aba Você.',
+  texto: 'Nada aqui é obrigatório, e dá para mudar tudo depois, na aba Você.',
   chamada: 'Escolha se e quando o app pode perguntar por sol ou nuvem, e como as notificações aparecem.',
   solNuvem: 'Perto dos horários que você escolher, o app pergunta como está entre vocês, e você responde com um toque.',
   horarios: 'O horário é aproximado. A pergunta só aparece no app perto dessas horas, e some depois que você responde.',
@@ -521,7 +544,7 @@ export const TITULO_LEMBRETE = 'Você separou este momento';
 /** Convites fixos: a IA não lê o lembrete. Nada aqui promete que a relação melhora. */
 export const GESTOS: { id: Gesto; nome: string; convite: string }[] = [
   { id: 'perguntar', nome: 'Perguntar', convite: 'Quer perguntar como foi e ouvir sem pressa?' },
-  { id: 'ouvir', nome: 'Ouvir', convite: 'Que tal guardar o celular por 10 minutos e só escutar?' },
+  { id: 'ouvir', nome: 'Ouvir', convite: 'Que tal guardar o celular e só escutar?' },
   { id: 'junto', nome: 'Estar junto', convite: 'O que vocês gostariam de fazer lado a lado?' },
   { id: 'agradecer', nome: 'Agradecer', convite: 'O que você notou no seu par e gostaria de agradecer?' },
 ];

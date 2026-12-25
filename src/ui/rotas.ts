@@ -12,7 +12,7 @@ export type Rotas = {
   /** `sol`: abre o Retrato em Só meu, já nesta parte do sol e nuvem. */
   Casa: { aba?: 'inicio' | 'relatorio' | 'historia' | 'voce'; sol?: ParteDoSol } | undefined;
   Grupo: { g: number };
-  Separada: { g: number };
+  Separada: { g: number; /** Abre já nas 5 perguntas, sem perguntar o jeito. */ direto?: boolean };
   Trio: { g?: number } | undefined;
   Creditos: undefined;
   Contestar: undefined;
@@ -25,7 +25,6 @@ export type Rotas = {
   Ativar: { passo?: 2 } | undefined;
   /** `inicio`: logo depois do cadastro, sem seta de voltar. */
   Configurar: { inicio?: boolean } | undefined;
-  Proximo: undefined;
   Bom: undefined;
   Balanco: undefined;
   Planos: undefined;

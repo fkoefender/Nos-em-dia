@@ -11,8 +11,8 @@ import type { Resposta } from '../core/tipos';
 import { Bloco, Botao, Escolha, Linha, T, Tela } from '../ui/base';
 import { Exemplo } from '../ui/exemplo';
 import { useLoja } from '../ui/loja';
-import { Celebracao, Descoberta, Desenho, Entra, useDescoberta } from '../ui/prazer';
-import { dadosDoResumo, semFesta } from '../core/descobertas';
+import { Desenho, Entra, useDescoberta } from '../ui/prazer';
+import { FimDoTema } from '../ui/recompensa';
 import { Toque, marcarSigilosa, telaComecou, zerarRelogio } from '../ui/toque';
 import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
@@ -20,8 +20,7 @@ import { cor } from '../ui/tema';
 export function Perguntas() {
   const nav = useNavigation();
   const { g } = useRoute<RouteProp<Rotas, 'Perguntas'>>().params;
-  const { e, eu, p, agora: hoje, agir } = useLoja();
-  const [festa, setFesta] = useState<(() => void) | null>(null);
+  const { eu, p, agir } = useLoja();
   const G = grupo(g);
   const aberta = rodadaAberta(p.grupos[g]);
   const primeira = Math.max(0, G.perguntas.findIndex((q) => !aberta?.respostas[q.id]));
@@ -46,14 +45,10 @@ export function Perguntas() {
   }, [sigilosa]);
 
   const terminar = (pulada: boolean) => {
-    const primeiroTema = g === 1 && !rodadaPronta(p.grupos[1]) && !semFesta(e, eu, hoje);
     agir((x, agora) => A.concluirRodada(x, eu, g, agora, pulada));
-    const seguir = () => (pulada ? nav.navigate('Casa') : nav.navigate('Resumo', { g }));
-    if (primeiroTema) setFesta(() => seguir);
-    else seguir();
+    if (pulada) nav.navigate('Casa');
+    else nav.navigate('Resumo', { g });
   };
-
-  if (festa) return <Celebracao o="fimGrupo1" arte={<Entra de="dentro" ms={1200}><Desenho feitas={10} t={220} /></Entra>} seguir={festa} />;
 
   if (!comecou) {
     return (
@@ -85,7 +80,7 @@ export function Perguntas() {
     <Tela voltar={() => (i > 0 ? setI(i - 1) : nav.navigate('Casa'))} titulo={G.nome}>
       {i === 0 && !G.opcional ? <T>{G.sobre}</T> : null}
       <T tipo="pequeno" style={{ minHeight: 20 }}>
-        {i === 0 ? '10 perguntas, cerca de 10 minutos. São 15 temas, um por vez.' : i === 5 ? '' : i === 7 ? 'Faltam 3.' : i === 8 ? 'Faltam 2.' : i === 9 ? 'Última pergunta.' : ''}
+        {i === 0 ? '10 perguntas. São 15 temas, um por vez.' : i === 6 ? 'Faltam 4.' : i === 7 ? 'Faltam 3.' : i === 8 ? 'Faltam 2.' : i === 9 ? 'Última pergunta.' : ''}
       </T>
       {i === 0 ? <T tipo="forte">{ESPERA}</T> : null}
       {i === 5 ? <Metade /> : null}
@@ -270,14 +265,14 @@ export function Resumo() {
   const { g } = useRoute<RouteProp<Rotas, 'Resumo'>>().params;
   const { e, eu, p } = useLoja();
   const r = rodadaPronta(p.grupos[g]);
-  const [dados] = useState(() => dadosDoResumo(p, g));
+  const [vendo, setVendo] = useState(false);
   const G = grupo(g);
   const seguir = () => {
     // Uma resposta deste tema pede cuidado: os contatos vêm antes de qualquer convite do app.
     if (p.checagemPendente) nav.reset({ index: 1, routes: [{ name: 'Casa' }, { name: 'Contatos' }] });
     else if (!p.logada) nav.navigate('Login', { inicio: true });
     else if (A.faltaNaConexao(e, eu)) nav.navigate('Convite');
-    else nav.navigate('Proximo');
+    else nav.navigate('Casa');
   };
   const escolhas = (mede: 'sentimento' | 'pratica') =>
     G.perguntas.flatMap((q) => {
@@ -288,10 +283,11 @@ export function Resumo() {
   const partes = ([['O que você sente', 'sentimento', cor.sol], ['O que você faz', 'pratica', cor.ceu]] as const).map(([nome, mede, fundo]) => ({ nome, fundo, lista: escolhas(mede) })).filter((x) => x.lista.length);
   return (
     <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Continuar" onPress={seguir} />}>
-      <T tipo="pequeno">Resumo de {G.nome}. Só você vê.</T>
-      <T tipo="grande">{partes.length ? 'O que você escolheu' : 'Suas respostas estão guardadas.'}</T>
-      {r && !r.pulada ? <Descoberta o="resumo" dados={dados} fundo={cor.branco} /> : null}
-      {partes.map((x) => (
+      <T tipo="pequeno" style={{ textAlign: 'center' }}>Só você vê.</T>
+      <FimDoTema g={g} em={r?.fim ?? 0} primeiro={Object.values(p.grupos).flatMap((x) => x.rodadas).filter((x) => x.fim && !x.pulada).length === 1} />
+      <T style={{ textAlign: 'center' }}>{ESPERA}</T>
+      {partes.length ? <Botao jeito="contorno" texto={vendo ? 'Esconder minhas respostas' : 'Ver minhas respostas'} embaixo={G.nome} onPress={() => setVendo(!vendo)} /> : null}
+      {(vendo ? partes : []).map((x) => (
         <Bloco key={x.nome} fundo={cor.branco} style={{ borderTopWidth: 8, borderTopColor: x.fundo }}>
           <T tipo="sub">{x.nome}</T>
           {x.lista.map(({ q, cena }) => (
@@ -302,7 +298,6 @@ export function Resumo() {
           ))}
         </Bloco>
       ))}
-      <T>Isso parece com o que você vive? {ESPERA}</T>
       {G.perguntas.some((q) => q.seguranca) ? <Botao jeito="texto" sigiloso texto="Ajuda e contatos" onPress={() => nav.navigate('Contatos')} /> : null}
     </Tela>
   );

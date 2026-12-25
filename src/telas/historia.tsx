@@ -288,10 +288,6 @@ export function Historia() {
       {lado === 'minha' ? (
         <>
           <Lembranca />
-          <T tipo="sub" style={{ marginTop: 10 }}>Suas respostas, antes e hoje</T>
-          {mudancas.length ? null : <T>Quando você responder um tema de novo, a diferença aparece aqui.</T>}
-          {mudancas.slice(0, 3).map((m) => <AntesHoje key={m.pergunta} m={m} />)}
-          {mudancas.length > 3 ? <Botao jeito="texto" texto={`Ver as ${mudancas.length}`} onPress={() => nav.navigate('MinhasMudancas')} /> : null}
           <Sonhos />
           {frases.length ? <T tipo="sub" style={{ marginTop: 10 }}>Frases que você levou para o casal</T> : null}
           {frases.map((f) => (
@@ -300,6 +296,10 @@ export function Historia() {
               <Apagar tipo="frase" id={f.id} nome={f.texto} />
             </Bloco>
           ))}
+          <T tipo="sub" style={{ marginTop: 10 }}>Suas respostas, antes e hoje</T>
+          {mudancas.length ? null : <T>Quando você responder um tema de novo, a diferença aparece aqui.</T>}
+          {mudancas.slice(0, 3).map((m) => <AntesHoje key={m.pergunta} m={m} />)}
+          {mudancas.length > 3 ? <Botao jeito="texto" texto={`Ver as ${mudancas.length}`} onPress={() => nav.navigate('MinhasMudancas')} /> : null}
           <LinhaDoTempo key="minha" marcos={linha} />
         </>
       ) : fora ? (

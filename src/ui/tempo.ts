@@ -18,3 +18,5 @@ export const diaMes = (em: number) => { const d = new Date(em); return `${d.getD
 export const periodo = (de: number, ate: number) => `${diaMes(de)} a ${diaMes(ate)}`;
 /** De um dia até hoje. Se ainda não passou uma semana, vai até o fim dela: "24 dez a 31 dez". */
 export const semanaOuMais = (de: number, agora: number) => periodo(de, Math.max(agora, new Date(de).setDate(new Date(de).getDate() + 7)));
+/** A hora de uma mensagem, como 9:05. */
+export const horaDoRelogio = (em: number) => { const d = new Date(em); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };

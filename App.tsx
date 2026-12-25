@@ -14,7 +14,7 @@ import { Entrada, Permissoes, Protecao } from './src/telas/entrada';
 import { Checagem, Contatos, Perguntas, Resumo } from './src/telas/perguntas';
 import { Contestar } from './src/telas/contestar';
 import { Respostas, Separada, Tema } from './src/telas/tema';
-import { Bom, Balanco, Proximo } from './src/telas/plano';
+import { Bom, Balanco } from './src/telas/plano';
 import { Ativar } from './src/telas/ativar';
 import { Configurar } from './src/telas/configurar';
 import { Cartao, Juntos } from './src/telas/juntos';
@@ -73,7 +73,6 @@ function Navegacao() {
           <Pilha.Screen name="Guardado" component={Guardado} />
           <Pilha.Screen name="Momentos" component={Momentos} />
           <Pilha.Screen name="Lembretes" component={Lembretes} />
-          <Pilha.Screen name="Proximo" component={Proximo} />
           <Pilha.Screen name="Bom" component={Bom} />
           <Pilha.Screen name="Balanco" component={Balanco} />
           <Pilha.Screen name="Ativar" component={Ativar} />

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as S from '../core/assinatura';
 import { diasGratis } from '../core/casal';
+import { GRATIS } from '../content/textos';
 import { config } from '../core/config';
 import { decidiuPlano } from '../core/contador';
 import { DIA } from '../core/seguranca';
@@ -31,6 +32,17 @@ const LINHAS: [string, (p: Plano) => string][] = [
   ['Retrospectiva, depois de 3 meses', (p) => (p.id === config.retrospectiva.plano ? 'Sim' : 'Não')],
   ['Todos os temas, lembretes e widget', () => 'Sim'],
 ];
+/** O que não custa nada hoje, na mesma ordem de `LINHAS`. Os números vêm da configuração. */
+const { gratis } = config.conversas;
+const noComeco = (dias: number) => `nos ${dias} primeiros dias`;
+const LINHAS_GRATIS: ((dias: number) => string)[] = [
+  (d) => `${gratis.separadas} por semana, ${noComeco(d)}`,
+  (d) => `${gratis.aTres} por semana, ${noComeco(d)}`,
+  (d) => `Livres ${noComeco(d)}`,
+  (d) => `Últimos ${config.assinatura.historicoGratisDias} dias, ${noComeco(d)}. Depois, ${Math.min(...S.planos().map((x) => x.historicoDias))}`,
+  () => 'Não',
+  () => 'Sim',
+];
 const RITMOS: [string, PlanoId][] = [['A cada 15 dias', 'essencial'], ['Toda semana', 'juntos'], ['Duas vezes por semana', 'completo']];
 
 export function Planos() {
@@ -50,6 +62,7 @@ export function Planos() {
   const dias = e.casal.relatorios[0] ? Math.round((agora - e.casal.relatorios[0]) / DIA) : 0;
   const trios = e.casal.conversasATres ?? 0;
   const horas = config.assinatura.intervaloHoras;
+  const gratisAte = diasGratis(e);
 
   return (
     <Tela voltar titulo="Planos e preços">
@@ -77,6 +90,17 @@ export function Planos() {
       </View>
       <T tipo="forte">{ciclo === 'mes' ? 'O plano mensal renova todo mês, até você cancelar.' : 'O plano anual é pago de uma vez e não renova sozinho.'}</T>
 
+      <Bloco fundo={atual ? undefined : cor.ceuClaro}>
+        <T tipo="sub">{GRATIS.nome}</T>
+        <T tipo="titulo">{S.reais(0)}</T>
+        <T tipo="pequeno">{GRATIS.para}{atual ? '' : ` ${GRATIS.aqui}`}</T>
+        <T tipo="forte">{GRATIS.comeco(gratisAte)}</T>
+        <T>{vezes(gratis.separadas, 'conversa separada', 'conversas separadas')} por semana para cada um</T>
+        <T>{vezes(gratis.aTres, 'conversa a três', 'conversas a três')} por semana</T>
+        <T>Retrato do casal quando quiserem</T>
+        <T tipo="forte">{GRATIS.sempre}</T>
+        {GRATIS.itens.map((t) => <T key={t}>{t}</T>)}
+      </Bloco>
       {S.planos().map((x) => (
         <Bloco key={x.id} fundo={plano === x.id ? cor.solClaro : undefined}>
           <T tipo="sub">{x.nome}</T>
@@ -110,12 +134,13 @@ export function Planos() {
         </Bloco>
       ) : null}
       <Botao jeito="texto" texto={comparar ? 'Fechar a comparação' : 'Comparar os planos'} onPress={() => setComparar(!comparar)} />
-      {comparar ? LINHAS.map(([t, f]) => (
+      {comparar ? LINHAS.map(([t, f], i) => (
         <View key={t} style={{ borderTopWidth: 1, borderColor: cor.linha, paddingTop: 10, gap: 6 }}>
           <T tipo="forte">{t}</T>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <View style={{ flexBasis: '45%', flexGrow: 1 }}><T tipo="pequeno">{GRATIS.nome}</T><T>{LINHAS_GRATIS[i](gratisAte)}</T></View>
             {S.planos().map((x) => (
-              <View key={x.id} style={{ flex: 1 }}><T tipo="pequeno">{x.nome}</T><T>{f(x)}</T></View>
+              <View key={x.id} style={{ flexBasis: '45%', flexGrow: 1 }}><T tipo="pequeno">{x.nome}</T><T>{f(x)}</T></View>
             ))}
           </View>
         </View>

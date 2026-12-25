@@ -88,17 +88,3 @@ export function guardarDeDomingo(e: Estado, domingo: number, agora: number) {
   e.casal.relatorios.push(domingo);
   (e.casal.relatoriosDeDomingo ??= []).push(domingo);
 }
-
-export type Passo = 'tema' | 'separada' | 'relatorio';
-export function escolherPasso(e: Estado, q: Quem, passo: Passo, quando: number | null, agora = Date.now()) {
-  const p = e.pessoas[q];
-  p.proximo = { passo, quando: quando ?? undefined, em: agora };
-  if (p.plano) p.plano.semResposta = 0;
-  p.lembretes = p.lembretes.filter((l) => l.origem !== 'plano');
-  if (quando) p.lembretes.push({ id: `plano-${quando}`, texto: NOME_PASSO[passo], quando, origem: 'plano' });
-}
-export const NOME_PASSO: Record<Passo, string> = {
-  tema: 'Responder o próximo tema',
-  separada: 'Conversar em separado',
-  relatorio: 'Ver o retrato do casal',
-};

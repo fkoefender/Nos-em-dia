@@ -1,31 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
-import { CONVERSA } from '../content/textos';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CHAT, CONVERSA } from '../content/textos';
 import type { Cena, Etapa } from '../core/tipos';
 import { contarFala } from '../core/conversas';
-import { Botao, Campo, T } from '../ui/base';
+import { Botao } from '../ui/base';
+import { Balao, Chat, Compositor, Digitando } from '../ui/chat';
 import { useLoja } from '../ui/loja';
 import type { FalaDoServidor } from '../ui/sinc';
-import { cor } from '../ui/tema';
 import { Denunciar } from './denunciar';
 
-export type FalaIA = { de: 'app' | 'pessoa'; texto: string };
+export type FalaIA = { de: 'app' | 'pessoa'; texto: string; em?: number };
 export type Fecho = { textos: string[]; fala: string; cena: Cena | null };
 
-export function Fala({ minha, children }: { minha: boolean; children: string }) {
-  return minha ? (
-    <View style={{ maxWidth: '88%', alignSelf: 'flex-end', backgroundColor: cor.sol, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12 }}>
-      <T>{children}</T>
-    </View>
-  ) : (
-    <T tipo="forte" style={{ color: cor.texto2 }}>{children}</T>
-  );
-}
+/** As mensagens de um passo, na ordem em que foram escritas. */
+export const Mensagens = ({ falas }: { falas: FalaIA[] }) => <>{falas.map((f, i) => <Balao key={i} minha={f.de === 'pessoa'} em={f.em}>{f.texto}</Balao>)}</>;
 
 export function ForaDoTema({ voltar, sair }: { voltar: () => void; sair: () => void }) {
   return (
     <>
-      <T tipo="forte">{CONVERSA.fora}</T>
       <Botao texto="Voltar ao tema" onPress={voltar} />
       <Botao jeito="contorno" texto="Encerrar" onPress={sair} />
     </>
@@ -36,7 +27,12 @@ export function ForaDoTema({ voltar, sair }: { voltar: () => void; sair: () => v
  * Um passo da conversa com a IA: ela pergunta até entender, e quem decide é a pessoa.
  * Cada fala passa primeiro pela conferência do aparelho; texto com sinal de violência ou de risco não sai dele.
  */
-export function Dialogo({ g, passo, inicio, antes, conversa, dica, etapa, mudou, seguro, risco, fora, sair, falhou, fim }: {
+export function Dialogo({ titulo, voltar, historia, pular, g, passo, inicio, antes, conversa, dica, etapa, mudou, seguro, risco, fora, sair, falhou, fim }: {
+  titulo: string;
+  voltar: () => void;
+  /** O que veio antes na mesma conversa. */
+  historia?: ReactNode;
+  pular: { texto: string; ir: () => void };
   g: number;
   passo: number;
   inicio: string;
@@ -57,7 +53,7 @@ export function Dialogo({ g, passo, inicio, antes, conversa, dica, etapa, mudou,
   const { eu, agir, sinc } = useLoja();
   // Quem saiu enquanto a IA lia volta com a própria fala no campo, pronta para enviar de novo.
   const soltas = etapa?.falas?.at(-1)?.de === 'pessoa' ? etapa.falas.at(-1)!.texto : '';
-  const [falas, setFalas] = useState<FalaIA[]>(() => { const l = etapa?.falas?.slice(0, soltas ? -1 : undefined) ?? []; return l.length ? l : [{ de: 'app', texto: inicio }]; });
+  const [falas, setFalas] = useState<FalaIA[]>(() => { const l = etapa?.falas?.slice(0, soltas ? -1 : undefined) ?? []; return l.length ? l : [{ de: 'app', texto: inicio, em: Date.now() }]; });
   const [texto, setTexto] = useState(etapa?.texto || soltas);
   const avisar = useRef(mudou);
   avisar.current = mudou;
@@ -74,12 +70,12 @@ export function Dialogo({ g, passo, inicio, antes, conversa, dica, etapa, mudou,
   const enviar = async () => {
     const t = texto.trim();
     if (!seguro(t)) return;
-    const novas: FalaIA[] = [...falas, { de: 'pessoa', texto: t }];
+    const novas: FalaIA[] = [...falas, { de: 'pessoa', texto: t, em: Date.now() }];
     const textos = novas.filter((f) => f.de === 'pessoa').map((f) => f.texto);
     setFalas(novas);
     setTexto('');
     setEspera(true);
-    const r = sinc.ligado ? await sinc.falar({ tipo: 'separada', g, passo, antes, falas: novas, conversa }) : simular(textos.length);
+    const r = sinc.ligado ? await sinc.falar({ tipo: 'separada', g, passo, antes, falas: novas.map((f) => ({ de: f.de, texto: f.texto })), conversa }) : await new Promise<FalaDoServidor>((ok) => setTimeout(() => ok(simular(textos.length)), 1100));
     setEspera(false);
     if (!r) return falhou(textos);
     if (r.risco !== 'nenhum') return risco(r.risco);
@@ -89,25 +85,25 @@ export function Dialogo({ g, passo, inicio, antes, conversa, dica, etapa, mudou,
       return r.restam > 0 ? setLonge(true) : sair();
     }
     if (r.proximo) return fim({ textos, fala: r.fala, cena: r.cena });
-    setFalas([...novas, { de: 'app', texto: r.fala }]);
+    setFalas([...novas, { de: 'app', texto: r.fala, em: Date.now() }]);
   };
-  if (longe) return <ForaDoTema voltar={() => setLonge(false)} sair={sair} />;
+  const ultima = falas.at(-1)!;
   return (
-    <>
-      {falas.slice(0, -1).map((f, i) => <Fala key={i} minha={f.de === 'pessoa'}>{f.texto}</Fala>)}
-      {espera ? (
+    <Chat
+      titulo={titulo}
+      sub={espera ? 'digitando…' : CHAT.sub}
+      voltar={voltar}
+      rodape={longe ? <ForaDoTema voltar={() => setLonge(false)} sair={sair} /> : espera ? null : (
         <>
-          <Fala minha>{falas.at(-1)!.texto}</Fala>
-          <T tipo="pequeno">A IA está lendo…</T>
-        </>
-      ) : (
-        <>
-          <T tipo="titulo">{falas.at(-1)!.texto}</T>
-          {falas.length > 1 ? <Denunciar key={falas.length} fala={falas.at(-1)!.texto} /> : null}
-          <Campo rotulo="Sua resposta" valor={texto} mudar={setTexto} dica={dica} linhas={4} maximo={1200} />
-          <Botao texto="Enviar" desligado={!texto.trim()} onPress={() => void enviar()} />
+          <Botao jeito="texto" style={{ minHeight: 36, paddingVertical: 4 }} texto={pular.texto} onPress={pular.ir} />
+          <Compositor rotulo="Sua resposta" valor={texto} mudar={setTexto} dica={dica} maximo={1200} enviar={() => void enviar()} />
         </>
       )}
-    </>
+    >
+      {historia}
+      <Mensagens falas={falas} />
+      {longe ? <Balao minha={false}>{CONVERSA.fora}</Balao> : null}
+      {espera ? <Digitando /> : !longe && falas.length > 1 && ultima.de === 'app' ? <Denunciar key={falas.length} fala={ultima.texto} /> : null}
+    </Chat>
   );
 }

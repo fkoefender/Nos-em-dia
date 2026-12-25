@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, View } from 'react-native';
-import { RECOMPENSA } from '../content/juntos';
+import { grupo } from '../content/grupos';
+import { MIMO, RECOMPENSA } from '../content/juntos';
 import { medidasDe } from '../core/casal';
+import { config } from '../core/config';
 import { abrirSurpresa, semFesta, seguidasEmAlinhados, temSurpresa } from '../core/descobertas';
 import { festejar } from '../nativo/vibrar';
 import { Botao, T } from './base';
 import { useNaTela } from './grafico';
 import { useLoja } from './loja';
-import { Desenho, Entra, useMovimento } from './prazer';
+import { Desenho, Entra, useDescoberta, useMovimento } from './prazer';
 import { dataCurta } from './tempo';
 import { cor } from './tema';
 
@@ -48,6 +50,65 @@ function Confete({ vez }: { vez: number }) {
           }}
         />
       ))}
+    </View>
+  );
+}
+
+function Vale({ rotulo, texto, embaixo }: { rotulo: string; texto: string; embaixo?: string }) {
+  return (
+    <Entra de="dentro" ms={420} style={{ alignSelf: 'stretch' }}>
+      <View style={{ backgroundColor: cor.branco, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: cor.coral, padding: 16, gap: 6, alignItems: 'center', transform: [{ rotate: '-1.5deg' }] }}>
+        <T tipo="pequeno">{rotulo}</T>
+        <T tipo="sub" style={{ textAlign: 'center' }}>{texto}</T>
+        {embaixo ? <T tipo="pequeno" style={{ textAlign: 'center' }}>{embaixo}</T> : null}
+      </View>
+    </Entra>
+  );
+}
+
+/**
+ * O fim das 10 perguntas: o desenho acende um raio por resposta, vem a festa e um mimo para abrir.
+ * A festa e o mimo seguem o mesmo sorteio da recompensa, para a falta deles não dizer nada a quem olhar a tela.
+ * Na prévia, o sorteio sempre sai.
+ */
+export function FimDoTema({ g, em, primeiro }: { g: number; em: number; primeiro: boolean }) {
+  const { e, eu, p, agora } = useLoja();
+  const mover = useMovimento();
+  const [festa] = useState(() => (config.previa || temSurpresa(eu, g, em)) && !semFesta(e, eu, agora));
+  const frase = useDescoberta(primeiro ? 'fimGrupo1' : 'resumo', { tema: grupo(g).nome });
+  const [feitas, setFeitas] = useState(0);
+  const [vez, setVez] = useState(0);
+  const [aberto, setAberto] = useState(false);
+  const [pulo] = useState(() => new Animated.Value(1));
+  const animar = festa && mover;
+  useEffect(() => {
+    if (!animar) return;
+    let n = 0;
+    const t = setInterval(() => {
+      setFeitas(++n);
+      if (n < 10) return;
+      clearInterval(t);
+      setVez(1);
+      festejar();
+      Animated.sequence([
+        Animated.timing(pulo, { toValue: 1.18, duration: 160, easing: Easing.out(Easing.quad), useNativeDriver: NATIVO }),
+        Animated.timing(pulo, { toValue: 1, duration: 520, easing: Easing.out(Easing.back(3)), useNativeDriver: NATIVO }),
+      ]).start();
+    }, 90);
+    return () => clearInterval(t);
+  }, [animar, pulo]);
+  // Cada tema terminado abre o mimo seguinte: nunca vem o mesmo duas vezes seguidas.
+  const n = Object.values(p.grupos).flatMap((x) => x.rodadas).filter((x) => x.fim && !x.pulada).length + (eu === 'B' ? 7 : 0);
+  return (
+    <View style={{ backgroundColor: festa ? cor.sol : cor.branco, borderRadius: 28, padding: 22, gap: 14, alignItems: 'center' }}>
+      <Confete vez={vez} />
+      <Animated.View style={{ transform: [{ scale: pulo }] }}>
+        <View style={{ width: 172, height: 172, borderRadius: 86, backgroundColor: cor.branco, alignItems: 'center', justifyContent: 'center' }}><Desenho feitas={animar ? feitas : 10} t={148} /></View>
+      </Animated.View>
+      <T tipo="titulo" style={{ textAlign: 'center' }}>{(festa && frase) || 'Suas respostas estão guardadas.'}</T>
+      {!festa ? null : aberto ? <Vale rotulo={MIMO.vale} texto={MIMO.vales[n % MIMO.vales.length]} /> : (
+        <Botao texto={MIMO.abrir} style={{ alignSelf: 'stretch' }} onPress={() => { setAberto(true); setVez((x) => x + 1); if (mover) festejar(); }} />
+      )}
     </View>
   );
 }
@@ -105,13 +166,7 @@ export function Recompensa({ g, em }: { g: number; em: number }) {
       <T style={{ textAlign: 'center' }}>{conta}</T>
       {vezes > 1 ? medalhas(true) : null}
       {aberta ? (
-        <Entra key={aberta} de="dentro" ms={420} style={{ alignSelf: 'stretch' }}>
-          <View style={{ backgroundColor: cor.branco, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: cor.coral, padding: 16, gap: 6, alignItems: 'center', transform: [{ rotate: '-1.5deg' }] }}>
-            <T tipo="pequeno">{RECOMPENSA.vale}</T>
-            <T tipo="sub" style={{ textAlign: 'center' }}>{aberta}</T>
-            <T tipo="pequeno" style={{ textAlign: 'center' }}>{RECOMPENSA.guardada}</T>
-          </View>
-        </Entra>
+        <Vale key={aberta} rotulo={RECOMPENSA.vale} texto={aberta} embaixo={RECOMPENSA.guardada} />
       ) : <Botao texto={RECOMPENSA.abrir} onPress={abrir} style={{ alignSelf: 'stretch' }} />}
     </View>
   );

@@ -56,7 +56,7 @@ export function Entrada() {
         <Circulos visao={{ situacao: 'nivel', passo: 'alinhados' }} largura={250} />
       </View>
       <T tipo="grande">{ACEITE.titulo}</T>
-      <T tipo="forte">Que bom ter você aqui. Para começar, são 10 perguntas, cerca de 10 minutos.</T>
+      <T tipo="forte">Que bom ter você aqui. Para começar, são 10 perguntas.</T>
       <View style={{ gap: 2 }}>
         <T>{config.assinatura.diasGratis} dias grátis, sem cartão. Depois, vocês decidem se querem assinar.</T>
         <Botao jeito="texto" texto="Ver preço" onPress={() => nav.navigate('Planos')} />

@@ -808,7 +808,7 @@ export function casalDeExemplo(agora: number): Estado {
   pedir(e, 'B', 'Uma hora sem telas no sábado', 'tarefa', agora - 4 * DIA);
   e.casal.pedidos.forEach((p) => (p.situacao = 'aceito'));
   e.casal.pedidos[1].feitaEm = agora - DIA;
-  pedir(e, 'B', 'Olhar as contas comigo por vinte minutos no domingo', 'tarefa', agora - DIA);
+  pedir(e, 'B', 'Olhar as contas comigo no domingo', 'tarefa', agora - DIA);
   podeLevar(e, 'A', 'Eu me canso de ser quem lembra de tudo.', 10, agora - 3 * DIA);
   e.pessoas.A.guardados.push({ id: novoId(), texto: 'Gostei de quando rimos da receita que deu errado.', em: agora - 12 * DIA });
   (['A', 'B'] as Quem[]).forEach((q) => {

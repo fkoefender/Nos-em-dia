@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, pergunta, RETOMADA } from '../content/grupos';
 import { PARECE } from '../content/juntos';
-import { CONVERSA, ESPERA, FALTA_CONFIRMAR, LEMBRAR, PERMISSAO_INTIMIDADE, PORQUE, PRAZO, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
+import { CHAT, CONVERSA, ESPERA, FALTA_CONFIRMAR, LEMBRAR, PERMISSAO_INTIMIDADE, PORQUE, PRAZO, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { atualizacaoPara, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
@@ -12,6 +12,7 @@ import { disseNao, guardarCurso, lerCurso } from '../core/rascunhos';
 import { ladoDe, perguntasDaTrava, quantas } from '../core/retomada';
 import type { Cena, CursoConversa, Etapa } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
+import { Balao, Chat, Pronta, Recado } from '../ui/chat';
 import { GraficoNiveis } from '../ui/grafico';
 import { Descoberta, Entra } from '../ui/prazer';
 import { abrirRetrato, retratoFechado } from '../core/descobertas';
@@ -26,7 +27,7 @@ import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Denunciar } from './denunciar';
-import { Dialogo } from './dialogo';
+import { Dialogo, Mensagens } from './dialogo';
 import { AceiteIA, EsperaConversa } from './limite';
 import { ListaContatos } from './perguntas';
 
@@ -44,11 +45,13 @@ export function Tema() {
   const alinhado = v.nivel === 'alinhados';
   /** Tema Alinhado não pede conversa. Ela fica guardada em um botão, e já aberta para quem parou no meio de uma. */
   const [conversando, setConversando] = useState(() => !!lerCurso(p, g));
+  /** Falta a parte desta pessoa para o nível sair. A do par nunca é dita. */
+  const confirmar = v.situacao === 'a_confirmar' && !!pronta && !pronta.pulada && !pronta.revisadoEm;
   const prazo = atualizacaoPara(e, eu, g, v, agora);
   const atualizar = !!prazo?.tom && !!pronta && !pronta.pulada && !aberta && liberado;
   const explica = {
-    comecar: ESPERA,
-    a_confirmar: FALTA_CONFIRMAR.texto,
+    comecar: pronta && !pronta.pulada && e.casal.ativo ? FALTA_CONFIRMAR.respondi : ESPERA,
+    a_confirmar: pronta?.revisadoEm ? FALTA_CONFIRMAR.feita : FALTA_CONFIRMAR.minha,
     sem_nivel: 'Faltam respostas em comum para mostrar um nível. Você pode completar, se quiser.',
     indisponivel: NAO_DISPONIVEL_EXPLICA,
     nivel: !v.nivel ? '' : G.opcional ? PORQUE.protegido : SIGNIFICADO[v.passo!],
@@ -64,18 +67,18 @@ export function Tema() {
 
   const conversas = (
     <>
-      {temConversa ? (
+      {temConversa && v.situacao !== 'a_confirmar' ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">Conversar em separado</T>
-          <T>Só você. 5 perguntas novas de marcar, em cerca de 2 minutos, ou uma conversa com a IA, de 10 a 15. Seu par não vê nada.</T>
-          <T>Perca 10 minutos. Não perca 10 anos. As perguntas são nossas. Tirem vocês as conclusões.</T>
+          <T>Só você. 5 perguntas novas de marcar, ou uma conversa com a IA. Seu par não vê nada.</T>
+          <T>As perguntas são nossas. Tirem vocês as conclusões.</T>
           <Botao texto={curso ? (curso.passo < perguntas ? `Continuar da pergunta ${curso.passo + 1} de ${perguntas}` : 'Continuar de onde parei') : 'Começar minha conversa'} onPress={() => nav.navigate('Separada', { g })} />
         </Bloco>
       ) : null}
       {e.casal.ativo && v.situacao === 'nivel' ? (
         <Bloco fundo={cor.ceuClaro}>
           <T tipo="sub">Conversar a três</T>
-          <T>Os dois e o app, por texto, cada um no próprio aparelho. Uma vez de cada, de 20 a 30 minutos.</T>
+          <T>Os dois e o app, por texto, cada um no próprio aparelho. Uma vez de cada.</T>
           <Botao
             jeito="contorno"
             texto="Convidar para conversar"
@@ -102,6 +105,12 @@ export function Tema() {
           <View style={{ alignSelf: 'stretch', gap: 6 }}>
             <Botao texto="Atualizar!" leitura={`Atualizar ${G.nome}`} onPress={() => nav.navigate('Perguntas', { g })} />
             <T tipo="pequeno" style={{ textAlign: 'center' }}>São 10 perguntas, para ver como está hoje.</T>
+          </View>
+        ) : null}
+        {confirmar ? (
+          <View style={{ alignSelf: 'stretch', gap: 2 }}>
+            <Botao texto={curso ? 'Continuar de onde parei' : FALTA_CONFIRMAR.botao} leitura={`${curso ? 'Continuar de onde parei' : FALTA_CONFIRMAR.botao}: ${G.nome}`} onPress={() => nav.navigate('Separada', { g, direto: !curso })} />
+            {curso ? null : <Botao jeito="texto" texto={FALTA_CONFIRMAR.comIA} onPress={() => nav.navigate('Separada', { g })} />}
           </View>
         ) : null}
         <T style={{ textAlign: 'center' }}>{explica}</T>
@@ -317,7 +326,7 @@ const ETAPA: Etapa = { texto: '', relato: null, sugerida: null, recado: '' };
 /** Conversa separada: com a IA, que só pergunta, ou com as perguntas prontas. Os passos são os mesmos. */
 export function Separada() {
   const nav = useNavigation();
-  const { g } = useRoute<RouteProp<Rotas, 'Separada'>>().params;
+  const { g, direto } = useRoute<RouteProp<Rotas, 'Separada'>>().params;
   const { e, eu, par, p, agora, agir, fazer, perguntar, sinc } = useLoja();
   const G = grupo(g);
   const r = rodadaPronta(p.grupos[g]);
@@ -341,7 +350,7 @@ export function Separada() {
   const [ideia, setIdeia] = useState(false);
   const temIA = config.previa || sinc.ligado;
   const [modo, setModo] = useState<'ia' | 'prontas' | null>(() => {
-    if (!temIA || volta?.modo === 'prontas') return 'prontas';
+    if (!temIA || direto || volta?.modo === 'prontas') return 'prontas';
     // A conversa com a IA fica aberta por algumas horas. Depois disso, a pessoa escolhe de novo e segue do mesmo passo.
     return volta && conversaAberta(e, eu, 'separada', agora)?.id === volta.conversa ? 'ia' : null;
   });
@@ -519,6 +528,23 @@ export function Separada() {
     );
   }
 
+  /** As perguntas anteriores continuam na tela, como em qualquer conversa por mensagem. */
+  const conversaAteAqui = (ate: number) => (
+    <>
+      <Recado>{CONVERSA.sobre}</Recado>
+      {G.revisao.slice(0, ate).map((rev, i) => {
+        const c = cenas[rev.pergunta];
+        const antigas = etapas[i]?.falas ?? [];
+        return antigas.length > 1 || c != null ? (
+          <Fragment key={i}>
+            <Mensagens falas={antigas} />
+            {c != null ? <Balao minha>{CHAT.escolheu(pergunta(rev.pergunta).cenas[c])}</Balao> : null}
+          </Fragment>
+        ) : null;
+      })}
+    </>
+  );
+
   if (passo < total) {
     const rev = G.revisao[passo];
     const q = pergunta(rev.pergunta);
@@ -530,61 +556,60 @@ export function Separada() {
       if (passo === 2) agir((x, em) => A.concluirRevisao(x, eu, g, novas, em));
       avancar();
     };
-    return (
-      <Tela voltar={voltar} titulo={`${G.nome}, em separado`}>
+    const historia = (
+      <>
+        {conversaAteAqui(passo)}
+        <Recado>{`Pergunta ${passo + 1} de 3`}</Recado>
         {retomou ? (
-          <Bloco fundo={cor.solClaro}>
-            <T>Você voltou de onde parou. O que já respondeu está guardado.</T>
-            <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Começar de novo" onPress={recomecar} />
-          </Bloco>
+          <>
+            <Recado>Você voltou de onde parou. O que já respondeu está guardado.</Recado>
+            <Botao jeito="texto" style={{ alignSelf: 'center' }} texto="Começar de novo" onPress={recomecar} />
+          </>
         ) : null}
-        <T tipo="pequeno">Pergunta {passo + 1} de 3</T>
-        {recado ? <T tipo="pequeno">{recado}</T> : null}
-        {relato !== null && recado ? <Denunciar key={recado} fala={recado} /> : null}
-        {relato === null ? null : <T tipo="titulo">{rev.texto}</T>}
-        {relato === null ? (
-          <>
-            <Dialogo
-              key={`${passo}-${vez}`}
-              etapa={etapas[passo]}
-              mudou={mudar}
-              g={g}
-              passo={passo}
-              inicio={rev.texto}
-              antes={antes ?? null}
-              conversa={conversa}
-              dica="Conte com as suas palavras"
-              seguro={(t) => { const ok = seguro(t); if (ok) anotar(t); return ok; }}
-              risco={risco}
-              fora={() => agir((x) => void x.pessoas[eu].conversas[g]?.falas.pop())}
-              sair={() => { encerrar('app'); nav.navigate('Casa'); }}
-              falhou={semIA}
-              fim={(f) => mudar({ relato: f.textos.join('\n'), sugerida: f.cena, recado: f.fala })}
-            />
-            <Botao jeito="texto" texto="Pular esta" onPress={() => escolher(null)} />
-          </>
-        ) : (
-          <>
-            <Bloco fundo={cor.solClaro}><T>{relato}</T></Bloco>
-            {guardado ? <Descoberta o="guardada" fundo={cor.ceuClaro} /> : <Botao jeito="texto" texto="Guardar este trecho" onPress={() => {
-              agir((x, em) => void x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, relato), em }));
-              setGuardado(true);
-            }} />}
-            <T tipo="sub">{q.tela}</T>
-            {antes != null ? <T>Você tinha escolhido “{q.cenas[antes]}”.</T> : null}
-            {sugerida === null ? <T>Pelo que contou agora, qual cena parece mais próxima?</T> : (
-              <>
-                <T>{CONVERSA.cena}</T>
-                <Escolha marcado={false} texto={q.cenas[sugerida]} onPress={() => escolher(sugerida)} />
-                <T tipo="pequeno">Se não fizer, escolha a sua:</T>
-              </>
-            )}
-            {A.ordemDasCenas(eu, q.id, 50).filter((c) => c !== sugerida).map((c) => (
-              <Escolha key={c} marcado={false} texto={q.cenas[c]} onPress={() => escolher(c)} />
-            ))}
-          </>
-        )}
-      </Tela>
+      </>
+    );
+    if (relato === null) {
+      return (
+        <Dialogo
+          key={`${passo}-${vez}`}
+          titulo={G.nome}
+          voltar={voltar}
+          historia={historia}
+          pular={{ texto: 'Pular esta', ir: () => escolher(null) }}
+          etapa={etapas[passo]}
+          mudou={mudar}
+          g={g}
+          passo={passo}
+          inicio={rev.texto}
+          antes={antes ?? null}
+          conversa={conversa}
+          dica={CHAT.escreva}
+          seguro={(t) => { const ok = seguro(t); if (ok) anotar(t); return ok; }}
+          risco={risco}
+          fora={() => agir((x) => void x.pessoas[eu].conversas[g]?.falas.pop())}
+          sair={() => { encerrar('app'); nav.navigate('Casa'); }}
+          falhou={semIA}
+          fim={(f) => mudar({ relato: f.textos.join('\n'), sugerida: f.cena, recado: f.fala })}
+        />
+      );
+    }
+    const cenasDaPergunta = A.ordemDasCenas(eu, q.id, 50).filter((c) => c !== sugerida);
+    return (
+      <Chat titulo={G.nome} sub={CHAT.sub} voltar={voltar}>
+        {historia}
+        <Mensagens falas={etapas[passo]?.falas ?? [{ de: 'app', texto: rev.texto }, { de: 'pessoa', texto: relato }]} />
+        {guardado ? <Descoberta o="guardada" fundo={cor.ceuClaro} /> : <Botao jeito="texto" style={{ alignSelf: 'flex-end', minHeight: 36, paddingVertical: 4, paddingHorizontal: 0 }} texto="Guardar este trecho" onPress={() => {
+          agir((x, em) => void x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, relato), em }));
+          setGuardado(true);
+        }} />}
+        {recado ? <Balao minha={false}>{recado}</Balao> : null}
+        {recado ? <Denunciar key={recado} fala={recado} /> : null}
+        <Balao minha={false}>{`${q.tela}${antes != null ? ` ${CHAT.tinha(q.cenas[antes])}` : ''}`}</Balao>
+        <Balao minha={false}>{sugerida === null ? CHAT.cena : CONVERSA.cena}</Balao>
+        {sugerida === null ? null : <Pronta texto={q.cenas[sugerida]} onPress={() => escolher(sugerida)} />}
+        {sugerida === null ? null : <Balao minha={false}>{CHAT.outras}</Balao>}
+        {cenasDaPergunta.map((c) => <Pronta key={c} texto={q.cenas[c]} onPress={() => escolher(c)} />)}
+      </Chat>
     );
   }
 
@@ -596,26 +621,26 @@ export function Separada() {
     const concluir = () => { encerrar('completa'); avancar(); };
     if (modo === 'ia') {
       return (
-        <Tela titulo={`${G.nome}, em separado`}>
-          <T>Suas respostas foram atualizadas. O nível do casal muda quando os dois tiverem revisto.</T>
-          <Dialogo
-            g={g}
-            passo={3}
-            etapa={etapas[3]}
-            mudou={mudar}
-            inicio="Depois de olhar de novo, o que você conclui?"
-            antes={null}
-            conversa={conversa}
-            dica="Só você vê"
-            seguro={seguro}
-            risco={risco}
-            fora={() => {}}
-            sair={() => { encerrar('app'); nav.navigate('Casa'); }}
-            falhou={(textos) => { encerrar('app'); guardarConclusao(textos.at(-1)!); avancar(); }}
-            fim={(f) => { guardarConclusao(f.textos.at(-1)!); concluir(); }}
-          />
-          <Botao jeito="texto" texto="Continuar sem escrever" onPress={concluir} />
-        </Tela>
+        <Dialogo
+          titulo={G.nome}
+          voltar={voltar}
+          historia={<>{conversaAteAqui(3)}<Recado>Suas respostas foram atualizadas. O nível do casal muda quando os dois tiverem revisto.</Recado></>}
+          pular={{ texto: 'Continuar sem escrever', ir: concluir }}
+          g={g}
+          passo={3}
+          etapa={etapas[3]}
+          mudou={mudar}
+          inicio="Depois de olhar de novo, o que você conclui?"
+          antes={null}
+          conversa={conversa}
+          dica={CHAT.escreva}
+          seguro={seguro}
+          risco={risco}
+          fora={() => {}}
+          sair={() => { encerrar('app'); nav.navigate('Casa'); }}
+          falhou={(textos) => { encerrar('app'); guardarConclusao(textos.at(-1)!); avancar(); }}
+          fim={(f) => { guardarConclusao(f.textos.at(-1)!); concluir(); }}
+        />
       );
     }
     const [n, perto] = [Object.keys(cenas).length, Object.values(cenas).filter((c) => c >= 2).length];
@@ -683,7 +708,7 @@ export function Separada() {
     );
   }
   return (
-    <Tela fundo={cor.ceuClaro} rodape={<><Botao texto="Escolher o próximo passo" onPress={() => nav.navigate('Proximo')} /><Botao jeito="texto" texto="Voltar ao tema" onPress={() => nav.navigate('Grupo', { g })} /></>}>
+    <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Voltar ao tema" onPress={() => nav.navigate('Grupo', { g })} />}>
       {escreveu ? <Descoberta o="guardada" fundo={cor.branco} /> : null}
       <T tipo="grande">{enviados.length ? `Pronto. Só isto foi para ${nomePar}:` : 'Conversa guardada só para você.'}</T>
       {enviados.map((x) => (
