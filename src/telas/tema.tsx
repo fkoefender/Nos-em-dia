@@ -91,10 +91,19 @@ export function Tema() {
   );
   return (
     <Tela voltar titulo={G.nome}>
-      <T>{G.sobre}</T>
       <View style={{ backgroundColor: cor.ceuClaro, borderRadius: 28, padding: 22, gap: 10, alignItems: 'center' }}>
+        <T style={{ textAlign: 'center' }}>{G.sobre}</T>
         <Entra key={`${v.situacao}${v.em}`} de="dentro" ms={900}><Circulos visao={v} largura={260} /></Entra>
-        <T tipo="grande" style={{ textAlign: 'center' }}>{rotuloPara(e, eu, g, v)}</T>
+        <View>
+          <T tipo="grande" style={{ textAlign: 'center' }}>{rotuloPara(e, eu, g, v)}</T>
+          <T tipo="sub" style={{ textAlign: 'center' }}>{G.nome}</T>
+        </View>
+        {atualizar ? (
+          <View style={{ alignSelf: 'stretch', gap: 6 }}>
+            <Botao texto="Atualizar!" leitura={`Atualizar ${G.nome}`} onPress={() => nav.navigate('Perguntas', { g })} />
+            <T tipo="pequeno" style={{ textAlign: 'center' }}>São 10 perguntas, para ver como está hoje.</T>
+          </View>
+        ) : null}
         <T style={{ textAlign: 'center' }}>{explica}</T>
         {v.nivel ? <View style={{ alignSelf: 'stretch', backgroundColor: cor.branco, borderRadius: 16, padding: 12 }}><GraficoNiveis medicoes={medidasDe(e, g)} agora={agora} nome={G.nome} atual={v.passo} /></View> : null}
         <PorQue key={`porque${v.em}`} g={g} v={v} />
@@ -110,12 +119,6 @@ export function Tema() {
       </View>
 
       {alinhado ? <Recompensa key={v.em} g={g} em={v.em!} /> : v.situacao === 'nivel' && !G.opcional ? <Passinho g={g} em={v.em!} /> : null}
-      {atualizar ? (
-        <View style={{ gap: 6 }}>
-          <Botao jeito="contorno" texto={`Atualizar ${G.nome}`} onPress={() => nav.navigate('Perguntas', { g })} />
-          <T tipo="pequeno" style={{ textAlign: 'center' }}>São 10 perguntas, para ver como este tema está hoje.</T>
-        </View>
-      ) : null}
       {v.situacao === 'nivel' ? <Parece g={g} em={v.em!} /> : null}
       {p.visoes?.[g] ? (
         <Bloco fundo={cor.solClaro}>
