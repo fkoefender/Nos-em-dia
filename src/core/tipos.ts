@@ -1,3 +1,5 @@
+import type { MomentoRevisto } from './olhar';
+
 export type Quem = 'A' | 'B';
 export const outra = (q: Quem): Quem => (q === 'A' ? 'B' : 'A');
 
@@ -88,8 +90,8 @@ export type Pessoa = {
   surpresas?: Record<number, { em: number; i: number }>;
   /** A ideia aberta em cada tema que desceu, e de qual resultado. Fica no aparelho. */
   passinhos?: Record<number, { em: number; i: number }>;
-  /** O que a pessoa escreveu em "Olhar de fora". Fica no aparelho. */
-  olhares?: { id: string; em: number; textos: string[] }[];
+  /** O que a pessoa escreveu em "Reveja momentos". Fica no aparelho. */
+  olhares?: MomentoRevisto[];
   /** Quantas vezes a pessoa tocou no cartão de cada semana, até fechar a parte dela. */
   contagens?: Record<number, number>;
   /** O que os dois responderam e esta pessoa já abriu. */

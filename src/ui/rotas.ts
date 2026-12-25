@@ -28,6 +28,7 @@ export type Rotas = {
   Bom: undefined;
   Balanco: undefined;
   Planos: undefined;
+  Combinados: undefined;
   Juntos: undefined;
   Cartao: undefined;
   Retrospectiva: undefined;

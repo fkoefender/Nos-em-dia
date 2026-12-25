@@ -29,10 +29,10 @@ describe('há quantos dias o tema não é atualizado', () => {
     const ver = (q: 'A' | 'B', em = agora) => atualizacaoPara(e, q, 2, visaoDoGrupo(e, 2, em), em);
     expect(ver('A')).toMatchObject({ texto: 'Atualizado há 14 dias', tom: 'vermelho' });
     A.preencherExemplo(e, 'A', 2, 'alinhados', agora);
-    expect(ver('A')).toEqual({ texto: 'Você respondeu hoje', tom: undefined, medido: false });
+    expect(ver('A')).toEqual({ texto: 'Você respondeu hoje', em: agora, tom: undefined, medido: false });
     expect(ver('B')).toMatchObject({ texto: 'Atualizado há 14 dias', tom: 'vermelho' });
     A.preencherExemplo(e, 'B', 2, 'alinhados', agora + DIA);
-    expect(ver('A', agora + DIA)).toEqual({ texto: 'Atualizado hoje', tom: undefined, medido: true });
+    expect(ver('A', agora + DIA)).toEqual({ texto: 'Atualizado hoje', em: agora + DIA, tom: undefined, medido: true });
   });
   it('sem medição do casal ou com o resultado suspenso, não há prazo nem cor', () => {
     const e = casal();

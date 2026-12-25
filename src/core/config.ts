@@ -53,7 +53,9 @@ export const CONFIG_PADRAO = {
   /** Percentuais do relatório: abaixo destes mínimos, aparece só a contagem. */
   analise: { minimoTemas: 3, minimoRespostas: 10 },
   graficoDoTempoMs: 1600,
-  /** Pergunta para abrir juntos e cartão da semana. `semanasEmAberto`: até quando dá para completar o que só um fez. */
+  /** Quantas linhas cabem no gráfico do que mais aparece em "Reveja momentos". */
+  momentosRevistos: { itens: 6 },
+  /** Pergunta para abrir juntos e brincadeira da semana (o cartão). `semanasEmAberto`: até quando dá para completar o que só um fez. */
   juntos: {
     letras: 300, semanasEmAberto: 1, contagemMaxima: 40,
     /** Notificações que a pessoa liga à parte. `dias`: 0 é domingo. No máximo uma por dia, dentro do limite diário dela. */

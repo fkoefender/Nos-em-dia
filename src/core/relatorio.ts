@@ -2,7 +2,7 @@ import { config } from './config';
 import { diasDesde, tomDosDias } from './dias';
 import { diasDeHistorico, precisaAssinar, planoDoCasal } from './assinatura';
 import { DIA } from './seguranca';
-import { medidasDe, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from './casal';
+import { atualizacaoPara, medidasDe, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from './casal';
 import { temaLiberado } from './acoes';
 import { combinados } from './descobertas';
 import { inicioDaSemana } from './momentos';
@@ -166,14 +166,21 @@ export function semanasDeMomentos(p: Pessoa): { de: number; sol: number; nuvem: 
   return [...semanas.values()].sort((a, b) => b.de - a.de);
 }
 
-/** Depois de responder tudo, o app continua acompanhando: o tema que a própria pessoa respondeu há mais tempo é o próximo a refazer. */
+/**
+ * O tema há mais tempo sem atualizar, pela mesma data que o quadro dele mostra no Início. Quem já respondeu de novo e espera o par vê o seguinte.
+ * Sem nenhum nível para mostrar, vale a resposta mais antiga da própria pessoa.
+ */
 export function temaParaRefazer(e: Estado, q: Quem, agora: number): { grupo: number; nome: string; dias: number; em: number; vale: boolean } | null {
-  const prontos = GRUPOS.flatMap((g) => {
+  const todos = GRUPOS.flatMap((g) => {
     const feito = e.pessoas[q].grupos[g.id];
     const r = rodadaPronta(feito);
-    return r && !r.pulada && !rodadaAberta(feito) && temaLiberado(e, g.id) ? [{ g, fim: r.fim! }] : [];
-  }).sort((a, b) => a.fim - b.fim);
-  if (!prontos.length) return null;
+    if (!r || r.pulada || rodadaAberta(feito) || !temaLiberado(e, g.id)) return [];
+    const x = atualizacaoPara(e, q, g.id, visaoDoGrupo(e, g.id, agora), agora);
+    return [{ g, fim: x?.em ?? r.fim!, mostra: !!x }];
+  });
+  if (!todos.length) return null;
+  const noInicio = todos.filter((x) => x.mostra);
+  const prontos = (noInicio.length ? noInicio : todos).sort((a, b) => a.fim - b.fim);
   const { g, fim } = prontos[0];
   const dias = diasDesde(fim, agora);
   return { grupo: g.id, nome: g.nome, dias, em: fim + (config.temaAtualizado.amarelo + 1) * DIA, vale: !!tomDosDias(dias) };

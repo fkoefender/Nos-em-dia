@@ -138,7 +138,7 @@ export const EXEMPLO = {
 
 /** O texto só cita a posição em que o tema está. Outra posição só aparece quando ele passou de uma para a outra. */
 /** A cor do quadro fala só do prazo. */
-export const PRAZO = { legenda: 'Dias sem atualizar o tema:', vale: 'O nível continua valendo.' };
+export const PRAZO = { legenda: 'Dias sem atualizar o tema:', vale: 'O nível continua valendo.', recentes: (n: number, total: number, dias: number) => `${Math.round((n / total) * 100)}% recente: vocês dois atualizaram ${n} de ${total} temas nos últimos ${dias} dias.` };
 export const PRIMEIRA_MEDICAO = 'Foi a primeira vez. O movimento aparece quando vocês refizerem o tema.';
 
 /** Quando as respostas não bastam para ter certeza do nível. */
@@ -164,7 +164,7 @@ export const MAIS_PRECISO = {
 export const IAMIGO = {
   nome: NOME_IA,
   conversar: `Conversar com ${NOME_IA}`,
-  dois: 'Só vocês dois',
+  dois: 'Só você e a IA',
   explica: 'Você e a IA do app, por mensagem. Seu par não vê nada.',
   comecar: 'Começar minha conversa',
 };
@@ -454,9 +454,8 @@ export const LADOS = {
 
 /** Logo acima dos 15 temas, no Início. Chama pela curiosidade: nunca diz que falta algo nem fala da surpresa. */
 export const CHAMARIZ = {
-  titulo: (tema: string) => `O que mudou em ${tema}?`,
-  // Sem os dias: o quadro do tema conta desde a resposta dos dois, e os números não bateriam.
-  texto: (casal: boolean) => (casal ? 'São 10 perguntas para cada um.' : 'São 10 perguntas.'),
+  titulo: (tema: string) => `Atualizar ${tema}`,
+  texto: (dias: number, casal: boolean) => `É o tema há mais tempo sem atualizar: ${dias} dias. São 10 perguntas${casal ? ' para cada um' : ''}.`,
   emDia: (tema: string, dia: string) => `Seus temas estão em dia. O próximo a atualizar é ${tema}, a partir de ${dia}.`,
 };
 
@@ -593,7 +592,7 @@ export const PEDIDO = {
   escrever: (nome: string) => `${nome} recebe no app e pode aceitar, propor outra coisa ou recusar. Se aceitar, vira um combinado dos dois.`,
   dica: 'Por exemplo: jantar sem celular na quarta',
   recebeu: 'Se você aceitar, vira um combinado dos dois. Você também pode recusar, sem explicar.',
-  depois: (nome: string) => `Se ${nome} aceitar, o combinado aparece no seu Início, e ali você escolhe se quer um lembrete.`,
+  depois: (nome: string) => `Se ${nome} aceitar, o combinado aparece em Combinados, no Início, e ali você escolhe se quer um lembrete.`,
   combinaram: 'Vocês combinaram!',
 };
 /** Notificação e calendário de um combinado que já vale. */

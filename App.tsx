@@ -18,6 +18,7 @@ import { Respostas, Separada, Tema } from './src/telas/tema';
 import { Bom, Balanco } from './src/telas/plano';
 import { Ativar } from './src/telas/ativar';
 import { Configurar } from './src/telas/configurar';
+import { Combinados } from './src/telas/combinados';
 import { Cartao, Juntos } from './src/telas/juntos';
 import { Olhar } from './src/telas/olhar';
 import { RelatorioEmTelas } from './src/telas/emTelas';
@@ -36,6 +37,7 @@ import { BarraPrevia } from './src/ui/previa';
 import type { Rotas } from './src/ui/rotas';
 import { telaAberta } from './src/ui/toque';
 import { cor } from './src/ui/tema';
+import { porTema, voltarParaAberta } from './src/ui/voltar';
 
 const Pilha = createNativeStackNavigator<Rotas>();
 const tema = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: cor.fundo, text: cor.tinta, primary: cor.tinta } };
@@ -54,24 +56,24 @@ function Navegacao() {
       <StatusBar style={config.previa ? 'light' : 'dark'} />
       {config.previa ? <BarraPrevia nav={nav} /> : <View style={{ height: top }} />}
       <NavigationContainer ref={nav} theme={tema} documentTitle={{ enabled: false }} onStateChange={abriu} onReady={abriu}>
-        <Pilha.Navigator initialRouteName={p.entrou ? 'Casa' : 'Entrada'} screenOptions={{ headerShown: false }}>
+        <Pilha.Navigator initialRouteName={p.entrou ? 'Casa' : 'Entrada'} screenOptions={{ headerShown: false }} UNSTABLE_router={voltarParaAberta}>
           <Pilha.Screen name="Entrada" component={Entrada} />
           <Pilha.Screen name="Permissoes" component={Permissoes} />
           <Pilha.Screen name="Protecao" component={Protecao} />
           <Pilha.Screen name="Casa" component={Casa} />
-          <Pilha.Screen name="Perguntas" component={Perguntas} />
+          <Pilha.Screen name="Perguntas" component={Perguntas} getId={porTema} />
           <Pilha.Screen name="Checagem" component={Checagem} options={{ gestureEnabled: false }} />
-          <Pilha.Screen name="Resumo" component={Resumo} options={{ gestureEnabled: false }} />
+          <Pilha.Screen name="Resumo" component={Resumo} getId={porTema} options={{ gestureEnabled: false }} />
           <Pilha.Screen name="Login" component={Login} />
           <Pilha.Screen name="Convite" component={Convite} />
           <Pilha.Screen name="Planos" component={Planos} />
           <Pilha.Screen name="Creditos" component={Creditos} />
           <Pilha.Screen name="Conectar" component={Conectar} />
-          <Pilha.Screen name="Grupo" component={Tema} />
-          <Pilha.Screen name="Separada" component={Separada} />
+          <Pilha.Screen name="Grupo" component={Tema} getId={porTema} />
+          <Pilha.Screen name="Separada" component={Separada} getId={porTema} />
           <Pilha.Screen name="Trio" component={TelaTrio} />
           <Pilha.Screen name="Contestar" component={Contestar} />
-          <Pilha.Screen name="Respostas" component={Respostas} />
+          <Pilha.Screen name="Respostas" component={Respostas} getId={porTema} />
           <Pilha.Screen name="MinhasMudancas" component={MinhasMudancas} />
           <Pilha.Screen name="Guardado" component={Guardado} />
           <Pilha.Screen name="Momentos" component={Momentos} />
@@ -80,6 +82,7 @@ function Navegacao() {
           <Pilha.Screen name="Balanco" component={Balanco} />
           <Pilha.Screen name="Ativar" component={Ativar} />
           <Pilha.Screen name="Configurar" component={Configurar} />
+          <Pilha.Screen name="Combinados" component={Combinados} />
           <Pilha.Screen name="Juntos" component={Juntos} />
           <Pilha.Screen name="Cartao" component={Cartao} />
           <Pilha.Screen name="Retrospectiva" component={Retrospectiva} />

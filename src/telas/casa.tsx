@@ -11,24 +11,22 @@ import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
 import { relatorioDeDomingo } from '../core/plano';
-import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { temaParaRefazer } from '../core/relatorio';
-import { combinados, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
-import { CHAMARIZ, ESPERA, PEDIDO, PRAZO, SEMANA_CONVITE } from '../content/textos';
-import { Bloco, Botao, Campo, Circulos, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
-import { MeuHorario } from '../ui/lembrar';
+import { retratoFechado, semFesta } from '../core/descobertas';
+import { CHAMARIZ, ESPERA, PRAZO, SEMANA_CONVITE } from '../content/textos';
+import { Bloco, Botao, Circulos, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import { Celebracao, Descoberta, Encontro, Entra } from '../ui/prazer';
-import { useRascunho } from '../ui/rascunho';
 import type { Rotas } from '../ui/rotas';
-import { dataCurta, diaHora } from '../ui/tempo';
+import { dataCurta } from '../ui/tempo';
 import { cor, LARGURA, tomPrazo } from '../ui/tema';
 import { PodeFaltar } from './perguntas';
 import { CartaoConfigurar } from './configurar';
 import { CartaoPlano } from './plano';
 import { CartaoAnual } from './planos';
 import { CartaoUso } from './vinculo';
+import { AvisoDeCombinado, CartaoPedido, pedidosParaMim } from './combinados';
 import { UmTempo } from './juntos';
 import { Historia } from './historia';
 import { Relatorio } from './relatorio';
@@ -130,10 +128,11 @@ function emDuasColunas<X extends { g: { nome: string } }>(l: X[]): X[][] {
 }
 
 /** O que cada cor de fundo quer dizer, em uma linha. */
-function LegendaPrazo() {
+function LegendaPrazo({ recentes: n, total }: { /** Quantos dos temas com nível os dois atualizaram há poucos dias. É a mesma conta do Retrato. */ recentes: number; total: number }) {
   const c = config.temaAtualizado;
+  const frase = total >= config.analise.minimoTemas ? PRAZO.recentes(n, total, c.amarelo) : '';
   return (
-    <View accessible accessibilityLabel={`A cor mostra há quantos dias o tema não é atualizado. Amarelo, mais de ${c.amarelo}. Laranja, mais de ${c.laranja}. Vermelho, mais de ${c.vermelho}. ${PRAZO.vale}`} style={{ gap: 6, marginBottom: 4 }}>
+    <View accessible accessibilityLabel={`A cor mostra há quantos dias o tema não é atualizado. Amarelo, mais de ${c.amarelo}. Laranja, mais de ${c.laranja}. Vermelho, mais de ${c.vermelho}. ${PRAZO.vale} ${frase}`} style={{ gap: 6, marginBottom: 4 }}>
       <T tipo="pequeno">{PRAZO.legenda}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4 }}>
         {(['amarelo', 'laranja', 'vermelho'] as const).map((t) => (
@@ -144,13 +143,21 @@ function LegendaPrazo() {
         ))}
       </View>
       <T tipo="pequeno">{PRAZO.vale}</T>
+      {frase ? (
+        <View style={{ gap: 6 }}>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: cor.linha, overflow: 'hidden' }}>
+            <View style={{ height: 6, borderRadius: 3, width: `${(n / total) * 100}%`, backgroundColor: cor.tinta }} />
+          </View>
+          <T tipo="pequeno">{frase}</T>
+        </View>
+      ) : null}
     </View>
   );
 }
 
 function Inicio() {
   const nav = useNavigation();
-  const { e, eu, par, p, agora, agir, fazer } = useLoja();
+  const { e, eu, par, p, agora, agir } = useLoja();
   const ativo = e.casal.ativo;
   const visoes = GRUPOS.map((g) => ({ g, v: visaoDoGrupo(e, g.id, agora) }));
   const comNivel = visoes.some((x) => x.v.situacao === 'nivel');
@@ -158,7 +165,8 @@ function Inicio() {
   const proximo = parou ?? GRUPOS.find((g) => !rodadaPronta(p.grupos[g.id]) && A.temaLiberado(e, g.id));
   const fora = ativo && suspenso(e);
   const trio = A.trioAtual(e, agora);
-  const pedidos = fora ? [] : A.pedidosAbertos(e, agora).filter((x) => (x.situacao === 'enviado' ? x.de === par : x.de === eu));
+  // Os pedidos de combinado são respondidos em Combinados. Aqui fica só o aviso, e o lembrete que um marca para o outro.
+  const pedidos = fora ? [] : pedidosParaMim(e, eu, agora).filter((x) => x.tipo === 'lembrete');
   const conv = e.casal.convite;
   const vencido = !!conv && agora - conv.em > config.convite.dias * 86_400_000;
   const conectados = e.casal.conectou.A && e.casal.conectou.B;
@@ -176,9 +184,6 @@ function Inicio() {
   const fechado = (x: (typeof visoes)[number]) => !calma && retratoFechado(p, x.g.id, x.v) && !e.casal.relatorios.some((r) => r > (x.v.em ?? 0));
   const refazer = parou ? null : temaParaRefazer(e, eu, agora);
   const apelidos = { apelidoA: e.pessoas.A.apelido, apelidoB: e.pessoas.B.apelido };
-  const selo = fora || !ativo ? undefined : seloNovo(e, eu, agora);
-  const fecharSelo = () => agir((x) => void (x.pessoas[eu].selos ??= []).push(selo!.id));
-  const obrigado = fora || !ativo ? undefined : combinados(e).find((x) => x.de === par && x.obrigado && !x.obrigado.visto);
   const [chegou, setChegou] = useState(() => ativo && !fora && !calma && !p.vistos?.chegada);
 
   if (chegou) return <Celebracao o="chegada" dados={apelidos} arte={<Encontro a={apelidos.apelidoA} b={apelidos.apelidoB} />} seguir={() => setChegou(false)} />;
@@ -229,36 +234,10 @@ function Inicio() {
         </Bloco>
       ) : null}
 
-      {/* O pedido e, depois do sim, o combinado ficam no mesmo lugar da tela. */}
+      <AvisoDeCombinado />
       {pedidos.map((x) => (
         <CartaoPedido key={x.id} id={x.id} />
       ))}
-      {selo && calma ? (
-        <Bloco key={selo.id} fundo={cor.solClaro}>
-          <T tipo="sub">{PEDIDO.combinaram}</T>
-          <T>{selo.proposta ?? selo.texto}</T>
-          <MeuHorario id={selo.id} fechar={fecharSelo} />
-        </Bloco>
-      ) : selo ? (
-        <Descoberta key={selo.id} o="combinado" dados={{ ...apelidos, combinado: selo.proposta ?? selo.texto }}>
-          {(frase) => (
-            <>
-              {frase.includes(selo.proposta ?? selo.texto) ? null : <T>{selo.proposta ?? selo.texto}</T>}
-              <View style={{ alignSelf: 'flex-start', borderWidth: 2, borderColor: cor.coral, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 6, transform: [{ rotate: '-3deg' }] }}>
-                <T tipo="forte">{apelidos.apelidoA} + {apelidos.apelidoB}</T>
-              </View>
-              <MeuHorario id={selo.id} fechar={fecharSelo} />
-            </>
-          )}
-        </Descoberta>
-      ) : null}
-      {obrigado ? (
-        <Bloco fundo={cor.solClaro}>
-          <T tipo="pequeno">{e.pessoas[par].apelido}, sobre “{obrigado.proposta ?? obrigado.texto}”</T>
-          <T tipo="sub">{obrigado.obrigado!.texto}</T>
-          <Botao jeito="contorno" texto="Fechar" onPress={() => fazer('viObrigado', { id: obrigado.id })} />
-        </Bloco>
-      ) : null}
       {!ativo && (conv?.de === eu || e.casal.conectou[eu]) ? (
         <Descoberta o="espera">
           <Botao jeito="contorno" texto="Responder só para mim" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'escritos' })} />
@@ -287,7 +266,7 @@ function Inicio() {
       {refazer && (refazer.dias > config.temaAtualizado.vermelho || !proximo) ? <Chamariz x={refazer} /> : null}
       <View style={{ gap: 8 }}>
         <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>Os 15 temas</T>
-        {visoes.some((x) => !fechado(x) && atualizacaoPara(e, eu, x.g.id, x.v, agora)?.tom) ? <LegendaPrazo /> : null}
+        {visoes.some((x) => !fechado(x) && atualizacaoPara(e, eu, x.g.id, x.v, agora)?.tom) ? <LegendaPrazo recentes={visoes.filter((x) => x.v.situacao === 'nivel' && !x.v.valeAtualizar).length} total={visoes.filter((x) => x.v.situacao === 'nivel').length} /> : null}
         {emDuasColunas(visoes).map((par) => (
           <View key={par[0].g.id} style={{ flexDirection: 'row', gap: 8 }}>
             {par.map(({ g, v }) => {
@@ -336,11 +315,13 @@ function Chamariz({ x }: { x: NonNullable<ReturnType<typeof temaParaRefazer>> })
         {v.situacao === 'nivel' ? <Circulos visao={v} largura={52} /> : null}
         <View style={{ flex: 1 }}>
           <T tipo="forte" style={branco}>{CHAMARIZ.titulo(x.nome)}</T>
-          <T tipo="pequeno" style={branco}>{CHAMARIZ.texto(e.casal.ativo && !suspenso(e))}</T>
+          <T tipo="pequeno" style={branco}>{CHAMARIZ.texto(x.dias, e.casal.ativo && !suspenso(e))}</T>
         </View>
-        <Svg width={18} height={18} viewBox="0 0 18 18">
-          <Path d="M7 4l5 5-5 5" stroke={cor.branco} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </Svg>
+        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: cor.sol, alignItems: 'center', justifyContent: 'center' }}>
+          <Svg width={18} height={18} viewBox="0 0 18 18">
+            <Path d="M7 4l5 5-5 5" stroke={cor.tinta} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+        </View>
       </Toque>
     </Entra>
   );
@@ -348,7 +329,7 @@ function Chamariz({ x }: { x: NonNullable<ReturnType<typeof temaParaRefazer>> })
 
 /** Depois de notificações sem resposta, o app pergunta. Ele nunca reduz sozinho. */
 function SobreAvisos() {
-  const { p, eu, agir, fazer } = useLoja();
+  const { p, eu, agir } = useLoja();
   const caso = conversaSobreAvisos(p);
   if (!caso) return null;
   const menos = config.avisos.minimoPorDia;
@@ -379,37 +360,6 @@ function Anuncio() {
       <T tipo="pequeno">Publicidade de {a.empresa}</T>
       <T>{a.texto}</T>
       <Botao jeito="contorno" texto="Abrir o site" onPress={() => Linking.openURL(a.link).catch(() => {})} />
-    </Bloco>
-  );
-}
-
-function CartaoPedido({ id }: { id: string }) {
-  const { e, eu, p, agir, fazer } = useLoja();
-  const [outra, setOutra] = useState<string | null>(() => lerRascunho<string>(p, `proposta-${id}`) ?? null);
-  useRascunho<string>(outra?.trim() ? outra : null, (v) => agir((y, em) => guardarRascunho(y, eu, `proposta-${id}`, v, em)));
-  const x = e.casal.pedidos.find((y) => y.id === id)!;
-  const nome = e.pessoas[eu === 'A' ? 'B' : 'A'].apelido;
-  const r = (v: 'aceito' | 'recusado' | 'outra_proposta', t?: string) => fazer('responderPedido', { id, r: v, proposta: t });
-  return (
-    <Bloco>
-      <T tipo="pequeno">{x.situacao === 'enviado' ? (x.tipo === 'lembrete' ? `Algo importante para ${nome}` : `${nome} pediu`) : `${nome} propôs outra coisa`}</T>
-      <T tipo="sub">{x.proposta ?? x.texto}</T>
-      {x.quando ? <T tipo="pequeno">{diaHora(x.quando)}</T> : null}
-      {outra === null ? (
-        <>
-          {x.tipo === 'tarefa' ? <T>{PEDIDO.recebeu}</T> : null}
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Botao style={{ flex: 1 }} texto={x.tipo === 'lembrete' ? 'Quero estar presente' : 'Aceitar'} onPress={() => r('aceito')} />
-            <Botao style={{ flex: 1 }} jeito="contorno" texto={x.tipo === 'lembrete' ? 'Agora não' : 'Recusar'} onPress={() => r('recusado')} />
-          </View>
-          {x.situacao === 'enviado' ? <Botao jeito="texto" texto="Propor outra coisa" onPress={() => setOutra('')} /> : null}
-        </>
-      ) : (
-        <>
-          <Campo rotulo="Sua proposta" valor={outra} mudar={setOutra} linhas={2} />
-          <Botao texto="Enviar proposta" desligado={!outra.trim()} onPress={() => { r('outra_proposta', outra); setOutra(null); }} />
-        </>
-      )}
     </Bloco>
   );
 }

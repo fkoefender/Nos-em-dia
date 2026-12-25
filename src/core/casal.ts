@@ -169,7 +169,7 @@ export const rotuloPara = (e: Estado, q: Quem, g: number, v: VisaoGrupo): string
  * Há quantos dias o tema não muda, com a cor do prazo. Quem já respondeu de novo e espera a medição vê a própria resposta, e não uma cobrança.
  * Nada aqui diz quem falta: cada pessoa vê a data da medição do casal ou a da própria resposta.
  */
-export function atualizacaoPara(e: Estado, q: Quem, g: number, v: VisaoGrupo, agora: number): { texto: string; tom?: Tom; /** Fala da medição do casal, e não da própria resposta. */ medido: boolean } | undefined {
+export function atualizacaoPara(e: Estado, q: Quem, g: number, v: VisaoGrupo, agora: number): { texto: string; em: number; tom?: Tom; /** Fala da medição do casal, e não da própria resposta. */ medido: boolean } | undefined {
   if (e.casal.ativo && v.situacao !== 'nivel') return undefined;
   const r = rodadaPronta(e.pessoas[q].grupos[g]);
   const minha = r && !r.pulada ? r.fim! : 0;
@@ -178,7 +178,7 @@ export function atualizacaoPara(e: Estado, q: Quem, g: number, v: VisaoGrupo, ag
   const em = medido ? v.em! : minha;
   if (!em) return undefined;
   const n = diasDesde(em, agora);
-  return { texto: `${medido ? 'Atualizado' : 'Você respondeu'} ${haDias(n)}`, tom: tomDosDias(n), medido };
+  return { texto: `${medido ? 'Atualizado' : 'Você respondeu'} ${haDias(n)}`, em, tom: tomDosDias(n), medido };
 }
 
 export const temNivel = (e: Estado, agora: number) =>

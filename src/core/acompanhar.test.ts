@@ -1,6 +1,6 @@
 import lua from '../../scripts/casal-13-semanas.json';
 import { describe, expect, it } from 'vitest';
-import { grupo } from '../content/grupos';
+import { grupo, GRUPOS } from '../content/grupos';
 import * as A from './acoes';
 import { medidasDe, visaoDoGrupo } from './casal';
 import { visaoPara } from './visao';
@@ -144,6 +144,16 @@ describe('três meses sem beco sem saída', () => {
     expect(temaParaRefazer(e, 'A', T0 + 40 * DIA)).toMatchObject({ grupo: 4, vale: true, dias: 40 });
     A.preencherExemplo(e, 'A', 4, 'alinhados', T0 + 40 * DIA);
     expect(temaParaRefazer(e, 'A', T0 + 41 * DIA)).toMatchObject({ grupo: 2, vale: true });
+  });
+  it('sugere sempre o tema há mais tempo sem atualizar no Início, e o seguinte para quem já respondeu', () => {
+    const e = { ...A.estadoInicial(), ...(structuredClone(lua.estado) as unknown as Parameters<typeof oQueMudou>[0]) };
+    const agora = Math.max(...e.casal.relatorios) + 10 * DIA;
+    const datas = () => GRUPOS.flatMap((g) => { const v = visaoDoGrupo(e, g.id, agora); return v.situacao === 'nivel' ? [{ g: g.id, em: v.em! }] : []; }).sort((a, b) => a.em - b.em);
+    const [velho, seguinte] = datas();
+    expect(temaParaRefazer(e, 'A', agora)).toMatchObject({ grupo: velho.g, vale: true });
+    A.preencherExemplo(e, 'A', velho.g, 'alinhados', agora);
+    expect(temaParaRefazer(e, 'A', agora)!.grupo).toBe(seguinte.g);
+    expect(temaParaRefazer(e, 'B', agora)!.grupo).toBe(velho.g);
   });
   it('quem marca sol ou nuvem dentro do app não é tratado como ausente', () => {
     const sem = Array.from({ length: 7 }, (_, i) => ({ em: T0 + i, valor: 'sem_resposta' as const, origem: 'notificacao' as const }));

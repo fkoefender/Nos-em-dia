@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { DESCOBERTAS } from '../content/descobertas';
 import { GRUPOS } from '../content/grupos';
 import { IAMIGO, ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME, SIGNIFICADO } from '../content/textos';
 import * as A from '../core/acoes';
@@ -13,7 +12,7 @@ import { abriuRelatorio, decidiuPlano } from '../core/contador';
 import { cincoNovas, diasGratis, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { diasDesde, haDias, tomDosDias } from '../core/dias';
 import { limiteDeUso, podeRelatorio, saldo } from '../core/conversas';
-import { combinados, contar, semFesta } from '../core/descobertas';
+import { contar, semFesta } from '../core/descobertas';
 import { planoGratis } from '../core/plano';
 import { chamadaDoTema, medirCasal, medirPessoa, type Medicao, type TemaMedido } from '../core/medicao';
 import { lerCurso } from '../core/rascunhos';
@@ -22,7 +21,6 @@ import { cartoesDoRelatorio, destaquesMeus, type Cartao } from '../core/cartoes'
 import { Cartoes, type CartaoNaTela } from '../ui/cartoes';
 import { AnaliseDoCasal, AnaliseMinha } from '../ui/analise';
 import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
-import { MeuHorario } from '../ui/lembrar';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import { Contagem, GraficoMeu, GraficoNiveis, fraseDoCaminho, LegendaSentirFazer, MinhasPistas, TodosAndando } from '../ui/grafico';
@@ -30,7 +28,6 @@ import { Descoberta } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
-import { Apagar } from './historia';
 import { SolENuvem } from './solNuvem';
 import { DIA } from '../core/seguranca';
 import { ConviteRelatorio } from './emTelas';
@@ -286,7 +283,7 @@ function Juntos({ c, de, para }: { c: NonNullable<Medicao['cruzamento']>; de?: T
 
 function DoCasal() {
   const nav = useNavigation();
-  const { e, eu, par, p, agora, agir, fazer } = useLoja();
+  const { e, eu, p, agora, agir, fazer } = useLoja();
   const proximoPasso = useProximoPasso();
   const tirarDuvida = useTirarDuvida();
   const r = montarRelatorio(e, agora);
@@ -296,7 +293,6 @@ function DoCasal() {
   useEffect(() => {
     if (naTela) agir((x, em) => abriuRelatorio(x, eu, em));
   }, [naTela, agir, eu]);
-  const minhaVez = (id: string) => e.casal.pedidos.find((x) => x.id === id)!;
   if (!r || !m) {
     const fora = e.casal.ativo && suspenso(e);
     const proximo = GRUPOS.find((g) => !g.opcional && !rodadaPronta(e.pessoas[eu].grupos[g.id]));
@@ -387,33 +383,6 @@ function DoCasal() {
         acao={(g) => { const s = m.temas.find((t) => t.grupo === g)!.situacao; return s === 'a_confirmar' || s === 'sem_nivel' ? tirarDuvida(g) : s === 'comecar' ? proximoPasso(g) : undefined; }}
         quadro={(g) => <CartaoTema t={m.temas.find((t) => t.grupo === g)!} />}
       />
-      <Secao t="Combinados" />
-      {r.tarefas.length || combinados(e).length ? null : <T>Nenhum pedido aceito ainda. Os combinados nascem de um pedido de vocês.</T>}
-      {!r.tarefas.length && combinados(e).length ? <T>Nenhum combinado valendo agora. Vocês já criaram {combinados(e).length} desde o começo.</T> : null}
-      {r.tarefas.map((t) => {
-        const x = minhaVez(t.id);
-        const minha = x.de === par;
-        return (
-          <Bloco key={t.id}>
-            <T tipo="forte">{t.texto}</T>
-            <T tipo="pequeno">{minha ? `Pedido de ${t.de}, com você` : `Seu pedido, com ${e.pessoas[par].apelido}`}. Criado em {dataCurta(t.em)}, vale até {dataCurta(t.ate)}.</T>
-            {agora - t.em >= config.combinadoComoFoiDias * DIA ? <T>Como está sendo este combinado para cada um de vocês?</T> : null}
-            {minha ? (
-              <>
-                <Escolha quadrado marcado={!!x.feitaEm} texto="Feito" onPress={() => fazer('marcarTarefa', { id: t.id })} />
-                <T tipo="pequeno">Só você vê esta marca.</T>
-              </>
-            ) : x.obrigado ? (
-              <T>Você enviou: “{x.obrigado.texto}”</T>
-            ) : (
-              <Agradecer id={t.id} />
-            )}
-            <MeuHorario id={t.id} />
-            <Apagar tipo="combinado" id={t.id} nome={t.texto} />
-          </Bloco>
-        );
-      })}
-      <PedirDeNovo />
       {importantes.length || !r.importantes.length ? <Secao t="Importante para nós" /> : null}
       {r.importantes.length ? null : <T>Só entra aqui o que cada um liberou com Pode levar.</T>}
       {importantes.map((f) => (
@@ -427,32 +396,6 @@ function DoCasal() {
         {planoGratis(e, eu, agora) ? 'O próximo retrato da semana chega 7 dias depois do primeiro.' : `O retrato da semana sai sozinho aos domingos, às ${config.plano.domingoHora}h, quando um de vocês abre o app.`}
       </T>
     </>
-  );
-}
-
-/** O último combinado que terminou volta como convite. Quem recebe continua podendo dizer não. */
-function PedirDeNovo() {
-  const { e, par, agora, fazer } = useLoja();
-  const [abrir, setAbrir] = useState(false);
-  const validade = config.combinadoDias * DIA;
-  const x = combinados(e).filter((y) => agora - y.em > validade && agora - y.em < 2 * validade).at(-1);
-  if (!x) return null;
-  const texto = x.proposta ?? x.texto;
-  if (e.casal.pedidos.some((y) => y.em > x.em && (y.proposta ?? y.texto) === texto)) return null;
-  const nome = e.pessoas[par].apelido;
-  return (
-    <Bloco>
-      <T tipo="pequeno">Terminou em {dataCurta(x.em + validade)}</T>
-      <T tipo="forte">{texto}</T>
-      <T>Vocês podem combinar de novo, mudar ou deixar para trás.</T>
-      {abrir ? (
-        <>
-          <T>{nome} vai ler: “{texto}”. E pode aceitar, propor outra coisa ou dizer não.</T>
-          <Botao texto={`Enviar para ${nome}`} onPress={() => fazer('pedir', { id: A.novoId(), texto, tipo: 'tarefa' })} />
-          <Botao jeito="texto" texto="Voltar" onPress={() => setAbrir(false)} />
-        </>
-      ) : <Botao jeito="contorno" texto="Combinar de novo" onPress={() => setAbrir(true)} />}
-    </Bloco>
   );
 }
 
@@ -502,28 +445,5 @@ function GuardarRelatorio() {
       <T>Ele já faz parte do plano. Os números acima continuam se atualizando.</T>
       {temCredito ? <Botao jeito="contorno" texto="Usar 1 crédito agora" onPress={() => guardar(true)} /> : null}
     </Bloco>
-  );
-}
-
-function Agradecer({ id }: { id: string }) {
-  const { fazer } = useLoja();
-  const [abrir, setAbrir] = useState(false);
-  const [palavra, setPalavra] = useState('Obrigado');
-  if (!abrir) return <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Agradecer" onPress={() => setAbrir(true)} />;
-  return (
-    <>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        {['Obrigado', 'Obrigada'].map((x) => (
-          <View key={x} style={{ flex: 1 }}>
-            <Escolha marcado={palavra === x} texto={x} onPress={() => setPalavra(x)} />
-          </View>
-        ))}
-      </View>
-      <T tipo="pequeno">Toque em uma frase para enviar.</T>
-      {DESCOBERTAS.agradecer.map((t) => {
-        const texto = t.replace('{obrigado}', palavra);
-        return <Botao key={t} jeito="contorno" texto={texto} onPress={() => fazer('agradecer', { id, texto })} />;
-      })}
-    </>
   );
 }

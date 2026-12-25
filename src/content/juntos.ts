@@ -190,10 +190,10 @@ export const AVISOS_JUNTOS = {
 
 export const JUNTOS = {
   titulo: 'Um tempo para vocês',
-  sobre: 'Três pausas curtas, fora das perguntas dos temas. Nada aqui muda o nível de vocês.',
+  sobre: 'Os combinados e três pausas curtas, fora das perguntas dos temas. Nada aqui muda o nível de vocês.',
   pergunta: {
-    nome: 'Pergunta para abrir juntos',
-    serve: 'Para puxar conversa: cada um responde no seu celular, e as duas respostas abrem ao mesmo tempo.',
+    nome: 'Para puxar conversa',
+    serve: 'Pergunta para abrir juntos e conversar: cada um responde no seu celular, e as duas respostas abrem ao mesmo tempo.',
     agora: (texto: string) => `A de agora: “${texto}”`,
     aviso: 'Esta resposta os dois vão ver',
     titulo: 'Duas perguntas por semana, para vocês se conhecerem mais',
@@ -211,10 +211,9 @@ export const JUNTOS = {
       minha: 'A minha resposta',
       dele: (nome: string) => `A resposta de ${nome}`,
       explica: (nome: string) => `${nome} recebe um convite. Se aceitar, vira um combinado, e cada um escolhe o seu lembrete, com dia e hora.`,
-      enviado: (nome: string) => `Convite enviado. Se ${nome} aceitar, ele vira um combinado, e cada um escolhe o seu lembrete no Início.`,
-      recebido: (nome: string) => `${nome} convidou você para fazer isto. A sua resposta fica no Início.`,
-      proposta: 'Há outra proposta para este convite. Veja no Início.',
-      ver: 'Ver no Início',
+      enviado: (nome: string) => `Convite enviado. Se ${nome} aceitar, ele vira um combinado, e cada um escolhe o seu lembrete em Combinados.`,
+      recebido: (nome: string) => `${nome} convidou você para fazer isto. A sua resposta fica em Combinados.`,
+      proposta: 'Há outra proposta para este convite. Veja em Combinados.',
       feito: 'Vocês combinaram!',
     },
     confere: (nome: string) => `${nome} vai ler isto:`,
@@ -223,8 +222,8 @@ export const JUNTOS = {
     apagarAviso: 'A sua resposta some para vocês dois. A do seu par deixa de aparecer para você. Não dá para desfazer.',
   },
   cartao: {
-    nome: 'Cartão da semana',
-    serve: 'Uma brincadeira da semana: cada um marca as coisas boas que aconteceram, e no domingo sai um desenho dos dois.',
+    nome: 'Brincadeira da semana',
+    serve: 'Cada um marca as coisas boas que aconteceram, e no domingo sai um desenho dos dois.',
     agora: (texto: string) => `Nesta semana: ${texto[0].toLowerCase()}${texto.slice(1)}`,
     vale: (x: string) => `Vale: ${x}`,
     /** O que fazer em cada momento. A tela destaca o de hoje. */
@@ -246,31 +245,70 @@ export const JUNTOS = {
   },
 };
 
+/** Os combinados dos dois, em um lugar só. Quem recebe pode sempre dizer não, e nada aqui cobra. */
+export const COMBINADOS = {
+  nome: 'Combinados',
+  serve: 'O que vocês dois querem fazer juntos. Crie, responda, marque o dia e acompanhe aqui.',
+  titulo: 'O que vocês dois combinaram',
+  como: (nome: string) => `Você escreve um pedido, e ${nome} aceita, propõe outra coisa ou recusa. Com o sim, vira um combinado, e cada um marca o seu dia.`,
+  criar: 'Criar um combinado',
+  oQue: (nome: string) => `O que você quer combinar com ${nome}?`,
+  ideiasTitulo: 'Ou comece por uma ideia',
+  ideias: ['Jantar sem celular na quarta', 'Caminhar no sábado de manhã', 'Noite de filme na sexta', 'Café da manhã sem pressa no domingo'],
+  agora: 'Valendo agora',
+  esperando: (nome: string) => `Esperando a resposta de ${nome}`,
+  valendo: (n: number) => (n === 1 ? '1 combinado valendo agora' : `${n} combinados valendo agora`),
+  pediu: (nome: string) => `${nome} quer combinar algo com você`,
+  propos: (nome: string) => `${nome} propôs outra coisa`,
+  novo: (texto: string) => `Vocês combinaram: “${texto}”`,
+  agradeceu: (nome: string) => `${nome} agradeceu por um combinado`,
+  ver: 'Ver em Combinados',
+};
+
 /** Escrita só da pessoa, no aparelho dela. Não promete resultado e não usa IA. */
 export const OLHAR = {
-  nome: 'Olhar de fora',
-  serve: 'Reveja uma discussão como se um amigo de vocês dois estivesse contando. Só você lê.',
+  nome: 'Reveja momentos',
+  serve: 'Reveja um momento que te marcou. Ao longo do tempo, você junta vários, bons e ruins, e vê o que mais aparece neles.',
   sozinho: { titulo: 'Um tempo para você', sobre: 'Uma pausa curta, fora das perguntas dos temas.' },
-  abertura: 'Como um amigo de vocês dois contaria a última discussão?',
-  porque: 'Na hora, cada um vê só o próprio lado. Contar como quem estava de fora é um jeito de ver a cena inteira.',
+  abertura: 'Reveja um momento que te marcou',
+  porque: 'Conte como um amigo de vocês dois contaria: na hora, cada um vê só o próprio lado. Com o tempo, você junta vários momentos, bons e ruins. Como foi este?',
+  outro: 'Quer rever outro momento?',
+  escritos: 'O que você já escreveu',
+  tipos: {
+    bom: {
+      nome: 'Momento bom',
+      perguntas: ['O que aconteceu? Conte como um amigo de vocês dois contaria.', 'O que fez este momento ser bom?', 'O que você quer lembrar dele?'],
+      dicas: ['Os dois estavam…', 'Foi bom porque…', 'Quero lembrar que…'],
+      lembrar: 'Para lembrar',
+    },
+    ruim: {
+      nome: 'Momento ruim',
+      perguntas: ['O que aconteceu? Conte como um amigo de vocês dois contaria.', 'Na hora, o que foi mais difícil para você?', 'Na próxima vez, o que você quer lembrar?'],
+      dicas: ['Os dois estavam…', 'Na hora eu…', 'Quero lembrar que…'],
+      lembrar: 'Para lembrar na próxima vez',
+    },
+  },
+  grafico: {
+    titulo: 'O que mais aparece',
+    em: {
+      ruim: (n: number) => (n === 1 ? 'No momento ruim que você contou' : `Nos ${n} momentos ruins`),
+      bom: (n: number) => (n === 1 ? 'No momento bom que você contou' : `Nos ${n} momentos bons`),
+    },
+    conta: (n: number, total: number, comPercentual: boolean) => (comPercentual ? `${Math.round((n / total) * 100)}%, ${n} de ${total}` : `${n} de ${total}`),
+    poucos: (minimo: number) => `A partir de ${minimo} momentos do mesmo tipo, aparece também o percentual.`,
+    como: 'O app procura palavras no seu texto, aqui no aparelho, e pode errar. Toque numa barra para ver a frase ou tirar.',
+    errado: 'Não foi isso',
+  },
   /** A mesma cena, contada dos dois jeitos. Uma cena leve, sem culpado. */
   exemplo: {
+    ver: 'Ver um exemplo',
     titulo: 'Um exemplo',
     seu: ['Do seu lado', '“Eu falei e ninguém me ouviu.”'],
     amigo: ['Um amigo contaria', '“Os dois chegaram cansados. Um queria conversar na hora, e o outro queria esperar. Ninguém disse isso.”'],
   },
   privado: 'Só você lê. O texto fica neste aparelho, e nenhuma IA lê.',
   cuidado: 'Se você tem medo do seu par, ou se gritos e ofensas se repetem, este exercício não é para agora. Em Ajuda há com quem conversar.',
-  perguntas: [
-    'Um amigo de vocês dois viu a última discussão. O que ele contaria?',
-    'Na hora, o que atrapalha você de ver a cena assim?',
-    'Na próxima vez, o que você quer lembrar?',
-  ],
-  dicas: ['Os dois estavam…', 'Na hora eu…', 'Quero lembrar que…'],
-  lembrar: 'Para lembrar na próxima vez',
   guardado: 'Guardado, só para você.',
-  volta: 'Quando quiser reler, está em Um tempo para você, no Início.',
-  total: (n: number) => `São ${n} perguntas.`,
   onde: (n: number, de: number) => `Pergunta ${n} de ${de}. Só você lê.`,
 };
 

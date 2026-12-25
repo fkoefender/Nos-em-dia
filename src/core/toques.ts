@@ -7,7 +7,7 @@ import { type Estado, type EventoUso, type Percurso, type Quem, type RegistroToq
 export const VERSAO_APP = '0.1.0';
 
 const NUNCA = ['Checagem', 'Contatos', 'Entrada', 'Permissoes'];
-const DO_CASAL = ['Inicio', 'Relatorio', 'Historia', 'Guardado', 'Grupo', 'Trio', 'Contestar', 'Juntos', 'Cartao', 'Retrospectiva', 'RelatorioEmTelas'];
+const DO_CASAL = ['Inicio', 'Relatorio', 'Historia', 'Guardado', 'Grupo', 'Trio', 'Contestar', 'Combinados', 'Juntos', 'Cartao', 'Retrospectiva', 'RelatorioEmTelas'];
 const DA_PESSOA = ['Voce', 'Protecao', 'Perguntas', 'Resumo', 'Login', 'Convite', 'Planos', 'Creditos', 'Conectar', 'Separada', 'Respostas', 'Momentos', 'Lembretes', 'Bom', 'Balanco', 'Ativar', 'Configurar', 'Olhar', 'MinhasMudancas', 'Ajustes'];
 /** Etapas cujo evento conta algo do casal: seguem a mesma regra das telas do casal. */
 const ETAPAS_DO_CASAL = ['relatorio'];

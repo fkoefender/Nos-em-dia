@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import Svg, { Circle, Path, Text as TextoSvg } from 'react-native-svg';
-import { JUNTOS, OLHAR } from '../content/juntos';
+import { COMBINADOS, JUNTOS, OLHAR } from '../content/juntos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, suspenso } from '../core/casal';
 import { config } from '../core/config';
@@ -16,6 +16,7 @@ import { MeuHorario, Opcao } from '../ui/lembrar';
 import { AvisosDeJuntos } from '../ui/avisosJuntos';
 import { dataCurta, periodo } from '../ui/tempo';
 import { cor, fonte } from '../ui/tema';
+import { resumoDosCombinados } from './combinados';
 
 /** O que dizer na lista, sem cobrar ninguém. */
 function useResumo(tipo: TipoJunto) {
@@ -33,11 +34,17 @@ function useResumo(tipo: TipoJunto) {
 }
 
 /** Um desenho por item, para reconhecer sem ler. */
-function Icone({ qual }: { qual: 'pergunta' | 'cartao' | 'olhar' }) {
+function Icone({ qual }: { qual: 'combinados' | 'pergunta' | 'cartao' | 'olhar' }) {
   return (
-    <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: qual === 'cartao' ? cor.solClaro : cor.ceuClaro, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: qual === 'cartao' || qual === 'combinados' ? cor.solClaro : cor.ceuClaro, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={36} height={36} viewBox="0 0 36 36">
-        {qual === 'pergunta' ? (
+        {qual === 'combinados' ? (
+          <>
+            <Path d="M7 8h22a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z" fill={cor.branco} stroke={cor.tinta} strokeWidth={2.4} />
+            <Path d="M4 14h28M12 4.5v6M24 4.5v6" stroke={cor.tinta} strokeWidth={2.4} strokeLinecap="round" />
+            <Path d="M12.5 22l4 4 7.5-7.5" fill="none" stroke={cor.coral} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+          </>
+        ) : qual === 'pergunta' ? (
           <>
             <Path d="M6 5h15a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-8l-5 4v-4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z" fill={cor.sol} />
             <Path d="M16 13h14a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-2v4l-5-4h-7a4 4 0 0 1-4-4v-6a4 4 0 0 1 4-4z" fill={cor.ceu} />
@@ -62,16 +69,17 @@ function Icone({ qual }: { qual: 'pergunta' | 'cartao' | 'olhar' }) {
   );
 }
 
-/** As três pausas da tela inicial, cada uma com o que ela serve para fazer. Sem casal, fica só a que é da própria pessoa. */
+/** Os combinados e as três pausas da tela inicial, cada uma com o que ela serve para fazer. Sem casal, fica só a que é da própria pessoa. */
 export function UmTempo() {
   const nav = useNavigation();
-  const { e } = useLoja();
+  const { e, eu, agora } = useLoja();
   const [pergunta, cartao] = [useResumo('pergunta'), useResumo('cartao')];
   const junto = e.casal.ativo && !suspenso(e);
   return (
     <View>
       <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>{junto ? JUNTOS.titulo : OLHAR.sozinho.titulo}</T>
       <T>{junto ? JUNTOS.sobre : OLHAR.sozinho.sobre}</T>
+      {junto ? <Linha esquerda={<Icone qual="combinados" />} titulo={COMBINADOS.nome} detalhe={COMBINADOS.serve} agora={resumoDosCombinados(e, eu, agora)} onPress={() => nav.navigate('Combinados')} /> : null}
       {junto ? <Linha esquerda={<Icone qual="pergunta" />} titulo={JUNTOS.pergunta.nome} detalhe={JUNTOS.pergunta.serve} agora={pergunta} onPress={() => nav.navigate('Juntos')} /> : null}
       {junto ? <Linha esquerda={<Icone qual="cartao" />} titulo={JUNTOS.cartao.nome} detalhe={JUNTOS.cartao.serve} agora={cartao} onPress={() => nav.navigate('Cartao')} /> : null}
       <Linha esquerda={<Icone qual="olhar" />} titulo={OLHAR.nome} detalhe={OLHAR.serve} onPress={() => nav.navigate('Olhar')} />
@@ -231,7 +239,7 @@ function Combinar({ x }: { x: Junto }) {
       <Bloco fundo={cor.solClaro}>
         <T tipo="forte">{feito.proposta ?? feito.texto}</T>
         <T>{!minhaVez ? C.enviado(nome) : feito.situacao === 'outra_proposta' ? C.proposta : C.recebido(nome)}</T>
-        {minhaVez ? <Botao texto={C.ver} onPress={() => nav.navigate('Casa')} /> : null}
+        {minhaVez ? <Botao texto={COMBINADOS.ver} onPress={() => nav.navigate('Combinados')} /> : null}
       </Bloco>
     );
   }
