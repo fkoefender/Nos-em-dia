@@ -26,7 +26,7 @@ import { Toque } from '../ui/toque';
 import { Contagem, GraficoMeu, GraficoNiveis, fraseDoCaminho, LegendaSentirFazer, MinhasPistas, TodosAndando } from '../ui/grafico';
 import { Descoberta } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
-import { dataCurta } from '../ui/tempo';
+import { dataCurta, diaMes } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { SolENuvem } from './solNuvem';
 import { DIA } from '../core/seguranca';
@@ -424,7 +424,7 @@ function GuardarRelatorio() {
   const vez = podeRelatorio(e, agora);
   const hoje = e.casal.relatorios.find((r) => agora - r < DIA / 2);
   const guardar = (credito: boolean) => fazer('relatorio', { credito });
-  if (hoje) return <Bloco fundo={cor.ceuClaro}><T tipo="sub">O retrato de hoje já foi tirado</T><T>Os números acima continuam se atualizando.</T></Bloco>;
+  if (hoje) return <Bloco fundo={cor.ceuClaro}><T tipo="sub">Retrato atualizado em: {diaMes(hoje)}</T><T>Os números acima continuam se atualizando.</T></Bloco>;
   if (vez.pode) return <Botao texto="Tirar o retrato de hoje" onPress={() => guardar(false)} />;
   if (vez.motivo === 'plano') return <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />;
   const temCredito = !semFesta(e, eu, agora) && saldo(p) > 0 && !limiteDeUso(p, agora);
