@@ -1,3 +1,4 @@
+import { grupo } from '../content/grupos';
 import { config } from './config';
 import { medidasDe, rodadaPronta, type VisaoGrupo } from './casal';
 import type { Estado, Quem } from './tipos';
@@ -22,7 +23,8 @@ export type Porque = {
  * o número exato do casal deixaria cada um calcular o do par a partir das próprias respostas.
  */
 export function porqueDoNivel(e: Estado, q: Quem, g: number, v: VisaoGrupo): Porque | null {
-  if (v.situacao !== 'nivel' || !v.nivel) return null;
+  // Carinho e intimidade é o tema mais sensível: ali não há número nenhum.
+  if (v.situacao !== 'nivel' || !v.nivel || grupo(g).opcional) return null;
   const c = config.cortes;
   const perto = (de: number, ate: number, numero: string): Faixa => ({ de, ate, numero, cortes: [c.baixo, c.alto] });
   const diferenca = (de: number, ate: number, numero: string): Faixa => ({ de, ate, numero, cortes: [c.distanciaAlinhados, c.distanciaDesalinhados] });

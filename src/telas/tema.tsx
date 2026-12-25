@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, pergunta, RETOMADA } from '../content/grupos';
 import { PARECE } from '../content/juntos';
-import { CONVERSA, ESPERA, FALTA_CONFIRMAR, LEMBRAR, PERMISSAO_INTIMIDADE, PRAZO, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
+import { CONVERSA, ESPERA, FALTA_CONFIRMAR, LEMBRAR, PERMISSAO_INTIMIDADE, PORQUE, PRAZO, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { atualizacaoPara, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
@@ -51,7 +51,7 @@ export function Tema() {
     a_confirmar: FALTA_CONFIRMAR.texto,
     sem_nivel: 'Faltam respostas em comum para mostrar um nível. Você pode completar, se quiser.',
     indisponivel: NAO_DISPONIVEL_EXPLICA,
-    nivel: v.nivel ? SIGNIFICADO[v.passo!] : '',
+    nivel: !v.nivel ? '' : G.opcional ? PORQUE.protegido : SIGNIFICADO[v.passo!],
   }[v.situacao];
   const temConversa = !!pronta && !pronta.pulada;
   const curso = lerCurso(p, g);
@@ -112,7 +112,7 @@ export function Tema() {
         ) : null}
       </View>
 
-      {alinhado ? <Recompensa key={v.em} g={g} em={v.em!} /> : v.situacao === 'nivel' ? <Passinho g={g} em={v.em!} /> : null}
+      {alinhado ? <Recompensa key={v.em} g={g} em={v.em!} /> : v.situacao === 'nivel' && !G.opcional ? <Passinho g={g} em={v.em!} /> : null}
       {atualizar ? <Botao jeito="contorno" texto="Atualizar este tema" leitura={`Atualizar este tema: ${G.nome}, 10 perguntas`} onPress={() => nav.navigate('Perguntas', { g })} /> : null}
       {v.situacao === 'nivel' ? <Parece g={g} em={v.em!} /> : null}
       {p.visoes?.[g] ? (

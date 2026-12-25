@@ -193,6 +193,7 @@ export const PARECE = {
 /**
  * Quando um tema desce: ideias leves para os dois, no mesmo tom da surpresa. Nenhuma pede toque, intimidade, senha,
  * conta de banco ou afastamento de alguém, nenhuma promete melhora, e nenhuma é tarefa de um para o outro.
+ * Carinho e intimidade não tem ideia: ali, qualquer sugestão pode virar pressão.
  */
 export const PASSINHO = {
   titulo: 'Um passinho para perto',
@@ -210,7 +211,6 @@ export const PASSINHO = {
     6: ['Vale fazer juntos uma tarefa chata, com uma música boa', 'Vale cada um dizer em que hora do dia mais gosta de companhia'],
     7: ['Vale uma hora livre para cada um, sem precisar contar nada', 'Vale cada um escolher o filme uma vez'],
     8: ['Vale cada um dizer uma coisa que admira no outro, sem motivo nenhum', 'Vale um bilhete escondido onde o outro vai achar'],
-    9: ['Vale ouvir juntos a música que lembra vocês dois', 'Vale contar qual momento da semana deixou vocês mais perto'],
     10: ['Vale arrumar a casa por dez minutos com música alta', 'Vale trocar de tarefa por um dia, só para ver como é'],
     11: ['Vale um passeio que não custe nada', 'Vale sonhar em voz alta com uma viagem, sem fazer contas'],
     12: ['Vale ver fotos antigas das duas famílias', 'Vale inventar uma receita que seja só de vocês'],

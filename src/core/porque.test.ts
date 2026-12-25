@@ -53,6 +53,12 @@ describe('o número que explica o nível', () => {
     osDois(e, 'desalinhando', T0 + DIA);
     expect(porque(e)).toMatchObject({ falta: { perto: 65, diferenca: 30, queda: 15 }, desceu: true, subiu: false });
   });
+  it('em Carinho e intimidade, não há número nem ideia', () => {
+    const e = structuredClone(lua.estado) as unknown as Estado;
+    expect(visaoDoGrupo(e, 9, lua.em).situacao).toBe('nivel');
+    expect(porqueDoNivel(e, 'A', 9, visaoDoGrupo(e, 9, lua.em))).toBeNull();
+    expect(PASSINHO.ideias[9]).toBeUndefined();
+  });
   it('sem nível ou com o resultado suspenso, não há número', () => {
     const e = casal();
     expect(porque(e)).toBeNull();
@@ -96,8 +102,8 @@ describe('a ideia leve quando o tema desce', () => {
     expect(JSON.stringify(minhasParaEnviar(e.pessoas.A))).not.toContain('passinhos');
     expect(config.cortes.alto).toBe(65);
   });
-  it('todo tema tem duas ideias, e nenhuma fala de dinheiro em conta, senha, celular do outro ou toque', () => {
-    expect(GRUPOS.map((g) => PASSINHO.ideias[g.id]?.length)).toEqual(GRUPOS.map(() => 2));
+  it('todo tema, menos o opcional, tem duas ideias, e nenhuma fala de dinheiro em conta, senha, celular do outro ou toque', () => {
+    expect(GRUPOS.map((g) => PASSINHO.ideias[g.id]?.length)).toEqual(GRUPOS.map((g) => (g.opcional ? undefined : 2)));
     expect(Object.values(PASSINHO.ideias).flat().filter((t) => !/^Vale /.test(t) || /\bsenha|conta do banco|extrato|abraç|beij|toque|carícia|precisa mudar|tem que/i.test(t))).toEqual([]);
   });
 });

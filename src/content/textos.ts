@@ -99,6 +99,21 @@ export const PORQUE = {
   desceu: 'O nome é Desalinhando porque o tema desceu desde a última vez.',
   cercaDe: 'Aqui os números valem por perto, porque as suas 5 respostas de marcar também entraram.',
   privado: 'O app mostra a faixa, e não o número de cada um, para ninguém descobrir as respostas do outro.',
+  // Em Carinho e intimidade, nem os números nem "pelo menos uma pessoa": saber que o par está longe ali pode virar pressão.
+  protegido: 'O nível sai de uma regra igual para todos os temas. Aqui não mostramos os números, para proteger os dois. Se quiser entender melhor, vá em Ajuda.',
+};
+
+/** Em Ajuda: a regra inteira, sem falar de nenhum tema do casal nem de qual parte valeu. */
+export const REGRA_DO_NIVEL = {
+  titulo: 'Como o app chega ao nível',
+  detalhe: 'A regra, igual para todos os temas.',
+  linhas: (c: { baixo: number; alto: number; distanciaAlinhados: number; distanciaDesalinhados: number }): [string, string][] => [
+    ['Cada resposta', `vale de 0%, longe, a 100%, perto. O app junta as respostas de cada um e vê a diferença entre as dos dois.`],
+    ['Alinhados', `os dois têm ${c.alto}% ou mais, com até ${c.distanciaAlinhados}% de diferença.`],
+    ['Desalinhados', `um dos dois ou ambos têm menos de ${c.baixo}%, ou a diferença é de ${c.distanciaDesalinhados}% ou mais.`],
+    ['No meio', 'o nome é Alinhando quando o tema sobe e Desalinhando quando ele desce.'],
+  ],
+  limite: 'O app não diz qual parte da regra valeu em um tema, para proteger as respostas de cada um.',
 };
 
 /**
