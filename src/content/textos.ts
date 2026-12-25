@@ -142,16 +142,19 @@ export const PRAZO = { legenda: 'Dias sem atualizar o tema:', vale: 'O nível co
 export const PRIMEIRA_MEDICAO = 'Foi a primeira vez. O movimento aparece quando vocês refizerem o tema.';
 
 /** Quando as respostas não bastam para ter certeza do nível. */
+/** No fim dos temas com pergunta de segurança. É igual para todos e não depende do que a pessoa marcou. */
+export const AJUDA_NO_FIM = 'Se algo na relação machuca ou dá medo, há contatos que podem ajudar.';
 export const FALTA_CONFIRMAR = {
   minha: 'As primeiras respostas de vocês deixaram dúvida. Com 5 perguntas novas de cada um, o app cruza de novo e mostra o nível quando os dois terminarem.',
   botao: 'Responder às 5 perguntas',
-  comIA: `Prefiro conversar com ${NOME_IA}`,
   feita: 'A sua parte está pronta! O nível aparece quando os dois terminarem as perguntas novas.',
+  semNivel: 'As respostas de vocês ainda não bastam para mostrar um nível. Com mais 5 de cada um, o app cruza tudo de novo.',
+  semNivelFeita: 'A sua parte está pronta! O app cruza tudo de novo quando os dois terminarem.',
   respondi: 'A sua parte está pronta! O resultado do casal aparece quando os dois terminam.',
   curto: 'O app ainda não tem certeza do nível.',
   comecou: 'Você já começou a tirar a dúvida deste tema e parou no meio. O que você já respondeu está guardado.',
 };
-/** Em "Falta confirmar", depois de a pessoa fazer a sua parte: mais respostas, sem começar o tema de novo. */
+/** Em "Falta confirmar" e "Sem nível", depois de a pessoa fazer a sua parte: mais respostas, sem começar o tema de novo. */
 export const MAIS_PRECISO = {
   titulo: 'Quer um nível mais preciso?',
   texto: '5 perguntas novas, sobre o que deixou dúvida. Elas se somam às que você já deu. Seu par não vê. O nível se ajusta quando os dois tiverem respostas novas.',
@@ -356,8 +359,8 @@ export const CONVERSA = {
   igual: 'O resultado segue a mesma regra nos dois jeitos: quem escolhe a resposta final é você.',
   previaEscolha: `Na prévia, o ${NOME_IA} ainda não está ligado: no lugar dele, aparecem sempre as mesmas perguntas.`,
   marcar: {
-    porque: 'Escolhemos estas perguntas pelas suas respostas que ficaram no meio ou que contrariam as outras. O app não usa as do seu par para isso, e ele ou ela não vê o que você marcar.',
-    impar: 'São 5 para sempre haver um lado com mais respostas. O que você marcar aqui entra na conta junto com a resposta anterior.',
+    porque: 'Escolhemos estas perguntas pelas suas respostas que ficaram em branco, no meio ou que contrariam as outras. O app não usa as do seu par para isso, e ele ou ela não vê o que você marcar.',
+    impar: 'São 5 para sempre haver um lado com mais respostas. O que você marcar aqui entra na conta junto com a resposta anterior, se houver.',
     perto: (n: number, de: number) => `${n} de ${de} respostas puxaram para perto.`,
     longe: (n: number, de: number) => `${n} de ${de} respostas puxaram para longe.`,
   },

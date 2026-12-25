@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { StackActions, useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, GRUPOS, RETOMADA } from '../content/grupos';
-import { REGRA_DO_NIVEL, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_VOLTA, CHECAGEM, CONTATOS, CONTESTAR, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
+import { REGRA_DO_NIVEL, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_NO_FIM, AJUDA_VOLTA, CHECAGEM, CONTATOS, CONTESTAR, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { emRisco } from '../core/seguranca';
@@ -285,6 +285,12 @@ export function Resumo() {
       <T tipo="pequeno" style={{ textAlign: 'center' }}>Só você vê.</T>
       <FimDoTema g={g} em={r?.fim ?? 0} primeiro={Object.values(p.grupos).flatMap((x) => x.rodadas).filter((x) => x.fim && !x.pulada).length === 1} />
       <T style={{ textAlign: 'center' }}>{ESPERA}</T>
+      {G.perguntas.some((q) => q.seguranca) ? (
+        <View style={{ gap: 8 }}>
+          <T style={{ textAlign: 'center' }}>{AJUDA_NO_FIM}</T>
+          <Botao jeito="contorno" sigiloso texto="Ajuda e contatos" onPress={() => nav.navigate('Contatos')} />
+        </View>
+      ) : null}
       {partes.length ? <Botao jeito="contorno" texto={vendo ? 'Esconder minhas respostas' : 'Ver minhas respostas'} embaixo={G.nome} onPress={() => setVendo(!vendo)} /> : null}
       {(vendo ? partes : []).map((x) => (
         <Bloco key={x.nome} fundo={cor.branco} style={{ borderTopWidth: 8, borderTopColor: x.fundo }}>
@@ -297,7 +303,6 @@ export function Resumo() {
           ))}
         </Bloco>
       ))}
-      {G.perguntas.some((q) => q.seguranca) ? <Botao jeito="texto" sigiloso texto="Ajuda e contatos" onPress={() => nav.navigate('Contatos')} /> : null}
     </Tela>
   );
 }

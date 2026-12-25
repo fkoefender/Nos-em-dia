@@ -144,4 +144,4 @@ export function medirPessoa(p: Pessoa): MedicaoMinha | null {
 }
 
 /** O convite de cada tema. "Alinhar" é a conversa dos dois, e só aparece quando o nível já é conhecido: em dúvida, o resultado pode ser qualquer um. */
-export const chamadaDoTema = (t: TemaMedido) => (t.situacao === 'a_confirmar' ? 'Ver o tema' : t.nivel === 'afastando' || t.nivel === 'desalinhados' ? 'Alinhar este tema' : t.nivel === 'alinhados' ? 'Abrir este tema' : 'Conversar sobre este tema');
+export const chamadaDoTema = (t: TemaMedido) => (t.situacao === 'a_confirmar' || t.situacao === 'sem_nivel' ? 'Ver o tema' : t.nivel === 'afastando' || t.nivel === 'desalinhados' ? 'Alinhar este tema' : t.nivel === 'alinhados' ? 'Abrir este tema' : 'Conversar sobre este tema');

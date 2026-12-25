@@ -130,12 +130,14 @@ export function apagarRitmo(r: Rodada) {
 
 export function confianca(grupoId: number, r: Rodada): Confianca {
   const g = grupo(grupoId);
-  const validas = Object.values(r.respostas).filter((x) => x.cena !== null).length;
+  const validas = Object.keys(juntas(r)).length;
   if (validas < config.minimoEmComum) return 'insuficiente';
   const lista: Resposta[] = g.perguntas.filter((q) => !q.seguranca && r.respostas[q.id]?.cena != null).map((q) => r.respostas[q.id]);
   let sinais = r.ritmo ?? lerRitmo(lista);
   const [x, y] = g.par.map((id) => r.revistas[id] ?? r.respostas[id]?.cena);
   if (x != null && y != null && Math.abs(x - y) >= config.validade.diferencaPar) sinais++;
+  // Quem respondeu às perguntas novas já parou para rever o tema: a dúvida fica, mas o nível pode sair.
+  if (r.revisadoEm && Object.keys(r.revistas).length >= 3) sinais = Math.min(sinais, 2);
   return sinais >= 3 ? 'insuficiente' : sinais === 2 ? 'rever' : 'confiavel';
 }
 

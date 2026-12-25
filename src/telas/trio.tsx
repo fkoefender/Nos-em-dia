@@ -66,7 +66,7 @@ export function TelaTrio() {
     return (
       <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Voltar ao início" onPress={casa} />}>
         <T tipo="grande">{acabou ? 'Pedido enviado.' : 'Não há conversa aberta.'}</T>
-        <T>{acabou ? `${nomes[par]} pode aceitar, propor outra coisa ou recusar. Daqui a 7 dias, vocês contam como foi.` : 'Para começar outra, abra um tema que já tem nível.'}</T>
+        <T>{acabou ? `${nomes[par]} pode aceitar, propor outra coisa ou recusar. Daqui a 7 dias, vocês contam como foi.` : 'Para começar outra, abra um tema.'}</T>
         {acabou && (lembrar.avisar || lembrar.calendario) ? <T>{LEMBRAR.espera(nomes[par])}{negou ? ` ${negou}` : ''}</T> : null}
       </Tela>
     );

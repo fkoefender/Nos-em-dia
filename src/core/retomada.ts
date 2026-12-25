@@ -7,13 +7,15 @@ import type { Cena, Rodada } from './tipos';
  * As perguntas do tema que travaram o resultado, da que mais pesa para a que menos pesa.
  * Usa só as respostas da própria pessoa: se as do par entrassem na conta, a escolha das perguntas
  * mostraria onde os dois responderam diferente.
+ * Em "Sem nível" faltam respostas: aí entram primeiro, com a pergunta nova, as que a pessoa deixou em branco. Ela pode trocar qualquer uma.
  */
-export function perguntasDaTrava(g: number, r: Rodada): number[] {
+export function perguntasDaTrava(g: number, r: Rodada, semNivel = false): number[] {
   const p = pontos(r);
-  const ids = grupo(g).perguntas.filter((q) => q.id in p && RETOMADA[q.id]).map((q) => q.id);
-  const media = ids.reduce((s, id) => s + p[id], 0) / (ids.length || 1);
+  const ids = grupo(g).perguntas.filter((q) => (semNivel || q.id in p) && RETOMADA[q.id]).map((q) => q.id);
+  const dadas = ids.filter((id) => id in p);
+  const media = dadas.reduce((s, id) => s + p[id], 0) / (dadas.length || 1);
   // Resposta do meio não puxa para lado nenhum. Depois dela, trava a que contraria o resto do tema.
-  const peso = (id: number) => (p[id] >= 1 && p[id] <= 2 ? 3 : 0) + Math.abs(p[id] - media);
+  const peso = (id: number) => (!(id in p) ? 9 : (p[id] >= 1 && p[id] <= 2 ? 3 : 0) + Math.abs(p[id] - media));
   const vista = (id: number) => Number(id in r.revistas);
   return ids.sort((a, b) => vista(a) - vista(b) || peso(b) - peso(a) || a - b);
 }

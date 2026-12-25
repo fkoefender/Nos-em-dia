@@ -5,7 +5,7 @@ import { grupo, pergunta, RETOMADA } from '../content/grupos';
 import { PARECE } from '../content/juntos';
 import { CHAT, CONVERSA, ESPERA, FALTA_CONFIRMAR, IAMIGO, LEMBRAR, MAIS_PRECISO, NOME_IA, PERMISSAO_INTIMIDADE, PORQUE, PRAZO, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
-import { atualizacaoPara, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { atualizacaoPara, cincoNovas, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
 import { conversaAberta, podeConversar } from '../core/conversas';
 import { disseNao, guardarCurso, lerCurso } from '../core/rascunhos';
@@ -47,13 +47,14 @@ export function Tema() {
   /** Tema Alinhado não pede conversa. Ela fica guardada em um botão, e já aberta para quem parou no meio de uma. */
   const [conversando, setConversando] = useState(() => !!lerCurso(p, g));
   /** Falta a parte desta pessoa para o nível sair. A do par nunca é dita. */
-  const confirmar = v.situacao === 'a_confirmar' && !!pronta && !pronta.pulada && !pronta.revisadoEm;
+  const cinco = cincoNovas(e, eu, g, v);
+  const semNivel = v.situacao === 'sem_nivel';
   const prazo = atualizacaoPara(e, eu, g, v, agora);
   const atualizar = !!prazo?.tom && !!pronta && !pronta.pulada && !aberta && liberado;
   const explica = {
     comecar: pronta && !pronta.pulada && e.casal.ativo ? FALTA_CONFIRMAR.respondi : ESPERA,
-    a_confirmar: pronta?.revisadoEm ? FALTA_CONFIRMAR.feita : FALTA_CONFIRMAR.minha,
-    sem_nivel: 'Faltam respostas em comum para mostrar um nível. Você pode completar, se quiser.',
+    a_confirmar: cinco === 'feita' ? FALTA_CONFIRMAR.feita : FALTA_CONFIRMAR.minha,
+    sem_nivel: !cinco ? 'Faltam respostas em comum para mostrar um nível.' : cinco === 'feita' ? FALTA_CONFIRMAR.semNivelFeita : FALTA_CONFIRMAR.semNivel,
     indisponivel: NAO_DISPONIVEL_EXPLICA,
     nivel: !v.nivel ? '' : G.opcional ? PORQUE.protegido : SIGNIFICADO[v.passo!],
   }[v.situacao];
@@ -66,8 +67,9 @@ export function Tema() {
     if (novo) agir((x) => abrirRetrato(x.pessoas[eu], g, v.em));
   }, [novo, g, v.em]);
 
-  /** As 5 perguntas são para tirar a dúvida: só em "Falta confirmar". Quem ainda deve a sua parte já tem o botão no alto. Uma conversa parada no meio sempre pode seguir. */
-  const maisPreciso = temConversa && !confirmar && (v.situacao === 'a_confirmar' || !!curso);
+  /** As 5 perguntas são para tirar a dúvida: só em "Falta confirmar" e "Sem nível". Quem ainda deve a sua parte já tem o botão no alto. Uma conversa parada no meio sempre pode seguir. */
+  const botaoCinco = curso ? 'Continuar de onde parei' : semNivel ? MAIS_PRECISO.botao : FALTA_CONFIRMAR.botao;
+  const maisPreciso = temConversa && cinco !== 'fazer' && (cinco === 'feita' || !!curso);
   const cartaoPreciso = maisPreciso ? (
     <Bloco>
       <T tipo="sub">{curso ? 'Você parou no meio' : MAIS_PRECISO.titulo}</T>
@@ -81,7 +83,7 @@ export function Tema() {
   ) : null;
   const conversas = (
     <>
-      {temConversa && !confirmar && temIA && !curso ? (
+      {temConversa && temIA && !curso ? (
         <Bloco fundo={cor.solClaro}>
           <View>
             <T tipo="sub">{IAMIGO.conversar}</T>
@@ -91,7 +93,7 @@ export function Tema() {
           <Botao texto={IAMIGO.comecar} leitura={`${IAMIGO.conversar} sobre ${G.nome}`} onPress={() => nav.navigate('Separada', { g, ia: true })} />
         </Bloco>
       ) : null}
-      {e.casal.ativo && v.situacao === 'nivel' ? (
+      {e.casal.ativo && (v.situacao === 'nivel' || (cinco && !G.opcional)) ? (
         <Bloco fundo={cor.ceuClaro}>
           <T tipo="sub">Conversar a três</T>
           <T>Os dois e o app, por texto, cada um no próprio aparelho. Uma vez de cada.</T>
@@ -123,11 +125,8 @@ export function Tema() {
             <T tipo="pequeno" style={{ textAlign: 'center' }}>São 10 perguntas, para ver como está hoje.</T>
           </View>
         ) : null}
-        {confirmar ? (
-          <View style={{ alignSelf: 'stretch', gap: 2 }}>
-            <Botao texto={curso ? 'Continuar de onde parei' : FALTA_CONFIRMAR.botao} leitura={`${curso ? 'Continuar de onde parei' : FALTA_CONFIRMAR.botao}: ${G.nome}`} onPress={() => nav.navigate('Separada', { g, direto: !curso })} />
-            {curso || !temIA ? null : <Botao jeito="texto" texto={FALTA_CONFIRMAR.comIA} onPress={() => nav.navigate('Separada', { g, ia: true })} />}
-          </View>
+        {cinco === 'fazer' ? (
+          <Botao style={{ alignSelf: 'stretch' }} texto={botaoCinco} leitura={`${botaoCinco}: ${G.nome}`} onPress={() => nav.navigate('Separada', { g, direto: !curso })} />
         ) : null}
         <T style={{ textAlign: 'center' }}>{explica}</T>
         {v.nivel ? <View style={{ alignSelf: 'stretch', backgroundColor: cor.branco, borderRadius: 16, padding: 12 }}><GraficoNiveis medicoes={medidasDe(e, g)} agora={agora} nome={G.nome} atual={v.passo} /></View> : null}
@@ -171,7 +170,7 @@ export function Tema() {
         <Botao jeito="contorno" texto={conversando ? 'Fechar as conversas' : 'Conversar'} embaixo={conversando ? undefined : `Com ${NOME_IA} ou a três`} leitura={conversando ? 'Fechar as conversas' : `Conversar sobre ${G.nome}`} onPress={() => setConversando(!conversando)} />
       ) : null}
       {!alinhado || conversando ? conversas : null}
-      {pronta && !aberta && !atualizar && (pronta.pulada || v.situacao === 'sem_nivel') ? <Botao jeito="texto" texto={pronta.pulada ? 'Responder este tema' : 'Completar as respostas'} desligado={!liberado} onPress={() => nav.navigate('Perguntas', { g })} /> : null}
+      {pronta?.pulada && !aberta ? <Botao jeito="texto" texto="Responder este tema" desligado={!liberado} onPress={() => nav.navigate('Perguntas', { g })} /> : null}
     </Tela>
   );
 }
@@ -342,6 +341,7 @@ export function Separada() {
   const { e, eu, par, p, agora, agir, fazer, perguntar, sinc } = useLoja();
   const G = grupo(g);
   const r = rodadaPronta(p.grupos[g]);
+  const semNivel = visaoDoGrupo(e, g, agora).situacao === 'sem_nivel';
   const [volta] = useState(() => {
     const x = lerCurso(p, g);
     return x?.modo === 'prontas' && !x.fila ? undefined : x;
@@ -371,7 +371,7 @@ export function Separada() {
   const [retomou, setRetomou] = useState(!!volta);
   const parou = useRef(false);
   const [tentou, setTentou] = useState(false);
-  const [fila, setFila] = useState<number[]>(() => volta?.fila ?? (r ? perguntasDaTrava(g, r) : []));
+  const [fila, setFila] = useState<number[]>(() => volta?.fila ?? (r ? perguntasDaTrava(g, r, semNivel) : []));
   /** Quantos passos são de perguntas. Depois deles vêm a conclusão, o pedido e a frase. */
   const total = modo === 'prontas' ? quantas(fila) : 3;
   const podeCasal = e.casal.ativo && !suspenso(e);
@@ -420,7 +420,7 @@ export function Separada() {
   };
   /** As perguntas de marcar começam do início. O que a pessoa escreveu para a IA já está na conversa guardada. */
   const usarProntas = (aviso = '') => {
-    const nova = r ? perguntasDaTrava(g, r) : [];
+    const nova = r ? perguntasDaTrava(g, r, semNivel) : [];
     setFila(nova);
     setCenas({});
     setEtapas({ 0: { ...ETAPA, recado: aviso } });

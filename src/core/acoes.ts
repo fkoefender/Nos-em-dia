@@ -169,6 +169,8 @@ export function concluirRevisao(e: Estado, q: Quem, g: number, cenas: Record<num
   if (!r) return;
   const ids = Object.keys(cenas).map(Number);
   r.marcadas = [...(r.marcadas ?? []).filter((id) => !ids.includes(id)), ...(deMarcar ? ids : [])];
+  // A que ficou em branco também entra na conta, com a resposta nova.
+  for (const id of ids) r.respostas[id] ??= { cena: null, tipo: 'nao_sei', versao: pergunta(id).versao };
   Object.assign(r.revistas, cenas);
   r.lado = ladoDe(cenas) ?? r.lado;
   r.revisadoEm = agora;

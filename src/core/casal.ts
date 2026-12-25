@@ -147,6 +147,17 @@ export function visaoDoGrupo(e: Estado, g: number, agora: number): VisaoGrupo {
   };
 }
 
+/**
+ * Sem resultado firme, cada pessoa tem 5 perguntas novas para responder: em "Falta confirmar" e em "Sem nível".
+ * Diz só da parte de quem olha a tela, nunca da do par.
+ */
+export function cincoNovas(e: Estado, q: Quem, g: number, v: { situacao: VisaoGrupo['situacao']; em?: number }): 'fazer' | 'feita' | undefined {
+  const r = rodadaPronta(e.pessoas[q].grupos[g]);
+  if (!r || r.pulada || (v.situacao !== 'a_confirmar' && v.situacao !== 'sem_nivel')) return undefined;
+  // "Sem nível" pode continuar depois das primeiras 5. Aí valem só as respondidas desde então.
+  return r.revisadoEm && (v.situacao === 'a_confirmar' || r.revisadoEm > (v.em ?? 0)) ? 'feita' : 'fazer';
+}
+
 /** Quem já respondeu vê "Falta confirmar" enquanto não há nível. O motivo da espera nunca aparece. */
 export const rotuloPara = (e: Estado, q: Quem, g: number, v: VisaoGrupo): string => {
   const r = rodadaPronta(e.pessoas[q].grupos[g]);

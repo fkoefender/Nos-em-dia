@@ -67,7 +67,7 @@ function Vale({ rotulo, texto, embaixo }: { rotulo: string; texto: string; embai
 }
 
 /**
- * O fim das 10 perguntas: o desenho acende um raio por resposta, vem a festa e um mimo para abrir.
+ * O fim das 10 perguntas: o desenho acende um raio por resposta, vem a festa e uma ideia simples do tema para abrir.
  * A festa e o mimo seguem o mesmo sorteio da recompensa, para a falta deles não dizer nada a quem olhar a tela.
  * Na prévia, o sorteio sempre sai.
  */
@@ -78,7 +78,8 @@ export function FimDoTema({ g, em, primeiro }: { g: number; em: number; primeiro
   const frase = useDescoberta(primeiro ? 'fimGrupo1' : 'resumo', { tema: grupo(g).nome });
   const [feitas, setFeitas] = useState(0);
   const [vez, setVez] = useState(0);
-  const [aberto, setAberto] = useState(false);
+  /** Quantas ideias já abriu. Zero é o botão ainda fechado. */
+  const [aberta, setAberta] = useState(0);
   const [pulo] = useState(() => new Animated.Value(1));
   const animar = festa && mover;
   useEffect(() => {
@@ -97,8 +98,9 @@ export function FimDoTema({ g, em, primeiro }: { g: number; em: number; primeiro
     }, 90);
     return () => clearInterval(t);
   }, [animar, pulo]);
-  // Cada tema terminado abre o mimo seguinte: nunca vem o mesmo duas vezes seguidas.
-  const n = Object.values(p.grupos).flatMap((x) => x.rodadas).filter((x) => x.fim && !x.pulada).length + (eu === 'B' ? 7 : 0);
+  // Ao refazer o tema vem a ideia seguinte, e cada um dos dois começa por uma diferente.
+  const ideias = MIMO.ideias[g];
+  const n = (p.grupos[g]?.rodadas.filter((x) => x.fim && !x.pulada).length ?? 0) + (eu === 'B' ? 1 : 0) + aberta;
   return (
     <View style={{ backgroundColor: festa ? cor.sol : cor.branco, borderRadius: 28, padding: 22, gap: 14, alignItems: 'center' }}>
       <Confete vez={vez} />
@@ -106,8 +108,13 @@ export function FimDoTema({ g, em, primeiro }: { g: number; em: number; primeiro
         <View style={{ width: 172, height: 172, borderRadius: 86, backgroundColor: cor.branco, alignItems: 'center', justifyContent: 'center' }}><Desenho feitas={animar ? feitas : 10} t={148} /></View>
       </Animated.View>
       <T tipo="titulo" style={{ textAlign: 'center' }}>{(festa && frase) || 'Suas respostas estão guardadas.'}</T>
-      {!festa ? null : aberto ? <Vale rotulo={MIMO.vale} texto={MIMO.vales[n % MIMO.vales.length]} /> : (
-        <Botao texto={MIMO.abrir} style={{ alignSelf: 'stretch' }} onPress={() => { setAberto(true); setVez((x) => x + 1); if (mover) festejar(); }} />
+      {!festa ? null : aberta ? (
+        <>
+          <Vale key={aberta} rotulo={MIMO.vale(grupo(g).nome)} texto={ideias[n % ideias.length]} embaixo={MIMO.nota} />
+          <Botao jeito="texto" texto={MIMO.outra} onPress={() => setAberta(aberta + 1)} />
+        </>
+      ) : (
+        <Botao texto={MIMO.abrir} style={{ alignSelf: 'stretch' }} onPress={() => { setAberta(1); setVez((x) => x + 1); if (mover) festejar(); }} />
       )}
     </View>
   );

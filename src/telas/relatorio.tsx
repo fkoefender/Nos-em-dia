@@ -10,7 +10,7 @@ import { analisarCasal, analisarPessoa, EQUILIBRIOS, PASSOS, percentuais } from 
 import { precisaAssinar } from '../core/assinatura';
 import { config } from '../core/config';
 import { abriuRelatorio, decidiuPlano } from '../core/contador';
-import { diasGratis, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso } from '../core/casal';
+import { cincoNovas, diasGratis, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { diasDesde, haDias, tomDosDias } from '../core/dias';
 import { limiteDeUso, podeRelatorio, saldo } from '../core/conversas';
 import { combinados, contar, semFesta } from '../core/descobertas';
@@ -172,8 +172,8 @@ function useProximoPasso() {
 /** Tirar a dúvida: só para quem ainda não reviu as próprias respostas. */
 function useTirarDuvida() {
   const nav = useNavigation();
-  const { p } = useLoja();
-  return (g: number) => (rodadaPronta(p.grupos[g])?.revisadoEm ? undefined : { texto: lerCurso(p, g) ? 'Voltar de onde parei' : FALTA_CONFIRMAR.botao, ir: () => nav.navigate('Separada', { g, direto: !lerCurso(p, g) }) });
+  const { e, eu, p, agora } = useLoja();
+  return (g: number) => (cincoNovas(e, eu, g, visaoDoGrupo(e, g, agora)) !== 'fazer' ? undefined : { texto: lerCurso(p, g) ? 'Voltar de onde parei' : FALTA_CONFIRMAR.botao, ir: () => nav.navigate('Separada', { g, direto: !lerCurso(p, g) }) });
 }
 
 /** O retrato pelos níveis: quantos temas em cada um, em percentual dos que já têm nível, e como era no começo da janela do plano. */
@@ -227,10 +227,12 @@ export function MudouNaSemana({ m, abrir }: { m: OQueMudou; abrir?: (g: number) 
 /** O tema aberto dentro da lista. Só abre quem já tem medição. */
 function CartaoTema({ t }: { t: TemaMedido }) {
   const nav = useNavigation();
-  const { p, agora } = useLoja();
-  const confirmar = t.situacao === 'a_confirmar';
+  const { e, eu, p, agora } = useLoja();
+  const cinco = cincoNovas(e, eu, t.grupo, visaoDoGrupo(e, t.grupo, agora));
+  const confirmar = !!cinco;
+  const semNivel = t.situacao === 'sem_nivel';
   const minha = rodadaPronta(p.grupos[t.grupo]);
-  const parou = confirmar && !minha?.revisadoEm && !!lerCurso(p, t.grupo);
+  const parou = cinco === 'fazer' && !!lerCurso(p, t.grupo);
   const acao = useTirarDuvida()(t.grupo);
   return (
     <Bloco>
@@ -241,7 +243,7 @@ function CartaoTema({ t }: { t: TemaMedido }) {
       <T tipo="forte">{t.rotulo}</T>
       <GraficoNiveis medicoes={t.medicoes} agora={agora} nome={t.nome} atual={t.passo} vazio={t.rotulo} />
       {parou ? <T tipo="forte">{FALTA_CONFIRMAR.comecou}</T> : null}
-      {confirmar ? <T>{minha?.revisadoEm ? FALTA_CONFIRMAR.feita : FALTA_CONFIRMAR.minha}</T> : null}
+      {confirmar ? <T>{cinco === 'feita' ? (semNivel ? FALTA_CONFIRMAR.semNivelFeita : FALTA_CONFIRMAR.feita) : semNivel ? FALTA_CONFIRMAR.semNivel : FALTA_CONFIRMAR.minha}</T> : null}
       {t.direcao ? <T tipo="pequeno">{t.direcao === 'primeira' ? PRIMEIRA_MEDICAO : fraseDoCaminho(t.direcao, t.passo!, t.medicoes.at(-2)?.passo)}{t.valeAtualizar ? ` Atualizado ${haDias(diasDesde(t.medicoes.at(-1)!.em, agora))}.` : ''}</T> : null}
       {confirmar && acao ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}
       {t.valeAtualizar && !confirmar && minha && !rodadaAberta(p.grupos[t.grupo]) && tomDosDias(diasDesde(minha.fim!, agora)) ? <Botao texto={`Atualizar ${t.nome}`} onPress={() => nav.navigate('Perguntas', { g: t.grupo })} /> : null}
@@ -385,7 +387,7 @@ function DoCasal() {
         temas={m.temas}
         agora={agora}
         espera={(g) => { const minha = rodadaPronta(p.grupos[g]); return m.temas.find((t) => t.grupo === g)!.situacao === 'a_confirmar' ? (minha?.revisadoEm ? 'falta confirmar, você já reviu' : 'falta confirmar') : minha && !minha.pulada ? 'você já respondeu' : ''; }}
-        acao={(g) => { const s = m.temas.find((t) => t.grupo === g)!.situacao; return s === 'a_confirmar' ? tirarDuvida(g) : s === 'comecar' ? proximoPasso(g) : undefined; }}
+        acao={(g) => { const s = m.temas.find((t) => t.grupo === g)!.situacao; return s === 'a_confirmar' || s === 'sem_nivel' ? tirarDuvida(g) : s === 'comecar' ? proximoPasso(g) : undefined; }}
         quadro={(g) => <CartaoTema t={m.temas.find((t) => t.grupo === g)!} />}
       />
       <Secao t="Combinados" />
