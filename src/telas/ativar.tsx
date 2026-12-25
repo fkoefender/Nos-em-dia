@@ -46,7 +46,6 @@ export function Ativar() {
             <T style={{ flex: 1 }}><T tipo="forte">{nome}: </T>{texto}</T>
           </View>
         ))}
-        <T>{ATIVAR.fora}</T>
         <T>{SOL_NUVEM_LIMITE}</T>
         <T>{ATIVAR.par}</T>
         <Escolha quadrado marcado={aceita} texto={PERMISSAO_MOMENTOS} onPress={() => setAceita(!aceita)} />

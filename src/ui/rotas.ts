@@ -14,7 +14,7 @@ export type Rotas = {
   Conectar: undefined;
   Casa: { aba?: 'inicio' | 'relatorio' | 'historia' | 'voce' } | undefined;
   /** Tudo de sol, nuvem e escritos. `parte`: a que já abre. */
-  SolNuvem: { parte?: ParteDoSol } | undefined;
+  SolNuvem: { parte?: ParteDoSol; /** Vai direto ao calendário do mês, sem o giro. */ calendario?: boolean } | undefined;
   Grupo: { g: number };
   Separada: { g: number; /** Abre já nas 5 perguntas, sem perguntar o jeito. */ direto?: boolean; /** Vai para a conversa com a IA, sem mostrar as 5 perguntas como opção. */ ia?: boolean };
   Trio: { g?: number } | undefined;
@@ -42,6 +42,8 @@ export type Rotas = {
   Cartao: undefined;
   Quem: undefined;
   Dias: undefined;
+  /** O primeiro ano dos recém-casados. */
+  Bodas: undefined;
   Retrospectiva: undefined;
   RelatorioEmTelas: { lado: 'nosso' | 'meu' };
   Olhar: undefined;

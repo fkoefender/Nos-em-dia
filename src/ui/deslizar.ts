@@ -37,7 +37,7 @@ export function useDeslizar(ir: (n: 1 | -1) => void) {
     const roda = (ev: WheelEvent) => {
       if (ev.ctrlKey || Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
       // Quem decide é o começo do gesto: o embalo de um carrossel que chegou ao fim não troca de aba.
-      const novo = ev.timeStamp - ultimo > 150;
+      const novo = ev.timeStamp - ultimo > 250;
       ultimo = ev.timeStamp;
       if (novo) [soma, parado] = [0, temCarrossel(ev.target, el, ev.deltaX)];
       if (parado && temCarrossel(ev.target, el, ev.deltaX)) return;

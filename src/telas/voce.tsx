@@ -21,7 +21,7 @@ import { fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { porNoCalendario, temCalendario } from '../nativo/calendario';
 import { fixarWidget, podeFixar, temWidget } from '../nativo/widget';
-import { Bloco, Botao, Campo, Circulos, Escolha, Nuvem, NuvemDoWidget, Sol, SolDoWidget, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Circulos, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Cadeado } from '../ui/fechado';
 import { DiaEHora, Opcao } from '../ui/lembrar';
 import { EscolhasDeJuntos } from '../ui/avisosJuntos';
@@ -441,7 +441,7 @@ function CartaoWidget({ pergunta }: { pergunta: string }) {
             <>
               <T tipo="forte" style={{ textAlign: 'center' }}>{pergunta}</T>
               <View style={{ flex: 1, flexDirection: 'row', gap: 10 }}>
-                {([['sol', 'Sol', <SolDoWidget key="s" />], ['nuvem', 'Nuvem', <NuvemDoWidget key="n" />]] as const).map(([valor, nome, arte]) => (
+                {([['sol', 'Sol', <Sol key="s" />], ['nuvem', 'Nuvem', <Nuvem key="n" />]] as const).map(([valor, nome, arte]) => (
                   <Toque key={valor} accessibilityRole="button" accessibilityLabel={`${nome} no widget`} onPress={() => tocar(valor)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: cor.branco }}>
                     {arte}
                     <T tipo="pequeno">{nome}</T>

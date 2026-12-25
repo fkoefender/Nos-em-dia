@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { useNavigation } from '@react-navigation/native';
+import { BODAS } from '../content/bodas';
 import { DIAS } from '../content/dias';
 import { suspenso } from '../core/casal';
 import { config } from '../core/config';
 import { comBarras, diasJuntos, lerDia, paraTela, proximasDatas } from '../core/inicioJuntos';
 import { fixarDias, podeFixar } from '../nativo/widget';
-import { Bloco, Botao, Campo, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { cor } from '../ui/tema';
 import { Fora } from './juntos';
 
 /** Dois anéis entrelaçados. São outros, e não os círculos dos níveis, porque o número não fala de como a relação está. */
-function Aneis({ largura }: { largura: number }) {
+export function Aneis({ largura }: { largura: number }) {
   return (
     <Svg width={largura} height={largura * 0.62} viewBox="0 0 100 62">
       <Circle cx={36} cy={31} r={25} fill="none" stroke={cor.tinta} strokeWidth={5} />
@@ -22,6 +24,7 @@ function Aneis({ largura }: { largura: number }) {
 }
 
 export function Dias() {
+  const nav = useNavigation();
   const { e, eu, par, agora, fazer } = useLoja();
   const [texto, setTexto] = useState('');
   const [editando, setEditando] = useState(false);
@@ -100,6 +103,8 @@ export function Dias() {
           {recado ? <T tipo="pequeno">{recado}</T> : null}
         </>
       ) : null}
+
+      <Linha titulo={BODAS.nome} detalhe={BODAS.linha} onPress={() => nav.navigate('Bodas')} />
 
       {dia && !proposta && !escrever ? (
         <View style={{ marginTop: 6 }}>

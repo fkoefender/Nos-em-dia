@@ -4,8 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, ClipPath, Defs, G, Path } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 import type { VisaoGrupo } from '../core/casal';
-import { CORACAO, COR_DO_CORACAO } from '../core/coracoes';
-import { Fogo } from './fogo';
 import { cor, fonte, LARGURA } from './tema';
 import { Toque } from './toque';
 
@@ -183,27 +181,7 @@ export function Circulos({ visao, largura = 220 }: { visao: Pick<VisaoGrupo, 'si
   );
 }
 
-/** Coração em chamas. `vivo` faz o fogo se mexer, só onde ele é a pergunta da tela. */
-export function Sol({ t = 40, vivo }: { t?: number; vivo?: boolean }) {
-  return (
-    <View style={{ width: t, height: t }}>
-      <Fogo t={t} vivo={vivo} />
-      <Svg width={t} height={t} viewBox="0 0 40 40" style={StyleSheet.absoluteFill}>
-        <Path d={CORACAO.inteiro} fill={COR_DO_CORACAO.inteiro} />
-      </Svg>
-    </View>
-  );
-}
-/** Coração partido. */
-export const Nuvem = ({ t = 40 }: { t?: number }) => (
-  <Svg width={t} height={t} viewBox="0 0 40 40">
-    <Path d={CORACAO.esquerda} fill={COR_DO_CORACAO.partido} />
-    <Path d={CORACAO.direita} fill={COR_DO_CORACAO.partido} />
-  </Svg>
-);
-
-/** O widget fica na tela do celular, à vista de qualquer um: ali são o sol e a nuvem comuns. */
-export const SolDoWidget = ({ t = 40 }: { t?: number }) => (
+export const Sol = ({ t = 40 }: { t?: number }) => (
   <Svg width={t} height={t} viewBox="0 0 40 40">
     <Circle cx={20} cy={20} r={8.5} fill={cor.sol} />
     {Array.from({ length: 8 }, (_, i) => {
@@ -212,7 +190,7 @@ export const SolDoWidget = ({ t = 40 }: { t?: number }) => (
     })}
   </Svg>
 );
-export const NuvemDoWidget = ({ t = 40 }: { t?: number }) => (
+export const Nuvem = ({ t = 40 }: { t?: number }) => (
   <Svg width={t} height={t} viewBox="0 0 40 40">
     <Path d="M11 30a7 7 0 0 1-.6-14A10 10 0 0 1 29.6 15 7.5 7.5 0 0 1 29 30z" fill={cor.ceu} />
   </Svg>

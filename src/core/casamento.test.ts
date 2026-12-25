@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { BODAS, CARTOES_DO_ANO, porExtenso } from '../content/bodas';
+import * as A from './acoes';
+import { cartoesAbertos, CARTOES, diasDosCartoes, dizerCasamento, tirarCasamento } from './casamento';
+import { rodar } from './comandos';
+import { conferirLinha } from './linha';
+import { visaoPara } from './visao';
+
+const DIA = 86_400_000;
+const HOJE = new Date(2026, 11, 25, 15).getTime();
+const casal = () => A.casalDeExemplo(HOJE);
+
+describe('o primeiro ano dos recém-casados', () => {
+  it('as datas iguais abrem os cartões, com os meses que já passaram', () => {
+    const e = casal();
+    dizerCasamento(e, 'A', '09-10', HOJE);
+    expect(e.casal.casamento!.data).toBeUndefined();
+    dizerCasamento(e, 'B', '09-10', HOJE);
+    const c = e.casal.casamento!;
+    expect(c).toMatchObject({ data: '09-10', partes: {} });
+    expect(cartoesAbertos(c, HOJE)).toBe(3);
+    expect(diasDosCartoes(c)).toHaveLength(CARTOES);
+    expect(diasDosCartoes(c)[3]).toBe('2027-01-10');
+    expect(cartoesAbertos(c, new Date(2027, 0, 10).getTime())).toBe(4);
+    expect(cartoesAbertos(c, new Date(2027, 8, 10, 9).getTime())).toBe(12);
+  });
+  it('nos meses curtos, o cartão abre no último dia, e o 31 volta depois', () => {
+    const e = casal();
+    for (const q of ['A', 'B'] as const) dizerCasamento(e, q, '10-31', HOJE);
+    expect(diasDosCartoes(e.casal.casamento!).slice(0, 5)).toEqual(['2026-11-30', '2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31']);
+    const f = casal();
+    for (const q of ['A', 'B'] as const) dizerCasamento(f, q, '02-29', HOJE);
+    expect(diasDosCartoes(f.casal.casamento!)).toMatchObject({ 0: '2026-03-29', 11: '2027-02-28' });
+    expect(cartoesAbertos(f.casal.casamento!, HOJE)).toBe(9);
+  });
+  it('quando não bate, as duas somem e ninguém vê a do outro', () => {
+    const e = casal();
+    dizerCasamento(e, 'A', '09-10', HOJE);
+    expect(JSON.stringify(visaoPara(e, 'B', HOJE).casal.casamento)).not.toContain('09-10');
+    expect(visaoPara(e, 'B', HOJE).casal.casamento!.partes).toEqual({ A: 'guardada' });
+    expect(visaoPara(e, 'B', HOJE).casal.casamento!.vezes).toBeUndefined();
+    expect(visaoPara(e, 'A', HOJE).casal.casamento!.partes).toEqual({ A: '09-10' });
+    dizerCasamento(e, 'B', '09-11', HOJE);
+    expect(e.casal.casamento).toMatchObject({ partes: {}, naoBateu: true });
+  });
+  it('são três tentativas por dia para cada um, mesmo apagando', () => {
+    const e = casal();
+    for (const d of ['01-01', '01-02', '01-03', '01-04'] as const) { dizerCasamento(e, 'A', d, HOJE); if (d === '01-02') tirarCasamento(e); }
+    expect(e.casal.casamento!.partes.A).toBe('01-03');
+    dizerCasamento(e, 'A', '01-04', HOJE + DIA);
+    expect(e.casal.casamento!.partes.A).toBe('01-04');
+  });
+  it('a data sai para os dois, sozinha ou apagada, e com o vínculo', () => {
+    const novo = () => { const e = casal(); for (const q of ['A', 'B'] as const) dizerCasamento(e, q, '09-10', HOJE); return e; };
+    const e = novo();
+    A.limparVencidos(e, new Date(2027, 9, 9).getTime());
+    expect(e.casal.casamento).toBeDefined();
+    A.limparVencidos(e, new Date(2027, 9, 11).getTime());
+    expect(e.casal.casamento).toBeUndefined();
+    const f = novo();
+    tirarCasamento(f);
+    expect(JSON.stringify(f.casal)).not.toContain('09-10');
+    const g = novo();
+    A.desfazerVinculo(g);
+    expect(g.casal.casamento).toBeUndefined();
+    const h = casal();
+    dizerCasamento(h, 'A', '09-10', HOJE);
+    A.limparVencidos(h, HOJE + 31 * DIA);
+    expect(h.casal.casamento).toBeUndefined();
+  });
+  it('com o resultado fora do ar, some para os dois, e um dia inválido é recusado', () => {
+    const e = casal();
+    for (const x of ['02-30', '13-01', '00-10', '2020-01-01', 5]) expect(() => rodar(e, 'A', 'dizerCasamento', { dia: x }, HOJE)).toThrow();
+    for (const q of ['A', 'B'] as const) rodar(e, q, 'dizerCasamento', { dia: '09-10' }, HOJE);
+    rodar(e, 'A', 'pausar', { valor: true }, HOJE);
+    for (const q of ['A', 'B'] as const) expect(visaoPara(e, q, HOJE).casal.casamento).toBeUndefined();
+  });
+  it('os textos não cruzam a linha, não prometem prêmio e não falam em rastrear', () => {
+    const t = JSON.stringify([BODAS, CARTOES_DO_ANO, ...Array.from({ length: 13 }, (_, n) => [BODAS.abertos(n), BODAS.novo(n), BODAS.cartao(n, 'x')]), BODAS.espera('Teo'), BODAS.faltaComo('Teo'), BODAS.bateuEm(porExtenso('09-01'))]);
+    expect(conferirLinha(t)).toEqual({ ok: true });
+    expect(t).not.toMatch(/prêmio|promoç|sorte|rastre|anônim|agradeç|desculp/i);
+    expect(CARTOES_DO_ANO).toHaveLength(CARTOES);
+    expect(porExtenso('09-01')).toBe('1º de setembro');
+  });
+});

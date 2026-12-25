@@ -27,6 +27,7 @@ import { BarraQueAbre } from '../ui/barraQueAbre';
 import { Calendario, Seta } from '../ui/calendario';
 import { Cadeado } from '../ui/fechado';
 import { BARRA, Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
+import { useLevar } from '../ui/levar';
 import { useLoja } from '../ui/loja';
 import { UmTempo } from './juntos';
 import { ConviteRetrospectiva } from './retrospectiva';
@@ -355,9 +356,10 @@ export function Historia() {
   const mudancas = antesEHoje(p);
   // Com a história do casal aberta, as frases ficam lá, com o botão de apagar.
   const frases = fora ? e.casal.frases.filter((f) => f.de === eu) : [];
+  const { rolagem, topo, alvo, ir } = useLevar();
   return (
-    <Tela>
-      <DoisLados titulo="História" frase={LADOS.historia[lado]} lados={[['minha', 'Só meu'], ['nossa', 'Do casal']]} lado={lado} mudar={setLado} />
+    <Tela rolagem={rolagem}>
+      <View ref={topo} collapsable={false}><DoisLados titulo="História" frase={LADOS.historia[lado]} lados={[['minha', 'Só meu'], ['nossa', 'Do casal']]} lado={lado} mudar={setLado} /></View>
       {lado === 'minha' ? (
         <>
           <Lembranca />
@@ -385,9 +387,10 @@ export function Historia() {
         <>
           {/* A posição de agora fica no Relatório. Aqui fica o caminho desde o começo, para as duas abas não repetirem o mesmo painel. */}
           <T tipo="sub">O caminho de cada tema</T>
+          {medicao ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0, marginTop: -10 }} texto={CALENDARIO_DOS_TEMAS.ver} onPress={ir} /> : null}
           {medicao ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
           <Caminhos medicao={medicao} />
-          {medicao ? <CalendarioDosTemas temas={medicao.temas} /> : null}
+          {medicao ? <View ref={alvo} collapsable={false} style={{ gap: 16 }}><CalendarioDosTemas temas={medicao.temas} /></View> : null}
           <OQueCombinam />
           <ConviteRetrospectiva />
           {medicao ? <MudouNaHistoria m={medicao} /> : null}

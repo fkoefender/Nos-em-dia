@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { View } from 'react-native';
 import { useIsFocused, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
@@ -10,6 +10,7 @@ import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { DIA } from '../core/seguranca';
 import { Bloco, Botao, Campo, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Calendario, Seta } from '../ui/calendario';
+import { useLevar } from '../ui/levar';
 import { useLoja } from '../ui/loja';
 import { Entra, useMovimento } from '../ui/prazer';
 import { QuandoAparecem } from '../ui/quando';
@@ -53,13 +54,20 @@ const PASSO_DO_GIRO = 2000;
 export function SolNuvem() {
   const nav = useNavigation();
   const { p } = useLoja();
-  const pedida = useRoute<RouteProp<Rotas, 'SolNuvem'>>().params?.parte;
+  const { parte: pedida, calendario } = useRoute<RouteProp<Rotas, 'SolNuvem'>>().params ?? {};
+  const { rolagem, topo, alvo, ir } = useLevar();
+  useEffect(() => {
+    if (!calendario) return;
+    // A página termina de entrar antes de descer.
+    const t = setTimeout(ir, 450);
+    return () => clearTimeout(t);
+  }, [calendario]);
   const mover = useMovimento();
   const naFrente = useIsFocused();
   const aceitou = p.permissoes.momentos;
   const inicial = pedida ?? (aceitou ? 'semana' : undefined);
   const [aberta, setAberta] = useState<ParteDoSol | undefined>(inicial);
-  const [giro, setGiro] = useState(aceitou && pedida !== 'escritos' ? 0 : PARTES.length);
+  const [giro, setGiro] = useState(aceitou && pedida !== 'escritos' && !calendario ? 0 : PARTES.length);
   const girando = mover && giro < PARTES.length;
   const parou = useRef(0);
   useEffect(() => {
@@ -90,8 +98,8 @@ export function SolNuvem() {
     );
   };
   return (
-    <Tela voltar ajuda titulo={SOL_E_NUVEM.titulo}>
-      <View onStartShouldSetResponderCapture={() => { parar(); return false; }} style={{ gap: 14 }}>
+    <Tela voltar ajuda titulo={SOL_E_NUVEM.titulo} rolagem={rolagem}>
+      <View ref={topo} onStartShouldSetResponderCapture={() => { parar(); return false; }} style={{ gap: 14 }}>
         <Bloco fundo={cor.ceuClaro}>
           <T>{aceitou ? SOL_E_NUVEM.sobre : SOL_E_NUVEM.soEscritos}</T>
           {[partes.slice(0, 2), partes.slice(2)].map((l) => (l.length ? <View key={l[0]} style={{ flexDirection: 'row', gap: 10 }}>{l.map(cartao)}</View> : null))}
@@ -104,7 +112,7 @@ export function SolNuvem() {
         </Bloco>
         {destaque ? (
           <Entra key={destaque} style={{ gap: 14 }}>
-            {destaque === 'escritos' ? (girando ? <T>{SOL_E_NUVEM.guardados(p.guardados.length)}</T> : <Escritos />) : !aceitou ? null : destaque === 'semana' ? <Semana /> : destaque === 'horarios' ? <QuandoAparecem /> : <QuadroDoAno />}
+            {destaque === 'escritos' ? (girando ? <T>{SOL_E_NUVEM.guardados(p.guardados.length)}</T> : <Escritos />) : !aceitou ? null : destaque === 'semana' ? <Semana alvo={alvo} /> : destaque === 'horarios' ? <QuandoAparecem /> : <QuadroDoAno />}
             {destaque === 'semana' || destaque === 'horarios' ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={SOL_E_NUVEM.ajustar} onPress={() => nav.navigate('Momentos')} /> : null}
           </Entra>
         ) : null}
@@ -113,7 +121,7 @@ export function SolNuvem() {
   );
 }
 
-function Semana() {
+function Semana({ alvo }: { /** Onde o calendário do mês começa. */ alvo: RefObject<ComponentRef<typeof View> | null> }) {
   const { p, agora } = useLoja();
   // O sentido só aparece se a pessoa pedir: alguém pode estar olhando a tela.
   const [sentido, setSentido] = useState(false);
@@ -150,7 +158,7 @@ function Semana() {
       <T tipo="pequeno">{SOL_E_NUVEM.legenda}</T>
       <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={sentido ? 'Esconder' : 'O que querem dizer o sol e a nuvem?'} onPress={() => setSentido(!sentido)} />
       {sentido ? <T>Sol: {ATIVAR.sol} Nuvem: {ATIVAR.nuvem}</T> : null}
-      <T tipo="sub">{SOL_E_NUVEM.calendario}</T>
+      <View ref={alvo} collapsable={false}><T tipo="sub">{SOL_E_NUVEM.calendario}</T></View>
       <T tipo="pequeno">{SOL_E_NUVEM.comoLer}</T>
       <MeuCalendario />
     </>

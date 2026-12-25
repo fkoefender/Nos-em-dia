@@ -1,3 +1,4 @@
+import { limparCasamento } from './casamento';
 import { ladoDe } from './retomada';
 import { config } from './config';
 import { embaralhar, semente, sorteador } from './acaso';
@@ -765,6 +766,7 @@ export function limparVencidos(e: Estado, agora: number) {
     if (p.rascunhos) for (const k of Object.keys(p.rascunhos)) if (agora - p.rascunhos[k].em > config.retencao.rascunhoDias * DIA) delete p.rascunhos[k];
   }
   limparJuntos(e, agora);
+  limparCasamento(e, agora);
   // Combinado aceito faz parte da história do casal; o resto sai depois do prazo.
   e.casal.pedidos = e.casal.pedidos.filter((x) => (x.tipo === 'tarefa' && x.situacao === 'aceito') || agora - (x.quando ?? x.em) <= config.retencao.lembreteDias * DIA);
   const recente = (c: { em: number }) => agora - c.em <= 62 * DIA; // o suficiente para o mês do plano

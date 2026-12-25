@@ -1,3 +1,4 @@
+import { BODAS, porExtenso } from '../content/bodas';
 import { DIAS } from '../content/dias';
 import { grupo, RETOMADA, TEMAS } from '../content/grupos';
 import { ITENS, LISTA } from '../content/itens';
@@ -61,6 +62,8 @@ export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo =
         return [{ nome: g.nome, nivel: v.rotulo, passo: v.passo, de: caminho.findLast((m) => m.passo !== v.passo)?.passo, data: v.em ? data(v.em) : undefined, parece: minha && PARECE[minha.valor] }];
       }) }]);
       if (e.casal.inicioJuntos) secao(DIAS.nome, [cartoes([{ texto: DIAS.desde(paraTela(e.casal.inicioJuntos)), tom: 'sol' }])]);
+      const uniao = e.casal.casamento?.data ?? e.casal.casamento?.partes[q];
+      if (uniao && uniao !== 'guardada') secao(BODAS.nome, [cartoes([{ texto: BODAS.guardada(porExtenso(uniao)), tom: 'sol' }])]);
       const feitos = nosDias(e.casal.pedidos.filter((x) => x.tipo === 'tarefa' && x.situacao === 'aceito'));
       combinados = feitos.length;
       secao('Combinados', [cartoes(feitos.map((x) => ({ alto: data(x.em), texto: x.texto, tom: 'ceu' })))]);

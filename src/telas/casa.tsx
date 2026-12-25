@@ -35,6 +35,7 @@ import { CartaoAnual } from './planos';
 import { AvisosDoPlano } from './pagar';
 import { CartaoUso } from './vinculo';
 import { AvisoDeCombinado, CartaoPedido, pedidosParaMim } from './combinados';
+import { AvisoDasBodas } from './bodas';
 import { UmTempo } from './juntos';
 import { Historia } from './historia';
 import { Relatorio } from './relatorio';
@@ -130,7 +131,7 @@ function CartaoMomento() {
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {([['sol', 'Sol'], ['nuvem', 'Nuvem']] as const).map(([v, nome]) => (
           <Toque key={v} accessibilityRole="button" accessibilityLabel={nome} onPress={() => marcar(v)} style={({ pressed }) => ({ flex: 1, borderRadius: 16, padding: 14, alignItems: 'center', gap: 4, backgroundColor: v === 'sol' ? cor.solClaro : cor.ceuClaro, opacity: pressed ? 0.7 : 1 })}>
-            {v === 'sol' ? <Sol t={52} vivo /> : <Nuvem t={52} />}
+            {v === 'sol' ? <Sol /> : <Nuvem />}
             <T tipo="forte">{nome}</T>
           </Toque>
         ))}
@@ -273,6 +274,7 @@ function Inicio() {
       ) : null}
 
       <AvisoDeCombinado />
+      <AvisoDasBodas />
       {pedidos.map((x) => (
         <CartaoPedido key={x.id} id={x.id} />
       ))}

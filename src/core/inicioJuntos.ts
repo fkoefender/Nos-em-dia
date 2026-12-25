@@ -44,6 +44,13 @@ function aniversario(dia: Dia, anos: number): number {
   return Date.UTC(a + anos, m - 1, Math.min(d, ultimo)) / UM_DIA;
 }
 
+/** O mesmo dia, `n` meses depois. `d` é o dia que vale: o 31 vira o último dia dos meses mais curtos e volta a ser 31. */
+export function somarMeses(dia: Dia, n: number, d = Number(dia.slice(8))): Dia {
+  const m = Number(dia.slice(0, 4)) * 12 + Number(dia.slice(5, 7)) - 1 + n;
+  const [ano, mes] = [Math.floor(m / 12), m % 12];
+  return doNumero(Date.UTC(ano, mes, Math.min(d, new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate())) / UM_DIA);
+}
+
 export type DataEspecial = { tipo: 'anos' | 'dias'; n: number; dia: Dia; faltam: number };
 /** O próximo aniversário e a próxima conta redonda, na ordem em que chegam. No próprio dia, `faltam` é zero. */
 export function proximasDatas(dia: Dia, agora: number): DataEspecial[] {

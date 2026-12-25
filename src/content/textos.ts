@@ -430,7 +430,6 @@ export const ATIVAR = {
   sol: 'estou me sentindo amado(a) na relação.',
   nuvem: 'não estou me sentindo amado(a) na relação.',
   par: 'Seu par não vê essas respostas, e elas não mudam o nível do casal.',
-  fora: 'Os corações só aparecem dentro do app. No widget e na notificação ficam um sol e uma nuvem comuns, para ninguém em volta entender.',
 };
 
 /** A caixa que aparece logo depois do cadastro. */
@@ -535,6 +534,7 @@ export const TRIO_AVISO = {
 
 export const CALENDARIO_DOS_TEMAS = {
   titulo: 'Calendário dos temas',
+  ver: 'Ver o calendário dos temas',
   sobre: 'Cada dia mostra como os temas estavam. O percentual é a parte deles em Alinhados.',
   contorno: 'Contorno escuro: um tema ganhou retrato nesse dia. Toque para ver qual.',
   resumo: (alinhados: number, total: number) => `${alinhados} de ${total} ${total === 1 ? 'tema' : 'temas'} em Alinhados`,
@@ -558,7 +558,7 @@ export const SOL_E_NUVEM = {
   guardados: (n: number) => (n ? `Você guardou ${n} ${n === 1 ? 'escrito' : 'escritos'}. Toque em “Meus escritos” para ler.` : 'Um lugar para escrever só para você. Toque em “Meus escritos” para começar.'),
   soEscritos: 'Só você vê.',
   partes: {
-    semana: ['Minha semana', 'Cada marca, dia a dia'],
+    semana: ['Minha semana', 'Cada dia e o calendário do mês'],
     horarios: ['Horários e dias', 'Quando cada um aparece'],
     ano: ['Meu ano', 'Um quadradinho por dia'],
     escritos: ['Meus escritos', 'O que você guardou'],
@@ -569,6 +569,7 @@ export const SOL_E_NUVEM = {
   perguntaDe: (quando: string) => `Sua pergunta de ${quando}. Só você vê a resposta.`,
   legenda: 'Ponto: Perguntas desativadas. Círculo vazio: sem resposta ou pulou (não conta como nuvem).',
   calendario: 'Seu calendário',
+  verCalendario: 'Ver calendário',
   /** O percentual de cada dia é o do desenho que aparece nele. */
   comoLer: 'Cada dia mostra o que você marcou mais e a parte dele no dia. Toque para ver as marcas.',
   semHora: 'As horas deste dia já foram apagadas. Ficou só o resultado.',

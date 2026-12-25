@@ -1,3 +1,4 @@
+import type { Casamento } from './casamento';
 import type { Dia } from './inicioJuntos';
 import type { MomentoRevisto } from './olhar';
 
@@ -241,6 +242,8 @@ export type Casal = {
   /** O dia em que os dois começaram, como AAAA-MM-DD. Só existe com o sim dos dois. */
   inicioJuntos?: Dia;
   inicioProposto?: { dia: Dia; de: Quem; em: number };
+  /** O primeiro ano dos recém-casados. Só dia e mês. */
+  casamento?: Casamento;
   /** Cada um paga a sua parte. `pagou` do par só chega depois que o plano abre. `ate`: uma parte parou, e o plano termina para os dois. */
   dividido?: { plano: PlanoId; ciclo: Ciclo; em: number; pagou: Partial<Record<Quem, number>>; abriu?: number; ate?: number };
   /** Assinatura de presente. `voltou`: não foi ativada, sem dizer por quê. */
