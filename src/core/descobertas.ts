@@ -114,3 +114,12 @@ export function abrirSurpresa(p: Pessoa, g: number, em: number, acaso = Math.ran
   const lista = novas.length ? novas : todas.filter((i) => i !== p.surpresas?.[g]?.i);
   (p.surpresas ??= {})[g] = { em, i: lista[Math.min(lista.length - 1, Math.floor(acaso * lista.length))] };
 }
+
+/** A última vez dos dois foi abaixo da anterior. Rever respostas não conta, e um tema Alinhado continua com a recompensa. */
+export const desceu = (l: Medida[]) => l.at(-1)?.rumo === -1 && l.at(-1)!.nivel !== 'alinhados';
+
+/** Abre uma ideia ou passa para a outra. A primeira é a mesma para os dois. */
+export function abrirPassinho(p: Pessoa, g: number, em: number) {
+  const x = p.passinhos?.[g];
+  (p.passinhos ??= {})[g] = { em, i: x?.em === em ? 1 - x.i : sorteador(semente(`${g}|${em}`))() < 0.5 ? 0 : 1 };
+}

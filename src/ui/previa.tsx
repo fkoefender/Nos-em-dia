@@ -4,9 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommonActions, type NavigationContainerRefWithCurrent } from '@react-navigation/native';
 import { GRUPOS } from '../content/grupos';
 import * as A from '../core/acoes';
-import { recalcular, rodadaPronta } from '../core/casal';
+import { recalcular, rodadaPronta, visaoDoGrupo } from '../core/casal';
 import { pontos, sentirPraticar } from '../core/niveis';
-import { marcarVisto } from '../core/descobertas';
+import { abrirRetrato, marcarVisto, temSurpresa } from '../core/descobertas';
 import { proximaPergunta } from '../core/momentos';
 import { juntosDeExemplo } from '../core/exemplo';
 import { DIA } from '../core/seguranca';
@@ -124,6 +124,26 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
     setAberto(false);
     ir('Casa');
   };
+  /** Sete dias depois, um tema que estava bem desce, para ver o número do nível e a ideia leve. */
+  const descer = () => {
+    const pronto = (id: number) => (['A', 'B'] as Quem[]).every((q) => rodadaPronta(e.pessoas[q].grupos[id])) && ['alinhados', 'alinhando'].includes(visaoDoGrupo(e, id, agora).passo ?? '');
+    const g = [11, ...GRUPOS.filter((x) => !x.opcional).map((x) => x.id)].find(pronto);
+    if (!g) return;
+    agir((x) => {
+      x.relogio += 7 * DIA;
+      let em = Date.now() + x.relogio;
+      // Na prévia, o sorteio sempre sai para os dois.
+      while (!temSurpresa('A', g, em) || !temSurpresa('B', g, em)) em--;
+      const ativo = x.casal.ativo;
+      x.casal.ativo = false;
+      for (const q of ['A', 'B'] as Quem[]) A.preencherExemplo(x, q, g, 'desalinhando', em);
+      x.casal.ativo = ativo;
+      recalcular(x, g, em);
+      for (const q of ['A', 'B'] as Quem[]) abrirRetrato(x.pessoas[q], g, em);
+    });
+    setAberto(false);
+    nav.dispatch(CommonActions.reset({ index: 1, routes: [{ name: 'Casa' }, { name: 'Grupo', params: { g } }] }));
+  };
   const preencher = (perfil: A.Perfil) => {
     agir((x, em) => {
       for (const q of ['A', 'B'] as Quem[]) {
@@ -167,6 +187,7 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
               ))}
             </View>
             <Botao jeito="contorno" texto="7 dias depois, responder de novo aos temas prontos" onPress={responderDeNovo} />
+            <Botao jeito="contorno" texto="7 dias depois, ver um tema que desceu" onPress={descer} />
             <T tipo="forte">Passar o tempo:</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {[['20 minutos', 20 / 1440], ['7 dias', 7], ['31 dias', 31]].map(([t, d]) => (

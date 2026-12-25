@@ -190,6 +190,36 @@ export const PARECE = {
 } as const;
 
 /** Tema Alinhado: comemora e dá uma surpresa. É brincadeira para os dois: nunca toque, intimidade, dinheiro, tarefa de um para o outro nem conselho. */
+/**
+ * Quando um tema desce: ideias leves para os dois, no mesmo tom da surpresa. Nenhuma pede toque, intimidade, senha,
+ * conta de banco ou afastamento de alguém, nenhuma promete melhora, e nenhuma é tarefa de um para o outro.
+ */
+export const PASSINHO = {
+  titulo: 'Um passinho para perto',
+  texto: 'Este tema desceu desde a última vez, e isso acontece. Aqui tem uma ideia leve, para os dois.',
+  abrir: 'Abrir uma ideia',
+  outra: 'Ver outra ideia',
+  vale: 'Para vocês dois',
+  nota: 'É só uma ideia. Vocês decidem se combina com vocês.',
+  ideias: {
+    1: ['Vale contar qual foi o melhor minuto da semana de vocês', 'Vale repetir um programa do começo de vocês'],
+    2: ['Vale um café sem celular na mesa', 'Vale cada um contar a melhor parte do dia, e o outro ouvir até o fim'],
+    3: ['Vale inventar juntos uma palavra engraçada que peça pausa', 'Vale uma volta no quarteirão falando só de coisa boa'],
+    4: ['Vale lembrar uma vez em que vocês fizeram as pazes rindo', 'Vale cada um escrever um bilhete que comece com “gostei quando”'],
+    5: ['Vale marcar um café com hora certa, e os dois aparecerem', 'Vale cada um contar uma mania boba que o outro nunca notou'],
+    6: ['Vale fazer juntos uma tarefa chata, com uma música boa', 'Vale cada um dizer em que hora do dia mais gosta de companhia'],
+    7: ['Vale uma hora livre para cada um, sem precisar contar nada', 'Vale cada um escolher o filme uma vez'],
+    8: ['Vale cada um dizer uma coisa que admira no outro, sem motivo nenhum', 'Vale um bilhete escondido onde o outro vai achar'],
+    9: ['Vale ouvir juntos a música que lembra vocês dois', 'Vale contar qual momento da semana deixou vocês mais perto'],
+    10: ['Vale arrumar a casa por dez minutos com música alta', 'Vale trocar de tarefa por um dia, só para ver como é'],
+    11: ['Vale um passeio que não custe nada', 'Vale sonhar em voz alta com uma viagem, sem fazer contas'],
+    12: ['Vale ver fotos antigas das duas famílias', 'Vale inventar uma receita que seja só de vocês'],
+    13: ['Vale uma noite de jogo, do baralho ao stop', 'Vale um lanche fora de casa, sem pressa de voltar'],
+    14: ['Vale cada um mostrar uma coisa de que gosta muito', 'Vale cada um falar de um projeto seu, e o outro só ouvir'],
+    15: ['Vale desenhar no papel a casa dos sonhos de vocês', 'Vale escolher uma coisa para fazer juntos no mês que vem'],
+  } as Record<number, readonly [string, string]>,
+};
+
 export const RECOMPENSA = {
   mantem: 'Vocês mantêm este tema alinhado!',
   chegou: 'Vocês chegaram a Alinhados!',

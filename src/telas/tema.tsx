@@ -18,6 +18,8 @@ import { abrirRetrato, retratoFechado, semFesta } from '../core/descobertas';
 import { Exemplo } from '../ui/exemplo';
 import { OpcoesDeLembrar, SEM_LEMBRAR, useGuardarLembrar } from '../ui/lembrar';
 import { SEM_REDE, useLoja } from '../ui/loja';
+import { Passinho } from '../ui/passinho';
+import { PorQue } from '../ui/porque';
 import { Recompensa } from '../ui/recompensa';
 import { useRascunho } from '../ui/rascunho';
 import type { Rotas } from '../ui/rotas';
@@ -98,6 +100,7 @@ export function Tema() {
         <T tipo="grande" style={{ textAlign: 'center' }}>{rotuloPara(e, eu, g, v)}</T>
         <T style={{ textAlign: 'center' }}>{explica}</T>
         {v.nivel ? <View style={{ alignSelf: 'stretch', backgroundColor: cor.branco, borderRadius: 16, padding: 12 }}><GraficoNiveis medicoes={medidasDe(e, g)} agora={agora} nome={G.nome} atual={v.passo} /></View> : null}
+        <PorQue key={`porque${v.em}`} g={g} v={v} />
         {v.podeMudar ? <T tipo="forte">Ainda pode mudar</T> : null}
         {v.nivel === 'alinhados' && temConversa && v.palpavel ? <T tipo="forte">Revisto pelos dois</T> : null}
         {v.em ? <T tipo="pequeno" style={{ textAlign: 'center' }}>{prazo?.medido ? `${prazo.texto}.${prazo.tom ? ` ${PRAZO.vale}` : ''}` : `${prazo ? `${prazo.texto}. ` : ''}Último retrato em ${dataCurta(v.em)}`}</T> : null}
@@ -109,7 +112,7 @@ export function Tema() {
         ) : null}
       </View>
 
-      {alinhado ? <Recompensa key={v.em} g={g} em={v.em!} /> : null}
+      {alinhado ? <Recompensa key={v.em} g={g} em={v.em!} /> : v.situacao === 'nivel' ? <Passinho g={g} em={v.em!} /> : null}
       {atualizar ? <Botao jeito="contorno" texto="Atualizar este tema" leitura={`Atualizar este tema: ${G.nome}, 10 perguntas`} onPress={() => nav.navigate('Perguntas', { g })} /> : null}
       {v.situacao === 'nivel' ? <Parece g={g} em={v.em!} /> : null}
       {p.visoes?.[g] ? (

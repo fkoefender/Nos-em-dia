@@ -88,6 +88,19 @@ export const SIGNIFICADO = {
   desalinhados: 'Pelo menos uma pessoa se sente longe, ou os dois vivem relações diferentes.',
 };
 
+/** Os números que explicam o nível. São as faixas da regra, e nunca o número de alguém. */
+export const PORQUE = {
+  titulo: (nivel: string) => `Por que ${nivel}?`,
+  perto: { todos: 'é o quanto cada um de vocês está perto', alguem: 'é o quanto pelo menos uma pessoa está perto', pontas: ['Longe', 'Perto'] },
+  diferenca: { texto: 'é a diferença entre as respostas dos dois', pontas: ['Iguais', 'Opostas'] },
+  liga: { e: 'e', ou: 'ou' },
+  falta: (perto: number, diferenca: number, queda?: number) => `Para Alinhados: ${perto}% ou mais, cada um, com até ${diferenca}% de diferença${queda ? `, sem cair ${queda} pontos ou mais de uma vez para a outra` : ''}.`,
+  subiu: 'O nome é Alinhando porque o tema subiu desde a última vez.',
+  desceu: 'O nome é Desalinhando porque o tema desceu desde a última vez.',
+  cercaDe: 'Aqui os números valem por perto, porque as suas 5 respostas de marcar também entraram.',
+  privado: 'O app mostra a faixa, e não o número de cada um, para ninguém descobrir as respostas do outro.',
+};
+
 /**
  * Aparece embaixo das perguntas nas primeiras semanas. A pergunta é inventada, e não uma das 150:
  * dizer embaixo de uma pergunta de verdade qual cena conta como longe influenciaria a resposta.
