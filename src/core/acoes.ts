@@ -6,7 +6,7 @@ import { DIA, emRisco, enxugarChecagens, lerSinais, temRisco } from './seguranca
 import { inicioDaSemana, inicioDoDia, planejarDia, rotinaPadrao, seguidasSemResposta } from './momentos';
 import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso } from './toques';
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
-import { apagarRitmo, esquecerRitmo, ladoDoMeio, pontos } from './niveis';
+import { apagarRitmo, esquecerRitmo, ladoDoMeio, lerRitmo, pontos } from './niveis';
 import { guardarRelatorio, planoGratis } from './plano';
 import { limparJuntos, retirarParte } from './juntos';
 import { resumirDias } from './ano';
@@ -15,7 +15,7 @@ import { roteiro } from './trio';
 import { comecarConversa, encerrarConversa } from './conversas';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
 import { VERSAO_ACEITE } from '../content/textos';
-import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Rodada, RespostaAviso, ToqueDoWidget, Gesto, Lembrar, Lembrete } from './tipos';
+import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Ritmo, Rodada, RespostaAviso, ToqueDoWidget, Gesto, Lembrar, Lembrete } from './tipos';
 import { outra } from './tipos';
 
 export const novaOp = () => `${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}`.padEnd(8, '0');
@@ -164,7 +164,7 @@ export function corrigirResposta(e: Estado, q: Quem, g: number, id: number, cena
   recalcular(e, g, agora);
 }
 
-export function concluirRevisao(e: Estado, q: Quem, g: number, cenas: Record<number, Cena>, agora: number, deMarcar = false) {
+export function concluirRevisao(e: Estado, q: Quem, g: number, cenas: Record<number, Cena>, agora: number, deMarcar = false, ritmo: Ritmo[] = []) {
   const r = rodadaPronta(e.pessoas[q].grupos[g]);
   if (!r) return;
   const ids = Object.keys(cenas).map(Number);
@@ -174,6 +174,8 @@ export function concluirRevisao(e: Estado, q: Quem, g: number, cenas: Record<num
   Object.assign(r.revistas, cenas);
   r.lado = ladoDe(cenas) ?? r.lado;
   r.revisadoEm = agora;
+  // Só a contagem de sinais fica. Com menos de três respostas, ela não diz nada.
+  r.ritmoNovas = ritmo.length >= 3 ? lerRitmo(ritmo) : undefined;
   e.pessoas[q].grupos[g].versao++;
   registrarUso(e, q, 'conversa', 'perguntas_revistas', agora);
   recalcular(e, g, agora);

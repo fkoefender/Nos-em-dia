@@ -360,7 +360,7 @@ export const CONVERSA = {
   previaEscolha: `Na prévia, o ${NOME_IA} ainda não está ligado: no lugar dele, aparecem sempre as mesmas perguntas.`,
   marcar: {
     porque: 'Escolhemos estas perguntas pelas suas respostas que ficaram em branco, no meio ou que contrariam as outras. O app não usa as do seu par para isso, e ele ou ela não vê o que você marcar.',
-    impar: 'São 5 para sempre haver um lado com mais respostas. O que você marcar aqui entra na conta junto com a resposta anterior, se houver.',
+    impar: 'São 5 para sempre haver um lado com mais respostas. O que você marcar aqui também entra na conta.',
     perto: (n: number, de: number) => `${n} de ${de} respostas puxaram para perto.`,
     longe: (n: number, de: number) => `${n} de ${de} respostas puxaram para longe.`,
   },

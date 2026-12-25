@@ -124,14 +124,41 @@ describe('o nível destrava', () => {
     cincoDe(e, 'B', 3, T0 + 2);
     expect(visaoDoGrupo(e, 1, T0)).toMatchObject({ situacao: 'nivel', nivel: 'alinhados' });
   });
-  it('em "Sem nível" por respostas ao acaso, as 5 novas dos dois também trazem o nível', () => {
-    const par = GRUPOS[0].par;
-    const e = semNivel(Array.from({ length: 10 }, (_, i) => (i + 1 === par[0] ? 0 : 3)), { posicao: 0, ms: 300 });
+  it('em "Sem nível", "Prefiro não responder" fica por último', () => {
+    const r = rodada([3, 3, 3, 3, 3, null, null, 1, 3, 3]);
+    r.respostas[6].tipo = 'prefiro_nao';
+    const fila = perguntasDaTrava(1, r, true);
+    expect(fila[0]).toBe(7);
+    expect(fila.at(-1)).toBe(6);
+    expect(perguntasDaTrava(1, r)).not.toContain(6);
+  });
+  const novas = (e: Estado, q: Quem, ms: number, em: number, cena = 3) => {
+    const fila = perguntasDaTrava(1, rodadaPronta(e.pessoas[q].grupos[1])!, true).slice(0, 5);
+    A.concluirRevisao(e, q, 1, Object.fromEntries(fila.map((id) => [id, cena as Cena])), em, true, fila.map((_, i) => ({ ms, posicao: i % 4 })));
+  };
+  const acaso = () => semNivel(Array.from({ length: 10 }, (_, i) => (i + 1 === GRUPOS[0].par[0] ? 0 : 3)), { posicao: 0, ms: 300 });
+  it('respostas ao acaso: as 5 novas dos dois, com calma, trazem o nível e trocam as antigas', () => {
+    const e = acaso();
     expect(visaoDoGrupo(e, 1, T0).situacao).toBe('sem_nivel');
-    cincoDe(e, 'A', 3, T0 + 1);
+    novas(e, 'A', 9000, T0 + 1, 1);
     expect(visaoDoGrupo(e, 1, T0).situacao).toBe('sem_nivel');
-    cincoDe(e, 'B', 3, T0 + 2);
+    novas(e, 'B', 9000, T0 + 2, 1);
     expect(visaoDoGrupo(e, 1, T0).situacao).toBe('nivel');
+    const r = rodadaPronta(e.pessoas.A.grupos[1])!;
+    for (const id of r.marcadas!) expect(juntas(r)[id]).toEqual([1]);
+  });
+  it('respostas ao acaso de novo: segue sem nível, oferece outras 5 e só guarda a contagem de sinais', () => {
+    const e = acaso();
+    novas(e, 'A', 300, T0 + 1);
+    novas(e, 'B', 9000, T0 + 2);
+    const v = visaoDoGrupo(e, 1, T0 + 2);
+    expect(v.situacao).toBe('sem_nivel');
+    expect([cincoNovas(e, 'A', 1, v), cincoNovas(e, 'B', 1, v)]).toEqual(['fazer', 'fazer']);
+    expect(rodadaPronta(e.pessoas.A.grupos[1])!.ritmoNovas).toBe(1);
+    expect(JSON.stringify(minhasParaEnviar(e.pessoas.A))).not.toMatch(/"ms"|"posicao"/);
+    novas(e, 'A', 9000, T0 + 3);
+    novas(e, 'B', 9000, T0 + 4);
+    expect(visaoDoGrupo(e, 1, T0 + 4).situacao).toBe('nivel');
   });
   it('rever respostas move a bolinha na mesma medição; só os dois refazendo o tema dá direção', () => {
     const e = casal();

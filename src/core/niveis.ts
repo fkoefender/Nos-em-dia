@@ -1,7 +1,7 @@
 import { config } from './config';
 import { semente, sorteador } from './acaso';
-import type { Cena, Nivel, Resposta, Rodada } from './tipos';
-import { grupo } from '../content/grupos';
+import type { Cena, Nivel, Resposta, Ritmo, Rodada } from './tipos';
+import { grupo, GRUPOS } from '../content/grupos';
 
 export type Pontos = Record<number, number>;
 /** As respostas de cada pergunta que entram na conta: uma, ou duas quando a pessoa também respondeu à de marcar. */
@@ -9,12 +9,20 @@ export type Juntas = Record<number, Cena[]>;
 
 const media = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0);
 
-/** A pergunta de marcar se soma à original. Já a correção da própria pessoa fica no lugar da resposta antiga. */
+/** Respostas da primeira vez com os três sinais de clique ao acaso: pressa, sempre a mesma posição e duas que se contrariam. */
+export function aoAcaso(r: Rodada): boolean {
+  const par = GRUPOS.find((g) => g.par.some((id) => id in r.respostas))?.par;
+  const [x, y] = (par ?? []).map((id) => r.respostas[id]?.cena);
+  return (r.ritmo ?? 0) >= 2 && x != null && y != null && Math.abs(x - y) >= config.validade.diferencaPar;
+}
+
+/** A pergunta de marcar se soma à original. Já a correção da própria pessoa, ou uma original marcada ao acaso, dá lugar à nova. */
 export function juntas(r: Rodada): Juntas {
   const saida: Juntas = {};
+  const soma = (id: number) => r.marcadas?.includes(id) && !aoAcaso(r);
   for (const [id, resp] of Object.entries(r.respostas)) {
     const nova = r.revistas[+id];
-    const lista = nova === undefined ? [resp.cena] : r.marcadas?.includes(+id) ? [resp.cena, nova] : [nova];
+    const lista = nova === undefined ? [resp.cena] : soma(+id) ? [resp.cena, nova] : [nova];
     const valem = lista.filter((c) => c !== null);
     if (valem.length) saida[+id] = valem;
   }
@@ -106,7 +114,7 @@ export function sentirPraticar(grupoId: number, p: Pontos) {
 export type Confianca = 'confiavel' | 'rever' | 'insuficiente';
 
 /** Resposta pensada, e não clique ao acaso. As perguntas de segurança ficam fora dos sinais. */
-function lerRitmo(lista: Resposta[]): number {
+export function lerRitmo(lista: Ritmo[]): number {
   const v = config.validade;
   const rapido = media(lista.map((x) => x.ms ?? Infinity)) < v.segundosPorPergunta * 1000;
   const porPosicao = [0, 1, 2, 3].map((i) => lista.filter((x) => x.posicao === i).length);
@@ -130,6 +138,8 @@ export function apagarRitmo(r: Rodada) {
 
 export function confianca(grupoId: number, r: Rodada): Confianca {
   const g = grupo(grupoId);
+  // Tudo ao acaso, e as perguntas novas também com pressa ou sempre no mesmo lugar: o tema segue sem nível e oferece outras.
+  if (aoAcaso(r) && r.ritmoNovas) return 'insuficiente';
   const validas = Object.keys(juntas(r)).length;
   if (validas < config.minimoEmComum) return 'insuficiente';
   const lista: Resposta[] = g.perguntas.filter((q) => !q.seguranca && r.respostas[q.id]?.cena != null).map((q) => r.respostas[q.id]);

@@ -8,9 +8,10 @@ import * as A from '../core/acoes';
 import { atualizacaoPara, cincoNovas, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
 import { conversaAberta, podeConversar } from '../core/conversas';
+import { aoAcaso } from '../core/niveis';
 import { disseNao, guardarCurso, lerCurso } from '../core/rascunhos';
 import { ladoDe, perguntasDaTrava, quantas } from '../core/retomada';
-import type { Cena, CursoConversa, Etapa } from '../core/tipos';
+import type { Cena, CursoConversa, Etapa, Ritmo } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
 import { Balao, Chat, Pronta, Recado } from '../ui/chat';
 import { GraficoNiveis } from '../ui/grafico';
@@ -242,7 +243,7 @@ function MinhasRespostas({ g }: { g: number }) {
             <T>{nova ? (original != null ? q.cenas[original] : 'Sem resposta') : texto(q.id, atual)}</T>
             {nova ? (
               <Bloco fundo={cor.solClaro}>
-                <T tipo="pequeno">Somada a esta, da pergunta nova:</T>
+                <T tipo="pequeno">{aoAcaso(atual) ? 'No lugar desta, vale a da pergunta nova:' : 'Somada a esta, da pergunta nova:'}</T>
                 <T tipo="forte">{nova.tela}</T>
                 <T>{nova.cenas[atual.revistas[q.id]]}</T>
               </Bloco>
@@ -356,6 +357,9 @@ export function Separada() {
   const setTexto = (t: string) => mudar({ texto: t });
   const setRecado = (t: string) => mudar({ recado: t });
   const [cenas, setCenas] = useState<Record<number, Cena>>(volta?.cenas ?? {});
+  /** Só até a última das 5: depois fica a contagem de sinais, como nas 10 perguntas. */
+  const [ritmo, setRitmo] = useState<Record<number, Ritmo>>(volta?.ritmo ?? {});
+  const abriu = useRef(0);
   const [ajuda, setAjuda] = useState(false);
   const [guardado, setGuardado] = useState(false);
   const [escreveu, setEscreveu] = useState(volta?.escreveu ?? false);
@@ -380,10 +384,12 @@ export function Separada() {
   const ultimo = total + (podeCasal ? 2 : 0);
   const mexeu = passo > 0 || Object.keys(cenas).length > 0 || Object.values(etapas).some((x) => x.texto || x.relato !== null || (x.falas?.length ?? 0) > 1);
   useRascunho<CursoConversa>(
-    passo <= ultimo && mexeu && r ? { rodada: r.fim!, modo: modo ?? volta?.modo ?? 'prontas', conversa, passo, fila: modo === 'prontas' ? fila : undefined, cenas, etapas, escreveu } : null,
+    passo <= ultimo && mexeu && r ? { rodada: r.fim!, modo: modo ?? volta?.modo ?? 'prontas', conversa, passo, fila: modo === 'prontas' ? fila : undefined, ritmo: modo === 'prontas' && passo < total ? ritmo : undefined, cenas, etapas, escreveu } : null,
     // Depois de um sinal de risco, nada do que foi escrito volta à tela.
     (x) => agir((y, em) => guardarCurso(y, eu, g, parou.current ? null : x, em)),
   );
+  const naTela = modo === 'prontas' ? fila[passo] : undefined;
+  useEffect(() => void (abriu.current = Date.now()), [naTela]);
   const recomecar = () => {
     setEtapas({});
     setCenas({});
@@ -422,6 +428,7 @@ export function Separada() {
   const usarProntas = (aviso = '') => {
     const nova = r ? perguntasDaTrava(g, r, semNivel) : [];
     setFila(nova);
+    setRitmo({});
     setCenas({});
     setEtapas({ 0: { ...ETAPA, recado: aviso } });
     setPasso(0);
@@ -507,14 +514,18 @@ export function Separada() {
   if (modo === 'prontas' && passo < total) {
     const id = fila[passo];
     const q = RETOMADA[id];
-    const seguir = (novas: Record<number, Cena>, resta: number[]) => {
+    const seguir = (novas: Record<number, Cena>, resta: number[], tempos = ritmo) => {
       setCenas(novas);
+      setRitmo(tempos);
       setFila(resta);
       setRetomou(false);
       // Pular traz a próxima da fila para o mesmo lugar. Só acaba quando não há outra.
       const proximo = resta === fila ? passo + 1 : passo;
       if (proximo >= quantas(resta)) {
-        agir((x, em) => A.concluirRevisao(x, eu, g, novas, em, true));
+        // Na prévia, quem experimenta toca depressa de propósito, e isso não conta.
+        const noRitmo = config.previa ? [] : Object.keys(novas).flatMap((k) => tempos[+k] ?? []);
+        agir((x, em) => A.concluirRevisao(x, eu, g, novas, em, true, noRitmo));
+        setRitmo({});
         return setPasso(quantas(resta));
       }
       setPasso(proximo);
@@ -537,8 +548,8 @@ export function Separada() {
         <Entra key={id} de="lado" style={{ gap: 16 }}>
           <T tipo="titulo">{q.tela}</T>
           <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
-            {A.ordemDasCenas(eu, id, 50).map((c) => (
-              <Escolha key={c} marcado={cenas[id] === c} texto={q.cenas[c]} onPress={() => seguir({ ...cenas, [id]: c }, fila)} />
+            {A.ordemDasCenas(eu, id, 50).map((c, posicao) => (
+              <Escolha key={c} marcado={cenas[id] === c} texto={q.cenas[c]} onPress={() => seguir({ ...cenas, [id]: c }, fila, { ...ritmo, [id]: { posicao, ms: Date.now() - abriu.current } })} />
             ))}
           </View>
         </Entra>

@@ -11,6 +11,8 @@ export type Resposta = {
   ms?: number;
   versao: number;
 };
+/** Como a resposta foi tocada: em quanto tempo e em que lugar da lista. */
+export type Ritmo = Pick<Resposta, 'ms' | 'posicao'>;
 export type Rodada = {
   inicio: number;
   fim?: number;
@@ -25,6 +27,8 @@ export type Rodada = {
   marcadas?: number[];
   /** Sinais de pressa ou repetição (0 a 2), sem tempo nem posição de cada resposta. */
   ritmo?: number;
+  /** O mesmo sinal, nas perguntas de marcar da última vez. */
+  ritmoNovas?: number;
 };
 export type GrupoPessoa = { rodadas: Rodada[]; versao: number };
 
@@ -46,7 +50,7 @@ export type Gesto = 'perguntar' | 'ouvir' | 'junto' | 'agradecer';
 /** Um passo da conversa separada, como a pessoa o deixou. */
 export type Etapa = { texto: string; relato: string | null; sugerida: Cena | null; recado: string; falas?: { de: 'app' | 'pessoa'; texto: string; em?: number }[]; /** Só no passo do pedido. */ lembrar?: Lembrar };
 /** `rodada`: fim da rodada de respostas a que a conversa se refere. */
-export type CursoConversa = { rodada: number; modo: 'ia' | 'prontas'; conversa: string; passo: number; /** Só nas perguntas de marcar: as do tema, na ordem em que entram. */ fila?: number[]; cenas: Record<number, Cena>; etapas: Record<number, Etapa>; escreveu: boolean };
+export type CursoConversa = { rodada: number; modo: 'ia' | 'prontas'; conversa: string; passo: number; /** Só nas perguntas de marcar: as do tema, na ordem em que entram. */ fila?: number[]; /** Tempo e posição de cada uma. Somem quando as perguntas terminam. */ ritmo?: Record<number, Ritmo>; cenas: Record<number, Cena>; etapas: Record<number, Etapa>; escreveu: boolean };
 /** O que a pessoa já escolheu em "Algo não parece certo?". Há um só por pessoa. `detalhe` e `quando` são a posição da opção; -1 é "outra coisa". */
 export type CursoContestar = { em: number; passo: string; motivo?: string; g?: number; q?: number; detalhe?: number; quando?: number; texto: string; relato: string; falas: { minha: boolean; texto: string }[] };
 export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };

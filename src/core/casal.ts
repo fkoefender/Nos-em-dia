@@ -1,7 +1,7 @@
 import { grupo } from '../content/grupos';
 import { config } from './config';
 import { diasDesde, haDias, tomDosDias, type Tom } from './dias';
-import { alinhamento, calcular, confianca, emComum, juntas, ladoDoMeio, lerRevisao, nota, pontos, destravar } from './niveis';
+import { alinhamento, aoAcaso, calcular, confianca, emComum, juntas, ladoDoMeio, lerRevisao, nota, pontos, destravar } from './niveis';
 import { DIA, emRisco } from './seguranca';
 import type { Estado, GrupoPessoa, Nivel, Passo, Pessoa, Publicado, Quem, Rodada } from './tipos';
 
@@ -86,7 +86,8 @@ export function recalcular(e: Estado, g: number, agora: number): void {
   }
   const c = calcular(juntas(ra), juntas(rb));
   // Depois das perguntas novas dos dois, o tema sai com um nível. O selo é o mesmo quando os lados diferem, para não contar o que o par marcou.
-  const decidido = revistos && !!ra.lado && !!rb.lado;
+  // Se as primeiras foram ao acaso, 5 respostas não bastam para decidir pela maioria: sem clareza, o nível sai com "Ainda pode mudar".
+  const decidido = revistos && !!ra.lado && !!rb.lado && !aoAcaso(ra) && !aoAcaso(rb);
   let nivel = decidido ? destravar(c, ra.lado, rb.lado) : c.nivel;
   if (anterior && nivel === 'alinhados' && caiuDesdeAnterior(e, g, anterior, c.notas)) nivel = 'afastando';
   const confirmar = !revistos && (!c.claro || conf.includes('rever'));

@@ -36,6 +36,7 @@ export function minhasParaEnviar(p: Pessoa): Minhas {
         fim: r.fim,
         pulada: r.pulada,
         ritmo: r.ritmo,
+        ritmoNovas: r.ritmoNovas,
         revistas: Object.fromEntries(Object.entries(r.revistas).filter(podeIr)),
         revisadoEm: r.revisadoEm,
         lado: r.lado,

@@ -570,6 +570,7 @@ export function conferirMinhas(m: Minhas): Minhas {
         fim: num(r.fim),
         pulada: r.pulada ? true : undefined,
         ritmo: r.ritmo === undefined ? undefined : num(r.ritmo, 2),
+        ritmoNovas: r.ritmoNovas === undefined ? undefined : num(r.ritmoNovas, 2),
         revisadoEm: r.revisadoEm === undefined ? undefined : num(r.revisadoEm),
         marcadas: r.marcadas === undefined ? undefined : Array.isArray(r.marcadas) ? [...ids].filter((id) => r.marcadas!.includes(id)) : nao(),
         lado: r.lado === undefined ? undefined : (['perto', 'longe'] as const).find((l) => l === r.lado) ?? nao(),
