@@ -93,7 +93,7 @@ function SoMeu() {
     const [aberta, respondeu] = [!!rodadaAberta(p.grupos[1]), !!rodadaPronta(p.grupos[1])];
     return (
       <>
-        <T tipo="titulo">{respondeu ? 'Ainda faltam respostas para medir' : 'Sua medição começa com o primeiro tema'}</T>
+        <T tipo="titulo">{respondeu ? 'Ainda faltam respostas para o seu retrato' : 'Seu retrato começa com o primeiro tema'}</T>
         <T>{respondeu ? 'Cada tema precisa de pelo menos 3 respostas sobre o que você sente e 3 sobre o que você faz.' : 'São 10 perguntas: 5 sobre o que você sente e 5 sobre o que você faz. Depois delas, cada tema ganha um gráfico aqui.'}</T>
         <Botao texto={respondeu ? 'Responder de novo' : aberta ? 'Continuar o primeiro tema' : 'Responder ao primeiro tema'} onPress={() => nav.navigate('Perguntas', { g: 1 })} />
       </>
@@ -116,7 +116,7 @@ function SoMeu() {
   ];
   return (
     <>
-      <T>Medição de hoje, com {m.temas.length} de {GRUPOS.length} temas.</T>
+      <T>Retrato de hoje, com {m.temas.length} de {GRUPOS.length} temas.</T>
       <ConviteRelatorio lado="meu" />
       <Cartoes cartoes={cartoes} />
       <Bloco fundo={cor.ceuClaro}>
@@ -182,7 +182,7 @@ function Retrato({ m, a }: { m: Medicao; a: ReturnType<typeof analisarCasal> }) 
           total={m.temas.length}
           linhas={[
             ...(c.a_confirmar ? [{ nome: 'Falta confirmar', n: c.a_confirmar, detalhe: FALTA_CONFIRMAR.curto, neutra: true }] : []),
-            ...(c.sem ? [{ nome: 'Ainda sem medição', n: c.sem, neutra: true }] : []),
+            ...(c.sem ? [{ nome: 'Ainda sem retrato', n: c.sem, neutra: true }] : []),
           ]}
         />
       ) : null}

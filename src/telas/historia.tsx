@@ -134,7 +134,7 @@ function Caminhos({ medicao }: { medicao: ReturnType<typeof medirCasal> }) {
             </View>
           ))}
           {iguais && mudaram.length ? <T tipo="pequeno">{iguais === 1 ? '1 tema continua na mesma posição.' : `${iguais} temas continuam na mesma posição.`}</T> : null}
-          {depois ? <T tipo="pequeno">{depois === 1 ? '1 tema foi medido só depois dessa data.' : `${depois} temas foram medidos só depois dessa data.`}</T> : null}
+          {depois ? <T tipo="pequeno">{depois === 1 ? '1 tema só ganhou retrato depois dessa data.' : `${depois} temas só ganharam retrato depois dessa data.`}</T> : null}
         </Bloco>
       ) : null}
     </>

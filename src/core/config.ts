@@ -23,6 +23,8 @@ export const CONFIG_PADRAO = {
   rumoPontos: 15,
   /** Dias sem atualizar um tema. Acima de cada número, o quadro dele muda de cor na tela inicial. */
   temaAtualizado: { amarelo: 7, laranja: 9, vermelho: 12 },
+  /** Chance de um tema Alinhado vir com festa e surpresa. Abaixo de 1 de propósito: assim, não ter festa não diz nada sobre a pessoa. */
+  chanceDeSurpresa: 0.75,
   /** Até quando uma mudança ainda aparece em "O que mudou" se nada mais novo aconteceu. */
   mudouAteDias: 30,
   /** Até quando uma frase aparece em "Importante para nós". Depois, ela fica só na História. */

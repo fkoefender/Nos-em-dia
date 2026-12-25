@@ -187,10 +187,10 @@ export const RECOMPENSA = {
   mantem: 'Vocês mantêm este tema alinhado!',
   chegou: 'Vocês chegaram a Alinhados!',
   primeira: 'Vocês começaram alinhados aqui!',
-  conta: (n: number, dia: string) => (n > 1 ? `${n} medições seguidas em Alinhados, desde ${dia}.` : 'Os dois estão perto neste tema. Isso merece uma festa.'),
+  conta: (n: number, dia: string) => (n > 1 ? `${n} vezes seguidas em Alinhados, desde ${dia}.` : 'Os dois estão perto neste tema.'),
   abrir: 'Abrir a surpresa',
   vale: 'Para vocês dois',
-  guardada: 'É só uma brincadeira. Ela fica aqui até a próxima medição.',
+  guardada: 'É só uma brincadeira. Ela fica aqui até vocês responderem de novo.',
   vales: [
     'Vale sobremesa antes do jantar',
     'Vale dançar uma música inteira na cozinha',
@@ -206,7 +206,7 @@ export const RECOMPENSA = {
     'Vale inventar um brinde com o que tiver no copo',
     'Vale ver o céu por um minuto, lado a lado',
     'Vale cada um escolher uma música, e o outro ouvir até o fim',
-    'Vale imitar um ao outro até alguém rir',
+    'Vale escolher juntos o próximo passeio',
   ],
 } as const;
 
@@ -250,7 +250,7 @@ export const EM_TELAS = {
     abre: 'O relatório de vocês',
     alinhados: 'Quanto de vocês está alinhado hoje?',
     antes: 'E antes, quantos temas estavam alinhados?',
-    mesmos: (n: number) => `Contando só os ${n} temas que vocês mediram nas duas datas.`,
+    mesmos: (n: number) => `Contando só os ${n} temas que já tinham retrato nas duas datas.`,
     tema: 'O tema que mais andou',
     combinado: (n: number) => (n === 1 ? 'O que vocês combinaram' : `O mais novo dos ${n} combinados de vocês`),
     fim: 'E agora, uma pergunta para os dois',

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, View } from 'react-native';
 import { RECOMPENSA } from '../content/juntos';
 import { medidasDe } from '../core/casal';
-import { abrirSurpresa, semFesta, seguidasEmAlinhados } from '../core/descobertas';
+import { abrirSurpresa, semFesta, seguidasEmAlinhados, temSurpresa } from '../core/descobertas';
 import { festejar } from '../nativo/vibrar';
 import { Botao, T } from './base';
 import { useNaTela } from './grafico';
@@ -54,7 +54,7 @@ function Confete({ vez }: { vez: number }) {
 
 /**
  * O tema está Alinhado: no lugar de mais uma conversa, uma comemoração e uma surpresa para abrir.
- * Com relato de sofrimento ou violência, nada disto aparece.
+ * Sem sorteio ou com relato de sofrimento, fica só a frase, sem festa. Com risco, o resultado inteiro já saiu para os dois.
  */
 export function Recompensa({ g, em }: { g: number; em: number }) {
   const { e, eu, p, agora, agir } = useLoja();
@@ -62,17 +62,33 @@ export function Recompensa({ g, em }: { g: number; em: number }) {
   const { caixa, vista } = useNaTela();
   const [vez, setVez] = useState(0);
   const [pulo] = useState(() => new Animated.Value(0));
-  const calma = semFesta(e, eu, agora);
+  const festa = temSurpresa(eu, g, em) && !semFesta(e, eu, agora);
   useEffect(() => {
     if (!mover) return pulo.setValue(1);
-    if (!vista) return;
+    if (!vista || !festa) return;
     setVez((n) => n || 1);
     const a = Animated.timing(pulo, { toValue: 1, duration: 900, easing: Easing.out(Easing.back(2.2)), useNativeDriver: NATIVO });
     a.start();
     return () => a.stop();
-  }, [mover, vista, pulo]);
-  if (calma) return null;
+  }, [mover, vista, pulo, festa]);
   const { vezes, desde, chegou } = seguidasEmAlinhados(medidasDe(e, g));
+  const medalhas = (animar: boolean) => (
+    <View accessible={false} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+      {Array.from({ length: Math.min(vezes, 12) }, (_, i) => {
+        const m = <View key={i} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: cor.branco, alignItems: 'center', justifyContent: 'center' }}><Desenho feitas={10} t={28} /></View>;
+        return animar ? <Entra key={i} de="dentro" espera={500 + i * 140}>{m}</Entra> : m;
+      })}
+    </View>
+  );
+  const conta = RECOMPENSA.conta(vezes, dataCurta(desde ?? em));
+  if (!festa) {
+    return (
+      <View style={{ backgroundColor: cor.solClaro, borderRadius: 28, padding: 18, gap: 10, alignItems: 'center' }}>
+        {medalhas(false)}
+        <T style={{ textAlign: 'center' }}>{conta}</T>
+      </View>
+    );
+  }
   const aberta = p.surpresas?.[g]?.em === em ? RECOMPENSA.vales[p.surpresas[g].i] : undefined;
   const abrir = () => {
     agir((x) => abrirSurpresa(x.pessoas[eu], g, em));
@@ -86,12 +102,8 @@ export function Recompensa({ g, em }: { g: number; em: number }) {
         <View style={{ width: 116, height: 116, borderRadius: 58, backgroundColor: cor.branco, alignItems: 'center', justifyContent: 'center' }}><Desenho feitas={10} t={92} /></View>
       </Animated.View>
       <T tipo="titulo" style={{ textAlign: 'center' }}>{vezes > 1 ? RECOMPENSA.mantem : chegou ? RECOMPENSA.chegou : RECOMPENSA.primeira}</T>
-      <T style={{ textAlign: 'center' }}>{RECOMPENSA.conta(vezes, dataCurta(desde ?? em))}</T>
-      {vezes > 1 ? (
-        <View accessible={false} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
-          {Array.from({ length: Math.min(vezes, 12) }, (_, i) => <Entra key={i} de="dentro" espera={500 + i * 140}><View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: cor.branco, alignItems: 'center', justifyContent: 'center' }}><Desenho feitas={10} t={28} /></View></Entra>)}
-        </View>
-      ) : null}
+      <T style={{ textAlign: 'center' }}>{conta}</T>
+      {vezes > 1 ? medalhas(true) : null}
       {aberta ? (
         <Entra key={aberta} de="dentro" ms={420} style={{ alignSelf: 'stretch' }}>
           <View style={{ backgroundColor: cor.branco, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: cor.coral, padding: 16, gap: 6, alignItems: 'center', transform: [{ rotate: '-1.5deg' }] }}>

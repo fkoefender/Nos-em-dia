@@ -14,7 +14,7 @@ import { NOME_PASSO, relatorioDeDomingo } from '../core/plano';
 import { temaParaRefazer } from '../core/relatorio';
 import { DIA } from '../core/seguranca';
 import { combinados, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
-import { ESPERA, SEMANA_CONVITE } from '../content/textos';
+import { ESPERA, PRAZO, SEMANA_CONVITE } from '../content/textos';
 import { Bloco, Botao, Campo, Circulos, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { MeuHorario, OpcoesDeLembrar, SEM_LEMBRAR, useGuardarLembrar } from '../ui/lembrar';
 import { useLoja } from '../ui/loja';
@@ -131,8 +131,8 @@ function emDuasColunas<X extends { g: { nome: string } }>(l: X[]): X[][] {
 function LegendaPrazo() {
   const c = config.temaAtualizado;
   return (
-    <View accessible accessibilityLabel={`A cor mostra há quantos dias o tema não é atualizado. Amarelo, mais de ${c.amarelo}. Laranja, mais de ${c.laranja}. Vermelho, mais de ${c.vermelho}.`} style={{ gap: 6, marginBottom: 4 }}>
-      <T tipo="pequeno">Dias sem atualizar o tema:</T>
+    <View accessible accessibilityLabel={`A cor mostra há quantos dias o tema não é atualizado. Amarelo, mais de ${c.amarelo}. Laranja, mais de ${c.laranja}. Vermelho, mais de ${c.vermelho}. ${PRAZO.vale}`} style={{ gap: 6, marginBottom: 4 }}>
+      <T tipo="pequeno">{PRAZO.legenda}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4 }}>
         {(['amarelo', 'laranja', 'vermelho'] as const).map((t) => (
           <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -141,6 +141,7 @@ function LegendaPrazo() {
           </View>
         ))}
       </View>
+      <T tipo="pequeno">{PRAZO.vale}</T>
     </View>
   );
 }

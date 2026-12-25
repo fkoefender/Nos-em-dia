@@ -41,7 +41,7 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
     // Só há direção entre medições das mesmas perguntas, com os dois refazendo o tema. Rever respostas completa a mesma medição. O nível só é publicado quando os dois têm algo novo.
     const dif = ultima?.rumo ?? 0;
     return {
-      grupo: g.id, nome: g.nome, situacao: v.situacao, rotulo: v.situacao === 'comecar' ? 'Ainda sem medição' : v.rotulo, nivel: v.nivel, passo: v.passo, valeAtualizar: v.valeAtualizar, medicoes,
+      grupo: g.id, nome: g.nome, situacao: v.situacao, rotulo: v.situacao === 'comecar' ? 'Ainda sem retrato' : v.rotulo, nivel: v.nivel, passo: v.passo, valeAtualizar: v.valeAtualizar, medicoes,
       direcao: v.situacao !== 'nivel' ? undefined : !antes ? 'primeira' : ultima?.revisao ? 'revista' : antes.versao !== ultima?.versao ? undefined : dif > 0 ? 'perto' : dif < 0 ? 'longe' : 'igual',
     };
   });
@@ -80,8 +80,8 @@ export function medirCasal(e: Estado, agora: number): Medicao | null {
     foco: foco ? {
       grupo: foco.grupo,
       nome: foco.nome,
-      porque: alvo ? `Está em ${NOME_NIVEL[alvo.passo!]}${alvo.direcao === 'longe' ? ', mais longe que na medição anterior' : alvo.direcao === 'perto' ? `, ${alvo.passo === 'alinhando' ? 'e' : 'mas'} mais perto que na medição anterior` : ''}.`
-        : foco.situacao === 'a_confirmar' ? FALTA_CONFIRMAR.texto : `A medição tem mais de ${config.temaAtualizado.amarelo} dias.`,
+      porque: alvo ? `Está em ${NOME_NIVEL[alvo.passo!]}${alvo.direcao === 'longe' ? ', mais longe que na vez anterior' : alvo.direcao === 'perto' ? `, ${alvo.passo === 'alinhando' ? 'e' : 'mas'} mais perto que na vez anterior` : ''}.`
+        : foco.situacao === 'a_confirmar' ? FALTA_CONFIRMAR.texto : `Faz mais de ${config.temaAtualizado.amarelo} dias que vocês responderam.`,
       desde: alvo?.medicoes.findLast((x, i, l) => l[i - 1]?.passo !== x.passo)?.em,
       pergunta: PROXIMO_PASSO[foco.grupo - 1][semana % 3],
     } : null,

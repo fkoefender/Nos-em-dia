@@ -68,7 +68,7 @@ describe('o que mudou de uma semana para a outra', () => {
     const todos = compararCom(e, COMECO, hoje);
     expect(todos).toHaveLength(15);
     expect(todos.filter((x) => x.hoje)).toEqual([expect.objectContaining({ grupo: 2, antes: 'desalinhados', antesEm: T0, hoje: 'alinhados', hojeEm: T0 + 40 * DIA })]);
-    expect(todos[0].rotulo).toBe('Ainda sem medição');
+    expect(todos[0].rotulo).toBe('Ainda sem retrato');
     expect(datasParaComparar(e, hoje)).not.toContain(hoje);
   });
   it('a pergunta do relatório muda a cada semana', () => {

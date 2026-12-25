@@ -27,7 +27,7 @@ export function cartoesDoRelatorio(e: Estado, q: Quem, m: Medicao, r: Relatorio,
     const subiu = peso(bom) >= 2 && antes && antes.passo !== bom.passo;
     l.push(subiu
       ? { tipo: 'bom', titulo: bom.passo === 'alinhados' ? `${bom.nome} chegou a Alinhados` : `${bom.nome} está em ${NOME_NIVEL[bom.passo!]}`, detalhe: { texto: `Era ${NOME_NIVEL[antes.passo]} em`, em: antes.em } }
-      : { tipo: 'bom', titulo: `${bom.nome} está em ${NOME_NIVEL[bom.passo!]}`, detalhe: { texto: 'Última medição em', em: ultima(bom) } });
+      : { tipo: 'bom', titulo: `${bom.nome} está em ${NOME_NIVEL[bom.passo!]}`, detalhe: { texto: 'Última vez em', em: ultima(bom) } });
   }
 
   if (m.foco) {

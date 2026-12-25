@@ -60,7 +60,7 @@ export function compararCom(e: Estado, em: number, agora: number): Comparado[] {
     const v = visaoDoGrupo(e, g.id, agora);
     const medidas = v.situacao === 'nivel' ? medidasDe(e, g.id) : [];
     const antes = em === COMECO ? medidas[0] : medidas.findLast((m) => m.em <= em);
-    return { grupo: g.id, nome: g.nome, antes: antes?.passo, antesEm: antes?.em, hoje: v.passo, hojeEm: medidas.at(-1)?.em, rotulo: v.situacao === 'comecar' ? 'Ainda sem medição' : v.rotulo };
+    return { grupo: g.id, nome: g.nome, antes: antes?.passo, antesEm: antes?.em, hoje: v.passo, hojeEm: medidas.at(-1)?.em, rotulo: v.situacao === 'comecar' ? 'Ainda sem retrato' : v.rotulo };
   });
 }
 

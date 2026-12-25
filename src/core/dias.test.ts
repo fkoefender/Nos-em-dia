@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as A from './acoes';
 import { atualizacaoPara, medidasDe, visaoDoGrupo } from './casal';
-import { abrirSurpresa, seguidasEmAlinhados } from './descobertas';
+import { abrirSurpresa, seguidasEmAlinhados, temSurpresa } from './descobertas';
 import { diasDesde, haDias, tomDosDias } from './dias';
 import { DIA } from './seguranca';
 import type { Estado } from './tipos';
@@ -55,6 +55,13 @@ describe('recompensa do tema Alinhado', () => {
     osDois(e, 'alinhados', T0 + DIA);
     osDois(e, 'alinhados', T0 + 8 * DIA);
     expect(contar()).toEqual({ vezes: 2, desde: T0 + DIA, chegou: true });
+  });
+  it('a festa falta por sorteio para qualquer pessoa, e o mesmo resultado dá sempre a mesma resposta', () => {
+    const l = Array.from({ length: 600 }, (_, i) => temSurpresa(i % 2 ? 'A' : 'B', (i % 15) + 1, T0 + i * 1000));
+    const vieram = l.filter(Boolean).length / l.length;
+    expect(vieram).toBeGreaterThan(0.68);
+    expect(vieram).toBeLessThan(0.82);
+    expect(temSurpresa('A', 3, T0)).toBe(temSurpresa('A', 3, T0));
   });
   it('a surpresa é uma por medição, não repete e não sai do aparelho', () => {
     const p = casal().pessoas.A;

@@ -1,7 +1,9 @@
 import { DESCOBERTAS, type Ocasiao } from '../content/descobertas';
 import { grupo, RETOMADA } from '../content/grupos';
 import { RECOMPENSA } from '../content/juntos';
+import { semente, sorteador } from './acaso';
 import { rodadaPronta, type Medida } from './casal';
+import { config } from './config';
 import { DIA, emRisco, lerSinais } from './seguranca';
 import type { Cena, Estado, Guardado, Pessoa, Quem } from './tipos';
 
@@ -96,6 +98,12 @@ export function seguidasEmAlinhados(medidas: Medida[]): { vezes: number; desde?:
   const l = medidas.slice(fora + 1);
   return { vezes: Math.max(l.length ? 1 : 0, l.filter((m) => !m.revisao).length), desde: l[0]?.em, chegou: fora >= 0 && !!l.length };
 }
+
+/**
+ * A festa vem por sorteio, para cada pessoa e a cada resultado, sempre com a mesma resposta para o mesmo resultado.
+ * Quem está em sofrimento nunca vê a festa. Como ela também falta para os outros, comparar os celulares não entrega ninguém.
+ */
+export const temSurpresa = (q: Quem, g: number, em: number) => sorteador(semente(`${q}|${g}|${em}`))() < config.chanceDeSurpresa;
 
 /** Uma surpresa por medição, sem repetir as que estão abertas nos outros temas. */
 export function abrirSurpresa(p: Pessoa, g: number, em: number, acaso = Math.random()) {

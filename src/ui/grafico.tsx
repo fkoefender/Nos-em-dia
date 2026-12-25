@@ -111,8 +111,8 @@ function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, bot
   const p = pontos.at(-1);
   const xDe = (m: Ponto<K>) => (m.onde === undefined ? x(m.id) : (largura / colunas.length) * m.onde);
   const antes = pontos.findLast((m) => p && xDe(m) !== xDe(p));
-  /** A data cabe dentro da coluna dela, menos em tela muito estreita. */
-  const larguraDaData = Math.max(76, largura / colunas.length);
+  /** A data cabe em uma linha. Com duas datas lado a lado, cada uma fica mais perto da largura da coluna. */
+  const larguraDaData = Math.max(antes && antes.id !== p?.id ? 76 : 96, largura / colunas.length);
   const aqui = atual && p?.id;
   const historico = !!dias && pontos.length > 1;
   const alt = historico ? 42 : pontos.length ? 56 : 60;
@@ -127,7 +127,7 @@ function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, bot
           {largura && p ? (
             <>
               {antes ? <Rastro de={xDe(antes)} x={xDe(p)} y={21} /> : null}
-              {historico ? null : (antes && antes.id !== p.id ? [antes, p] : [p]).map((m) => <T key={m.chave} tipo="pequeno" style={{ ...naPista(m.id, larguraDaData), top: 35, fontSize: larguraDaData < 90 ? 11 : 12, lineHeight: 16 }}>{m.quando}</T>)}
+              {historico ? null : (antes && antes.id !== p.id ? [antes, p] : [p]).map((m) => <T key={m.chave} tipo="pequeno" style={{ ...naPista(m.id, larguraDaData), top: 35, fontSize: largura / colunas.length < 90 ? 11 : 12, lineHeight: 16 }}>{m.quando}</T>)}
               <Bola de={antes && xDe(antes)} x={xDe(p)} y={21} viva={vista} vazia={!atual} />
             </>
           ) : null}
@@ -222,20 +222,20 @@ export function TodosAndando({ temas, agora, espera, acao, quadro }: { temas: { 
   const janela = agora - diasDeHistorico(e, agora) * DIA;
   const comeco: number[] = [];
   const pistas = temas.map((t): Pista => {
-    if (!t.medicoes.length) return { grupo: t.grupo, nome: t.nome, nota: espera(t.grupo), leitura: `ainda sem medição ${espera(t.grupo)}`.trim(), acao: acao(t.grupo) };
+    if (!t.medicoes.length) return { grupo: t.grupo, nome: t.nome, nota: espera(t.grupo), leitura: `ainda sem retrato ${espera(t.grupo)}`.trim(), acao: acao(t.grupo) };
     const lista = naJanela(t.medicoes, janela);
     const n = lista.at(-1)!.passo;
     const de = lista.findLast((m) => m.passo !== n)?.passo;
     comeco.push(lista[0].em);
     // Rever respostas completa a mesma medição, então não conta como outra.
     const feitas = t.medicoes.filter((m) => !m.revisao);
-    const nota = `${feitas.length > 1 ? `${feitas.length} medições` : '1 medição'}, ${diaMes((feitas.at(-1) ?? t.medicoes[0]).em)}`;
+    const nota = `${feitas.length > 1 ? `${feitas.length} vezes` : '1 vez'}, ${diaMes((feitas.at(-1) ?? t.medicoes[0]).em)}`;
     return { grupo: t.grupo, nome: t.nome, nota, id: n, lugar: lugarDoPasso(n), de: de && lugarDoPasso(de), leitura: `${NOME_NIVEL[n]}${de ? `, antes ${NOME_NIVEL[de]}` : ''}, ${nota}`, acao: acao(t.grupo) };
   }).sort((a, b) => +(b.lugar !== undefined) - +(a.lugar !== undefined));
   return (
     <View style={{ gap: 6 }}>
       {comeco.length ? <T tipo="titulo">{semanaOuMais(Math.max(janela, Math.min(...comeco)), agora)}</T> : null}
-      <T tipo="pequeno">{comeco.length ? 'Ao lado de cada tema: quantas vezes vocês mediram e o dia da última. Toque no tema para abrir.' : 'A bolinha aparece com a primeira medição de cada tema.'}</T>
+      <T tipo="pequeno">{comeco.length ? 'Ao lado de cada tema: quantas vezes vocês responderam e o dia da última. Toque no tema para abrir.' : 'A bolinha aparece com o primeiro retrato de cada tema.'}</T>
       <Pistas colunas={FAIXAS} pistas={pistas} quadro={quadro} />
     </View>
   );
@@ -331,11 +331,11 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher 
         const antes = passos.findLast((x) => x && x !== hoje);
         return (
           <Toque key={t.grupo} tipo="link" accessibilityRole="button" onPress={() => abrir(t.grupo)}
-            accessibilityLabel={`${t.nome}: ${hoje ? `${NOME_NIVEL[hoje]}${antes ? `, antes ${NOME_NIVEL[antes]}` : ''}` : 'ainda sem medição'}. Abrir o tema`}
+            accessibilityLabel={`${t.nome}: ${hoje ? `${NOME_NIVEL[hoje]}${antes ? `, antes ${NOME_NIVEL[antes]}` : ''}` : 'ainda sem retrato'}. Abrir o tema`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingVertical: 7, opacity: pressed ? 0.6 : 1 })}>
             <View style={{ flex: 2 }}>
               <T tipo="forte" style={{ fontSize: 14, lineHeight: 17 }}>{t.nome}</T>
-              <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 17 }}>{hoje ? NOME_NIVEL[hoje] : 'Sem medição'}</T>
+              <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 17 }}>{hoje ? NOME_NIVEL[hoje] : 'Sem retrato'}</T>
             </View>
             <View style={{ flex: 3, height: ALTURA, flexDirection: 'row', alignItems: 'flex-end', gap: 2, borderBottomWidth: 1, borderBottomColor: cor.neutro }}>
               {passos.map((p, k) => (
@@ -359,7 +359,7 @@ export function Barrinha({ passo }: { passo: Passo }) {
 }
 
 /** O caminho de um tema, com o período de cada medição do casal. */
-export function GraficoNiveis({ medicoes, agora, nome, atual, vazio = 'Ainda sem medição', botao }: { medicoes: { em: number; passo: Passo }[]; agora: number; nome: string; atual?: Passo; vazio?: string; /** Só aparece sem nenhuma medição, para não cobrir o caminho. */ botao?: ReactNode }) {
+export function GraficoNiveis({ medicoes, agora, nome, atual, vazio = 'Ainda sem retrato', botao }: { medicoes: { em: number; passo: Passo }[]; agora: number; nome: string; atual?: Passo; vazio?: string; /** Só aparece sem nenhuma medição, para não cobrir o caminho. */ botao?: ReactNode }) {
   const { e } = useLoja();
   const dias = diasDeHistorico(e, agora);
   const janela = agora - dias * DIA;
@@ -401,7 +401,7 @@ export function MinhasPistas({ temas, faltam, acao, quadro }: { temas: { grupo: 
       quadro={quadro}
       pistas={[
         ...temas.map((t) => ({ grupo: t.grupo, nome: t.nome, nota: diaMes(t.em), id: t.hoje, lugar: t.lugar, de: t.vinha, leitura: `${SENTIR_FAZER_NOME[t.hoje][1]}, ${diaMes(t.em)}` })),
-        ...faltam.map((t) => ({ ...t, nota: '', leitura: 'ainda sem medição', acao: acao(t.grupo) })),
+        ...faltam.map((t) => ({ ...t, nota: '', leitura: 'ainda sem retrato', acao: acao(t.grupo) })),
       ].sort(porNome)}
     />
   );
@@ -410,7 +410,7 @@ export function MinhasPistas({ temas, faltam, acao, quadro }: { temas: { grupo: 
 /** De um lado, o sentimento está melhor que as atitudes; do outro, o contrário. */
 export function GraficoMeu({ hoje, antes, lugar, vinha, em, agora, nome, botao }: { hoje?: Equilibrio; antes?: Equilibrio; lugar?: number; vinha?: number; em?: number; agora: number; nome: string; botao?: ReactNode }) {
   const pontos = !hoje ? [] : [...(antes ? [{ quando: 'antes', id: antes, chave: 'antes', onde: vinha }] : []), { quando: semanaOuMais(em ?? agora, agora), id: hoje, chave: `${em}${hoje}`, onde: lugar }];
-  return <Caminho colunas={EQUILIBRIOS} lugar={(id) => EQUILIBRIOS.findIndex((c) => c.id === id) + 0.5} pontos={pontos} atual={hoje} leitura={`${nome}: ${hoje ? SENTIR_FAZER_NOME[hoje][1] : 'Ainda sem medição'}${antes && antes !== hoje ? `, antes ${SENTIR_FAZER_NOME[antes][1]}` : antes ? ', e mudou um pouco desde a última posição' : ''}`} botao={botao} />;
+  return <Caminho colunas={EQUILIBRIOS} lugar={(id) => EQUILIBRIOS.findIndex((c) => c.id === id) + 0.5} pontos={pontos} atual={hoje} leitura={`${nome}: ${hoje ? SENTIR_FAZER_NOME[hoje][1] : 'Ainda sem retrato'}${antes && antes !== hoje ? `, antes ${SENTIR_FAZER_NOME[antes][1]}` : antes ? ', e mudou um pouco desde a última posição' : ''}`} botao={botao} />;
 }
 
 /** Quantos temas em cada situação. O número vem escrito ao lado da barra. */

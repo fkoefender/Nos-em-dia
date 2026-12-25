@@ -107,7 +107,9 @@ export const EXEMPLO = {
 } as const;
 
 /** O texto só cita a posição em que o tema está. Outra posição só aparece quando ele passou de uma para a outra. */
-export const PRIMEIRA_MEDICAO = 'Primeira medição. O movimento aparece quando vocês refizerem o tema.';
+/** A cor do quadro fala só do prazo. */
+export const PRAZO = { legenda: 'Dias sem atualizar o tema:', vale: 'O nível continua valendo.' };
+export const PRIMEIRA_MEDICAO = 'Foi a primeira vez. O movimento aparece quando vocês refizerem o tema.';
 
 /** Quando as respostas não bastam para ter certeza do nível. */
 export const FALTA_CONFIRMAR = {
@@ -118,12 +120,12 @@ export const FALTA_CONFIRMAR = {
 /** O que os níveis mostram quando são vistos juntos. Descreve e pergunta; quem conclui é o casal. */
 export const CRUZAMENTO = {
   doisLados: (perto: string, longe: string) => ({ texto: `${perto} está em Alinhados.`, pergunta: `O que vocês fazem em ${perto} que gostariam de levar para ${longe}?` }),
-  perto: { texto: (n: number) => (n === 1 ? 'No tema medido, vocês contam a mesma história.' : 'Nos temas medidos, vocês contam a mesma história.'), pergunta: 'O que vocês fazem que mantém isso assim?' },
+  perto: { texto: (n: number) => (n === 1 ? 'No tema que os dois responderam, vocês contam a mesma história.' : 'Nos temas que os dois responderam, vocês contam a mesma história.'), pergunta: 'O que vocês fazem que mantém isso assim?' },
   base: { texto: 'Há base, e há pontos para conversar.', pergunta: 'O que vocês gostariam de fortalecer primeiro?' },
   subindo: { texto: 'O que ainda não está alinhado vem subindo.', pergunta: 'O que mudou entre vocês que gostariam de manter?' },
   baseEmParte: { texto: 'Em parte dos temas, há base e há pontos para conversar.', pergunta: 'O que vocês gostariam de fortalecer primeiro?' },
   longe: {
-    texto: (n: number) => `${n === 1 ? 'No tema medido' : 'Nos temas medidos'}, pelo menos um de vocês não está bem, ou os dois vivem relações diferentes. Isso fala deste momento, e não de quem vocês são.`,
+    texto: (n: number) => `${n === 1 ? 'No tema que os dois responderam' : 'Nos temas que os dois responderam'}, pelo menos um de vocês não está bem, ou os dois vivem relações diferentes. Isso fala deste momento, e não de quem vocês são.`,
     pergunta: (n: number) => (n === 1 ? 'Como seria mais fácil começar uma conversa sobre ele?' : 'Por qual tema seria mais fácil começar uma conversa?'),
   },
   semNivel: { texto: (n: number) => (n === 1 ? 'O tema respondido ainda não tem nível claro.' : 'Nenhum tema tem nível claro ainda.'), pergunta: (n: number) => (n === 1 ? 'Querem rever as respostas dele, cada um no seu tempo?' : 'Qual vocês querem rever primeiro?') },
@@ -383,8 +385,8 @@ export const ANALISE = {
   titulo: (n: number, total: number) => ` dos temas com nível estão em Alinhados: ${n} de ${total}.`,
   antes: (total: number, dia: string, antes: string, hoje: string) => `Olhando só os ${total} temas que já tinham nível em ${dia}: eram ${antes} e agora são ${hoje}.`,
   area: { titulo: 'Por área da relação' },
-  refez: { titulo: 'Para onde os temas andaram', sobre: (n: number) => (n === 1 ? 'Em um tema, dá para comparar a medição de agora com a de antes. Hoje, ele está:' : `Em ${n} temas, dá para comparar a medição de agora com a de antes. Hoje, eles estão:`), nomes: ['Mais perto', 'Igual', 'Mais longe'] },
-  emDia: { titulo: 'O que é recente neste retrato', sobre: (n: number, total: number, dias: number) => (n ? `${n} de ${total} temas ${n === 1 ? 'foi medido' : 'foram medidos'} nos últimos ${dias} dias. Os outros mostram` : `Nenhum tema foi medido nos últimos ${dias} dias. O retrato mostra`) + ' como vocês estavam na última vez que responderam.' },
+  refez: { titulo: 'Para onde os temas andaram', sobre: (n: number) => (n === 1 ? 'Em um tema, dá para comparar a última vez com a de antes. Hoje, ele está:' : `Em ${n} temas, dá para comparar a última vez com a de antes. Hoje, eles estão:`), nomes: ['Mais perto', 'Igual', 'Mais longe'] },
+  emDia: { titulo: 'O que é recente neste retrato', sobre: (n: number, total: number, dias: number) => (n ? `${n} de ${total} temas ${n === 1 ? 'foi atualizado' : 'foram atualizados'} nos últimos ${dias} dias. Os outros mostram` : `Nenhum tema foi atualizado nos últimos ${dias} dias. O retrato mostra`) + ' como vocês estavam na última vez que responderam.' },
   respostas: { titulo: 'O que mudou para você', sobre: (n: number) => `Em ${n} perguntas, dá para comparar a sua resposta de agora com a de antes. Hoje, você está:`, ver: 'Ver o que mudou', nomes: ['Mais perto', 'Igual', 'Mais longe'] },
   equilibrio: { titulo: 'Sentir e fazer, por área' },
 };
