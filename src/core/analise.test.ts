@@ -25,6 +25,11 @@ describe('números do relatório', () => {
     expect(a.partes).toEqual([m.contagem.desalinhados, m.contagem.desalinhando, m.contagem.alinhando, m.contagem.alinhados]);
     expect(soma(a.areas.map((x) => x.total))).toBe(a.comNivel);
     expect(a.antes).toMatchObject({ total: 14, antes: 5, hoje: 8 });
+    // Os 15 aparecem pelo nome, e cada um conta no lugar em que está.
+    expect(a.areas.flatMap((x) => x.temas.map((t) => t.nome)).sort()).toEqual(GRUPOS.map((g) => g.nome).sort());
+    for (const x of a.areas) expect(x.partes).toEqual([0, 1, 2, 3].map((i) => x.temas.filter((t) => t.lugar === i).length));
+    expect(a.movimento!.temas.map((l) => l.length)).toEqual(a.movimento!.partes);
+    for (const t of a.movimento!.temas.flat()) expect(t.para).toBe(m.temas.find((x) => x.grupo === t.grupo)!.passo);
   });
   it('conta as respostas dadas de novo e deixa fora a área com quase nada', () => {
     const p = casal().pessoas.A;

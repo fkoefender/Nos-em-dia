@@ -34,8 +34,9 @@ function Confirmar({ botao, aviso, sim, fazer }: { botao: string; aviso: string;
   );
 }
 
-type Desenho = 'lembrar' | 'sino' | 'casal' | 'plano' | 'permissao' | 'dados' | 'escudo' | 'conta' | 'sobre';
+type Desenho = 'ajuda' | 'lembrar' | 'sino' | 'casal' | 'plano' | 'permissao' | 'dados' | 'escudo' | 'conta' | 'sobre';
 const TRACOS: Record<Desenho, string> = {
+  ajuda: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM9.8 9.8a2.2 2.2 0 1 1 3.2 2c-.7.4-1 .8-1 1.6M12 16.2v.1',
   lembrar: 'M5 7h14v13H5zM5 11h14M9 4v4M15 4v4',
   sino: 'M6 17h12c-1.5-1.5-1.5-3-1.5-6a4.5 4.5 0 0 0-9 0c0 3 0 4.5-1.5 6zM10.5 20h3',
   casal: 'M9 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM15 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
@@ -47,16 +48,16 @@ const TRACOS: Record<Desenho, string> = {
   sobre: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 11v5M12 8v.1',
 };
 
-type Item = { nome: string; detalhe: string; desenho: Desenho; ir: () => void };
+type Item = { nome: string; detalhe: string; desenho: Desenho; ir: () => void; /** O toque não entra no registro. */ sigiloso?: boolean };
 
 /** Um assunto por quadro, com poucas linhas. O que cada linha faz fica na página dela. */
-function Grupo({ titulo, tom, itens, children }: { titulo: string; tom: string; itens: Item[]; children?: ReactNode }) {
+function Grupo({ titulo, tom, itens, children }: { titulo?: string; tom: string; itens: Item[]; children?: ReactNode }) {
   return (
     <View style={{ gap: 6, marginTop: 6 }}>
-      <T tipo="sub">{titulo}</T>
+      {titulo ? <T tipo="sub">{titulo}</T> : null}
       <View style={{ borderWidth: 1, borderColor: cor.linha, borderRadius: 20, overflow: 'hidden' }}>
         {itens.map((x, i) => (
-          <Toque key={x.nome} tipo="link" accessibilityRole="button" onPress={x.ir} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: cor.linha, backgroundColor: pressed ? cor.ceuClaro : cor.branco })}>
+          <Toque key={x.nome} tipo="link" sigiloso={x.sigiloso} accessibilityRole="button" onPress={x.ir} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: cor.linha, backgroundColor: pressed ? cor.ceuClaro : cor.branco })}>
             <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: tom, alignItems: 'center', justifyContent: 'center' }}>
               <Svg width={24} height={24} viewBox="0 0 24 24">
                 <Path d={TRACOS[x.desenho]} stroke={cor.tinta} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
@@ -86,6 +87,8 @@ export function Voce() {
   return (
     <Tela>
       <T tipo="grande">{p.apelido || 'Você'}</T>
+      {/* A primeira linha, para quem precisa achar rápido. */}
+      <Grupo tom={cor.sol} itens={[{ nome: 'Ajuda', detalhe: 'Dúvidas, resultado que não parece certo e contatos', desenho: 'ajuda', sigiloso: true, ir: () => nav.navigate('Contatos') }]} />
       <Grupo titulo="No dia a dia" tom={cor.solClaro} itens={[
         { nome: 'Meus lembretes', detalhe: lembretes ? `${lembretes} ${lembretes === 1 ? 'momento separado' : 'momentos separados'}` : 'Separe um momento para o seu par', desenho: 'lembrar', ir: () => nav.navigate('Lembretes', {}) },
         { nome: 'Notificações e widget', detalhe: p.avisos.ligados ? `Ligadas, até ${p.avisos.porDia} por dia` : 'Notificações desligadas', desenho: 'sino', ir: () => nav.navigate('Momentos') },

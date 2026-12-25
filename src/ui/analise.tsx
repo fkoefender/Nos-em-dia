@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import Svg, { Path } from 'react-native-svg';
+import { GRUPOS } from '../content/grupos';
 import { ANALISE, SENTIR_FAZER_NOME } from '../content/textos';
-import { PASSOS, percentuais, type analisarCasal, type analisarPessoa } from '../core/analise';
+import { PASSOS, percentuais, type analisarCasal, type analisarPessoa, type Area } from '../core/analise';
 import { NOME_NIVEL } from '../core/casal';
 import { config } from '../core/config';
+import type { Passo } from '../core/tipos';
 import { Bloco, Botao, T } from './base';
 import { BARRA, LegendaSentirFazer } from './grafico';
 import { cor } from './tema';
@@ -55,19 +58,76 @@ function Partes({ nomes, partes, tons }: { nomes: readonly string[]; partes: num
   );
 }
 
-function Areas({ areas, itens, direita, legenda }: { /** No lugar da legenda curta. */ legenda?: ReactNode; areas: { nome: string; total: number; partes: number[] }[]; itens: { nome: string; tom: string }[]; direita: (a: { total: number; partes: number[] }) => string }) {
+/** Cada área com os seus temas pelo nome: assim dá para ver que os 15 estão ali e qual é cada pedaço da barra. */
+function Areas({ areas, itens, direita, legenda, falta }: { /** No lugar da legenda curta. */ legenda?: ReactNode; areas: Area[]; itens: { nome: string; tom: string }[]; direita: (a: Area) => string; /** O que dizer do tema que ainda não entrou na conta. */ falta: string }) {
+  const vazios = itens.filter((_, i) => !areas.some((a) => a.partes[i])).map((x) => x.nome);
   return (
     <>
+      <T>{ANALISE.area.sobre}</T>
       {legenda ?? <Legenda itens={itens} />}
+      {vazios.length ? <T tipo="pequeno">{ANALISE.area.vazios(vazios)}</T> : null}
       {areas.map((a) => (
-        <View key={a.nome} accessible accessibilityLabel={`${a.nome}: ${a.partes.flatMap((n, i) => (n ? [`${n} em ${itens[i].nome}`] : [])).join(', ')}`} style={{ gap: 4 }}>
+        <View key={a.nome} accessible accessibilityLabel={`${a.nome}. ${a.temas.map((t) => `${t.nome}: ${t.lugar === undefined ? falta : itens[t.lugar].nome}`).join('. ')}`} style={{ gap: 6, marginTop: 6 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <T tipo="forte" style={{ flex: 1 }}>{a.nome}</T>
-            <T tipo="pequeno">{direita(a)}</T>
+            {a.total ? <T tipo="pequeno">{direita(a)}</T> : null}
           </View>
-          <Faixa partes={a.partes} tons={itens.map((x) => x.tom)} />
+          <View style={{ flexDirection: 'row', gap: 2, height: 16 }}>
+            {a.partes.flatMap((n, i) => Array.from({ length: n }, (_, k) => <View key={`${i}-${k}`} style={{ flex: 1, backgroundColor: itens[i].tom, borderRadius: 4 }} />))}
+            {Array.from({ length: a.temas.length - a.total }, (_, k) => <View key={k} style={{ flex: 1, borderWidth: 1, borderColor: cor.neutro, borderRadius: 4 }} />)}
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2 }}>
+            {a.temas.map((t) => (
+              <View key={t.nome} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {t.lugar === undefined ? <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: cor.neutro }} /> : <Bola tom={itens[t.lugar].tom} />}
+                <T tipo="pequeno">{t.nome}{t.lugar === undefined ? `, ${falta}` : ''}</T>
+              </View>
+            ))}
+          </View>
         </View>
       ))}
+    </>
+  );
+}
+
+const Nivel = ({ p }: { p: Passo }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Bola tom={BARRA[p].tom} /><T tipo="pequeno" style={{ color: cor.tinta }}>{NOME_NIVEL[p]}</T></View>
+);
+
+/** Cada tema pelo nome, de onde saiu para onde foi. Um grupo sem tema vira uma frase só, no fim. */
+function Refeitos({ m }: { m: NonNullable<ReturnType<typeof analisarCasal>['movimento']> }) {
+  const nomes = ANALISE.refez.nomes;
+  const vazios = nomes.filter((_, i) => !m.partes[i]);
+  return (
+    <>
+      <Faixa partes={m.partes} tons={RUMO} />
+      {nomes.map((nome, i) => (m.partes[i] ? (
+        <View key={nome} style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Bola tom={RUMO[i]} />
+            <T tipo="forte" style={{ flex: 1 }}>{nome}</T>
+            <T tipo="pequeno">{dizer(m.partes[i], m.total)}</T>
+          </View>
+          {m.temas[i].map((t) => {
+            const mudou = !!t.de && t.de !== t.para;
+            return (
+              <View key={t.grupo} accessible accessibilityLabel={`${t.nome}: ${mudou ? `de ${NOME_NIVEL[t.de!]} para ${NOME_NIVEL[t.para]}` : `${ANALISE.refez.continua.toLowerCase()} ${NOME_NIVEL[t.para]}`}`} style={{ gap: 2, paddingLeft: 20 }}>
+                <T>{t.nome}</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2 }}>
+                  {mudou ? (
+                    <>
+                      <Nivel p={t.de!} />
+                      <Svg width={18} height={12} viewBox="0 0 18 12"><Path d="M1 6h14M11 2l4 4-4 4" stroke={cor.tinta} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+                    </>
+                  ) : <T tipo="pequeno">{ANALISE.refez.continua}</T>}
+                  <Nivel p={t.para} />
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      ) : null))}
+      {vazios.length ? <T tipo="pequeno">{ANALISE.refez.nenhum(vazios)}</T> : null}
     </>
   );
 }
@@ -83,14 +143,14 @@ export function AnaliseDoCasal({ a }: { a: ReturnType<typeof analisarCasal> }) {
       {a.areas.length ? (
         <Bloco>
           <T tipo="forte">{ANALISE.area.titulo}</T>
-          <Areas areas={a.areas} itens={NIVEIS} direita={(x) => `Alinhados: ${dizer(x.partes[3], x.total)}`} />
+          <Areas areas={a.areas} itens={NIVEIS} falta={ANALISE.area.semNivel} direita={(x) => `Alinhados: ${dizer(x.partes[3], x.total)}`} />
         </Bloco>
       ) : null}
       {a.movimento ? (
         <Bloco>
           <T tipo="forte">{ANALISE.refez.titulo}</T>
-          <T>{ANALISE.refez.sobre(a.movimento.total)}</T>
-          <Partes nomes={ANALISE.refez.nomes} partes={a.movimento.partes} tons={RUMO} />
+          <T>{ANALISE.refez.sobre(a.movimento.total, GRUPOS.length)}</T>
+          <Refeitos m={a.movimento} />
         </Bloco>
       ) : null}
       {antigos ? (
@@ -122,7 +182,7 @@ export function AnaliseMinha({ a }: { a: ReturnType<typeof analisarPessoa> }) {
       {a.areas.length ? (
         <Bloco>
           <T tipo="forte">{ANALISE.equilibrio.titulo}</T>
-          <Areas areas={a.areas} itens={EQUILIBRIO} legenda={<LegendaSentirFazer tons={TOM_SENTIR_FAZER} />} direita={(x) => `Parecidos: ${dizer(x.partes[0], x.total)}`} />
+          <Areas areas={a.areas} itens={EQUILIBRIO} falta={ANALISE.area.semResposta} legenda={<LegendaSentirFazer tons={TOM_SENTIR_FAZER} />} direita={(x) => `Parecidos: ${dizer(x.partes[0], x.total)}`} />
         </Bloco>
       ) : null}
     </>

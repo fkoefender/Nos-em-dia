@@ -100,7 +100,7 @@ export const PORQUE = {
   cercaDe: 'Aqui os números valem por perto, porque as suas 5 respostas de marcar também entraram.',
   privado: 'O app mostra a faixa, e não o número de cada um, para ninguém descobrir as respostas do outro.',
   // Em Carinho e intimidade, nem os números nem "pelo menos uma pessoa": saber que o par está longe ali pode virar pressão.
-  protegido: 'O nível sai de uma regra igual para todos os temas. Aqui não mostramos os números, para proteger os dois. Se quiser entender melhor, vá em Ajuda.',
+  protegido: 'O nível sai de uma regra igual para todos os temas. Aqui não mostramos os números, para proteger os dois. Se quiser entender melhor, vá em Ajuda, na aba Você.',
 };
 
 /** Em Ajuda: a regra inteira, sem falar de nenhum tema do casal nem de qual parte valeu. */
@@ -137,16 +137,6 @@ export const EXEMPLO = {
 /** O texto só cita a posição em que o tema está. Outra posição só aparece quando ele passou de uma para a outra. */
 /** A cor do quadro fala só do prazo. */
 export const PRAZO = { legenda: 'Dias sem atualizar o tema:', vale: 'O nível continua valendo.' };
-/** No Início, logo antes do botão que abre o tema: o que a pessoa faz lá dentro. Não fala da surpresa, que nem sempre existe. */
-export const ABRIR_TEMA = {
-  novo: 'Abra para ver o retrato novo de vocês.',
-  alinhados: 'Abra para entender o nível e rever suas respostas.',
-  nivel: 'Abra para entender o nível, rever suas respostas e conversar.',
-  duvida: 'Abra para tirar a dúvida do nível ou rever suas respostas.',
-  respondeu: 'Abra para rever suas respostas.',
-  responder: 'Abra para responder às 10 perguntas, em cerca de 10 minutos.',
-  fechado: 'Abra para ver como este tema começa.',
-};
 export const PRIMEIRA_MEDICAO = 'Foi a primeira vez. O movimento aparece quando vocês refizerem o tema.';
 
 /** Quando as respostas não bastam para ter certeza do nível. */
@@ -430,8 +420,20 @@ export const ANALISE = {
   meu: 'Cruzando as suas respostas',
   titulo: (n: number, total: number) => ` dos temas com nível estão em Alinhados: ${n} de ${total}.`,
   antes: (total: number, dia: string, antes: string, hoje: string) => `Olhando só os ${total} temas que já tinham nível em ${dia}: eram ${antes} e agora são ${hoje}.`,
-  area: { titulo: 'Por área da relação' },
-  refez: { titulo: 'Para onde os temas andaram', sobre: (n: number) => (n === 1 ? 'Em um tema, dá para comparar a última vez com a de antes. Hoje, ele está:' : `Em ${n} temas, dá para comparar a última vez com a de antes. Hoje, eles estão:`), nomes: ['Mais perto', 'Igual', 'Mais longe'] },
+  area: {
+    titulo: 'Por área da relação',
+    sobre: 'Os 15 temas, juntados em cinco áreas da vida a dois. Cada pedaço da barra é um tema.',
+    vazios: (nomes: string[]) => `Hoje, nenhum tema está em ${nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} ou ${nomes.at(-1)}` : nomes[0]}.`,
+    semNivel: 'ainda sem nível',
+    semResposta: 'ainda sem as suas respostas',
+  },
+  refez: {
+    titulo: 'Os temas que vocês responderam de novo',
+    sobre: (n: number, total: number) => `Compara a última vez que vocês dois responderam com a vez anterior. Hoje, dá para comparar ${n} dos ${total} temas.`,
+    nomes: ['Mais perto', 'Igual', 'Mais longe'],
+    nenhum: (nomes: string[]) => `Nenhum ficou ${nomes.join(' nem ').toLowerCase()}.`,
+    continua: 'Continua em',
+  },
   emDia: { titulo: 'O que é recente neste retrato', sobre: (n: number, total: number, dias: number) => (n ? `${n} de ${total} temas ${n === 1 ? 'foi atualizado' : 'foram atualizados'} nos últimos ${dias} dias. Os outros mostram` : `Nenhum tema foi atualizado nos últimos ${dias} dias. O retrato mostra`) + ' como vocês estavam na última vez que responderam.' },
   respostas: { titulo: 'O que mudou para você', sobre: (n: number) => `Em ${n} perguntas, dá para comparar a sua resposta de agora com a de antes. Hoje, você está:`, ver: 'Ver o que mudou', nomes: ['Mais perto', 'Igual', 'Mais longe'] },
   equilibrio: { titulo: 'Sentir e fazer, por área' },

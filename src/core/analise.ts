@@ -1,4 +1,4 @@
-import { GRUPOS } from '../content/grupos';
+import { GRUPOS, porNome, TEMAS } from '../content/grupos';
 import { diasDeHistorico } from './assinatura';
 import { medidasDe } from './casal';
 import { config } from './config';
@@ -32,7 +32,17 @@ export const AREAS: { nome: string; temas: number[] }[] = [
   { nome: 'Cada um e o futuro', temas: [14, 15] },
 ];
 export const PASSOS = ['desalinhados', 'desalinhando', 'alinhando', 'alinhados'] as const satisfies readonly Passo[];
-export type Area = { nome: string; total: number; partes: number[]; alinhados: number };
+/** `temas`: todos os da área, em ordem alfabética. `lugar` é a posição em `partes`, e falta em quem ainda não tem resultado. */
+export type Area = { nome: string; total: number; partes: number[]; temas: { nome: string; lugar?: number }[] };
+function porArea(lugares: Map<number, number>, quantos: number): Area[] {
+  const areas = AREAS.map((a) => {
+    const temas = TEMAS.filter((g) => a.temas.includes(g.id)).map((g) => ({ nome: g.nome, lugar: lugares.get(g.id) }));
+    const partes = Array.from({ length: quantos }, (_, i) => temas.filter((t) => t.lugar === i).length);
+    return { nome: a.nome, total: temas.filter((t) => t.lugar !== undefined).length, partes, temas };
+  });
+  // Com menos que isso, não há áreas para comparar.
+  return areas.filter((a) => a.total >= 2).length >= 2 ? areas : [];
+}
 
 export function analisarCasal(e: Estado, m: Medicao, agora: number) {
   const c = config.analise;
@@ -50,12 +60,11 @@ export function analisarCasal(e: Estado, m: Medicao, agora: number) {
 
   // Para onde foi cada tema que os dois refizeram. Rever respostas não conta.
   const refeitos = comNivel.filter((t) => t.direcao === 'perto' || t.direcao === 'igual' || t.direcao === 'longe');
-  const movimento = refeitos.length ? { total: refeitos.length, partes: (['perto', 'igual', 'longe'] as const).map((d) => refeitos.filter((t) => t.direcao === d).length) } : null;
+  const passos = refeitos
+    .map((t) => ({ grupo: t.grupo, nome: t.nome, direcao: t.direcao!, de: t.medicoes.at(-2)?.passo, para: t.passo! }))
+    .sort(porNome);
+  const movimento = refeitos.length ? { total: refeitos.length, partes: (['perto', 'igual', 'longe'] as const).map((d) => refeitos.filter((t) => t.direcao === d).length), temas: (['perto', 'igual', 'longe'] as const).map((d) => passos.filter((t) => t.direcao === d)) } : null;
 
-  const areas: Area[] = AREAS.flatMap((a) => {
-    const l = comNivel.filter((t) => a.temas.includes(t.grupo));
-    return l.length ? [{ nome: a.nome, total: l.length, partes: PASSOS.map((n) => l.filter((t) => t.passo === n).length), alinhados: l.filter((t) => t.passo === 'alinhados').length }] : [];
-  });
   const recentes = comNivel.filter((t) => !tomDosDias(diasDesde(t.medicoes.at(-1)!.em, agora))).length;
   return {
     comNivel: comNivel.length,
@@ -65,7 +74,7 @@ export function analisarCasal(e: Estado, m: Medicao, agora: number) {
     percentual: comNivel.length >= c.minimoTemas,
     antes,
     movimento,
-    areas: areas.filter((a) => a.total >= 2).length >= 2 ? areas : [],
+    areas: porArea(new Map(comNivel.map((t) => [t.grupo, PASSOS.indexOf(t.passo!)])), PASSOS.length),
     recentes,
   };
 }
@@ -88,14 +97,10 @@ export function analisarPessoa(p: Pessoa, minha: MedicaoMinha) {
       else if (h < a) longe++;
     }
   }
-  const areas = AREAS.flatMap((a) => {
-    const l = minha.temas.filter((t) => a.temas.includes(t.grupo));
-    return l.length ? [{ nome: a.nome, total: l.length, partes: EQUILIBRIOS.map((x) => l.filter((t) => t.hoje === x).length) }] : [];
-  });
   return {
     percentual: minha.temas.length >= c.minimoTemas,
     /** Respostas dadas de novo, na ordem: mais perto, igual, mais longe. */
     respostas: refeitas >= c.minimoRespostas ? { total: refeitas, partes: [perto, refeitas - perto - longe, longe] } : null,
-    areas: areas.filter((a) => a.total >= 2).length >= 2 ? areas : [],
+    areas: porArea(new Map(minha.temas.map((t) => [t.grupo, EQUILIBRIOS.indexOf(t.hoje)])), EQUILIBRIOS.length),
   };
 }

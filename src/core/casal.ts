@@ -11,7 +11,7 @@ export const nasPrimeirasSemanas = (p: Pessoa, agora: number) => agora - (p.desd
 export const QUEM: Quem[] = ['A', 'B'];
 /** Um texto só para todos os motivos: segurança, pausa ou vínculo em espera. */
 export const NAO_DISPONIVEL = 'Não disponível agora';
-export const NAO_DISPONIVEL_EXPLICA = 'Pode ser uma pausa, uma resposta que falta, em um tema ou em Ajuda, ou uma conferência do app. Cada um pode seguir no modo separado.';
+export const NAO_DISPONIVEL_EXPLICA = 'Pode ser uma pausa, uma resposta que falta, em um tema ou em Ajuda, na aba Você, ou uma conferência do app. Cada um pode seguir no modo separado.';
 
 export const NOME_NIVEL: Record<Passo, string> = {
   alinhados: 'Alinhados',

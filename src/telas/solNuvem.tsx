@@ -73,7 +73,13 @@ export function SolENuvem({ inicial }: { inicial?: ParteDoSol }) {
         )}
       </Bloco>
       {aberta === 'escritos' ? <Escritos /> : !aceitou || !aberta ? null : aberta === 'semana' ? <Semana /> : aberta === 'horarios' ? <QuandoAparecem /> : <QuadroDoAno />}
-      {aceitou && (aberta === 'semana' || aberta === 'horarios') ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={SOL_E_NUVEM.ajustar} onPress={() => nav.navigate('Momentos')} /> : null}
+      {aberta ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 }}>
+          {aberta === 'semana' || aberta === 'horarios' ? <Botao jeito="texto" style={{ paddingHorizontal: 0 }} texto={SOL_E_NUVEM.ajustar} onPress={() => nav.navigate('Momentos')} /> : null}
+          {/* Quem vê muita nuvem, ou escreve sobre algo difícil, encontra a Ajuda ali mesmo. */}
+          <Botao jeito="texto" sigiloso style={{ paddingHorizontal: 0 }} texto="Ajuda" onPress={() => nav.navigate('Contatos')} />
+        </View>
+      ) : null}
     </View>
   );
 }

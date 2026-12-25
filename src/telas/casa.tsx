@@ -3,7 +3,7 @@ import { BackHandler, Linking, Platform, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { GRUPOS, grupo, porNome, temaEmPoucasPalavras } from '../content/grupos';
+import { GRUPOS, grupo, porNome } from '../content/grupos';
 import * as A from '../core/acoes';
 import { atualizacaoPara, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { conversaSobreAvisos, perguntaAberta } from '../core/momentos';
@@ -15,7 +15,7 @@ import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { temaParaRefazer } from '../core/relatorio';
 import { DIA } from '../core/seguranca';
 import { combinados, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
-import { ABRIR_TEMA, CHAMARIZ, ESPERA, PRAZO, SEMANA_CONVITE } from '../content/textos';
+import { CHAMARIZ, ESPERA, PRAZO, SEMANA_CONVITE } from '../content/textos';
 import { Bloco, Botao, Campo, Circulos, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { MeuHorario, OpcoesDeLembrar, SEM_LEMBRAR, useGuardarLembrar } from '../ui/lembrar';
 import { useLoja } from '../ui/loja';
@@ -65,12 +65,6 @@ export function Casa() {
   }, [domingo, fazer]);
   return (
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
-      {/* A um toque de qualquer aba, sem precisar responder nada antes. */}
-      <View style={{ width: '100%', maxWidth: LARGURA, alignSelf: 'center', alignItems: 'flex-end', paddingHorizontal: 12 }}>
-        <Toque sigiloso accessibilityRole="button" onPress={() => nav.navigate('Contatos')} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
-          <T tipo="forte" style={{ fontSize: 15 }}>Ajuda</T>
-        </Toque>
-      </View>
       <View style={{ flex: 1 }} key={`${aba}${volta}`}>{aba === 'inicio' ? <Inicio /> : aba === 'relatorio' ? <Relatorio /> : aba === 'historia' ? <Historia /> : <Voce />}</View>
       <View style={{ borderTopWidth: 1, borderTopColor: cor.linha, paddingBottom: margem.bottom }}>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', width: '100%', maxWidth: LARGURA, alignSelf: 'center' }}>
@@ -158,14 +152,12 @@ function LegendaPrazo() {
 function Inicio() {
   const nav = useNavigation();
   const { e, eu, par, p, agora, agir, fazer } = useLoja();
-  const [ver, setVer] = useState<number | null>(null);
   const ativo = e.casal.ativo;
   const visoes = GRUPOS.map((g) => ({ g, v: visaoDoGrupo(e, g.id, agora) }));
-  const comNivel = visoes.filter((x) => x.v.situacao === 'nivel').sort((a, b) => b.v.em! - a.v.em!);
+  const comNivel = visoes.some((x) => x.v.situacao === 'nivel');
   const parou = GRUPOS.find((g) => rodadaAberta(p.grupos[g.id]));
   const proximo = parou ?? GRUPOS.find((g) => !rodadaPronta(p.grupos[g.id]) && A.temaLiberado(e, g.id));
   const fora = ativo && suspenso(e);
-  const destaque = visoes.find((x) => x.g.id === ver) ?? comNivel[0] ?? visoes[0];
   const trio = A.trioAtual(e, agora);
   const pedidos = fora ? [] : A.pedidosAbertos(e, agora).filter((x) => (x.situacao === 'enviado' ? x.de === par : x.de === eu));
   const conv = e.casal.convite;
@@ -183,12 +175,6 @@ function Inicio() {
   const calma = semFesta(e, eu, agora);
   // Depois que um relatório é guardado, os níveis já apareceram para os dois: o retrato deixa de ser surpresa.
   const fechado = (x: (typeof visoes)[number]) => !calma && retratoFechado(p, x.g.id, x.v) && !e.casal.relatorios.some((r) => r > (x.v.em ?? 0));
-  const minha = rodadaPronta(p.grupos[destaque.g.id]);
-  const dentro = fechado(destaque) ? 'novo'
-    : destaque.v.situacao === 'nivel' ? (destaque.v.nivel === 'alinhados' ? 'alinhados' : 'nivel')
-    : destaque.v.situacao === 'a_confirmar' ? 'duvida'
-    : minha && !minha.pulada ? 'respondeu'
-    : A.temaLiberado(e, destaque.g.id) ? 'responder' : 'fechado';
   const refazer = parou ? null : temaParaRefazer(e, eu, agora);
   const apelidos = { apelidoA: e.pessoas.A.apelido, apelidoB: e.pessoas.B.apelido };
   const selo = fora || calma || !ativo ? undefined : seloNovo(e, eu);
@@ -198,28 +184,25 @@ function Inicio() {
   if (chegou) return <Celebracao o="chegada" dados={apelidos} arte={<Encontro a={apelidos.apelidoA} b={apelidos.apelidoB} />} seguir={() => setChegou(false)} />;
   return (
     <Tela>
-      <View style={{ backgroundColor: cor.ceuClaro, borderRadius: 28, padding: 22, gap: 12, alignItems: 'center' }}>
-        {ativo ? (
-          <>
-            <Circulos visao={fechado(destaque) ? { situacao: 'comecar' } : destaque.v} largura={260} />
-            <T tipo="grande" style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL : fechado(destaque) ? 'Retrato novo' : rotuloPara(e, eu, destaque.g.id, destaque.v)}</T>
-            {fora || !comNivel.length ? <T style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL_EXPLICA : ESPERA}</T> : (
-              <>
-                <T tipo="forte" style={{ textAlign: 'center' }}>{destaque.g.nome}{destaque.v.em ? `, em ${dataCurta(destaque.v.em)}` : ''}</T>
-                <T style={{ textAlign: 'center' }}>{temaEmPoucasPalavras(destaque.g)} {ABRIR_TEMA[dentro]}</T>
-                <Botao texto={`Abrir ${destaque.g.nome}`} onPress={() => nav.navigate('Grupo', { g: destaque.g.id })} />
-              </>
-            )}
-          </>
-        ) : (
-          <>
-            <Circulos visao={{ situacao: 'comecar' }} largura={220} />
-            <T tipo="titulo" style={{ textAlign: 'center' }}>{estadoConvite[0]}</T>
-            <T style={{ textAlign: 'center' }}>Enquanto isso, as perguntas, seu resumo e sua história já funcionam só para você.</T>
-            <Botao texto={estadoConvite[1]} onPress={() => nav.navigate(recebi ? 'Conectar' : 'Convite')} />
-          </>
-        )}
-      </View>
+      {/* Com algum nível para mostrar, a tela começa pelos temas. Antes disso, ou com o resultado fora do ar, o quadro diz o que falta. */}
+      {ativo && !fora && comNivel ? null : (
+        <View style={{ backgroundColor: cor.ceuClaro, borderRadius: 28, padding: 22, gap: 12, alignItems: 'center' }}>
+          {ativo ? (
+            <>
+              <Circulos visao={visoes[0].v} largura={260} />
+              <T tipo="grande" style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL : rotuloPara(e, eu, visoes[0].g.id, visoes[0].v)}</T>
+              <T style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL_EXPLICA : ESPERA}</T>
+            </>
+          ) : (
+            <>
+              <Circulos visao={{ situacao: 'comecar' }} largura={220} />
+              <T tipo="titulo" style={{ textAlign: 'center' }}>{estadoConvite[0]}</T>
+              <T style={{ textAlign: 'center' }}>Enquanto isso, as perguntas, seu resumo e sua história já funcionam só para você.</T>
+              <Botao texto={estadoConvite[1]} onPress={() => nav.navigate(recebi ? 'Conectar' : 'Convite')} />
+            </>
+          )}
+        </View>
+      )}
 
       <PodeFaltar />
       <CartaoConfigurar />
@@ -305,8 +288,6 @@ function Inicio() {
         <CartaoPedido key={x.id} id={x.id} />
       ))}
 
-      <UmTempo />
-      <Anuncio />
       {refazer && (refazer.dias > config.temaAtualizado.vermelho || !proximo) ? <Chamariz x={refazer} /> : null}
       <View style={{ gap: 8 }}>
         <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>Os 15 temas</T>
@@ -323,10 +304,7 @@ function Inicio() {
                   key={g.id}
                   tipo="link"
                   accessibilityRole="button"
-                  onPress={() => {
-                    setVer(g.id);
-                    nav.navigate('Grupo', { g: g.id });
-                  }}
+                  onPress={() => nav.navigate('Grupo', { g: g.id })}
                   style={({ pressed }) => ({ flex: 1, borderWidth: 1, borderColor: tom ? tom[1] : cor.linha, borderRadius: 16, padding: 10, gap: 6, justifyContent: 'space-between', backgroundColor: pressed ? cor.ceuClaro : tom ? tom[0] : cor.branco })}
                 >
                   <T tipo="forte" style={{ fontSize: 15, lineHeight: 19 }}>{g.nome}</T>
@@ -342,6 +320,9 @@ function Inicio() {
           </View>
         ))}
       </View>
+
+      <UmTempo />
+      <Anuncio />
     </Tela>
   );
 }
