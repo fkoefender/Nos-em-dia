@@ -120,6 +120,8 @@ export const CONFIG_PADRAO = {
     /** No período grátis, os gráficos mostram o mesmo que no maior plano. */
     historicoGratisDias: 60,
     intervaloHoras: 5,
+    /** Quantos dias as duas partes têm para chegar, e quantos o presente espera o aceite, antes de o valor voltar. */
+    formas: { partesDias: 3, presenteDias: 7 },
     /** Dias antes do fim do plano anual. Ele não renova sozinho. */
     avisosAnual: [30, 7],
   },

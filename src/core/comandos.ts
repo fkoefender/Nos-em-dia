@@ -5,6 +5,7 @@ import { comecarConversa, encerrarConversa, podeRelatorio, usarCredito } from '.
 import { agradecer } from './descobertas';
 import { config } from './config';
 import { cartasDe, guardarParte, temaDaRodada, TIPOS_JUNTOS } from './juntos';
+import { responderPresente } from './pagar';
 import { guardarDeDomingo, guardarRelatorio } from './plano';
 import { GRUPOS } from '../content/grupos';
 import { outra, type Estado, type Quem } from './tipos';
@@ -81,6 +82,7 @@ export const COMANDOS = {
   /** O horário do domingo é o do aparelho; quem decide se vale é a regra. */
   relatorioDeDomingo: doCasal(({ e, a, agora }) => guardarDeDomingo(e, hora(a, 'em'), agora)),
   adiarOferta: ({ e }) => adiarOferta(e),
+  responderPresente: doCasal(({ e, q, a, agora }) => responderPresente(e, q, sim(a, 'valor'), agora)),
   comecarConversa: ({ e, q, a, agora }) => (e.pessoas[q].permissoes.ia ? comecarConversa(e, q, 'separada', ident(a), agora, talvez(a, 'credito')) : 'espera'),
   encerrarConversa: ({ e, q, a, agora }) => encerrarConversa(e, q, 'separada', ident(a), um(a, 'por', ['pessoa', 'completa', 'app']), agora),
   trioConvidar: doCasal(({ e, q, a, agora }) => {

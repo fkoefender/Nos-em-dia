@@ -1,5 +1,6 @@
 import { diasGratis } from './casal';
 import { config } from './config';
+import { pagoJunto, type Valendo } from './pagar';
 import { DIA } from './seguranca';
 import type { Assinatura, Ciclo, Estado, PlanoId, Quem } from './tipos';
 
@@ -14,13 +15,13 @@ export const precoDe = (id: PlanoId, ciclo: Ciclo) => `${reais(planos().find((x)
 /** O anual não renova sozinho: sem um novo sim, termina e nada é cobrado. O mensal vai até cancelar. */
 export const fimDoPlano = (a: Assinatura) => (a.ciclo === 'ano' ? a.em + ANO * DIA : null);
 
-/** Um assina e os dois usam. A assinatura é de quem pagou e continua com a pessoa se o vínculo acabar. */
-export function planoDoCasal(e: Estado, agora: number): (Assinatura & { de: Quem }) | null {
+/** Qualquer que seja a forma de pagar, os dois usam o mesmo. A de quem paga tudo é da pessoa e continua com a pessoa se o vínculo acabar. */
+export function planoDoCasal(e: Estado, agora: number): (Valendo & { /** Só quando uma pessoa paga tudo. */ de?: Quem }) | null {
   for (const de of ['A', 'B'] as Quem[]) {
     const a = e.pessoas[de].assinatura;
-    if (a && agora < (fimDoPlano(a) ?? Infinity)) return { ...a, de };
+    if (a && agora < (fimDoPlano(a) ?? Infinity)) return { ...a, fim: fimDoPlano(a), de };
   }
-  return null;
+  return pagoJunto(e, agora);
 }
 
 /** O valor pode ser visto a qualquer hora; a oferta só vem no fim do período grátis. */
@@ -51,6 +52,8 @@ export function assinar(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agora:
   const antes = e.pessoas[q].assinatura;
   const fim = antes && ciclo === 'ano' ? fimDoPlano(antes) : null;
   e.pessoas[q].assinatura = { plano, ciclo, em: Math.max(agora, fim ?? 0) };
+  // Uma divisão que ainda não abriu sai do caminho, e o que foi pago nela volta.
+  if (e.casal.dividido?.abriu === undefined) delete e.casal.dividido;
   delete e.casal.ofertaAdiada;
 }
 

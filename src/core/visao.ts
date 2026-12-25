@@ -87,6 +87,8 @@ export function visaoPara(e: Estado, q: Quem, agora: number): Visao {
       niveis: mostra ? niveis : {},
       historico: mostra ? c.historico : [],
       frases: fora ? [] : c.frases,
+      // Enquanto o plano dividido não abre, ninguém fica sabendo se o par já pagou.
+      dividido: c.dividido && (c.dividido.abriu === undefined ? { ...c.dividido, pagou: c.dividido.pagou[q] ? { [q]: c.dividido.pagou[q] } : {} } : c.dividido),
       juntos: fora || !c.ativo ? [] : juntosPara(c, q),
       // "Feito" é privado de quem recebeu o pedido.
       pedidos: fora ? [] : c.pedidos.map((x) => (x.de === q ? { ...x, feitaEm: undefined } : x)),

@@ -1,0 +1,122 @@
+import { diasGratis } from './casal';
+import { config } from './config';
+import { DIA } from './seguranca';
+import type { Assinatura, Ciclo, Estado, PlanoId, Quem } from './tipos';
+import { outra } from './tipos';
+
+/**
+ * As três formas de pagar: um paga tudo (fica em `pessoa.assinatura`), cada um paga a sua parte (`casal.dividido`)
+ * e um dá de presente (`casal.presente`). O valor é sempre o do casal.
+ * Nenhuma tela diz quem falta pagar, quem parou ou quem recusou, e nada disto muda por causa de sinal de risco.
+ * Na prévia tudo é simulado. Com a loja, a compra, a devolução e o cancelamento são dela; aqui ficam só as regras.
+ */
+export type Valendo = Pick<Assinatura, 'plano' | 'ciclo' | 'em' | 'resposta'> & { fim: number | null };
+
+const valor = (id: PlanoId, ciclo: Ciclo) => config.assinatura.planos.find((x) => x.id === id)![ciclo];
+/** A parte de cada um, sempre exata em centavos. */
+export const parteDe = (id: PlanoId, ciclo: Ciclo) => Math.round(valor(id, ciclo) * 50) / 100;
+
+/** O mesmo dia, `n` meses depois. Em mês mais curto, o último dia dele. */
+export function maisMeses(em: number, n: number): number {
+  const d = new Date(em);
+  const dia = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + n);
+  d.setDate(Math.min(dia, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  return d.getTime();
+}
+const fimDe = (ciclo: Ciclo, em: number) => maisMeses(em, ciclo === 'ano' ? 12 : 1);
+
+// ---------- Cada um paga a sua parte ----------
+
+/** Até quando as duas partes podem chegar. Depois, o que foi pago volta. */
+export const prazoDasPartes = (em: number) => em + config.assinatura.formas.partesDias * DIA;
+
+export type SituacaoDividido = 'espera' | 'voltou' | 'valendo' | 'acabou';
+export function situacaoDividido(e: Estado, agora: number): SituacaoDividido | null {
+  const d = e.casal.dividido;
+  if (!d) return null;
+  if (d.abriu === undefined) return agora < prazoDasPartes(d.em) ? 'espera' : 'voltou';
+  const fim = fimDoDividido(e);
+  return fim === null || agora < fim ? 'valendo' : 'acabou';
+}
+export function fimDoDividido(e: Estado): number | null {
+  const d = e.casal.dividido;
+  if (d?.abriu === undefined) return null;
+  return d.ate ?? (d.ciclo === 'ano' ? fimDe('ano', d.abriu) : null);
+}
+
+/** O plano só abre quando as duas partes estão pagas. Com uma à espera, a outra pessoa paga o mesmo plano. */
+export function pagarParte(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agora: number): boolean {
+  if (!e.casal.ativo) return false;
+  if (situacaoDividido(e, agora) === 'valendo') return false;
+  if (situacaoDividido(e, agora) !== 'espera') e.casal.dividido = { plano, ciclo, em: agora, pagou: {} };
+  const d = e.casal.dividido!;
+  d.pagou[q] ??= agora;
+  if (d.pagou[outra(q)]) d.abriu = agora;
+  delete e.casal.ofertaAdiada;
+  return true;
+}
+/** Antes de o plano abrir, quem pagou pode desistir e recebe tudo de volta. */
+export function desistirDaParte(e: Estado, q: Quem) {
+  const d = e.casal.dividido;
+  if (!d || d.abriu !== undefined) return;
+  delete d.pagou[q];
+  if (!d.pagou[outra(q)]) delete e.casal.dividido;
+}
+/** Uma parte parou: o plano vai até o fim do que já foi pago, para os dois, e a outra cobrança também para. */
+export function pararDividido(e: Estado, agora: number) {
+  const d = e.casal.dividido;
+  if (d?.abriu === undefined || d.ciclo === 'ano' || d.ate !== undefined) return;
+  let n = 1;
+  while (maisMeses(d.abriu, n) <= agora) n++;
+  d.ate = maisMeses(d.abriu, n);
+}
+
+// ---------- Assinatura de presente ----------
+
+export const prazoDoPresente = (em: number) => em + config.assinatura.formas.presenteDias * DIA;
+
+/** Recusado e sem resposta ficam iguais, para quem deu não saber qual dos dois foi. */
+export type SituacaoPresente = 'enviado' | 'nao_ativado' | 'vai_comecar' | 'valendo' | 'acabou';
+export function situacaoPresente(e: Estado, agora: number): SituacaoPresente | null {
+  const x = e.casal.presente;
+  if (!x) return null;
+  if (x.aceito === undefined) return x.voltou || agora >= prazoDoPresente(x.em) ? 'nao_ativado' : 'enviado';
+  const de = comecoDoPresente(e);
+  if (de === null || agora < de) return 'vai_comecar';
+  return agora < fimDe(x.ciclo, de) ? 'valendo' : 'acabou';
+}
+/** Conta só depois do aceite, dos dias grátis e do plano que já estava pago. Sem o primeiro retrato, ainda não há data. */
+export function comecoDoPresente(e: Estado): number | null {
+  const x = e.casal.presente;
+  const primeiro = e.casal.relatorios[0];
+  if (x?.aceito === undefined || primeiro === undefined) return null;
+  return Math.max(x.aceito, primeiro + diasGratis(e) * DIA, x.depoisDe ?? 0);
+}
+export function fimDoPresente(e: Estado): number | null {
+  const de = comecoDoPresente(e);
+  return de === null ? null : fimDe(e.casal.presente!.ciclo, de);
+}
+export function darPresente(e: Estado, de: Quem, plano: PlanoId, ciclo: Ciclo, agora: number, /** Fim do plano que já está pago. */ depoisDe?: number): boolean {
+  const s = situacaoPresente(e, agora);
+  if (s === 'enviado' || s === 'vai_comecar' || s === 'valendo') return false;
+  e.casal.presente = { de, plano, ciclo, em: agora, ...(depoisDe ? { depoisDe } : {}) };
+  delete e.casal.ofertaAdiada;
+  return true;
+}
+/** Aceitar não aceita mais nada: cada permissão continua separada. */
+export function responderPresente(e: Estado, q: Quem, aceita: boolean, agora: number) {
+  const x = e.casal.presente;
+  if (!x || x.de === q || situacaoPresente(e, agora) !== 'enviado') return;
+  if (aceita) x.aceito = agora;
+  else x.voltou = true;
+}
+
+/** O plano que vale por uma destas duas formas. */
+export function pagoJunto(e: Estado, agora: number): Valendo | null {
+  const { dividido: d, presente: x } = e.casal;
+  if (d && situacaoDividido(e, agora) === 'valendo') return { plano: d.plano, ciclo: d.ciclo, em: d.abriu!, fim: fimDoDividido(e) };
+  if (x && situacaoPresente(e, agora) === 'valendo') return { plano: x.plano, ciclo: x.ciclo, em: comecoDoPresente(e)!, fim: fimDoPresente(e) };
+  return null;
+}

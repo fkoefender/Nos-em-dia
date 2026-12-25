@@ -110,6 +110,8 @@ export type Pessoa = {
   /** Primeiro dia no app, para a história. */
   desde?: number;
   creditos?: Creditos;
+  /** Avisos sobre o plano que a pessoa já fechou. Ficam no aparelho. */
+  avisosDoPlano?: string[];
   /** De quem pagou. O par usa o mesmo plano. */
   assinatura?: Assinatura;
   /** Hora da primeira cópia do link do convite. Só quem copiou vê. Não recomeça. */
@@ -227,6 +229,10 @@ export type Casal = {
   juntos: Junto[];
   trio?: Trio;
   relatorios: number[];
+  /** Cada um paga a sua parte. `pagou` do par só chega depois que o plano abre. `ate`: uma parte parou, e o plano termina para os dois. */
+  dividido?: { plano: PlanoId; ciclo: Ciclo; em: number; pagou: Partial<Record<Quem, number>>; abriu?: number; ate?: number };
+  /** Assinatura de presente. `voltou`: não foi ativada, sem dizer por quê. */
+  presente?: { de: Quem; plano: PlanoId; ciclo: Ciclo; em: number; aceito?: number; voltou?: boolean; depoisDe?: number };
   /** Quem assina não vê anúncio de outras empresas. */
   assinante?: boolean;
 };
