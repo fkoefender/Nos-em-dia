@@ -62,7 +62,7 @@ describe('o lembrete da previsão', () => {
     expect(dia.length).toBeLessThanOrEqual(e.pessoas.A.avisos.porDia);
   });
   it('o texto é o combinado, não promete nada e não diz como está', () => {
-    expect(PREVISAO.titulo).toBe('Veja a previsão do teu amor');
+    expect(PREVISAO.titulo).toBe('Veja a previsão do teuamor');
     expect(conferirLinha(JSON.stringify(PREVISAO))).toEqual({ ok: true });
     expect(JSON.stringify([PREVISAO.titulo, PREVISAO.opcao])).not.toMatch(/sol|nuvem|respondeu|atras|esque/i);
     expect(config.previsao.vezes).toBeLessThanOrEqual(2);

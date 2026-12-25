@@ -73,7 +73,7 @@ export const CONFIG_PADRAO = {
   trio: { conviteHoras: 24, retomarDias: 7, pausaMinutos: 20 },
   seguranca: { respostasSemRisco: 2, diasEntre: 7 },
   /** Decisão do produto (24/12/2026): a pessoa escolhe de 2 a 4 por dia, com 3 sugerido. */
-  lembretes: { semanasMarcadas: 4, calendarioMinutos: 30 },
+  lembretes: { semanasMarcadas: 4, calendarioMinutos: 30, /** Até quantos dias para a frente a roda de data vai. */ diasNaRoda: 90 },
   /** Lembrete de que há um retrato novo para abrir: a hora, quantas vezes e de quantos em quantos dias. */
   previsao: { hora: 12, vezes: 2, dias: 2 },
   avisos: {

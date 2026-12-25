@@ -3,6 +3,7 @@ import { suspenso } from './casal';
 import { config } from './config';
 import { combinados } from './descobertas';
 import { vezDe } from './juntos';
+import { inicioDaSemana } from './momentos';
 import { lerRascunho } from './rascunhos';
 import { DIA } from './seguranca';
 import { foraDoAr } from './toques';
@@ -30,7 +31,16 @@ export function combinadosEmNumeros(e: Estado, q: Quem, agora: number) {
     comigo: comigo.length,
     feitos: comigo.filter((x) => x.feitaEm).length,
     semMarca: comigo.filter((x) => !x.feitaEm && terminou(x.id)).length,
+    /** Um por combinado, na semana em que os dois disseram sim. Verdadeiro: ainda vale. */
+    semanas: semanasAte(desdeQuando(agora), agora).map((de) => ({ de, valem: l.filter((x) => inicioDaSemana(x.em) === de).sort((a, b) => a.em - b.em).map((x) => !terminou(x.id)) })),
   };
+}
+
+/** O começo de cada semana, da que tem o primeiro dia até a de hoje. */
+function semanasAte(de: number, agora: number): number[] {
+  const l: number[] = [];
+  for (let s = inicioDaSemana(de); s <= agora; s = inicioDaSemana(s + 8 * DIA)) l.push(s);
+  return l;
 }
 
 /** Tudo o que a pessoa preenche e quanto já fez, contado do que está no aparelho dela. Com o resultado fora do ar, o que é do casal não aparece. */

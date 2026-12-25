@@ -12,17 +12,19 @@ import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
 import { acessoAo, iguaisNoGratis, noGratis, osDoisEscolheram, podeTrocar } from '../core/gratis';
-import { relatorioDeDomingo } from '../core/plano';
+import { planoGratis, relatorioDeDomingo } from '../core/plano';
 import { temaParaRefazer } from '../core/relatorio';
 import { retratoFechado, semFesta } from '../core/descobertas';
-import { CHAMARIZ, ESPERA, PRAZO, SEMANA_CONVITE } from '../content/textos';
+import { CHAMARIZ, ESPERA, PRAZO, SEMANA_CONVITE, SOL_E_NUVEM, TRIO_AVISO } from '../content/textos';
+import { Aviso, useFechados } from '../ui/aviso';
 import { Bloco, Botao, Circulos, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Cadeado, Rasura } from '../ui/fechado';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import { Celebracao, Descoberta, Encontro, Entra } from '../ui/prazer';
+import { MeuSolENuvem } from '../ui/quadroDoSol';
 import type { Rotas } from '../ui/rotas';
-import { dataCurta } from '../ui/tempo';
+import { dataCurta, diaMes, periodo, quandoFoi } from '../ui/tempo';
 import { cor, LARGURA, tomPrazo } from '../ui/tema';
 import { useProximo } from './escolher';
 import { PodeFaltar } from './perguntas';
@@ -88,8 +90,10 @@ function CartaoMomento() {
   const nav = useNavigation();
   const ultimo = p.momentos.at(-1);
   const recente = ultimo && agora - ultimo.em < 60_000 && ultimo.valor !== 'sem_resposta';
+  const { fechou, fechar } = useFechados();
   const aberta = perguntaAberta(p, agora);
-  if (!recente && !aberta) return null;
+  const de = aberta?.enviadoEm ?? aberta?.perto;
+  if (!recente && (!de || fechou(`s${de}`))) return null;
   const marcar = (v: 'sol' | 'nuvem') => {
     const enviadoEm = aberta?.enviadoEm;
     const novo = agir((x, em) => {
@@ -100,29 +104,27 @@ function CartaoMomento() {
     });
     agendar(novo, eu).catch(() => {});
   };
+  if (recente) {
+    return (
+      <Bloco>
+        <T tipo="sub">Anotado</T>
+        <T>{ultimo.valor === 'sol' ? 'O que aconteceu entre vocês que ajudou?' : 'Aconteceu alguma coisa entre vocês, ou foi só o momento?'}</T>
+        <Botao jeito="contorno" texto="Escrever só para mim" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'escritos' })} />
+      </Bloco>
+    );
+  }
   return (
-    <Bloco>
-      {recente ? (
-        <>
-          <T tipo="sub">Anotado</T>
-          <T>{ultimo.valor === 'sol' ? 'O que aconteceu entre vocês que ajudou?' : 'Aconteceu alguma coisa entre vocês, ou foi só o momento?'}</T>
-          <Botao jeito="contorno" texto="Escrever só para mim" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'escritos' })} />
-        </>
-      ) : (
-        <>
-          <T tipo="sub">Como está entre vocês agora?</T>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {([['sol', 'Sol'], ['nuvem', 'Nuvem']] as const).map(([v, nome]) => (
-              <Toque key={v} accessibilityRole="button" accessibilityLabel={nome} onPress={() => marcar(v)} style={({ pressed }) => ({ flex: 1, borderRadius: 16, padding: 14, alignItems: 'center', gap: 4, backgroundColor: v === 'sol' ? cor.solClaro : cor.ceuClaro, opacity: pressed ? 0.7 : 1 })}>
-                {v === 'sol' ? <Sol /> : <Nuvem />}
-                <T tipo="forte">{nome}</T>
-              </Toque>
-            ))}
-          </View>
-          <Botao jeito="texto" texto="Ver minha semana" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'semana' })} />
-        </>
-      )}
-    </Bloco>
+    <Aviso fundo={cor.cinza} titulo="Como está entre vocês agora?" quando={SOL_E_NUVEM.perguntaDe(quandoFoi(de!, agora))} fechar={() => fechar(`s${de}`)}>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {([['sol', 'Sol'], ['nuvem', 'Nuvem']] as const).map(([v, nome]) => (
+          <Toque key={v} accessibilityRole="button" accessibilityLabel={nome} onPress={() => marcar(v)} style={({ pressed }) => ({ flex: 1, borderRadius: 16, padding: 14, alignItems: 'center', gap: 4, backgroundColor: v === 'sol' ? cor.solClaro : cor.ceuClaro, opacity: pressed ? 0.7 : 1 })}>
+            {v === 'sol' ? <Sol /> : <Nuvem />}
+            <T tipo="forte">{nome}</T>
+          </Toque>
+        ))}
+      </View>
+      <Botao jeito="texto" texto="Ver minha semana" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'semana' })} />
+    </Aviso>
   );
 }
 
@@ -186,6 +188,10 @@ function Inicio() {
   const gratis = noGratis(e, agora);
   const fora = ativo && suspenso(e);
   const trio = A.trioAtual(e, agora);
+  const { fechou, fechar } = useFechados();
+  const chaveTrio = `t${trio?.em}${trio?.aceito}`;
+  const nuvens = A.muitasNuvens(p);
+  const fimGratis = planoGratis(e, eu, agora)?.ate;
   // Os pedidos de combinado são respondidos em Combinados. Aqui fica só o aviso, e o lembrete que um marca para o outro.
   const pedidos = fora ? [] : pedidosParaMim(e, eu, agora).filter((x) => x.tipo === 'lembrete');
   const conv = e.casal.convite;
@@ -235,26 +241,23 @@ function Inicio() {
       <CartaoConfigurar />
       <CartaoMomento />
       {p.semanaExtra && !p.semanaExtra.vista ? (
-        <Bloco fundo={cor.solClaro}>
-          <T tipo="sub">{SEMANA_CONVITE.ganharam(p.semanaExtra.dias)}</T>
-          <Botao jeito="contorno" texto="Fechar" onPress={() => agir((x) => void (x.pessoas[eu].semanaExtra!.vista = true))} />
-        </Bloco>
+        <Aviso titulo={SEMANA_CONVITE.ganharam(p.semanaExtra.dias)} fechar={() => agir((x) => void (x.pessoas[eu].semanaExtra!.vista = true))}>
+          <T>{fimGratis ? SEMANA_CONVITE.ate(dataCurta(fimGratis)) : SEMANA_CONVITE.semData}</T>
+        </Aviso>
       ) : null}
       {A.conferirUso(e, eu, agora) ? <CartaoUso /> : null}
       <CartaoAnual />
       <AvisosDoPlano />
 
-      {trio && !trio.aceito && trio.convidou === par ? (
-        <Bloco fundo={cor.solClaro}>
-          <T tipo="sub">{e.pessoas[par].apelido} convidou você para conversar a três</T>
-          <T>Tema: {grupo(trio.grupo).nome}. O convite vale 24 horas, e você pode dizer não.</T>
+      {!trio || fechou(chaveTrio) ? null : !trio.aceito && trio.convidou === par ? (
+        <Aviso titulo={TRIO_AVISO.convite(e.pessoas[par].apelido, grupo(trio.grupo).nome)} quando={TRIO_AVISO.chegou(quandoFoi(trio.em, agora))} fechar={() => fechar(chaveTrio)}>
+          <T>{TRIO_AVISO.como(quandoFoi(trio.em + config.trio.conviteHoras * 3_600_000, agora))}</T>
           <Botao texto="Ver o convite" onPress={() => nav.navigate('Trio')} />
-        </Bloco>
-      ) : trio?.aceito ? (
-        <Bloco fundo={cor.solClaro}>
-          <T tipo="sub">Conversa a três em andamento</T>
-          <Botao texto="Continuar" onPress={() => nav.navigate('Trio')} />
-        </Bloco>
+        </Aviso>
+      ) : trio.aceito ? (
+        <Aviso titulo={TRIO_AVISO.andamento(grupo(trio.grupo).nome)} quando={TRIO_AVISO.comecou(quandoFoi(trio.em, agora))} fechar={() => fechar(chaveTrio)}>
+          <Botao texto="Continuar a conversa" onPress={() => nav.navigate('Trio')} />
+        </Aviso>
       ) : null}
 
       <AvisoDeCombinado />
@@ -277,15 +280,15 @@ function Inicio() {
       ) : null}
 
       <SobreAvisos />
-      {A.muitasNuvens(p) ? (
-        <Bloco fundo={cor.ceuClaro}>
-          <T tipo="sub">A nuvem apareceu algumas vezes</T>
-          <T>Quer escrever, só para você, o que gostaria que fosse diferente entre vocês?</T>
+      {nuvens && !fechou(`n${nuvens.de}`) ? (
+        <Aviso fundo={cor.ceuClaro} titulo={SOL_E_NUVEM.nuvens(nuvens.n)} quando={diaMes(nuvens.de) === diaMes(nuvens.ate) ? diaMes(nuvens.de) : periodo(nuvens.de, nuvens.ate)} fechar={() => fechar(`n${nuvens.de}`)}>
+          <T>{SOL_E_NUVEM.escrever}</T>
           <Botao jeito="contorno" texto="Escrever" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'escritos' })} />
           <Botao jeito="texto" sigiloso texto="Ver contatos" onPress={() => nav.navigate('Contatos')} />
-        </Bloco>
+        </Aviso>
       ) : null}
 
+      <MeuSolENuvem />
       {refazer && (refazer.dias > config.temaAtualizado.vermelho || !proximo) ? <Chamariz x={refazer} /> : null}
       <View style={{ gap: 8 }}>
         <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>Os 15 temas</T>

@@ -351,6 +351,7 @@ export function Momentos() {
               <T tipo="pequeno">Sua frase fica só neste aparelho.</T>
             </Bloco>
           ) : null}
+          <Escolha quadrado marcado={p.solNoInicio !== false} texto={SOL_E_NUVEM.noInicio} onPress={() => agir((x) => void (x.pessoas[eu].solNoInicio = p.solNoInicio === false))} />
           {temWidget ? <CartaoWidget pergunta={perguntaDoAviso(p, e.pessoas[par].apelido)} /> : null}
         </>
       ) : null}

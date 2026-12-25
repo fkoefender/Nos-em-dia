@@ -2,7 +2,7 @@ import { DIAS } from '../content/dias';
 import { grupo, RETOMADA, TEMAS } from '../content/grupos';
 import { OLHAR } from '../content/juntos';
 import { RODADAS } from '../content/quem';
-import { NOME_IA } from '../content/textos';
+import { NOME_IA, SOL_E_NUVEM } from '../content/textos';
 import { quadroDoAno } from './ano';
 import { naJanela } from './assinatura';
 import { medidasDe, NAO_DISPONIVEL, suspenso, visaoDoGrupo } from './casal';
@@ -12,7 +12,7 @@ import { inicioDoDia } from './momentos';
 import { tipoDe } from './olhar';
 import type { Bloco, Cartao, Marca } from './pdf';
 import { DIA } from './seguranca';
-import type { Desejo, Estado, Quem, Resposta, Rodada } from './tipos';
+import type { Desejo, Estado, Pessoa, Quem, Resposta, Rodada } from './tipos';
 
 const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const data = (em: number) => { const d = new Date(em); return `${d.getDate() === 1 ? '1º' : d.getDate()} ${MES[d.getMonth()].slice(0, 3).toLowerCase()} ${d.getFullYear()}`; };
@@ -23,6 +23,9 @@ const resposta = (cenas: string[], x: Resposta | undefined) => (x?.cena != null 
 
 /** O primeiro dia que o PDF mostra, com os dias do plano. Zero: desde o começo. */
 export const desdeQuando = (dias: number | null, agora: number) => (dias === null ? 0 : inicioDoDia(agora - dias * DIA));
+
+/** As marcas que ainda têm hora, do dia escolhido até hoje. */
+export const marcasDoSol = (p: Pessoa, agora: number, desde: number) => quadroDoAno(p, agora).filter((d) => d.em >= desde).flatMap((d) => d.marcas);
 
 export type Dados = { /** Uma seção por assunto, cada uma com os quadros dela. */ secoes: { nome: string; blocos: Bloco[] }[]; temas: number; escritos: number; marcas: number; combinados: number };
 /**
@@ -39,6 +42,11 @@ export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo =
   const temas = TEMAS.filter((g) => !g.opcional);
   let combinados = 0;
   let frases = 0;
+
+  // O resumo abre o PDF. Os dias, um a um, ficam no fim.
+  const marcas = marcasDoSol(p, agora, desde);
+  const conta = (v: Marca) => marcas.filter((m) => m.valor === v).length;
+  if (marcas.length) secao(SOL_E_NUVEM.meu, [{ tipo: 'solENuvem', sol: conta('sol'), nuvem: conta('nuvem') }]);
 
   if (e.casal.ativo) {
     if (suspenso(e)) secao('De vocês dois', [cartoes([{ texto: NAO_DISPONIVEL }])]);
@@ -91,14 +99,11 @@ export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo =
 
   // Um dia de cada vez: com a hora enquanto ela está guardada, e depois só com o resultado do dia.
   const dias = quadroDoAno(p, agora).filter((d) => d.em >= desde);
-  const marcas = dias.flatMap((d) => d.marcas);
   const comMarca = dias.filter((d) => d.valor);
-  const conta = (v: Marca) => marcas.filter((m) => m.valor === v).length;
   const meses = new Map<string, Date>();
   for (const d of comMarca) { const x = new Date(d.em); meses.set(`${MES[x.getMonth()]} de ${x.getFullYear()}`, new Date(x.getFullYear(), x.getMonth(), 1)); }
   const valorDe = new Map(dias.map((d) => [d.em, d.valor]));
-  if (comMarca.length) secao('Seu sol e nuvem', [
-    ...(marcas.length ? [{ tipo: 'solENuvem' as const, sol: conta('sol'), nuvem: conta('nuvem') }] : []),
+  if (comMarca.length) secao(SOL_E_NUVEM.diaADia, [
     { tipo: 'meses', itens: [...meses].map(([nome, d]) => ({ nome, comeca: d.getDay(), dias: Array.from({ length: new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() }, (_, i) => {
       const em = new Date(d.getFullYear(), d.getMonth(), i + 1).getTime();
       return { valor: valorDe.get(em), dentro: valorDe.has(em) };

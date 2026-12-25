@@ -8,6 +8,7 @@ import { decidiuPlano } from '../core/contador';
 import * as P from '../core/pagar';
 import { DIA } from '../core/seguranca';
 import type { Ciclo, PlanoId } from '../core/tipos';
+import { Aviso, useFechados } from '../ui/aviso';
 import { Bloco, Botao, Escolha, T } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { dataCurta } from '../ui/tempo';
@@ -74,7 +75,7 @@ export function PararParte() {
 }
 
 /**
- * O que está acontecendo com o plano dividido e com o presente. No Início, cada aviso some com um toque;
+ * O que está acontecendo com o plano dividido e com o presente. No Início, cada aviso tem o X para fechar;
  * em Planos, ele fica enquanto vale.
  */
 export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
@@ -83,8 +84,9 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
   const { dividido: d, presente: x } = e.casal;
   const sd = P.situacaoDividido(e, agora);
   const sx = P.situacaoPresente(e, agora);
-  const visto = (k: string) => !emPlanos && !!p.avisosDoPlano?.includes(k);
-  const fechar = (k: string) => emPlanos ? null : <Botao jeito="texto" texto="Entendi" onPress={() => agir((y) => void (y.pessoas[eu].avisosDoPlano = [...(y.pessoas[eu].avisosDoPlano ?? []), k].slice(-20)))} />;
+  const { fechou, fechar } = useFechados();
+  const visto = (k: string) => !emPlanos && fechou(k);
+  const comX = (k: string) => (emPlanos ? undefined : () => fechar(k));
   const kd = (o: string) => `d${d!.em}${o}`;
   const kx = (o: string) => `p${x!.em}${o}`;
   const fim = P.fimDoPresente(e);
@@ -92,8 +94,7 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
   return (
     <>
       {d && sd === 'espera' && !visto(kd('e')) ? (
-        <Bloco fundo={cor.ceuClaro}>
-          <T tipo="sub">{DIVIDIDO.espera}</T>
+        <Aviso fundo={cor.ceuClaro} titulo={DIVIDIDO.espera} fechar={comX(kd('e'))}>
           <T>{S.nomePlano(d.plano)}, {S.precoDe(d.plano, d.ciclo)} para os dois. {DIVIDIDO.ate(dataCurta(P.prazoDasPartes(d.em)))}</T>
           {d.pagou[eu] ? (
             <>
@@ -106,23 +107,20 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
               <T tipo="pequeno">{PAGAR.parte[d.ciclo]}</T>
             </>
           ) : <Botao jeito="contorno" texto="Ver em Planos" onPress={() => nav.navigate('Planos')} />}
-          {fechar(kd('e'))}
-        </Bloco>
+        </Aviso>
       ) : null}
       {d && sd === 'voltou' && d.pagou[eu] && !visto(kd('v')) ? (
-        <Bloco fundo={cor.ceuClaro}><T tipo="sub">{DIVIDIDO.voltou}</T><T>{DIVIDIDO.devolvido}</T>{fechar(kd('v'))}</Bloco>
+        <Aviso fundo={cor.ceuClaro} titulo={DIVIDIDO.voltou} fechar={comX(kd('v'))}><T>{DIVIDIDO.devolvido}</T></Aviso>
       ) : null}
       {d && sd === 'valendo' && d.ate !== undefined && !emPlanos && !visto(kd('f')) ? (
-        <Bloco fundo={cor.ceuClaro}><T tipo="sub">{DIVIDIDO.acaba(dataCurta(d.ate))}</T><T>{DIVIDIDO.semCobranca}</T>{fechar(kd('f'))}</Bloco>
+        <Aviso fundo={cor.ceuClaro} titulo={DIVIDIDO.acaba(dataCurta(d.ate))} fechar={comX(kd('f'))}><T>{DIVIDIDO.semCobranca}</T></Aviso>
       ) : null}
 
       {x && sx === 'enviado' ? (x.de === eu ? (visto(kx('e')) ? null : (
-        <Bloco fundo={cor.ceuClaro}>
-          <T tipo="sub">{PRESENTE.enviado}</T>
+        <Aviso fundo={cor.ceuClaro} titulo={PRESENTE.enviado} fechar={comX(kx('e'))}>
           <T>{PRESENTE.espera(dataCurta(P.prazoDoPresente(x.em)))}</T>
           {e.casal.ativo ? null : <Botao jeito="contorno" texto={PRESENTE.convidar} onPress={() => nav.navigate('Convite')} />}
-          {fechar(kx('e'))}
-        </Bloco>
+        </Aviso>
       )) : e.casal.ativo ? (
         <Bloco fundo={cor.ceuClaro}>
           <T tipo="sub">{PRESENTE.chegou}</T>
@@ -135,17 +133,15 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
         </Bloco>
       ) : null) : null}
       {x && sx === 'nao_ativado' && x.de === eu && !visto(kx('n')) ? (
-        <Bloco fundo={cor.ceuClaro}><T tipo="forte">{PRESENTE.naoAtivado}</T>{fechar(kx('n'))}</Bloco>
+        <Aviso fundo={cor.ceuClaro} titulo={PRESENTE.naoAtivado} fechar={comX(kx('n'))} />
       ) : null}
       {x && sx === 'vai_comecar' && !visto(kx('c')) ? (
-        <Bloco fundo={cor.ceuClaro}>
-          <T tipo="sub">{PRESENTE.vai(S.nomePlano(x.plano), PAGAR.presente.tempo[x.ciclo])}</T>
+        <Aviso fundo={cor.ceuClaro} titulo={PRESENTE.vai(S.nomePlano(x.plano), PAGAR.presente.tempo[x.ciclo])} fechar={comX(kx('c'))}>
           <T>{comeco === null ? PRESENTE.semData : PRESENTE.comeca(dataCurta(comeco))}</T>
-          {fechar(kx('c'))}
-        </Bloco>
+        </Aviso>
       ) : null}
       {x && sx === 'valendo' && !emPlanos && fim !== null && fim - agora <= Math.min(...config.assinatura.avisosAnual) * DIA && !visto(kx('f')) ? (
-        <Bloco fundo={cor.ceuClaro}><T tipo="sub">{PRESENTE.acaba(dataCurta(fim))}</T><T>{PRESENTE.semCobranca}</T>{fechar(kx('f'))}</Bloco>
+        <Aviso fundo={cor.ceuClaro} titulo={PRESENTE.acaba(dataCurta(fim))} fechar={comX(kx('f'))}><T>{PRESENTE.semCobranca}</T></Aviso>
       ) : null}
     </>
   );

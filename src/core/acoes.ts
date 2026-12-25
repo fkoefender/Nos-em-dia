@@ -394,9 +394,13 @@ export function lembrarDoCombinado(e: Estado, q: Quem, id: string, l: Lembrar, a
 export function quandoLembrar(l: Pick<Lembrar, 'dia' | 'hora'>, agora: number): number {
   const d = new Date(inicioDoDia(agora));
   d.setDate(d.getDate() + l.dia);
-  d.setHours(l.hora);
+  // 18.5 é 18h30.
+  d.setHours(Math.floor(l.hora), Math.round((l.hora % 1) * 60));
   return d.getTime();
 }
+
+/** Quantos dias de hoje até um instante, pelo calendário. Hoje é 0. */
+export const diaDe = (em: number, agora: number) => Math.round((inicioDoDia(em) - inicioDoDia(agora)) / DIA);
 
 /** O horário de um combinado segue o que o casal combinou: o texto aceito, o dia do aceite e o fim. */
 function acertarCombinados(e: Estado, q: Quem) {
@@ -737,10 +741,11 @@ export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
 }
 
 /** Várias nuvens seguidas levam a um convite privado para conversar. O par não é avisado. */
-export const muitasNuvens = (p: Pessoa) => {
-  const u = p.momentos.filter((m) => m.valor === 'sol' || m.valor === 'nuvem').slice(-4);
-  return u.length === 4 && u.every((m) => m.valor === 'nuvem');
-};
+export function muitasNuvens(p: Pessoa): { n: number; de: number; ate: number } | null {
+  const l = p.momentos.filter((m) => m.valor === 'sol' || m.valor === 'nuvem');
+  const seguidas = l.slice(l.findLastIndex((m) => m.valor === 'sol') + 1);
+  return seguidas.length >= 4 ? { n: seguidas.length, de: seguidas[0].em, ate: seguidas.at(-1)!.em } : null;
+}
 
 // ---------- Limpeza por prazo ----------
 

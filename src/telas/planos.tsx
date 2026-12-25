@@ -15,6 +15,7 @@ import { DIA } from '../core/seguranca';
 import { parteDe, situacaoDividido, situacaoPresente } from '../core/pagar';
 import { umaVez } from '../core/toques';
 import type { Ciclo, PlanoId } from '../core/tipos';
+import { Aviso } from '../ui/aviso';
 import { Bloco, Botao, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
@@ -242,12 +243,10 @@ export function CartaoAnual() {
   if (!aviso) return null;
   const { plano } = e.pessoas[eu].assinatura!;
   return (
-    <Bloco fundo={cor.ceuClaro}>
-      <T tipo="sub">Seu plano anual vai até {dataCurta(aviso.fim)}</T>
+    <Aviso fundo={cor.ceuClaro} titulo={`Seu plano anual vai até ${dataCurta(aviso.fim)}`} fechar={() => agir((x) => void (x.pessoas[eu].assinatura!.avisoVisto = aviso.qual))}>
       <T>Quer mais um ano do {S.nomePlano(plano)} por {S.reais(S.planos().find((x) => x.id === plano)!.ano)}? Sem resposta, o plano termina e nada é cobrado.</T>
       <Botao jeito="contorno" texto="Quero mais um ano" onPress={() => { agir((x) => S.responderAnual(x, eu, 'mais_um_ano')); nav.navigate('Planos'); }} />
       <Botao jeito="contorno" texto="Não quero" onPress={() => agir((x) => S.responderAnual(x, eu, 'nao'))} />
-      <Botao jeito="texto" texto="Fechar" onPress={() => agir((x) => void (x.pessoas[eu].assinatura!.avisoVisto = aviso.qual))} />
-    </Bloco>
+    </Aviso>
   );
 }

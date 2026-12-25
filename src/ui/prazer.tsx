@@ -34,6 +34,24 @@ export function Entra({ children, de = 'baixo', ms = 260, espera = 0, style }: {
   return <Animated.View style={[{ opacity: v, transform }, style]}>{children}</Animated.View>;
 }
 
+/** Vai de 0 a 1 depois que o quadro aparece na tela, para números e barras. */
+export function useSubir(ligado: boolean, ms: number) {
+  const mover = useMovimento();
+  const [f, setF] = useState(0);
+  useEffect(() => {
+    if (!ligado) return;
+    if (!mover) return setF(1);
+    const inicio = Date.now();
+    const id = setInterval(() => {
+      const t = Math.min(1, (Date.now() - inicio) / ms);
+      setF(1 - (1 - t) ** 3);
+      if (t === 1) clearInterval(id);
+    }, 33);
+    return () => clearInterval(id);
+  }, [ligado, mover, ms]);
+  return f;
+}
+
 /** Ilustração que se completa: dois círculos e dez raios, um por resposta, iguais para qualquer resposta. */
 export function Desenho({ feitas, t = 72 }: { feitas: number; t?: number }) {
   return (

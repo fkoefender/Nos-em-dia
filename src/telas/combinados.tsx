@@ -8,19 +8,20 @@ import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, suspenso } from '../core/casal';
 import { config } from '../core/config';
 import { combinados, seloNovo, semFesta } from '../core/descobertas';
-import { combinadosEmNumeros, contarAcao } from '../core/preencher';
+import { contarAcao } from '../core/preencher';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { DIA } from '../core/seguranca';
-import type { Estado, Quem } from '../core/tipos';
+import type { Estado, Pedido, Quem } from '../core/tipos';
+import { Aviso, useFechados } from '../ui/aviso';
 import { Bloco, Botao, Campo, Escolha, T, Tela } from '../ui/base';
+import { EmNumeros } from '../ui/emNumeros';
 import { MeuHorario, Opcao } from '../ui/lembrar';
 import { useLoja } from '../ui/loja';
 import { Descoberta } from '../ui/prazer';
 import { useRascunho } from '../ui/rascunho';
-import { dataCurta, diaHora } from '../ui/tempo';
+import { dataCurta, diaHora, diaMes, quandoFoi } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Apagar } from '../ui/apagar';
-import { Barra } from '../ui/barraQueAbre';
 
 /** O que espera uma resposta da pessoa: um pedido do par ou outra proposta para o pedido dela. */
 export const pedidosParaMim = (e: Estado, q: Quem, agora: number) =>
@@ -30,7 +31,7 @@ const pedidosEnviados = (e: Estado, q: Quem, agora: number) =>
 const valendo = (e: Estado, agora: number) => combinados(e).filter((x) => agora - x.em <= config.combinadoDias * DIA);
 const agradecimentoNovo = (e: Estado, q: Quem) => combinados(e).find((x) => x.de !== q && x.obrigado && !x.obrigado.visto);
 
-/** O que mudou e onde ver, em uma linha. Serve para o aviso do Início e para a lista de Um tempo para vocês. */
+/** O que mudou, em uma linha, para a lista de Um tempo para vocês. */
 function novidade(e: Estado, q: Quem, agora: number): string | undefined {
   const nome = e.pessoas[q === 'A' ? 'B' : 'A'].apelido;
   const x = pedidosParaMim(e, q, agora).find((y) => y.tipo === 'tarefa');
@@ -45,17 +46,44 @@ export function resumoDosCombinados(e: Estado, q: Quem, agora: number) {
   return novidade(e, q, agora) ?? (n ? COMBINADOS.valendo(n) : pedidosEnviados(e, q, agora).length ? COMBINADOS.esperando(e.pessoas[q === 'A' ? 'B' : 'A'].apelido) : '');
 }
 
-/** No alto do Início, só quando há algo para a pessoa ver. Tudo se resolve na página dos combinados. */
+/** No alto do Início, só quando há algo para a pessoa ver. Tudo se resolve na página dos combinados, e fechar aqui não responde nada. */
 export function AvisoDeCombinado() {
   const nav = useNavigation();
-  const { e, eu, agora } = useLoja();
-  const texto = e.casal.ativo && !suspenso(e) ? novidade(e, eu, agora) : undefined;
-  if (!texto) return null;
+  const { e, eu, par, agora, agir, fazer } = useLoja();
+  const { fechou, fechar } = useFechados();
+  if (!e.casal.ativo || suspenso(e)) return null;
+  const nome = e.pessoas[par].apelido;
+  const N = COMBINADOS.aviso;
+  const oQue = (x: Pedido) => x.proposta ?? x.texto;
+  const ir = (texto: string) => <Botao texto={texto} onPress={() => nav.navigate('Combinados')} />;
+  // A outra proposta para o mesmo pedido é um aviso novo.
+  const chave = (x: Pedido) => `c${x.id}${x.em}`;
+  const x = pedidosParaMim(e, eu, agora).find((y) => y.tipo === 'tarefa' && !fechou(chave(y)));
+  if (x) {
+    const pediu = x.situacao === 'enviado';
+    const ate = diaMes(x.em + config.pedidoDias * DIA);
+    return (
+      <Aviso titulo={(pediu ? N.pediu : N.propos)(nome, oQue(x))} quando={N.chegou(quandoFoi(x.em, agora))} fechar={() => fechar(chave(x))}>
+        <T>{(pediu ? N.responder : N.aceitar)(ate)}</T>
+        {ir(N.irResponder)}
+      </Aviso>
+    );
+  }
+  const selo = seloNovo(e, eu, agora);
+  if (selo) {
+    return (
+      <Aviso titulo={N.novo(oQue(selo))} quando={N.vale(quandoFoi(selo.em, agora), diaMes(A.combinadoAte(e, selo.id)!))} fechar={() => agir((y) => void (y.pessoas[eu].selos ??= []).push(selo.id))}>
+        <T>{N.marcar}</T>
+        {ir(N.irMarcar)}
+      </Aviso>
+    );
+  }
+  const obrigado = agradecimentoNovo(e, eu);
+  if (!obrigado) return null;
   return (
-    <Bloco fundo={cor.solClaro}>
-      <T tipo="sub">{texto}</T>
-      <Botao texto={COMBINADOS.ver} onPress={() => nav.navigate('Combinados')} />
-    </Bloco>
+    <Aviso titulo={N.agradeceu(nome, oQue(obrigado))} quando={N.chegou(quandoFoi(obrigado.obrigado!.em, agora))} fechar={() => fazer('viObrigado', { id: obrigado.id })}>
+      <T>“{obrigado.obrigado!.texto}”</T>
+    </Aviso>
   );
 }
 
@@ -173,33 +201,6 @@ function Criar({ fechar }: { fechar: (enviou: boolean) => void }) {
         {COMBINADOS.ideias.map((x) => <Opcao key={x} marcado={texto === x} t={x} f={() => setTexto(x)} />)}
       </View>
     </Tela>
-  );
-}
-
-/** O que é dos dois em uma frase. As barras são só de quem está com o celular: o par tem as dele, e nenhum vê as do outro. */
-function EmNumeros() {
-  const { e, eu, par, agora } = useLoja();
-  const n = combinadosEmNumeros(e, eu, agora);
-  const N = COMBINADOS.numeros;
-  if (!n.total) return null;
-  const barras: [string, number, number, string][] = [
-    [N.horario, n.comHorario, n.total, cor.sol],
-    [N.calendario, n.calendario, n.total, cor.sol],
-    [N.feito, n.feitos, n.comigo, cor.ceu],
-    [N.semMarca, n.semMarca, n.comigo, cor.neutro],
-  ];
-  return (
-    <Bloco style={{ gap: 12, marginTop: 10 }}>
-      <T tipo="sub">{N.titulo}</T>
-      <T>{N.casal(n.total, n.valendo, n.terminaram)}</T>
-      {n.total >= config.analise.minimoTemas ? (
-        <>
-          <T tipo="forte">{N.soSeu(e.pessoas[par].apelido)}</T>
-          {barras.map(([nome, x, total, tom]) => (total ? <Barra key={nome} nome={nome} conta={N.conta(x, total)} parte={x / total} tom={tom} /> : null))}
-          <T tipo="pequeno">{N.nota(n.comigo)}</T>
-        </>
-      ) : null}
-    </Bloco>
   );
 }
 

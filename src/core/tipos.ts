@@ -115,8 +115,10 @@ export type Pessoa = {
   creditos?: Creditos;
   /** Os temas do grátis que esta pessoa escolheu, e quando. */
   escolhidos?: { temas: number[]; em: number };
-  /** Avisos sobre o plano que a pessoa já fechou. Ficam no aparelho. */
-  avisosDoPlano?: string[];
+  /** Avisos do Início que a pessoa já fechou. Ficam no aparelho. */
+  avisosFechados?: string[];
+  /** Falso quando a pessoa não quer o próprio sol e nuvem no Início. */
+  solNoInicio?: boolean;
   /** De quem pagou. O par usa o mesmo plano. */
   assinatura?: Assinatura;
   /** Hora da primeira cópia do link do convite. Só quem copiou vê. Não recomeça. */

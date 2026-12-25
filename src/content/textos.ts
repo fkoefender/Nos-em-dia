@@ -46,6 +46,8 @@ export const SEMANA_CONVITE = {
   antes: (seg: string, dias: number) => `O tempo começa quando você copiar o link: ${seg}, sem pausas. Vale se seu par baixar o app e chegar à primeira pergunta nesse tempo. O download conta, e a maioria das pessoas pode não conseguir. Sem isso, vocês continuam com os ${dias} dias.`,
   juntos: 'Façam juntos, em casa ou pelo WhatsApp, cada um no próprio celular. Se seu par já tiver baixado o app, fica mais fácil.',
   acabou: (dias: number) => `O tempo acabou. O convite continua valendo, e vocês têm ${dias} dias grátis.`,
+  ate: (data: string) => `O período grátis agora vai até ${data}.`,
+  semData: 'Eles contam a partir do primeiro retrato de vocês, junto com os outros dias grátis.',
   ganharam: (dias: number) => `Vocês ganharam mais ${dias} dias grátis.`,
   mensagem: 'Comecei a usar o Nós em Dia, um app com perguntas para casais. Se quiser conhecer, o link é este:',
 };
@@ -507,7 +509,8 @@ export const SONHOS = {
 /** A lista logo abaixo tem sempre a mesma quantidade de horários. */
 /** Pedido e escrito assim (25/12/2026). Só lembra que há um retrato novo: não diz como ele está nem quem respondeu. */
 export const PREVISAO = {
-  titulo: 'Veja a previsão do teu amor',
+  /** "teuamor", junto, é a grafia escolhida para este lembrete. */
+  titulo: 'Veja a previsão do teuamor',
   opcao: 'Lembrar quando houver um retrato novo de vocês',
   como: 'Sai ao meio-dia, no máximo duas vezes, e para quando você abre o retrato. Conta no seu limite do dia.',
   bloqueada: 'Com o celular bloqueado, esta notificação não aparece na tela. Ela fica visível quando você desbloqueia.',
@@ -516,8 +519,21 @@ export const PREVISAO = {
 export const AVISOS_POR_DIA = (n: number) => `Até ${n} perguntas por dia, perto da hora marcada:`;
 
 /** Sol e nuvem por horário e dia. Conta e pergunta; nunca explica o motivo nem avalia a pessoa. */
+/** Os avisos da conversa a três, no Início. */
+export const TRIO_AVISO = {
+  convite: (nome: string, tema: string) => `${nome} convidou você para conversar a três sobre ${tema}`,
+  chegou: (quando: string) => `Chegou ${quando}`,
+  como: (ate: string) => `É uma conversa com você, seu par e ${NOME_IA}, a IA do app. O convite vale até ${ate}, e você pode dizer não.`,
+  andamento: (tema: string) => `Conversa a três sobre ${tema}, em andamento`,
+  comecou: (quando: string) => `Começou ${quando}`,
+};
+
 export const SOL_E_NUVEM = {
   titulo: 'Sol, nuvem e escritos',
+  /** O resumo no Início e na primeira página do PDF. */
+  meu: 'Seu sol e nuvem',
+  diaADia: 'Seu sol e nuvem, dia a dia',
+  noInicio: 'Mostrar “Seu sol e nuvem” no Início',
   sobre: 'Só você vê. Abre fechado, para ninguém ler ao passar. Toque no que quer ver.',
   soEscritos: 'Só você vê.',
   partes: {
@@ -527,6 +543,9 @@ export const SOL_E_NUVEM = {
     escritos: ['Meus escritos', 'O que você guardou'],
   },
   convite: 'Marque sol ou nuvem com um toque e veja a sua semana. O app só guarda isso se você aceitar.',
+  nuvens: (n: number) => `Suas últimas ${n} marcas foram de nuvem`,
+  escrever: 'Quer escrever, só para você, o que gostaria que fosse diferente entre vocês?',
+  perguntaDe: (quando: string) => `Sua pergunta de ${quando}. Só você vê a resposta.`,
   legenda: 'Ponto: o app não perguntou. Círculo vazio: sem resposta ou pulou, e isso não conta como nuvem.',
   porSemana: 'Semana a semana',
   nenhumEscrito: 'O que você escrever aqui, ou guardar nas conversas, aparece embaixo.',

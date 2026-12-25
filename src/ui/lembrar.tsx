@@ -1,53 +1,61 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { CALENDARIO, LEMBRAR, TITULO_LEMBRETE } from '../content/textos';
 import * as A from '../core/acoes';
+import { config } from '../core/config';
 import type { Lembrar } from '../core/tipos';
 import { pedirPermissao } from '../nativo/avisos';
 import { porNoCalendario, temCalendario } from '../nativo/calendario';
 import { Bloco, Botao, Escolha, T } from './base';
 import { useLoja } from './loja';
-import { dataCurta, diaHora } from './tempo';
+import { Roda } from './roda';
+import { dataCurta, diaDaSemana, diaHora } from './tempo';
 import { cor } from './tema';
 import { Toque } from './toque';
 
 const SEM_LEMBRAR: Lembrar = { avisar: false, calendario: false, dia: 1, hora: 18, semanal: false };
 
-export function Opcao({ marcado, t, f, caixa, cima, igual }: { marcado: boolean; t: string; f: () => void; caixa?: boolean; /** Uma linha pequena em cima, como o dia da semana. */ cima?: string; /** Divide a fileira em partes iguais, em vez de ter a largura do texto. */ igual?: boolean }) {
+export function Opcao({ marcado, t, f, caixa }: { marcado: boolean; t: string; f: () => void; caixa?: boolean }) {
   return (
-    <Toque accessibilityRole={caixa ? 'checkbox' : 'radio'} aria-checked={marcado} accessibilityLabel={cima && `${cima}, ${t}`} onPress={f} style={{ minHeight: cima ? 54 : 44, justifyContent: 'center', borderRadius: cima ? 16 : 22, borderWidth: 1.5, borderColor: marcado ? cor.tinta : cor.linha, backgroundColor: marcado ? cor.solClaro : cor.branco, ...(igual ? { flex: 1, alignItems: 'center' } : { paddingHorizontal: 14 }) }}>
-      {cima ? <T tipo="pequeno" style={{ fontSize: 12.5, lineHeight: 17, color: marcado ? cor.tinta : cor.texto2 }}>{cima}</T> : null}
+    <Toque accessibilityRole={caixa ? 'checkbox' : 'radio'} aria-checked={marcado} onPress={f} style={{ minHeight: 44, justifyContent: 'center', borderRadius: 22, borderWidth: 1.5, borderColor: marcado ? cor.tinta : cor.linha, backgroundColor: marcado ? cor.solClaro : cor.branco, paddingHorizontal: 14 }}>
       <T tipo="forte" style={{ fontSize: 15, lineHeight: 21 }}>{t}</T>
     </Toque>
   );
 }
 
-const DIAS_PARA_ESCOLHER = [[1, 2, 3, 4], [5, 6, 7]];
-/** Cada fileira ocupa a largura toda, em partes iguais. */
-export function DiaEHora({ dia, hora, mudar }: { dia: number; hora: number; mudar: (dia: number, hora: number) => void }) {
+const PASSO = 5;
+const HORAS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
+const MINUTOS = Array.from({ length: 60 / PASSO }, (_, m) => String(m * PASSO).padStart(2, '0'));
+/**
+ * Dia, hora e minuto em uma roda, como no celular. A roda volta sozinha para um horário que ainda não passou.
+ * `hora` vai de 0 a 23,99: 18.5 é 18h30. `ate`: o último instante que vale, como o fim do combinado.
+ */
+export function DiaEHora({ dia, hora, ate, mudar }: { dia: number; hora: number; ate?: number; mudar: (dia: number, hora: number) => void }) {
   const { agora } = useLoja();
+  const h = Math.floor(hora);
+  const m = Math.floor(((hora - h) * 60) / PASSO + 0.01);
+  const quando = A.quandoLembrar({ dia, hora }, agora);
+  const [cedo, tarde] = [quando <= agora, ate !== undefined && quando > ate];
+  useEffect(() => {
+    if (!cedo && !tarde) return;
+    const certo = new Date(cedo ? agora + PASSO * 60_000 : ate!);
+    certo.setMinutes(Math.floor(certo.getMinutes() / PASSO) * PASSO, 0, 0);
+    mudar(A.diaDe(certo.getTime(), agora), certo.getHours() + certo.getMinutes() / 60);
+  }, [cedo, tarde]);
+  const ultimo = ate === undefined ? config.lembretes.diasNaRoda : Math.max(0, A.diaDe(ate, agora));
+  const dias = Array.from({ length: ultimo + 1 }, (_, d) => (d ? diaDaSemana(A.quandoLembrar({ dia: d, hora: 12 }, agora)) : 'Hoje'));
   return (
-    <>
-      <View style={{ gap: 6 }}>
-        {DIAS_PARA_ESCOLHER.map((fila) => (
-          <View key={fila[0]} style={{ flexDirection: 'row', gap: 6 }}>
-            {fila.map((d) => {
-              const [semana, data] = diaHora(A.quandoLembrar({ dia: d, hora }, agora)).split(' às')[0].split(', ');
-              return <Opcao key={d} igual marcado={dia === d} cima={d === 1 ? 'Amanhã' : semana} t={data} f={() => mudar(d, hora)} />;
-            })}
-          </View>
-        ))}
-      </View>
-      <View style={{ flexDirection: 'row', gap: 6 }}>
-        {[8, 12, 18, 20].map((h) => <Opcao key={h} igual marcado={hora === h} t={`${h}h`} f={() => mudar(dia, h)} />)}
-      </View>
-    </>
+    <Roda colunas={[
+      { nome: 'Dia', itens: dias, i: Math.min(dia, ultimo), mudar: (d) => mudar(d, hora), largura: 2.4 },
+      { nome: 'Hora', itens: HORAS, i: h, mudar: (x) => mudar(dia, x + m * (PASSO / 60)), volta: true, largura: 1 },
+      { nome: 'Minuto', itens: MINUTOS, i: m, mudar: (x) => mudar(dia, h + x * (PASSO / 60)), volta: true, largura: 1 },
+    ]} />
   );
 }
 
 /** Notificação e calendário de um combinado que já vale. */
-function OpcoesDeLembrar({ v, mudar }: { v: Lembrar; mudar: (v: Lembrar) => void }) {
+function OpcoesDeLembrar({ v, ate, mudar }: { v: Lembrar; ate?: number; mudar: (v: Lembrar) => void }) {
   const nav = useNavigation();
   const { p } = useLoja();
   return (
@@ -57,7 +65,7 @@ function OpcoesDeLembrar({ v, mudar }: { v: Lembrar; mudar: (v: Lembrar) => void
       {temCalendario ? <Escolha quadrado marcado={v.calendario} texto={LEMBRAR.calendario} onPress={() => mudar({ ...v, calendario: !v.calendario })} /> : null}
       {v.avisar || v.calendario ? (
         <>
-          <DiaEHora dia={v.dia} hora={v.hora} mudar={(dia, hora) => mudar({ ...v, dia, hora })} />
+          <DiaEHora dia={v.dia} hora={v.hora} ate={ate} mudar={(dia, hora) => mudar({ ...v, dia, hora })} />
           <Escolha quadrado marcado={v.semanal} texto={LEMBRAR.semanal} onPress={() => mudar({ ...v, semanal: !v.semanal })} />
           {v.avisar ? <T tipo="pequeno">{LEMBRAR.discreta(TITULO_LEMBRETE)}{p.logada && !p.avisos.ligados ? ` ${LEMBRAR.liga}` : ''}</T> : null}
           {v.avisar && !p.logada ? (
@@ -99,21 +107,21 @@ export function MeuHorario({ id, fechar }: { id: string; fechar?: () => void }) 
   const l = A.lembretesVisiveis(e, eu).find((x) => x.pedido === id && x.origem === 'tarefa' && !x.feito);
   const [v, setV] = useState<Lembrar | null>(fechar && !l ? SEM_LEMBRAR : null);
   const [recado, setRecado] = useState('');
+  const ate = A.combinadoAte(e, id);
   if (v) {
     return (
       <>
-        <OpcoesDeLembrar v={v} mudar={setV} />
+        <OpcoesDeLembrar v={v} ate={ate} mudar={setV} />
         {l || v.avisar || v.calendario || !fechar ? <Botao texto="Guardar" desligado={!l && !v.avisar && !v.calendario} onPress={() => { void guardar(id, v).then(setRecado); setV(null); }} /> : null}
         {fechar && !l ? <Botao jeito="contorno" texto="Agora não" onPress={fechar} /> : <Botao jeito="texto" texto="Voltar" onPress={() => setV(null)} />}
       </>
     );
   }
-  const ate = A.combinadoAte(e, id);
   const abrir = () => {
     setRecado('');
-    const d = l && new Date(l.quando);
-    const dias = d ? [1, 2, 3, 4, 5, 6, 7].find((n) => new Date(A.quandoLembrar({ dia: n, hora: 0 }, agora)).toDateString() === d.toDateString()) : undefined;
-    setV(l && d ? { avisar: !l.semAviso, calendario: !!l.calendario, dia: dias ?? 1, hora: d.getHours(), semanal: !!l.semanal } : { ...SEM_LEMBRAR, avisar: true });
+    const em = l && (l.semanal && l.quando <= agora ? A.semanasAdiante(l.quando, agora) : l.quando);
+    const d = em && new Date(em);
+    setV(l && d ? { avisar: !l.semAviso, calendario: !!l.calendario, dia: Math.max(0, A.diaDe(em, agora)), hora: d.getHours() + d.getMinutes() / 60, semanal: !!l.semanal } : { ...SEM_LEMBRAR, avisar: true });
   };
   return (
     <>

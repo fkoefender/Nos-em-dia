@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as A from './acoes';
 import { guardarRascunho } from './rascunhos';
 import { acompanharPreenchidos, combinadosEmNumeros, contarAcao, oQuePreenchi } from './preencher';
+import { inicioDaSemana } from './momentos';
 import { DIA } from './seguranca';
 
 const T0 = new Date(2026, 8, 16, 12).getTime();
@@ -28,7 +29,14 @@ describe('o que cada um preenche', () => {
     combinar(e, 'vale', 'A', T0 - 2 * DIA);
     A.marcarTarefa(e, 'A', 'feito', T0 - 10 * DIA);
     A.lembrarDoCombinado(e, 'A', 'vale', { avisar: false, calendario: true, dia: 2, hora: 18, semanal: false }, T0);
-    expect(combinadosEmNumeros(e, 'A', T0)).toEqual({ total: 3, valendo: 1, terminaram: 2, comHorario: 1, calendario: 1, comigo: 2, feitos: 1, semMarca: 1 });
+    const { semanas, ...a } = combinadosEmNumeros(e, 'A', T0);
+    expect(a).toEqual({ total: 3, valendo: 1, terminaram: 2, comHorario: 1, calendario: 1, comigo: 2, feitos: 1, semMarca: 1 });
+    // Um por combinado, na semana do sim, da mais antiga para a de hoje. É do casal: os dois veem o mesmo.
+    expect(semanas.flatMap((s) => s.valem)).toEqual([false, false, true]);
+    expect(semanas[0].de).toBeLessThanOrEqual(T0 - 30 * DIA);
+    expect(semanas.at(-1)!.de).toBe(inicioDaSemana(T0));
+    for (let i = 1; i < semanas.length; i++) expect(semanas[i].de).toBeGreaterThan(semanas[i - 1].de);
+    expect(combinadosEmNumeros(e, 'B', T0).semanas).toEqual(semanas);
     // Para B, nada do que A marcou muda a conta.
     const b = combinadosEmNumeros(e, 'B', T0);
     expect([b.comHorario, b.calendario, b.comigo, b.feitos, b.semMarca]).toEqual([0, 0, 1, 0, 0]);

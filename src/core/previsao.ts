@@ -6,7 +6,7 @@ import { inicioDoDia } from './momentos';
 import type { Estado, Quem } from './tipos';
 
 /**
- * O lembrete "Veja a previsão do teu amor": há um retrato novo, com as respostas dos dois, que a pessoa ainda não abriu.
+ * O lembrete "Veja a previsão do teuamor": há um retrato novo, com as respostas dos dois, que a pessoa ainda não abriu.
  * O horário sai só da data do retrato e é igual para os dois, para ninguém descobrir quem respondeu por último.
  * Com o resultado fora do ar, por qualquer motivo, não existe retrato para ver e nada é marcado.
  */

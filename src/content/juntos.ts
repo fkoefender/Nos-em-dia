@@ -507,9 +507,28 @@ export const COMBINADOS = {
   novo: (texto: string) => `Vocês combinaram: “${texto}”`,
   agradeceu: (nome: string) => `${nome} agradeceu por um combinado`,
   ver: 'Ver em Combinados',
+  /** O aviso do Início: o que aconteceu, quando e o que dá para fazer. */
+  aviso: {
+    pediu: (nome: string, texto: string) => `${nome} quer combinar “${texto}” com você`,
+    propos: (nome: string, texto: string) => `${nome} propôs outra coisa: “${texto}”`,
+    chegou: (quando: string) => `Chegou ${quando}`,
+    responder: (ate: string) => `Você pode aceitar, propor outra coisa ou recusar. O pedido fica aberto até ${ate}.`,
+    aceitar: (ate: string) => `Você pode aceitar ou recusar. A proposta fica aberta até ${ate}.`,
+    irResponder: 'Ver e responder',
+    novo: (texto: string) => `Vocês combinaram “${texto}”`,
+    vale: (desde: string, ate: string) => `Combinado ${desde}. Vale até ${ate}`,
+    marcar: 'Se quiser, escolha o seu dia e a hora para o celular lembrar você.',
+    irMarcar: 'Escolher meu dia e hora',
+    agradeceu: (nome: string, texto: string) => `${nome} agradeceu por “${texto}”`,
+  },
   /** No fim da página. Nunca dizer "esqueceu", "atrasado" nem "pendente", e nunca falar do que o par marcou. */
   numeros: {
     titulo: 'Os combinados em números',
+    dias: `Últimos ${config.retencao.lembreteDias} dias`,
+    embaixo: (n: number) => (n === 1 ? 'combinado' : 'combinados'),
+    vale: (n: number) => (n === 1 ? 'vale agora' : 'valem agora'),
+    fim: (n: number) => (n === 1 ? 'já terminou' : 'já terminaram'),
+    semanas: 'O que vocês combinaram em cada semana',
     casal: (n: number, valem: number, fim: number) => `Nos últimos ${config.retencao.lembreteDias} dias, vocês combinaram ${n === 1 ? '1 coisa' : `${n} coisas`}. ${[valem ? (valem === 1 ? '1 vale agora' : `${valem} valem agora`) : '', fim ? (fim === 1 ? '1 já terminou' : `${fim} já terminaram`) : ''].filter(Boolean).join(' e ')}.`,
     soSeu: (nome: string) => `Só seu. ${nome} não vê estas barras.`,
     horario: 'Você marcou um dia',

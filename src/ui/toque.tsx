@@ -33,6 +33,8 @@ export const ouvirTelas = (f: typeof ouvinteTela) => {
 };
 
 export const ligarVibracao = (v: boolean) => void (vibra = v);
+/** O toque leve de cada linha que passa pelo meio da roda. */
+export const tique = () => { if (vibra) vibrar(); };
 /** Telas calmas: nenhum efeito, igual para todos. */
 const CALMAS = ['Checagem', 'Contatos'];
 

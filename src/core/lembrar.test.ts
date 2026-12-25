@@ -115,7 +115,7 @@ describe('quando o sol e a nuvem aparecem no Início', () => {
     const { p } = pessoa();
     p.momentos.push({ em: hoje + 7.5 * H, valor: 'sol', origem: 'app' });
     expect(perguntaAberta(p, hoje + 8 * H)).toBeNull();
-    expect(perguntaAberta(p, hoje + 23 * H)).toEqual({});
+    expect(perguntaAberta(p, hoje + 23 * H)).toEqual({ perto: hoje + 22.5 * H });
     p.avisos.porDia = 1;
     expect(perguntaAberta(p, hoje + 23 * H)).toBeNull();
   });

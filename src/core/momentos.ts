@@ -179,7 +179,7 @@ export function planejarDia(p: {
  * com notificações, depois de cada uma que saiu; sem elas, depois de cada momento da rotina, até o número do dia.
  * Some quando a pessoa responde ou quando o tempo passa.
  */
-export function perguntaAberta(p: Pessoa, agora: number): { /** A notificação que esta resposta fecha. */ enviadoEm?: number } | null {
+export function perguntaAberta(p: Pessoa, agora: number): { /** A notificação que esta resposta fecha. */ enviadoEm?: number; /** Sem notificação: a hora escolhida que abriu a pergunta. */ perto?: number } | null {
   if (!p.permissoes.momentos) return null;
   const vale = (em: number) => em <= agora && agora - em < config.avisos.janelaHoras * 3_600_000;
   const respondeu = (desde: number) => p.momentos.some((m) => (respondido(m) || m.valor === 'pulou') && m.em >= desde && m.em <= agora);
@@ -194,7 +194,7 @@ export function perguntaAberta(p: Pessoa, agora: number): { /** A notificação 
   const em = Math.max(...horas);
   if (!horas.length || respondeu(em)) return null;
   const noDia = p.momentos.filter((m) => respondido(m) && m.em >= inicioDoDia(em)).length;
-  return noDia < p.avisos.porDia ? {} : null;
+  return noDia < p.avisos.porDia ? { perto: em } : null;
 }
 
 /** Só para a prévia: quando a próxima pergunta de sol e nuvem vai aparecer no app. */
