@@ -13,7 +13,7 @@ export type CartaoNaTela = {
   texto?: string;
   /** Fica ao lado do nome, como os dois círculos do tema. */
   arte?: ReactNode;
-  /** O miolo, quando título e texto não bastam. */
+  /** Um desenho, ou o miolo quando título e texto não bastam. Vem antes do título. */
   corpo?: ReactNode;
   /** Fora da área que passa o cartão, para o toque nele não virar a página. */
   botao?: ReactNode;
@@ -47,8 +47,8 @@ export function Cartoes({ cartoes }: { cartoes: CartaoNaTela[] }) {
                   <T tipo="forte" style={[{ flex: 1 }, tinta]}>{c.nome}</T>
                   {c.arte}
                 </View>
-                {c.titulo ? <T tipo="titulo" style={[{ fontSize: longo ? 22 : 29, lineHeight: longo ? 28 : 35 }, tinta]}>{c.titulo}</T> : null}
                 {c.corpo}
+                {c.titulo ? <T tipo="titulo" style={[{ fontSize: longo ? 22 : 29, lineHeight: longo ? 28 : 35 }, tinta]}>{c.titulo}</T> : null}
                 {c.texto ? <T style={tinta}>{c.texto}</T> : null}
               </>
             );

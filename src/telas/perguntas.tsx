@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { StackActions, useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { DADOS } from '../content/dados';
 import { grupo, GRUPOS, RETOMADA } from '../content/grupos';
 import { REGRA_DO_NIVEL, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_NO_FIM, AJUDA_VOLTA, CHECAGEM, CONTATOS, CONTESTAR, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
 import * as A from '../core/acoes';
@@ -154,11 +155,13 @@ export function Contatos() {
   const { e, eu, fazer } = useLoja();
   const pausado = e.casal.pausas.includes(eu);
   const [regra, setRegra] = useState(false);
+  const [copia, setCopia] = useState(false);
   return (
     <Tela voltar titulo="Ajuda">
       <View>
         <Linha sigiloso titulo={CONTESTAR.entrada[0]} detalhe={CONTESTAR.entrada[1]} onPress={() => nav.navigate('Contestar')} />
         <Linha sigiloso titulo={REGRA_DO_NIVEL.titulo} detalhe={REGRA_DO_NIVEL.detalhe} aberta={regra} onPress={() => setRegra(!regra)} />
+        <Linha sigiloso titulo={DADOS.copia.titulo} detalhe={DADOS.copia.detalhe} aberta={copia} onPress={() => setCopia(!copia)} />
       </View>
       {regra ? (
         <Bloco>
@@ -166,6 +169,7 @@ export function Contatos() {
           <T tipo="pequeno">{REGRA_DO_NIVEL.limite}</T>
         </Bloco>
       ) : null}
+      {copia ? <Bloco><T>{DADOS.copia.como}</T><T>{DADOS.copia.semContato}</T></Bloco> : null}
       <T>Estes contatos atendem qualquer pessoa. Eles aparecem para todos no app.</T>
       <ListaContatos />
       <Bloco fundo={cor.ceuClaro}>

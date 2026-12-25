@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { config } from './src/core/config';
+import { limparPdf } from './src/nativo/pdf';
 import { nomeDaTela } from './src/core/toques';
 import { Casa } from './src/telas/casa';
 import { Entrada, Permissoes, Protecao } from './src/telas/entrada';
@@ -99,6 +100,8 @@ function Navegacao() {
 }
 
 export default function App() {
+  // Uma cópia do PDF dos dados não fica para trás de uma abertura para outra.
+  useEffect(limparPdf, []);
   const [prontas, erro] = useFonts({ Outfit_600SemiBold, Figtree_400Regular, Figtree_600SemiBold });
   // As letras podem demorar 12 segundos para desistir. Depois de 2, o app abre com as letras do aparelho.
   const [cansou, setCansou] = useState(false);

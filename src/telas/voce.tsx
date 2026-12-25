@@ -3,12 +3,15 @@ import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { ACEITE, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, GESTOS, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE, SOL_E_NUVEM } from '../content/textos';
+import { DADOS } from '../content/dados';
 import * as A from '../core/acoes';
+import { meusDados } from '../core/meusDados';
+import { montarPdf, type Trecho } from '../core/pdf';
+import { entregarPdf, limparPdf } from '../nativo/pdf';
 import { NAO_DISPONIVEL, suspenso } from '../core/casal';
 import { planoDoCasal } from '../core/assinatura';
 import { config } from '../core/config';
 import type { Estado, Gesto, Lembrete } from '../core/tipos';
-import { textoDo } from '../core/juntos';
 import { fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { porNoCalendario, temCalendario } from '../nativo/calendario';
@@ -19,7 +22,7 @@ import { EscolhasDeJuntos } from '../ui/avisosJuntos';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import type { Rotas } from '../ui/rotas';
-import { diaHora, horaCurta } from '../ui/tempo';
+import { diaHora, diaMes, horaCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { AceiteIA } from './limite';
 
@@ -35,7 +38,7 @@ function Confirmar({ botao, aviso, sim, fazer }: { botao: string; aviso: string;
   );
 }
 
-type Desenho = 'ajuda' | 'lembrar' | 'sino' | 'casal' | 'plano' | 'permissao' | 'dados' | 'escudo' | 'conta' | 'sobre';
+type Desenho = 'ajuda' | 'lembrar' | 'sino' | 'casal' | 'plano' | 'permissao' | 'dados' | 'pdf' | 'escudo' | 'conta' | 'sobre';
 const TRACOS: Record<Desenho, string> = {
   ajuda: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM9.8 9.8a2.2 2.2 0 1 1 3.2 2c-.7.4-1 .8-1 1.6M12 16.2v.1',
   lembrar: 'M5 7h14v13H5zM5 11h14M9 4v4M15 4v4',
@@ -44,6 +47,7 @@ const TRACOS: Record<Desenho, string> = {
   plano: 'M4 7h16v10H4zM4 11h16M7 14.5h3',
   permissao: 'M5 12.5l4.5 4.5L19 7.5',
   dados: 'M7 4h7l4 4v12H7zM10 12h5M10 16h5',
+  pdf: 'M12 4v10M8 10.5l4 4 4-4M5 19h14',
   escudo: 'M12 4l7 2.5v5c0 4-3 7-7 8.5-4-1.5-7-4.5-7-8.5v-5z',
   conta: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c.5-3.5 3-5.5 7-5.5s6.5 2 7 5.5',
   sobre: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 11v5M12 8v.1',
@@ -89,7 +93,10 @@ export function Voce() {
     <Tela>
       <T tipo="grande">{p.apelido || 'Você'}</T>
       {/* A primeira linha, para quem precisa achar rápido. */}
-      <Grupo tom={cor.sol} itens={[{ nome: 'Ajuda', detalhe: 'Dúvidas, resultado que não parece certo e contatos', desenho: 'ajuda', sigiloso: true, ir: () => nav.navigate('Contatos') }]} />
+      <Grupo tom={cor.sol} itens={[
+        { nome: 'Ajuda', detalhe: 'Dúvidas, resultado que não parece certo e contatos', desenho: 'ajuda', sigiloso: true, ir: () => nav.navigate('Contatos') },
+        { nome: DADOS.nome, detalhe: DADOS.curto, desenho: 'pdf', ir: () => nav.navigate('Ajustes', { parte: 'pdf' }) },
+      ]} />
       <Grupo titulo="No dia a dia" tom={cor.solClaro} itens={[
         { nome: 'Meus lembretes', detalhe: lembretes ? `${lembretes} ${lembretes === 1 ? 'momento separado' : 'momentos separados'}` : 'Separe um momento para o seu par', desenho: 'lembrar', ir: () => nav.navigate('Lembretes', {}) },
         { nome: 'Notificações e widget', detalhe: p.avisos.ligados ? `Ligadas, até ${p.avisos.porDia} por dia` : 'Notificações desligadas', desenho: 'sino', ir: () => nav.navigate('Momentos') },
@@ -111,14 +118,14 @@ export function Voce() {
   );
 }
 
-const TITULO_DO_AJUSTE = { permissoes: 'Permissões', casal: 'Resultado e vínculo', dados: 'Meus dados', sobre: 'Sobre o app' };
+const TITULO_DO_AJUSTE = { permissoes: 'Permissões', casal: 'Resultado e vínculo', dados: 'Meus dados', pdf: DADOS.nome, sobre: 'Sobre o app' };
 
 /** As páginas curtas da aba Você, uma para cada assunto. */
 export function Ajustes() {
   const { parte } = useRoute<RouteProp<Rotas, 'Ajustes'>>().params;
   return (
     <Tela voltar ajuda titulo={TITULO_DO_AJUSTE[parte]}>
-      {parte === 'permissoes' ? <Permitidas /> : parte === 'casal' ? <NossoVinculo /> : parte === 'dados' ? <MeusDados /> : <Sobre />}
+      {parte === 'permissoes' ? <Permitidas /> : parte === 'casal' ? <NossoVinculo /> : parte === 'dados' ? <MeusDados /> : parte === 'pdf' ? <GerarPdf /> : <Sobre />}
     </Tela>
   );
 }
@@ -165,16 +172,54 @@ function NossoVinculo() {
   );
 }
 
+const TIPO_DO_TRECHO = { secao: 'titulo', sub: 'sub', forte: 'forte', texto: undefined, pequeno: 'pequeno' } as const;
+function Trechos({ l }: { l: Trecho[] }) {
+  return <View style={{ gap: 6 }}>{l.map((x, i) => <T key={i} tipo={TIPO_DO_TRECHO[x.tipo]} style={x.tipo === 'secao' ? { marginTop: 18 } : x.tipo === 'sub' || x.tipo === 'forte' ? { marginTop: 6 } : undefined}>{x.texto}</T>)}</View>;
+}
+
+function GerarPdf() {
+  const { e, eu, agora } = useLoja();
+  const [recado, setRecado] = useState('');
+  const [gerando, setGerando] = useState(false);
+  const gerar = async () => {
+    setGerando(true);
+    setRecado('');
+    setRecado(await entregarPdf(() => montarPdf({ titulo: DADOS.titulo, sob: `Gerado em ${diaMes(agora)} de ${new Date(agora).getFullYear()}`, rodape: DADOS.rodape, trechos: [{ tipo: 'pequeno', texto: `${DADOS.par} ${DADOS.fora}` }, ...meusDados(e, eu, agora)] })));
+    setGerando(false);
+  };
+  return (
+    <>
+      <T>{DADOS.serve}</T>
+      <T tipo="sub">{DADOS.tituloEntra}</T>
+      {DADOS.entra.map((x) => <T key={x}>• {x}</T>)}
+      <T tipo="sub">{DADOS.tituloFora}</T>
+      <T>{DADOS.par}</T>
+      <T>{DADOS.fora}</T>
+      <Bloco fundo={cor.solClaro}><T tipo="forte">{DADOS.aviso}</T></Bloco>
+      <Botao texto={DADOS.gerar} desligado={gerando} onPress={() => void gerar()} />
+      {recado ? <T style={{ textAlign: 'center' }}>{recado}</T> : null}
+    </>
+  );
+}
+
 function MeusDados() {
   const nav = useNavigation();
-  const { e, eu, p, agir, sinc } = useLoja();
+  const { e, eu, p, agora, agir, sinc } = useLoja();
   const [copia, setCopia] = useState(false);
+  const [tecnico, setTecnico] = useState(false);
   const [noServidor, setNoServidor] = useState<unknown>(null);
   return (
     <>
       <Botao jeito="contorno" texto={copia ? 'Esconder meus dados' : 'Ver tudo o que guardei'} onPress={() => { if (!copia) sinc.baixar().then(setNoServidor); setCopia(!copia); }} />
       <T tipo="pequeno">O app anota neste aparelho por quais etapas você passou, sem código nem data. Isso não é enviado a ninguém.</T>
-      {copia ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, sonhos: p.desejos, guardados: p.guardados, momentos: p.momentos, meuAno: p.ano, olharDeFora: p.olhares, retratoParece: p.parece, contagens: p.contagens, juntos: e.casal.juntos.flatMap((x) => (x.partes[eu] ? [{ pergunta: textoDo(x), ...x.partes[eu] }] : [])), rascunhos: p.rascunhos, lembretes: p.lembretes, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])), percurso: { toques: e.percurso[eu].toques, eventos: e.percurso[eu].eventos, ultima: e.percurso[eu].ultima }, etapas: Object.keys(e.contador?.[eu] ?? {}), noServidor: noServidor ?? undefined }, null, 1)}</T></Bloco> : null}
+      {copia ? (
+        <>
+          <T tipo="pequeno">{DADOS.foraDaTela}</T>
+          <Trechos l={meusDados(e, eu, agora, true)} />
+          <Botao jeito="contorno" texto={tecnico ? 'Esconder os registros de uso' : 'Ver os registros de uso'} onPress={() => setTecnico(!tecnico)} />
+        </>
+      ) : null}
+      {copia && tecnico ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, contagens: p.contagens, rascunhos: p.rascunhos, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])), percurso: { toques: e.percurso[eu].toques, eventos: e.percurso[eu].eventos, ultima: e.percurso[eu].ultima }, etapas: Object.keys(e.contador?.[eu] ?? {}), noServidor: noServidor ?? undefined }, null, 1)}</T></Bloco> : null}
       {copia ? <T tipo="pequeno">{COPIA_TELAS_DO_CASAL}</T> : null}
       <Confirmar
         botao="Apagar tudo"
@@ -183,6 +228,7 @@ function MeusDados() {
         fazer={() => {
           agir((x) => A.apagarTudo(x, eu));
           sinc.apagar();
+          limparPdf();
           nav.reset({ index: 0, routes: [{ name: 'Entrada' }] });
         }}
       />
