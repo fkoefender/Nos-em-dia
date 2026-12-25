@@ -1,6 +1,7 @@
 import { RODADAS } from '../content/quem';
 import { O_QUE_MARCAR, PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO, VIRA_CONVITE } from '../content/juntos';
 import { pedidosAbertos } from './acoes';
+import { limitesJuntos } from './assinatura';
 import { suspenso } from './casal';
 import { config } from './config';
 import { DIA, lerSinais } from './seguranca';
@@ -14,12 +15,37 @@ export type ComData = Exclude<TipoJunto, 'jogo'>;
 
 /** Dias desde 1970 no calendário de quem está com o celular na mão. O dia 4 foi uma segunda-feira. */
 const diaLocal = (agora: number) => Math.floor((agora - new Date(agora).getTimezoneOffset() * 60_000) / DIA);
-/** A semana começa na segunda. A pergunta troca na segunda e na quinta. */
-export function vezDe(tipo: ComData, agora: number): number {
-  const d = diaLocal(agora) + 3;
-  return tipo === 'cartao' ? Math.floor(d / 7) : Math.floor(d / 7) * 2 + (d % 7 >= 3 ? 1 : 0);
+/** A semana começa na segunda. */
+const semanaDe = (agora: number) => Math.floor((diaLocal(agora) + 3) / 7);
+
+/**
+ * Cada dia da semana, de segunda a sábado, tem o seu lugar na conta, em qualquer plano. Mudar de plano muda só quantos lugares aparecem:
+ * a pergunta de um dia é sempre a mesma, e nenhuma se repete no meio do caminho.
+ */
+const LUGARES = 6;
+/** Até dezembro de 2026 eram 104 perguntas, sempre duas por semana, com outra conta. Os números daquela época ficam todos abaixo deste. */
+const CONTA_NOVA = 10_000;
+const semanaDaPergunta = (vez: number) => Math.floor(vez / (vez < CONTA_NOVA ? 2 : LUGARES));
+/** Quando a lista termina, o lugar anda um dia: quem recebe poucas por semana passa a receber as que ainda não viu. */
+function temaDaPergunta(vez: number): number {
+  if (vez < CONTA_NOVA) return vez % 104;
+  const semanas = Math.floor(PERGUNTAS_JUNTOS.length / LUGARES);
+  const semana = semanaDaPergunta(vez);
+  return (semana % semanas) * LUGARES + ((vez + Math.floor(semana / semanas)) % LUGARES);
 }
-export const proximaPergunta = (agora: number) => ((diaLocal(agora) + 3) % 7 >= 3 ? 'segunda' : 'quinta');
+/** Em que dias chega pergunta no plano do casal. 1 é segunda. */
+export const diasDaPergunta = (e: Estado, agora: number) => config.juntos.diasDaPergunta[limitesJuntos(e, agora).perguntas];
+/** A pergunta de agora, a anterior e a seguinte. No domingo continua a última da semana. */
+function perguntasPerto(e: Estado, agora: number) {
+  const semana = semanaDe(agora);
+  const vezes = [-1, 0, 1].flatMap((s) => diasDaPergunta(e, agora).map((d) => (semana + s) * LUGARES + d - 1));
+  const hoje = semana * LUGARES + Math.min(LUGARES - 1, (diaLocal(agora) + 3) % 7);
+  const i = vezes.findLastIndex((v) => v <= hoje);
+  return { hoje, antes: vezes[i - 1], atual: vezes[i], depois: vezes[i + 1] };
+}
+export const vezDe = (e: Estado, tipo: ComData, agora: number): number => (tipo === 'cartao' ? semanaDe(agora) : perguntasPerto(e, agora).atual);
+/** O dia da próxima. 1 é segunda. */
+export const proximaPergunta = (e: Estado, agora: number) => (perguntasPerto(e, agora).depois % LUGARES) + 1;
 export const idDe = (tipo: TipoJunto, vez: number) => `${tipo}-${vez}`;
 const NOMES_DAS_RODADAS = RODADAS.map((r) => r.nome);
 const lista = (tipo: TipoJunto) => (tipo === 'pergunta' ? PERGUNTAS_JUNTOS : tipo === 'cartao' ? TEMAS_DO_CARTAO : NOMES_DAS_RODADAS);
@@ -31,7 +57,7 @@ export const textoDo = (x: Pick<Junto, 'tipo' | 'tema'>) => lista(x.tipo)[x.tema
 
 export const oQueMarcar = (x: Pick<Junto, 'tema'>) => O_QUE_MARCAR[x.tema];
 /** Hora de fechar: domingo, ou uma semana que já passou. */
-export const horaDeFechar = (x: Pick<Junto, 'vez'>, agora: number) => x.vez < vezDe('cartao', agora) || new Date(agora).getDay() === 0;
+export const horaDeFechar = (x: Pick<Junto, 'vez'>, agora: number) => x.vez < semanaDe(agora) || new Date(agora).getDay() === 0;
 
 /** O começo do convite, quando a pergunta pode virar algo para fazer. */
 export const viraConvite = (x: Pick<Junto, 'tipo' | 'tema'>): string | undefined => (x.tipo === 'pergunta' ? VIRA_CONVITE[textoDo(x)] : undefined);
@@ -43,15 +69,18 @@ export const conviteDe = (e: Estado, x: Pick<Junto, 'id'>, agora: number) => {
 
 /** O item de uma vez, mesmo que ninguém tenha começado. */
 export function juntoDa(e: Estado, tipo: TipoJunto, vez: number): Junto {
-  return e.casal.juntos.find((x) => x.id === idDe(tipo, vez)) ?? { id: idDe(tipo, vez), tipo, vez, tema: tipo === 'jogo' ? temaDaRodada(vez) : vez % lista(tipo).length, partes: {} };
+  return e.casal.juntos.find((x) => x.id === idDe(tipo, vez)) ?? { id: idDe(tipo, vez), tipo, vez, tema: tipo === 'jogo' ? temaDaRodada(vez) : tipo === 'pergunta' ? temaDaPergunta(vez) : vez % TEMAS_DO_CARTAO.length, partes: {} };
 }
 /** O de agora e, antes dele, os que um dos dois começou e ainda dá para completar. */
 export function emAberto(e: Estado, tipo: ComData, agora: number): Junto[] {
   if (!e.casal.ativo || suspenso(e)) return [];
-  const atual = vezDe(tipo, agora);
-  return [juntoDa(e, tipo, atual), ...e.casal.juntos.filter((x) => x.tipo === tipo && x.vez < atual && !completo(x) && aindaDa(x, agora)).sort((a, b) => b.vez - a.vez)];
+  const atual = juntoDa(e, tipo, vezDe(e, tipo, agora));
+  // Depois de trocar de plano, a de agora pode ser anterior a uma que alguém já respondeu.
+  const chegou = tipo === 'cartao' ? atual.vez : perguntasPerto(e, agora).hoje;
+  const deAntes = e.casal.juntos.filter((x) => x.tipo === tipo && x.id !== atual.id && x.vez <= chegou && !completo(x) && aindaDa(x, agora)).sort((a, b) => b.vez - a.vez);
+  return [atual, ...(tipo === 'pergunta' ? deAntes.slice(0, config.juntos.perguntasDeAntes) : deAntes)];
 }
-const aindaDa = (x: Junto, agora: number) => x.tipo === 'jogo' || vezDe('cartao', agora) - (x.tipo === 'cartao' ? x.vez : Math.floor(x.vez / 2)) <= config.juntos.semanasEmAberto;
+const aindaDa = (x: Junto, agora: number) => x.tipo === 'jogo' || semanaDe(agora) - (x.tipo === 'cartao' ? x.vez : semanaDaPergunta(x.vez)) <= config.juntos.semanasEmAberto;
 
 /** A hora vai junto: se alguém retira e responde de novo, as duas voltam a ficar fechadas. */
 export const marcaDeAberto = (x: Junto) => `${x.id}:${Math.max(x.partes.A?.em ?? 0, x.partes.B?.em ?? 0)}`;
@@ -70,10 +99,15 @@ export function abrirJunto(e: Estado, q: Quem, id: string) {
 /** Guarda a parte de uma pessoa. Depois que as duas existem, nenhuma muda; dá para apagar. Texto com sinal de violência ou de risco nunca segue. */
 export function guardarParte(e: Estado, q: Quem, tipo: TipoJunto, vez: number, parte: Omit<ParteJunto, 'em'>, agora: number): boolean {
   const x = juntoDa(e, tipo, vez);
-  // Um a mais, porque o relógio e o fuso do celular podem estar adiante.
-  const atual = tipo === 'jogo' ? rodadaAtual(e) : vezDe(tipo, agora);
-  const vale = tipo === 'jogo' ? vez === atual : vez === atual || vez === atual + 1 || (vez < atual && (vez >= atual - 1 || (!!Object.keys(x.partes).length && aindaDa(x, agora))));
-  if (!vale || completo(x)) return false;
+  if (completo(x)) return false;
+  if (tipo === 'jogo') {
+    if (vez !== rodadaAtual(e) || rodadaFechada(e, x, agora)) return false;
+  } else {
+    // A seguinte e a anterior também valem, porque o relógio e o fuso do celular podem estar adiante ou atrás.
+    const perto = perguntasPerto(e, agora);
+    const vale = tipo === 'cartao' ? Math.abs(vez - semanaDe(agora)) <= 1 : [perto.antes, perto.atual, perto.depois].includes(vez);
+    if (!vale && !(Object.keys(x.partes).length && aindaDa(x, agora))) return false;
+  }
   if (parte.texto !== undefined) {
     const s = lerSinais(parte.texto);
     if (s.violencia || s.vida) return false;
@@ -108,6 +142,8 @@ export function rodadaAtual(e: Estado): number {
 }
 /** As cartas começam na primeira rodada e voltam ao início depois da última. */
 export const temaDaRodada = (vez: number) => (vez - 1) % RODADAS.length;
+/** O plano abre as primeiras rodadas. A que alguém já começou continua aberta, e as jogadas também, mesmo que o plano mude. */
+export const rodadaFechada = (e: Estado, x: Pick<Junto, 'tema' | 'partes'>, agora: number) => !Object.keys(x.partes).length && x.tema >= limitesJuntos(e, agora).jogo;
 export const cartasDe = (x: Pick<Junto, 'tema'>) => RODADAS[x.tema].cartas;
 /** Em quantas cartas os dois marcaram igual. */
 export const iguais = (x: Junto) => x.partes.A!.cartas!.filter((c, i) => c === x.partes.B!.cartas![i]).length;
@@ -115,7 +151,7 @@ export const iguais = (x: Junto) => x.partes.A!.cartas!.filter((c, i) => c === x
 /** Uma marca a mais ou a menos na semana, enquanto a parte da pessoa está aberta. */
 export function marcarNaSemana(e: Estado, q: Quem, vez: number, d: 1 | -1, agora: number) {
   const x = juntoDa(e, 'cartao', vez);
-  if (vez > vezDe('cartao', agora) || !aindaDa(x, agora) || x.partes[q]) return;
+  if (vez > semanaDe(agora) || !aindaDa(x, agora) || x.partes[q]) return;
   const c = (e.pessoas[q].contagens ??= {});
   c[vez] = Math.max(0, Math.min(config.juntos.contagemMaxima, (c[vez] ?? 0) + d));
 }
@@ -126,21 +162,23 @@ export function avisoDoDia(e: Estado, q: Quem, dia: number): { junto: AvisoJunto
   if (!e.casal.ativo || suspenso(e)) return;
   const semana = new Date(dia).getDay();
   const a = config.juntos.avisos;
+  const meioDia = dia + 12 * 3_600_000;
   const cabe = (qual: AvisoJunto, tipo: ComData) => {
-    if (!p.avisos.juntos?.includes(tipo) || !a[qual].dias.includes(semana)) return;
-    const vez = vezDe(tipo, dia + 12 * 3_600_000);
+    const dias = qual === 'pergunta' ? diasDaPergunta(e, meioDia) : a[qual].dias;
+    if (!p.avisos.juntos?.includes(tipo) || !dias.includes(semana)) return;
+    const vez = vezDe(e, tipo, meioDia);
     if (juntoDa(e, tipo, vez).partes[q]) return;
     // Sem nenhuma marca não há o que fechar: o domingo pergunta se houve algo.
     return { junto: qual === 'fechar' && !p.contagens?.[vez] ? 'marcar' as const : qual, hora: a[qual].hora, vez };
   };
-  return cabe('pergunta', 'pergunta') ?? cabe('fechar', 'cartao') ?? cabe('marcar', 'cartao');
+  return cabe('fechar', 'cartao') ?? cabe('marcar', 'cartao') ?? cabe('pergunta', 'pergunta');
 }
 
 export function limparJuntos(e: Estado, agora: number) {
   e.casal.juntos = e.casal.juntos.filter((x) => completo(x) || aindaDa(x, agora));
   for (const q of ['A', 'B'] as Quem[]) {
     const p = e.pessoas[q];
-    const semana = vezDe('cartao', agora);
+    const semana = semanaDe(agora);
     if (p.contagens) for (const k of Object.keys(p.contagens)) if (+k < semana - 1) delete p.contagens[+k];
     p.juntosAbertos = p.juntosAbertos?.filter((m) => e.casal.juntos.some((x) => marcaDeAberto(x) === m));
   }

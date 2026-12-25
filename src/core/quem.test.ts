@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { RODADAS } from '../content/quem';
 import * as A from './acoes';
+import { assinar } from './assinatura';
 import { PedidoInvalido, rodar } from './comandos';
-import { abertos, abrirJunto, iguais, juntoDa, limparJuntos, prontos, rodadaAtual } from './juntos';
+import { abertos, abrirJunto, iguais, juntoDa, limparJuntos, prontos, rodadaAtual, rodadaFechada } from './juntos';
 import { DIA } from './seguranca';
 import type { Estado, Quem } from './tipos';
 import { aplicarVisao, visaoPara } from './visao';
@@ -57,6 +58,26 @@ describe('Quem de nós dois?', () => {
     for (const q of ['A', 'B'] as Quem[]) jogar(e, q, 2, [0, 0, 0, 0, 0]);
     rodar(e, 'A', 'apagarDoCasal', { tipo: 'junto', id: 'jogo-1' }, AGORA);
     expect(rodadaAtual(e)).toBe(1);
+  });
+  it('o plano abre 3, 8, 10 ou 12 rodadas, e o que já foi jogado continua aberto', () => {
+    const e = novo();
+    const rodada = (vez: number) => { for (const q of ['A', 'B'] as Quem[]) jogar(e, q, vez, [0, 0, 0, 0, 0]); };
+    for (let v = 1; v <= 12; v++) rodada(v);
+    expect(e.casal.juntos).toHaveLength(3);
+    for (const [plano, n] of [['essencial', 8], ['juntos', 10], ['completo', 12]] as const) {
+      delete e.pessoas.A.assinatura;
+      assinar(e, 'A', plano, 'mes', AGORA);
+      for (let v = 1; v <= 12; v++) rodada(v);
+      expect(e.casal.juntos).toHaveLength(n);
+      expect(rodadaFechada(e, juntoDa(e, 'jogo', rodadaAtual(e)), AGORA)).toBe(n < 12);
+    }
+    jogar(e, 'A', 13, [0, 0, 0, 0, 0]);
+    delete e.pessoas.A.assinatura;
+    abrirJunto(e, 'A', 'jogo-12');
+    expect(abertos(e, 'A', 'jogo').map((x) => x.vez)).toEqual([12]);
+    // A que alguém começou com o plano ainda dá para completar.
+    jogar(e, 'B', 13, [0, 0, 0, 0, 0]);
+    expect(e.casal.juntos).toHaveLength(13);
   });
   it('recusa marcas que não existem, e as rodadas voltam ao começo depois da última', () => {
     const e = novo();

@@ -7,7 +7,15 @@
   <string name="widget_nuvem">Nuvem</string>
   <string name="widget_anotado">Anotado</string>
   <string name="widget_comecar">Abra o app para começar</string>
+  <string name="widget_dias_nome">Dias juntos</string>
+  <string name="widget_dias_descricao">Só o número de dias, sem nomes</string>
+  <string name="widget_dias_um">dia juntos</string>
+  <string name="widget_dias_varios">dias juntos</string>
+  <string name="widget_dias_hoje">Hoje</string>
+  <string name="widget_dias_primeiro">é o primeiro dia</string>
+  <string name="widget_dias_exemplo" translatable="false">1.000</string>
   <color name="widget_fundo">#FDE4EC</color>
   <color name="widget_tinta">#521436</color>
+  <color name="widget_anel">#FF8A7A</color>
   <color name="widget_botao">#FFFFFF</color>
 </resources>

@@ -11,9 +11,11 @@ const RESPOSTAS: [string, string, string][] = [
 
 /** Só para a prévia: uma pergunta pronta para abrir, duas já abertas, o cartão da semana passada pronto e o desta semana começado. Tudo inventado. */
 export function juntosDeExemplo(e: Estado, agora: number) {
-  const [vez, semana] = [vezDe('pergunta', agora), vezDe('cartao', agora)];
+  const semana = vezDe(e, 'cartao', agora);
+  // A de agora e as dos dias anteriores, conforme o plano do casal.
+  const vezes = Array.from({ length: 15 }, (_, d) => vezDe(e, 'pergunta', agora - d * DIA)).filter((v, i, l) => l.indexOf(v) === i);
   e.casal.juntos = RESPOSTAS.map(([texto, a, b], i) => ({
-    id: idDe('pergunta', vez - i), tipo: 'pergunta' as const, vez: vez - i, tema: PERGUNTAS_JUNTOS.indexOf(texto),
+    id: idDe('pergunta', vezes[i]), tipo: 'pergunta' as const, vez: vezes[i], tema: PERGUNTAS_JUNTOS.indexOf(texto),
     partes: { A: { em: agora - i * 3.5 * DIA - 3_600_000, texto: a }, B: { em: agora - i * 3.5 * DIA - 1_800_000, texto: b } },
   }));
   e.casal.juntos.push({ id: idDe('cartao', semana - 1), tipo: 'cartao', vez: semana - 1, tema: 0, partes: { A: { em: agora - 2 * DIA, n: 11 }, B: { em: agora - DIA, n: 8 } } });

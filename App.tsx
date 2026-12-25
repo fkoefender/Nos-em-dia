@@ -22,6 +22,7 @@ import { Ativar } from './src/telas/ativar';
 import { Configurar } from './src/telas/configurar';
 import { Combinados } from './src/telas/combinados';
 import { Cartao, Juntos } from './src/telas/juntos';
+import { Dias } from './src/telas/dias';
 import { QuemDeNos } from './src/telas/quem';
 import { Olhar } from './src/telas/olhar';
 import { RelatorioEmTelas } from './src/telas/emTelas';
@@ -32,11 +33,13 @@ import { Creditos } from './src/telas/limite';
 import { TelaTrio } from './src/telas/trio';
 import { Planos } from './src/telas/planos';
 import { Conectar, Convite, Login } from './src/telas/vinculo';
+import { Preenchi } from './src/telas/preenchi';
 import { Ajustes, Lembretes, Momentos } from './src/telas/voce';
 import { ProvedorLoja, useLoja } from './src/ui/loja';
 import { Abrindo } from './src/ui/naoabriu';
 import { Protecao as SemTelaBranca } from './src/ui/protecao';
 import { BarraPrevia } from './src/ui/previa';
+import { ouvirRetrato } from './src/nativo/avisos';
 import type { Rotas } from './src/ui/rotas';
 import { telaAberta } from './src/ui/toque';
 import { cor } from './src/ui/tema';
@@ -48,6 +51,8 @@ const tema = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: co
 function Navegacao() {
   const { p } = useLoja();
   const nav = useNavigationContainerRef<Rotas>();
+  const [pronta, setPronta] = useState(false);
+  useEffect(() => (pronta && p.entrou ? ouvirRetrato((g) => nav.navigate('Grupo', { g })) : undefined), [pronta, p.entrou, nav]);
   const { top } = useSafeAreaInsets();
   /** As perguntas avisam sozinhas quando começam: a abertura de um tema opcional não entra no registro. */
   const abriu = () => {
@@ -58,7 +63,7 @@ function Navegacao() {
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
       <StatusBar style={config.previa ? 'light' : 'dark'} />
       {config.previa ? <BarraPrevia nav={nav} /> : <View style={{ height: top }} />}
-      <NavigationContainer ref={nav} theme={tema} documentTitle={{ enabled: false }} onStateChange={abriu} onReady={abriu}>
+      <NavigationContainer ref={nav} theme={tema} documentTitle={{ enabled: false }} onStateChange={abriu} onReady={() => { abriu(); setPronta(true); }}>
         <Pilha.Navigator initialRouteName={p.entrou ? 'Casa' : 'Entrada'} screenOptions={{ headerShown: false }} UNSTABLE_router={voltarParaAberta}>
           <Pilha.Screen name="Entrada" component={Entrada} />
           <Pilha.Screen name="Permissoes" component={Permissoes} />
@@ -82,6 +87,7 @@ function Navegacao() {
           <Pilha.Screen name="Guardado" component={Guardado} />
           <Pilha.Screen name="Momentos" component={Momentos} />
           <Pilha.Screen name="Lembretes" component={Lembretes} />
+          <Pilha.Screen name="Preenchi" component={Preenchi} />
           <Pilha.Screen name="Bom" component={Bom} />
           <Pilha.Screen name="Balanco" component={Balanco} />
           <Pilha.Screen name="Ativar" component={Ativar} />
@@ -89,6 +95,7 @@ function Navegacao() {
           <Pilha.Screen name="Combinados" component={Combinados} />
           <Pilha.Screen name="Juntos" component={Juntos} />
           <Pilha.Screen name="Cartao" component={Cartao} />
+          <Pilha.Screen name="Dias" component={Dias} />
           <Pilha.Screen name="Quem" component={QuemDeNos} />
           <Pilha.Screen name="Retrospectiva" component={Retrospectiva} />
           <Pilha.Screen name="RelatorioEmTelas" component={RelatorioEmTelas} />

@@ -1,3 +1,5 @@
+import { DIAS } from '../content/dias';
+import { paraTela } from './inicioJuntos';
 import { DADOS } from '../content/dados';
 import { grupo, RETOMADA, TEMAS } from '../content/grupos';
 import { ANO, OLHAR } from '../content/juntos';
@@ -36,6 +38,7 @@ export function meusDados(e: Estado, q: Quem, agora: number, tudo = false): Trec
     else {
       const niveis = temas.map((g) => ({ g, v: visaoDoGrupo(e, g.id, agora) })).filter((x) => x.v.situacao !== 'comecar');
       secao('Os temas de vocês dois hoje', niveis.map(({ g, v }) => texto(`${g.nome}: ${v.rotulo}${v.em ? `, em ${data(v.em)}` : ''}${p.parece?.[g.id] ? `. Para você, ${PARECE[p.parece[g.id].valor]}` : ''}.`)));
+      if (e.casal.inicioJuntos) secao(DIAS.nome, [texto(DIAS.desde(paraTela(e.casal.inicioJuntos)))]);
       secao('Combinados', e.casal.pedidos.filter((x) => x.tipo === 'tarefa' && x.situacao === 'aceito').map((x) => texto(`${data(x.em)}: ${x.texto}`)));
       secao('Um tempo para vocês, a sua parte', e.casal.juntos.flatMap((x) => {
         const minha = x.partes[q];

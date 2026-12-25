@@ -8,6 +8,7 @@ import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, suspenso } from '../core/casal';
 import { config } from '../core/config';
 import { combinados, seloNovo, semFesta } from '../core/descobertas';
+import { combinadosEmNumeros, contarAcao } from '../core/preencher';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { DIA } from '../core/seguranca';
 import type { Estado, Quem } from '../core/tipos';
@@ -19,6 +20,7 @@ import { useRascunho } from '../ui/rascunho';
 import { dataCurta, diaHora } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Apagar } from '../ui/apagar';
+import { Barra } from '../ui/barraQueAbre';
 
 /** O que espera uma resposta da pessoa: um pedido do par ou outra proposta para o pedido dela. */
 export const pedidosParaMim = (e: Estado, q: Quem, agora: number) =>
@@ -174,6 +176,33 @@ function Criar({ fechar }: { fechar: (enviou: boolean) => void }) {
   );
 }
 
+/** O que é dos dois em uma frase. As barras são só de quem está com o celular: o par tem as dele, e nenhum vê as do outro. */
+function EmNumeros() {
+  const { e, eu, par, agora } = useLoja();
+  const n = combinadosEmNumeros(e, eu, agora);
+  const N = COMBINADOS.numeros;
+  if (!n.total) return null;
+  const barras: [string, number, number, string][] = [
+    [N.horario, n.comHorario, n.total, cor.sol],
+    [N.calendario, n.calendario, n.total, cor.sol],
+    [N.feito, n.feitos, n.comigo, cor.ceu],
+    [N.semMarca, n.semMarca, n.comigo, cor.neutro],
+  ];
+  return (
+    <Bloco style={{ gap: 12, marginTop: 10 }}>
+      <T tipo="sub">{N.titulo}</T>
+      <T>{N.casal(n.total, n.valendo, n.terminaram)}</T>
+      {n.total >= config.analise.minimoTemas ? (
+        <>
+          <T tipo="forte">{N.soSeu(e.pessoas[par].apelido)}</T>
+          {barras.map(([nome, x, total, tom]) => (total ? <Barra key={nome} nome={nome} conta={N.conta(x, total)} parte={x / total} tom={tom} /> : null))}
+          <T tipo="pequeno">{N.nota(n.comigo)}</T>
+        </>
+      ) : null}
+    </Bloco>
+  );
+}
+
 /** Tudo dos combinados em um lugar: criar, responder, marcar o dia, acompanhar e apagar. */
 export function Combinados() {
   const { e, eu, par, agora, agir, fazer } = useLoja();
@@ -244,10 +273,11 @@ export function Combinados() {
       {enviados.map((x) => (
         <Bloco key={x.id}>
           <T>{x.proposta ?? x.texto}</T>
-          {x.de === eu ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Desistir deste pedido" leitura={`Desistir do pedido: ${x.texto}`} onPress={() => fazer('cancelarPedido', { id: x.id })} /> : null}
+          {x.de === eu ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Desistir deste pedido" leitura={`Desistir do pedido: ${x.texto}`} onPress={() => { agir((y) => contarAcao(y, eu, 'combinados:desistiu')); fazer('cancelarPedido', { id: x.id }); }} /> : null}
         </Bloco>
       ))}
       <PedirDeNovo />
+      <EmNumeros />
     </Tela>
   );
 }

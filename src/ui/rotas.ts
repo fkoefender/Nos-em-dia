@@ -24,6 +24,8 @@ export type Rotas = {
   Guardado: { em: number };
   Momentos: undefined;
   Lembretes: { texto?: string };
+  /** Quanto a pessoa já preencheu, e o que ficou pela metade. Só dela. */
+  Preenchi: undefined;
   Contatos: undefined;
   Ativar: { passo?: 2 } | undefined;
   /** `inicio`: logo depois do cadastro, sem seta de voltar. */
@@ -36,6 +38,7 @@ export type Rotas = {
   Juntos: undefined;
   Cartao: undefined;
   Quem: undefined;
+  Dias: undefined;
   Retrospectiva: undefined;
   RelatorioEmTelas: { lado: 'nosso' | 'meu' };
   Olhar: undefined;

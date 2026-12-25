@@ -31,11 +31,18 @@ export function precisaAssinar(e: Estado, agora: number): boolean {
   return agora - primeiro >= diasGratis(e) * DIA && !planoDoCasal(e, agora);
 }
 
+/** Quantas rodadas do jogo, quantas perguntas por semana e se há o gráfico dos combinados. O plano vale para os dois, então os dois veem o mesmo. */
+export function limitesJuntos(e: Estado, agora: number): { jogo: number; perguntas: number; combinam: boolean } {
+  const a = planoDoCasal(e, agora);
+  return a ? planos().find((x) => x.id === a.plano)! : config.assinatura.semPlano;
+}
+/** Todos os dias desde o primeiro retrato do casal. */
+const desdeOComeco = (e: Estado, agora: number) => Math.max(config.assinatura.historicoGratisDias, Math.ceil((agora - Math.min(agora, ...e.casal.historico.map((h) => h.em))) / DIA));
 /** Quantos dias os gráficos e a comparação mostram. O plano muda só o que aparece: nenhuma medição é apagada. */
 export function diasDeHistorico(e: Estado, agora: number): number {
   const a = planoDoCasal(e, agora);
-  if (a) return planos().find((x) => x.id === a.plano)!.historicoDias;
-  return precisaAssinar(e, agora) ? Math.min(...planos().map((x) => x.historicoDias)) : config.assinatura.historicoGratisDias;
+  if (a) return planos().find((x) => x.id === a.plano)!.historicoDias ?? desdeOComeco(e, agora);
+  return precisaAssinar(e, agora) ? config.assinatura.historicoDepoisDias : config.assinatura.historicoGratisDias;
 }
 
 /**

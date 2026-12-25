@@ -1,3 +1,4 @@
+import type { Dia } from './inicioJuntos';
 import type { MomentoRevisto } from './olhar';
 
 export type Quem = 'A' | 'B';
@@ -92,6 +93,8 @@ export type Pessoa = {
   passinhos?: Record<number, { em: number; i: number }>;
   /** O que a pessoa escreveu em "Reveja momentos". Fica no aparelho. */
   olhares?: MomentoRevisto[];
+  /** O que a pessoa tirou de "O que vocês mais combinam", como `pedido:assunto`. Fica no aparelho. */
+  foraDosCombinados?: string[];
   /** Quantas vezes a pessoa tocou no cartão de cada semana, até fechar a parte dela. */
   contagens?: Record<number, number>;
   /** O que os dois responderam e esta pessoa já abriu. */
@@ -100,9 +103,9 @@ export type Pessoa = {
   rascunhos?: Record<string, { em: number; valor: unknown }>;
   lembretes: Lembrete[];
   /** Notificações já marcadas no aparelho e ainda sem resposta. */
-  agenda: { em: number; tipo: 'momento' | 'pergunta' | 'plano' | 'junto'; porque: 'sorteio' | 'ia'; momento?: string; /** Qual aviso de "Um tempo para vocês", e de que semana. */ junto?: AvisoJunto; vez?: number; /** Horário do primeiro envio, quando a pergunta foi adiada. */ adiadaDe?: number }[];
+  agenda: { em: number; tipo: 'momento' | 'pergunta' | 'plano' | 'junto' | 'previsao'; /** O tema do retrato novo. */ g?: number; porque: 'sorteio' | 'ia'; momento?: string; /** Qual aviso de "Um tempo para vocês", e de que semana. */ junto?: AvisoJunto; vez?: number; /** Horário do primeiro envio, quando a pergunta foi adiada. */ adiadaDe?: number }[];
   /** `conferido`: última vez que a pessoa disse, no app, se quer receber menos ou continuar. */
-  avisos: { /** Avisos de "Um tempo para vocês", que a pessoa liga à parte. */ juntos?: Junto['tipo'][]; ligados: boolean; desde?: number; porDia: number; rotina: MomentoRotina[]; conferido?: number; /** Texto da notificação: da lista ou escrito pela pessoa. Fica no aparelho e nunca vai para IA, servidor ou estatística. */ pergunta?: string };
+  avisos: { /** Lembrete de retrato novo. Vem ligado com as notificações. */ previsao?: boolean; /** Avisos de "Um tempo para vocês", que a pessoa liga à parte. */ juntos?: Junto['tipo'][]; ligados: boolean; desde?: number; porDia: number; rotina: MomentoRotina[]; conferido?: number; /** Texto da notificação: da lista ou escrito pela pessoa. Fica no aparelho e nunca vai para IA, servidor ou estatística. */ pergunta?: string };
   /** Próximo passo que a própria pessoa escolheu no fim da sessão. */
   plano?: { feitas: string[]; temasNoInicio: number; semResposta: number };
   /** Conversas separadas com IA. Só a própria pessoa vê a conta. */
@@ -231,6 +234,9 @@ export type Casal = {
   juntos: Junto[];
   trio?: Trio;
   relatorios: number[];
+  /** O dia em que os dois começaram, como AAAA-MM-DD. Só existe com o sim dos dois. */
+  inicioJuntos?: Dia;
+  inicioProposto?: { dia: Dia; de: Quem; em: number };
   /** Cada um paga a sua parte. `pagou` do par só chega depois que o plano abre. `ate`: uma parte parou, e o plano termina para os dois. */
   dividido?: { plano: PlanoId; ciclo: Ciclo; em: number; pagou: Partial<Record<Quem, number>>; abriu?: number; ate?: number };
   /** Assinatura de presente. `voltou`: não foi ativada, sem dizer por quê. */
@@ -242,6 +248,9 @@ export type Casal = {
 export type EtapaContada =
   | 'entrada' | 'primeira_resposta' | 'tema_1' | 'login' | 'convite' | 'par_tema_1' | 'relatorio_1' | 'outro_dia' | 'relatorio_2' | 'plano_decidido' | 'mes_2'
   | 'dia_1' | 'dia_3' | 'dia_7' | 'dia_14' | 'dia_30';
+/** O que a pessoa preenche no app, para os números dela e para o contador. */
+export type Preenchido = 'temas' | 'combinados' | 'sonhos' | 'escritos' | 'sol_nuvem' | 'momentos' | 'perguntas' | 'brincadeira' | 'jogo' | 'lembretes';
+export type AcaoContada = `${Preenchido}:${'comecou' | 'terminou' | 'de_novo' | 'parou' | 'mudou' | 'apagou' | 'pediu' | 'desistiu' | 'sem_resposta' | 'horario' | 'calendario' | 'feito' | 'sem_marca'}` | 'combinados:teve_pedido' | 'combinados:ficou' | 'par_ligado';
 export type EventoUso = { etapa: string; evento: string; semana: number };
 export type TipoToque = 'botao' | 'escolha' | 'link' | 'voltar' | 'aba';
 export type RegistroToque = { tela: string; tipo: TipoToque; ordem: number; segundos: number; semana: number; versao: string };
@@ -269,7 +278,7 @@ export type Estado = {
   /** Percurso, com código próprio e fora das respostas. */
   percurso: Record<Quem, Percurso>;
   /** Contador anônimo de etapas, em chave própria do aparelho. Não é enviado a ninguém. */
-  contador?: Record<Quem, Partial<Record<EtapaContada, 1>>>;
+  contador?: Record<Quem, Partial<Record<EtapaContada | AcaoContada, 1>>>;
   /** Prova dos aceites, sem apelido nem resposta. Fica por 5 anos, mesmo depois da exclusão. */
   aceites: { codigo: string; texto: string; aceito: boolean; versao: string; em: number }[];
   /** Sinais para o agente de qualidade: só pergunta e motivo. */

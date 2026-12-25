@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { FECHADO } from '../content/gratis';
+import { COMBINADOS } from '../content/juntos';
 import { LADOS, SONHOS } from '../content/textos';
+import { combinadoNaoEIsso, oQueCombinam } from '../core/combinam';
 import { config } from '../core/config';
 import { useNavigation } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
@@ -12,10 +15,12 @@ import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
 import { medirCasal } from '../core/medicao';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { antesEHoje, compararCom, datasParaComparar, type Mudanca } from '../core/relatorio';
-import { diasDeHistorico, planoDoCasal } from '../core/assinatura';
+import { diasDeHistorico, limitesJuntos, planoDoCasal, planos } from '../core/assinatura';
 import type { Desejo } from '../core/tipos';
 import { Bloco, Botao, Campo, DoisLados, Escolha, Linha, T, Tela } from '../ui/base';
 import { Apagar } from '../ui/apagar';
+import { BarraQueAbre } from '../ui/barraQueAbre';
+import { Cadeado } from '../ui/fechado';
 import { Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
 import { useLoja } from '../ui/loja';
 import { UmTempo } from './juntos';
@@ -253,6 +258,39 @@ function LinhaDoTempo({ marcos, nota }: { marcos: Marco[]; nota?: string }) {
   );
 }
 
+/** No jeito de "O que mais aparece": os combinados dos dois, juntados por assunto. Não liga nenhum deles aos níveis de cima. */
+function OQueCombinam() {
+  const nav = useNavigation();
+  const { e, eu, p, agora, agir } = useLoja();
+  const { total, itens, outros } = oQueCombinam(e, p);
+  if (!itens.length) return null;
+  if (!limitesJuntos(e, agora).combinam) {
+    const N = COMBINADOS.grafico;
+    return (
+      <Bloco fundo={cor.cinza}>
+        <T tipo="sub">{N.titulo}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Cadeado />
+          <T tipo="forte" style={{ flex: 1 }}>{N.aPartir(planos().find((x) => x.combinam)!.nome)}</T>
+        </View>
+        <T>{N.fechado}</T>
+        <Botao jeito="contorno" texto={FECHADO.botao} onPress={() => nav.navigate('Planos')} />
+      </Bloco>
+    );
+  }
+  return (
+    <Bloco style={{ gap: 12 }}>
+      <T tipo="sub">{COMBINADOS.grafico.titulo}</T>
+      <T tipo="forte">{COMBINADOS.grafico.em(total)}</T>
+      {itens.map((x) => (
+        <BarraQueAbre key={x.id} nome={x.nome} n={x.n} total={total} tom={cor.sol} vezes={x.vezes.map((v) => ({ id: v.id, em: v.em, textos: [v.texto] }))} errado={(id) => agir((y) => combinadoNaoEIsso(y.pessoas[eu], id, x.id))} />
+      ))}
+      {outros ? <T tipo="pequeno">{COMBINADOS.grafico.outros(outros)}</T> : null}
+      <T tipo="pequeno">{COMBINADOS.grafico.como}</T>
+    </Bloco>
+  );
+}
+
 export function Historia() {
   const { e, eu, par, p, agir, agora } = useLoja();
   const nav = useNavigation();
@@ -295,6 +333,7 @@ export function Historia() {
           <T tipo="sub">O caminho de cada tema</T>
           {medicao ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
           <Caminhos medicao={medicao} />
+          <OQueCombinam />
           <ConviteRetrospectiva />
           <UmTempo />
           <LinhaDoTempo key="nossa" marcos={linha} nota="Combinados, frases e sonhos que vocês dividirem também entram aqui." />

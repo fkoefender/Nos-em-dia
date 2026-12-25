@@ -14,7 +14,7 @@ export type MomentoRevisto = {
   /** O que a pessoa disse que o app leu errado neste texto. */
   fora?: string[];
 };
-type Sinal = { id: string; nome: string; tipo: TipoDeMomento; palavras: RegExp };
+export type Sinal = { id: string; nome: string; tipo: TipoDeMomento; palavras: RegExp };
 
 export const tipoDe = (m: MomentoRevisto): TipoDeMomento => m.tipo ?? 'ruim';
 
@@ -48,13 +48,13 @@ const limpar = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-
 /** "Não gritou" e "sem gritos" não contam como grito. As expressões que já trazem o "não" são lidas inteiras. */
 const NEGA = /\b(nao|sem|nem|nunca|ninguem|nenhum|nenhuma)( \w+)?( \w+)?\s*$/;
 
-function esta(frase: string, s: Sinal) {
+export function apareceEm(frase: string, s: Pick<Sinal, 'palavras'>) {
   const limpa = limpar(frase);
   return [...limpa.matchAll(new RegExp(s.palavras, 'g'))].some((m) => /^(nao|sem|ninguem)\b/.test(m[0]) || !NEGA.test(limpa.slice(0, m.index)));
 }
 /** As frases em que o sinal aparece. A última resposta fica de fora: ela conta o que a pessoa quer lembrar, e não o que aconteceu. */
 const frases = (m: MomentoRevisto, s: Sinal) =>
-  m.textos.slice(0, 2).flatMap((t) => t.split(/(?<=[.!?;])\s+|\n+/).map((x) => x.trim()).filter((x) => x && esta(x, s)));
+  m.textos.slice(0, 2).flatMap((t) => t.split(/(?<=[.!?;])\s+|\n+/).map((x) => x.trim()).filter((x) => x && apareceEm(x, s)));
 
 export type Aparece = { id: string; nome: string; n: number; vezes: { id: string; em: number; frases: string[] }[] };
 

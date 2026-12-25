@@ -504,6 +504,14 @@ export const SONHOS = {
 } as const;
 
 /** A lista logo abaixo tem sempre a mesma quantidade de horários. */
+/** Pedido e escrito assim (25/12/2026). Só lembra que há um retrato novo: não diz como ele está nem quem respondeu. */
+export const PREVISAO = {
+  titulo: 'Veja a previsão do teu amor',
+  opcao: 'Lembrar quando houver um retrato novo de vocês',
+  como: 'Sai ao meio-dia, no máximo duas vezes, e para quando você abre o retrato. Conta no seu limite do dia.',
+  bloqueada: 'Com o celular bloqueado, esta notificação não aparece na tela. Ela fica visível quando você desbloqueia.',
+  previa: 'Na prévia, toque nela para ver aonde leva.',
+} as const;
 export const AVISOS_POR_DIA = (n: number) => `Até ${n} perguntas por dia, perto da hora marcada:`;
 
 /** Sol e nuvem por horário e dia. Conta e pergunta; nunca explica o motivo nem avalia a pessoa. */

@@ -4,3 +4,4 @@ import type { Estado, Quem, RespostaAviso } from '../core/tipos';
 export const pedirPermissao = async () => true;
 export const agendar = async (_e: Estado, _q: Quem) => {};
 export const ouvirRespostas = (_: (enviadoEm: number, valor: RespostaAviso) => void, _marcar: (vez: number) => void) => () => {};
+export const ouvirRetrato = (_: (g: number) => void) => () => {};

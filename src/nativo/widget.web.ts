@@ -7,3 +7,5 @@ export const configurarWidget = async (_ativo: boolean, _pergunta: string) => {}
 export const lerToques = async (): Promise<ToqueDoWidget[]> => [];
 export const descartarToques = async (_ids: string[]) => {};
 export const fixarWidget = async () => false;
+export const configurarDias = async (_dia?: string) => {};
+export const fixarDias = async () => false;

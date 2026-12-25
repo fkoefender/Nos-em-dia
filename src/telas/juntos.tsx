@@ -1,3 +1,5 @@
+import { DIAS } from '../content/dias';
+import { diasJuntos } from '../core/inicioJuntos';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -7,9 +9,10 @@ import { QUEM } from '../content/quem';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, suspenso } from '../core/casal';
 import { config } from '../core/config';
-import { abertos, abrirJunto, completo, conviteDe, emAberto, fechou, horaDeFechar, juntoDa, marcarNaSemana, oQueMarcar, prontos, proximaPergunta, textoDo, vezDe, viraConvite, type ComData } from '../core/juntos';
+import { abertos, abrirJunto, completo, conviteDe, diasDaPergunta, emAberto, fechou, horaDeFechar, juntoDa, marcarNaSemana, oQueMarcar, prontos, proximaPergunta, textoDo, vezDe, viraConvite, type ComData } from '../core/juntos';
+import { contarAcao } from '../core/preencher';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
-import type { Junto } from '../core/tipos';
+import type { Estado, Junto, Quem } from '../core/tipos';
 import { Bloco, Botao, Campo, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { useRascunho } from '../ui/rascunho';
@@ -27,7 +30,7 @@ function useResumo(tipo: ComData) {
   if (!x) return '';
   const nome = e.pessoas[par].apelido;
   if (prontos(e, eu).some((y) => y.tipo === tipo)) return tipo === 'pergunta' ? JUNTOS.pergunta.prontas : 'O desenho de vocês está pronto.';
-  if (completo(x)) return tipo === 'pergunta' ? JUNTOS.pergunta.proxima(proximaPergunta(agora)) : 'O desta semana já está aberto.';
+  if (completo(x)) return tipo === 'pergunta' ? JUNTOS.pergunta.proxima(proximaPergunta(e, agora)) : 'O desta semana já está aberto.';
   if (x.partes[eu]) return tipo === 'pergunta' ? 'Sua resposta está guardada' : 'A sua semana está fechada';
   if (x.partes[par]) return `${nome} já ${tipo === 'pergunta' ? 'respondeu' : 'fechou a semana'}`;
   const n = tipo === 'cartao' ? (e.pessoas[eu].contagens?.[x.vez] ?? 0) : 0;
@@ -35,8 +38,14 @@ function useResumo(tipo: ComData) {
   return JUNTOS[tipo].agora(textoDo(x));
 }
 
+function resumoDosDias(e: Estado, eu: Quem, agora: number): string {
+  const { inicioJuntos: dia, inicioProposto: x } = e.casal;
+  if (x && x.de !== eu) return DIAS.resumoConfirmar;
+  return dia ? DIAS.resumo(diasJuntos(dia, agora)) : x ? DIAS.resumoMarcada : '';
+}
+
 /** Um desenho por item, para reconhecer sem ler. */
-function Icone({ qual }: { qual: 'combinados' | 'jogo' | 'pergunta' | 'cartao' | 'olhar' }) {
+function Icone({ qual }: { qual: 'combinados' | 'jogo' | 'pergunta' | 'cartao' | 'olhar' | 'dias' }) {
   return (
     <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: qual === 'cartao' || qual === 'combinados' ? cor.solClaro : cor.ceuClaro, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={36} height={36} viewBox="0 0 36 36">
@@ -45,6 +54,11 @@ function Icone({ qual }: { qual: 'combinados' | 'jogo' | 'pergunta' | 'cartao' |
             <Path d="M7 8h22a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z" fill={cor.branco} stroke={cor.tinta} strokeWidth={2.4} />
             <Path d="M4 14h28M12 4.5v6M24 4.5v6" stroke={cor.tinta} strokeWidth={2.4} strokeLinecap="round" />
             <Path d="M12.5 22l4 4 7.5-7.5" fill="none" stroke={cor.coral} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+          </>
+        ) : qual === 'dias' ? (
+          <>
+            <Circle cx={13.5} cy={19} r={8.5} fill="none" stroke={cor.tinta} strokeWidth={2.6} />
+            <Circle cx={22.5} cy={19} r={8.5} fill="none" stroke={cor.coral} strokeWidth={2.6} />
           </>
         ) : qual === 'jogo' ? (
           <>
@@ -89,9 +103,10 @@ export function UmTempo() {
       <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>{junto ? JUNTOS.titulo : OLHAR.sozinho.titulo}</T>
       <T>{junto ? JUNTOS.sobre : OLHAR.sozinho.sobre}</T>
       {junto ? <Linha esquerda={<Icone qual="combinados" />} titulo={COMBINADOS.nome} detalhe={COMBINADOS.serve} agora={resumoDosCombinados(e, eu, agora)} onPress={() => nav.navigate('Combinados')} /> : null}
-      {junto ? <Linha esquerda={<Icone qual="jogo" />} titulo={QUEM.nome} detalhe={QUEM.serve} agora={resumoDoJogo(e, eu)} onPress={() => nav.navigate('Quem')} /> : null}
+      {junto ? <Linha esquerda={<Icone qual="jogo" />} titulo={QUEM.nome} detalhe={QUEM.serve} agora={resumoDoJogo(e, eu, agora)} onPress={() => nav.navigate('Quem')} /> : null}
       {junto ? <Linha esquerda={<Icone qual="pergunta" />} titulo={JUNTOS.pergunta.nome} detalhe={JUNTOS.pergunta.serve} agora={pergunta} onPress={() => nav.navigate('Juntos')} /> : null}
       {junto ? <Linha esquerda={<Icone qual="cartao" />} titulo={JUNTOS.cartao.nome} detalhe={JUNTOS.cartao.serve} agora={cartao} onPress={() => nav.navigate('Cartao')} /> : null}
+      {junto ? <Linha esquerda={<Icone qual="dias" />} titulo={DIAS.nome} detalhe={DIAS.serve} agora={resumoDosDias(e, eu, agora)} onPress={() => nav.navigate('Dias')} /> : null}
       <Linha esquerda={<Icone qual="olhar" />} titulo={OLHAR.nome} detalhe={OLHAR.serve} onPress={() => nav.navigate('Olhar')} />
     </View>
   );
@@ -116,15 +131,16 @@ export function Juntos() {
   // Com uma resposta sendo escrita, a seta volta um passo antes de sair.
   const atras = useRef<(() => void) | null>(null);
   if (!e.casal.ativo || suspenso(e)) return <Fora titulo={JUNTOS.pergunta.nome} />;
+  const dias = diasDaPergunta(e, agora);
   const agoraMesmo = emAberto(e, 'pergunta', agora);
   const outros = prontos(e, eu).filter((x) => x.tipo === 'pergunta' && !agoraMesmo.some((y) => y.id === x.id));
   const antigas = abertos(e, eu, 'pergunta').filter((x) => x.id !== agoraMesmo[0]?.id);
   return (
     <Tela voltar={() => (atras.current ? atras.current() : nav.goBack())} ajuda titulo={JUNTOS.pergunta.nome}>
       <Bloco fundo={cor.ceuClaro}>
-        <T tipo="sub">{JUNTOS.pergunta.titulo}</T>
+        <T tipo="sub">{JUNTOS.pergunta.titulo(dias.length)}</T>
         <T>{JUNTOS.pergunta.como}</T>
-        <T tipo="pequeno">{JUNTOS.pergunta.quando(proximaPergunta(agora))}</T>
+        <T tipo="pequeno">{JUNTOS.pergunta.quando(dias, proximaPergunta(e, agora))}</T>
       </Bloco>
       {[...agoraMesmo, ...outros].map((x, i) => (
         <View key={x.id} style={{ gap: 14 }}>
@@ -174,6 +190,7 @@ function UmaPergunta({ x, curta, atras }: { x: Junto; curta?: boolean; atras?: R
     setFase('ver');
   };
   const tirar = () => {
+    agir((y) => contarAcao(y, eu, 'perguntas:apagou'));
     fazer('apagarDoCasal', { tipo: 'junto', id: x.id });
     setApagar(false);
   };
@@ -336,7 +353,7 @@ function DesenhoDosDois({ x }: { x: Junto }) {
 export function Cartao() {
   const { e, eu, p, agora } = useLoja();
   if (!e.casal.ativo || suspenso(e)) return <Fora titulo={JUNTOS.cartao.nome} />;
-  const semana = vezDe('cartao', agora);
+  const semana = vezDe(e, 'cartao', agora);
   const passada = juntoDa(e, 'cartao', semana - 1);
   const lista = emAberto(e, 'cartao', agora);
   // A semana passada continua ali enquanto alguém tiver começado.

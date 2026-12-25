@@ -4,7 +4,7 @@ import { useIsFocused } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { porNome } from '../content/grupos';
 import { SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME } from '../content/textos';
-import { diasDeHistorico, naJanela } from '../core/assinatura';
+import { diasDeHistorico, naJanela, planoDoCasal, planos } from '../core/assinatura';
 import { NOME_NIVEL } from '../core/casal';
 import { config } from '../core/config';
 import type { Direcao, Equilibrio } from '../core/medicao';
@@ -105,7 +105,7 @@ const Nomes = ({ colunas, aqui, largura }: { colunas: { id: string; nome: string
 };
 
 /** Os nomes em cima e uma pista só, com a bolinha indo da última posição até a atual. */
-function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, botao, dias }: { /** Mostra as datas embaixo, com os dias que o plano alcança. */ dias?: number; /** Em que ponto da pista cada marca fica, contado em colunas. */ lugar: (id: K) => number; colunas: { id: string; nome: string }[]; pontos: Ponto<K>[]; atual?: K; leitura: string; botao?: ReactNode }) {
+function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, botao, alcance }: { /** Mostra as datas embaixo, com o que o plano alcança. */ alcance?: string; /** Em que ponto da pista cada marca fica, contado em colunas. */ lugar: (id: K) => number; colunas: { id: string; nome: string }[]; pontos: Ponto<K>[]; atual?: K; leitura: string; botao?: ReactNode }) {
   const { caixa, vista, largura, setLargura } = useNaTela();
   const x = (id: K) => (largura / colunas.length) * lugar(id);
   const p = pontos.at(-1);
@@ -114,7 +114,7 @@ function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, bot
   /** A data cabe em uma linha. Com duas datas lado a lado, cada uma fica mais perto da largura da coluna. */
   const larguraDaData = Math.max(antes && antes.id !== p?.id ? 76 : 96, largura / colunas.length);
   const aqui = atual && p?.id;
-  const historico = !!dias && pontos.length > 1;
+  const historico = !!alcance && pontos.length > 1;
   const alt = historico ? 42 : pontos.length ? 56 : 60;
   /** A data fica embaixo da posição dela, sem sair pelas bordas. */
   const naPista = (id: K, w: number) => ({ position: 'absolute', left: Math.max(0, Math.min(largura - w, x(id) - w / 2)), width: w, textAlign: 'center' }) as const;
@@ -134,7 +134,7 @@ function Caminho<K extends string>({ colunas, lugar, pontos, atual, leitura, bot
         </View>
         {historico ? (
           <View style={{ gap: 2, marginTop: 6 }}>
-            <T tipo="pequeno">Histórico dos últimos {dias} dias</T>
+            <T tipo="pequeno">Histórico {alcance}</T>
             {pontos.map((m) => (
               <View key={m.chave} style={{ height: 26 }}>
                 {largura ? <T tipo={m === p ? 'forte' : 'pequeno'} style={{ ...naPista(m.id, 124), top: 1, fontSize: 13, lineHeight: 24, borderRadius: 12, overflow: 'hidden', backgroundColor: m === p ? cor.solClaro : cor.cinza }}>{m.quando}</T> : null}
@@ -363,12 +363,14 @@ export function GraficoNiveis({ medicoes, agora, nome, atual, vazio = 'Ainda sem
   const { e } = useLoja();
   const dias = diasDeHistorico(e, agora);
   const janela = agora - dias * DIA;
+  const plano = planoDoCasal(e, agora);
+  const tudo = !!plano && planos().find((x) => x.id === plano.plano)!.historicoDias === null;
   const lista = naJanela(medicoes, janela);
   return (
     <Caminho
       colunas={FAIXAS}
       lugar={lugarDoPasso}
-      dias={dias}
+      alcance={tudo ? 'desde o começo' : `dos últimos ${dias} dias`}
       pontos={lista.map((m, i) => ({ quando: quando(m.em, lista[i + 1]?.em, agora, janela), id: m.passo, chave: String(m.em) }))}
       atual={atual}
       leitura={`${nome}: ${lista.length ? lista.map((m) => `${NOME_NIVEL[m.passo]} em ${dataCurta(m.em)}`).join(', ') : vazio}`}

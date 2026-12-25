@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/widget_dias_raiz"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/widget_fundo"
+  android:padding="12dp">
+
+  <LinearLayout
+    android:id="@+id/widget_dias_painel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <ImageView
+      android:layout_width="50dp"
+      android:layout_height="31dp"
+      android:importantForAccessibility="no"
+      android:src="@drawable/widget_aneis" />
+
+    <TextView
+      android:id="@+id/widget_dias_numero"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:autoSizeMaxTextSize="48sp"
+      android:autoSizeMinTextSize="18sp"
+      android:autoSizeTextType="uniform"
+      android:gravity="center"
+      android:maxLines="1"
+      android:text="@string/widget_dias_hoje"
+      android:textColor="@color/widget_tinta"
+      android:textSize="30sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/widget_dias_embaixo"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:maxLines="1"
+      android:text="@string/widget_dias_primeiro"
+      android:textColor="@color/widget_tinta"
+      android:textSize="14sp" />
+  </LinearLayout>
+
+  <!-- Começa por aqui: sem uma data confirmada pelos dois, não há número. -->
+  <TextView
+    android:id="@+id/widget_dias_aviso"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:text="@string/widget_comecar"
+    android:textColor="@color/widget_tinta"
+    android:textSize="15sp" />
+</FrameLayout>

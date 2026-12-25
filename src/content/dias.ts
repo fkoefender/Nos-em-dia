@@ -1,0 +1,41 @@
+import type { DataEspecial } from '../core/inicioJuntos';
+
+const milhar = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+/** Os dias que o casal tem junto. Só conta o tempo: nunca fala de nível, de uso do app nem de quanto falta para melhorar. */
+export const DIAS = {
+  nome: 'Dias juntos',
+  serve: 'Quantos dias vocês têm juntos, as próximas datas e um widget para a tela inicial.',
+  numero: (n: number) => (n ? milhar(n) : 'Hoje'),
+  embaixo: (n: number) => (n > 1 ? 'dias juntos' : n ? 'dia juntos' : 'é o primeiro dia'),
+  desde: (data: string) => `Desde ${data}`,
+  quando: 'Desde que dia vocês estão juntos?',
+  como: 'Vale do jeito que vocês contam: o namoro, o casamento ou outro começo. É opcional, e o número aparece quando os dois confirmarem a data.',
+  dica: 'dia/mês/ano',
+  invalida: 'Escreva dia, mês e ano, como 14/03/2021. A data não pode ser depois de hoje.',
+  guardar: 'Guardar a data',
+  espera: (data: string) => `Você marcou ${data}. O número aparece aqui quando os dois confirmarem.`,
+  outra: 'Marcar outra data',
+  desistir: 'Desistir desta data',
+  confirme: (nome: string, data: string) => `${nome} marcou ${data}. É essa a data de vocês?`,
+  sim: 'Sim, é essa',
+  nao: 'É outra data',
+  mudar: 'Mudar a data',
+  tirar: 'Tirar a data',
+  tirarMesmo: 'Tirar para os dois',
+  tirarAviso: 'O número some para os dois, aqui e no widget. Dá para marcar de novo quando quiserem.',
+  datas: 'As próximas datas',
+  data: (x: DataEspecial) => (x.tipo === 'anos' ? `${x.n} ${x.n === 1 ? 'ano' : 'anos'} juntos` : `${milhar(x.n)} dias juntos`),
+  faltam: (n: number) => (n > 1 ? `faltam ${n} dias` : n ? 'é amanhã' : 'é hoje'),
+  resumo: (n: number) => (n > 1 ? `${milhar(n)} dias juntos` : n ? '1 dia juntos' : 'Hoje é o primeiro dia'),
+  resumoConfirmar: 'Falta você confirmar a data',
+  resumoMarcada: 'A data está marcada, à espera dos dois',
+  widget: {
+    titulo: 'Na tela inicial do celular',
+    explica: 'Um segundo widget, separado do sol e nuvem. Mostra só o número: sem nomes, sem nível e sem tema. Cada um escolhe se quer no próprio celular.',
+    botao: 'Pôr na tela inicial',
+    como: 'Segure o dedo na tela inicial, toque em Widgets, procure Nós em Dia e escolha “Dias juntos”.',
+    previa: 'Na prévia, é só o desenho. No app instalado, um botão leva ele para a tela inicial.',
+    semData: 'O número abaixo é um exemplo. A conta de vocês começa quando a data estiver confirmada.',
+  },
+};

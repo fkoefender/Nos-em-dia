@@ -58,8 +58,12 @@ export const CONFIG_PADRAO = {
   /** Pergunta para abrir juntos e brincadeira da semana (o cartão). `semanasEmAberto`: até quando dá para completar o que só um fez. */
   juntos: {
     letras: 300, semanasEmAberto: 1, contagemMaxima: 40,
-    /** Notificações que a pessoa liga à parte. `dias`: 0 é domingo. No máximo uma por dia, dentro do limite diário dela. */
-    avisos: { pergunta: { dias: [1, 4], hora: 19 }, marcar: { dias: [3, 6], hora: 20 }, fechar: { dias: [0], hora: 18 } },
+    /** Em que dias chega a pergunta, conforme quantas o plano dá por semana. 1 é segunda. Domingo fica sem. */
+    diasDaPergunta: { 1: [1], 2: [1, 4], 4: [1, 2, 4, 5], 6: [1, 2, 3, 4, 5, 6] } as Record<number, number[]>,
+    /** Das que só um respondeu, quantas de dias passados aparecem na página. */
+    perguntasDeAntes: 2,
+    /** Notificações que a pessoa liga à parte. `dias`: 0 é domingo. No máximo uma por dia, dentro do limite diário dela. A pergunta segue os dias do plano e dá lugar à brincadeira. */
+    avisos: { pergunta: { hora: 19 }, marcar: { dias: [3, 6], hora: 20 }, fechar: { dias: [0], hora: 18 } },
   },
   /** A retrospectiva aparece depois destes dias de casal no app, no plano indicado. */
   /** `telaMs`: quanto cada tela da retrospectiva fica antes de passar sozinha. `minimoDias`: vezes para dizer qual é o dia do casal. */
@@ -70,6 +74,8 @@ export const CONFIG_PADRAO = {
   seguranca: { respostasSemRisco: 2, diasEntre: 7 },
   /** Decisão do produto (24/12/2026): a pessoa escolhe de 2 a 4 por dia, com 3 sugerido. */
   lembretes: { semanasMarcadas: 4, calendarioMinutos: 30 },
+  /** Lembrete de que há um retrato novo para abrir: a hora, quantas vezes e de quantos em quantos dias. */
+  previsao: { hora: 12, vezes: 2, dias: 2 },
   avisos: {
     porDia: 3,
     minimoPorDia: 2,
@@ -117,12 +123,14 @@ export const CONFIG_PADRAO = {
     diasGratis: 7,
     /** Valores e quantidades por casal; `separadas` vale para cada pessoa. */
     planos: [
-      { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 190.9, separadas: 2, aTres: 2, relatoriosExtras: 0, historicoDias: 10 },
-      { id: 'juntos', nome: 'Juntos', mes: 34.9, ano: 334.9, separadas: 4, aTres: 4, relatoriosExtras: 4, historicoDias: 30 },
-      { id: 'completo', nome: 'Completo', mes: 69.9, ano: 670.9, separadas: 8, aTres: 8, relatoriosExtras: 8, historicoDias: 60 },
-    ] as { id: PlanoId; nome: string; mes: number; ano: number; separadas: number; aTres: number; relatoriosExtras: number; historicoDias: number }[],
-    /** No período grátis, os gráficos mostram o mesmo que no maior plano. */
+      { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 190.9, separadas: 2, aTres: 2, relatoriosExtras: 0, historicoDias: 15, jogo: 8, perguntas: 2, combinam: false },
+      { id: 'juntos', nome: 'Juntos', mes: 34.9, ano: 334.9, separadas: 4, aTres: 4, relatoriosExtras: 4, historicoDias: 30, jogo: 10, perguntas: 4, combinam: true },
+      { id: 'completo', nome: 'Completo', mes: 69.9, ano: 670.9, separadas: 8, aTres: 8, relatoriosExtras: 8, historicoDias: null, jogo: 12, perguntas: 6, combinam: true },
+    ] as { id: PlanoId; nome: string; mes: number; ano: number; separadas: number; aTres: number; relatoriosExtras: number; /** `null`: tudo, desde o começo. */ historicoDias: number | null; /** Rodadas abertas de "Quem de nós dois?". */ jogo: number; /** "Para puxar conversa", por semana. */ perguntas: number; /** O gráfico "O que vocês mais combinam". */ combinam: boolean }[],
+    /** Sem plano: o gráfico no período grátis e depois dele, as rodadas do jogo, as perguntas por semana e o gráfico dos combinados. */
     historicoGratisDias: 60,
+    historicoDepoisDias: 10,
+    semPlano: { jogo: 3, perguntas: 1, combinam: false },
     intervaloHoras: 5,
     /** Quantos dias as duas partes têm para chegar, e quantos o presente espera o aceite, antes de o valor voltar. */
     formas: { partesDias: 3, presenteDias: 7 },
@@ -160,6 +168,8 @@ export const CONFIG_PADRAO = {
   anuncio: { ligado: false, empresa: '', texto: '', link: '' },
   /** Dias do plano do período grátis e limites dos avisos dele. */
   plano: { segundoTema: 3, fraseBoa: 5, relatorio: 8, terceiroTema: 10, balancoAntesDoFim: 1, hora: 18, /** Hora em que o relatório da semana entra sozinho, aos domingos. */ domingoHora: 18, semRespostaPara: 2 },
+  /** Depois de quantos dias algo pela metade conta como parado, só nos totais da equipe. */
+  painel: { paradoDias: 3 },
   retencao: { conversaDias: 30, horarioMomentoDias: 90, diaMomentoDias: 365, rascunhoDias: 30, percursoDias: 30, ritmoAbertoDias: 30, lembreteDias: 30, acessoDias: 183, denunciaDias: 183, aceiteAnos: 5, semUsoDias: 365, semRespostaDias: 90 },
 };
 

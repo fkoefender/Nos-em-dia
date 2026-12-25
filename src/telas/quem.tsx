@@ -1,13 +1,16 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { QUEM } from '../content/quem';
+import { ESCOLHER, FECHADO } from '../content/gratis';
+import { QUEM, RODADAS } from '../content/quem';
+import { limitesJuntos, planoDoCasal, planos } from '../core/assinatura';
 import { suspenso } from '../core/casal';
-import { abertos, abrirJunto, cartasDe, iguais, juntoDa, prontos, rodadaAtual, textoDo } from '../core/juntos';
+import { abertos, abrirJunto, cartasDe, iguais, juntoDa, prontos, rodadaAtual, rodadaFechada, textoDo } from '../core/juntos';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import type { Estado, Junto, Quem } from '../core/tipos';
 import { outra } from '../core/tipos';
 import { Bloco, Botao, T, Tela } from '../ui/base';
+import { Cadeado, Rasura } from '../ui/fechado';
 import { useLoja } from '../ui/loja';
 import { Entra } from '../ui/prazer';
 import { useRascunho } from '../ui/rascunho';
@@ -19,9 +22,10 @@ import { Fora } from './juntos';
 const doJogo = (e: Estado, q: Quem) => prontos(e, q).filter((x) => x.tipo === 'jogo');
 
 /** O que dizer na lista de "Um tempo para vocês". */
-export function resumoDoJogo(e: Estado, q: Quem): string {
+export function resumoDoJogo(e: Estado, q: Quem, agora: number): string {
   if (doJogo(e, q).length) return QUEM.prontas;
   const x = juntoDa(e, 'jogo', rodadaAtual(e));
+  if (rodadaFechada(e, x, agora)) return QUEM.acabaram;
   if (x.partes[q]) return QUEM.guardada;
   return x.partes[outra(q)] ? QUEM.jaJogou(e.pessoas[outra(q)].apelido) : QUEM.noInicio(x.vez, textoDo(x));
 }
@@ -36,7 +40,7 @@ const useNomes = () => {
 /** Um jogo leve para os dois. Cada um joga no próprio celular, e nada aparece antes de os dois terminarem. */
 export function QuemDeNos() {
   const nav = useNavigation();
-  const { e, eu, par, p, agir, fazer } = useLoja();
+  const { e, eu, par, p, agora, agir, fazer } = useLoja();
   const [vendo, setVendo] = useState<string | null>(null);
   const [jogando, setJogando] = useState(false);
   const atras = useRef<(() => void) | null>(null);
@@ -45,13 +49,14 @@ export function QuemDeNos() {
   const jaAbertas = abertos(e, eu, 'jogo');
   const vista = jaAbertas.find((x) => x.id === vendo);
   const atual = juntoDa(e, 'jogo', rodadaAtual(e));
+  const semMais = rodadaFechada(e, atual, agora);
   const nome = e.pessoas[par].apelido || 'seu par';
   const comecou = (lerRascunho<number[]>(p, `jogo-${atual.id}`) ?? []).length > 0;
   const antigas = jaAbertas.filter((x) => x !== vista);
   const somadas = jaAbertas.reduce((n, x) => n + cartasDe(x).length, 0);
   const jogar = () => { setVendo(null); setJogando(true); };
 
-  if (jogando && !atual.partes[eu]) {
+  if (jogando && !atual.partes[eu] && !semMais) {
     return (
       <Tela voltar={() => (atras.current ? atras.current() : setJogando(false))} ajuda titulo={QUEM.nome}>
         <Rodada key={atual.id} x={atual} atras={atras} pronto={(cartas) => { fazer('guardarJunto', { tipo: 'jogo', vez: atual.vez, cartas }); setJogando(false); }} />
@@ -73,6 +78,8 @@ export function QuemDeNos() {
           <T tipo="sub">{QUEM.espera(nome)}</T>
           <Botao jeito="texto" style={s.solto} texto={QUEM.refazer} onPress={() => { fazer('apagarDoCasal', { tipo: 'junto', id: atual.id }); jogar(); }} />
         </Bloco>
+      ) : semMais ? (
+        vista ? null : <Bloco fundo={cor.ceuClaro}><T tipo="titulo">{QUEM.acabaram}</T></Bloco>
       ) : (
         <Bloco fundo={cor.ceuClaro}>
           <T tipo="pequeno">{QUEM.rodada(atual.vez, textoDo(atual))}</T>
@@ -89,7 +96,36 @@ export function QuemDeNos() {
           {antigas.map((x) => <Botao key={x.id} jeito="contorno" texto={`${textoDo(x)}: ${iguais(x)} de ${cartasDe(x).length} iguais`} onPress={() => setVendo(x.id)} />)}
         </>
       ) : null}
+      <RodadasFechadas />
     </Tela>
+  );
+}
+
+/** As rodadas que o plano ainda não abre, riscadas como os temas do grátis. O toque leva aos preços. */
+function RodadasFechadas() {
+  const nav = useNavigation();
+  const { e, agora } = useLoja();
+  const jogadas = new Set(e.casal.juntos.filter((x) => x.tipo === 'jogo').map((x) => x.tema));
+  const { jogo } = limitesJuntos(e, agora);
+  const fechadas = RODADAS.map((r, tema) => ({ nome: r.nome, tema })).filter((r) => r.tema >= jogo && !jogadas.has(r.tema));
+  if (!fechadas.length) return null;
+  const total = RODADAS.length;
+  return (
+    <>
+      <T tipo="sub" style={{ marginTop: 16 }}>{planoDoCasal(e, agora) ? QUEM.outroPlano : ESCOLHER.fechados}</T>
+      <T>{QUEM.mais(total - fechadas.length, total)}</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {fechadas.map((r) => (
+          <Toque key={r.tema} tipo="link" accessibilityRole="button" accessibilityLabel={`${r.nome}. Rodada fechada`} onPress={() => nav.navigate('Planos')} style={({ pressed }) => [s.fechada, pressed && { opacity: 0.8 }]}>
+            <Rasura />
+            <T tipo="forte" style={{ color: cor.texto2 }}>{r.nome}</T>
+            <Cadeado />
+          </Toque>
+        ))}
+      </View>
+      <T>{QUEM.planos(planos(), total)}</T>
+      <Botao jeito="contorno" texto={FECHADO.botao} onPress={() => nav.navigate('Planos')} />
+    </>
   );
 }
 
@@ -183,6 +219,7 @@ const s = StyleSheet.create({
   pontos: { flexDirection: 'row', gap: 8 },
   ponto: { flex: 1, height: 6, borderRadius: 3 },
   carta: { backgroundColor: cor.ceuClaro, borderRadius: 28, minHeight: 220, padding: 24, gap: 10, justifyContent: 'center' },
+  fechada: { flexBasis: '45%', flexGrow: 1, minHeight: 72, borderRadius: 16, borderWidth: 1, borderColor: cor.linha, backgroundColor: cor.cinza, padding: 12, gap: 6, justifyContent: 'space-between' },
   opcao: { minHeight: 64, borderRadius: 20, borderWidth: 1.5, borderColor: 'transparent', paddingHorizontal: 12, paddingVertical: 16, justifyContent: 'center' },
   linha: { borderRadius: 18, borderWidth: 1, borderColor: cor.linha, padding: 14, gap: 10 },
   alto: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },

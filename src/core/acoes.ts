@@ -8,6 +8,7 @@ import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso } from './toqu
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
 import { apagarRitmo, esquecerRitmo, ladoDoMeio, lerRitmo, pontos } from './niveis';
 import { guardarRelatorio, planoGratis } from './plano';
+import { previsaoDoDia } from './previsao';
 import { avisoDoDia, limparJuntos, retirarParte } from './juntos';
 import { resumirDias } from './ano';
 import { juntosDeExemplo } from './exemplo';
@@ -695,6 +696,11 @@ export function atualizarAgenda(e: Estado, q: Quem, agora: number, dias = 7) {
     const ocupados = [...lembretes.filter((l) => !l.feito && !l.semAviso).map((l) => l.quando), ...(i === 0 ? jaHoje : [])]
       .filter((t) => inicioDoDia(t) === dia)
       .map((t) => (t - dia) / 3_600_000);
+    const novo = previsaoDoDia(e, q, dia, agora);
+    if (novo && ocupados.length < p.avisos.porDia) {
+      if (novo.em > agora) p.agenda.push({ em: novo.em, tipo: 'previsao', porque: 'sorteio', g: novo.g });
+      ocupados.push(config.previsao.hora);
+    }
     const etapa = plano?.etapas.find((x) => !x.feita && x.em >= hoje && x.em <= dia && !agendadas.has(x.id)); // dia cheio: sai no seguinte
     const horaPlano = Math.min(Math.max(config.plano.hora, Math.min(...horas)), Math.max(...horas));
     if (etapa && vagasPlano > 0 && dia + horaPlano * 3_600_000 > agora && ocupados.length < p.avisos.porDia) {

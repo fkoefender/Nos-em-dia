@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/widget_fundo"
+  android:padding="12dp">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <ImageView
+      android:layout_width="50dp"
+      android:layout_height="31dp"
+      android:importantForAccessibility="no"
+      android:src="@drawable/widget_aneis" />
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:autoSizeMaxTextSize="48sp"
+      android:autoSizeMinTextSize="18sp"
+      android:autoSizeTextType="uniform"
+      android:gravity="center"
+      android:maxLines="1"
+      android:text="@string/widget_dias_exemplo"
+      android:textColor="@color/widget_tinta"
+      android:textSize="30sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:maxLines="1"
+      android:text="@string/widget_dias_varios"
+      android:textColor="@color/widget_tinta"
+      android:textSize="14sp" />
+  </LinearLayout>
+</FrameLayout>

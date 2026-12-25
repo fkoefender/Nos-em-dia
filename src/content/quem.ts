@@ -43,6 +43,11 @@ export const QUEM = {
   /** Uma frase por faixa, sempre boa: marcar diferente rende assunto, e não é erro. */
   frase: (n: number, total: number) =>
     n === total ? 'Todas iguais! Vocês se conhecem mesmo nessa.' : n * 2 > total ? 'Quase tudo igual. E no resto, como cada um viu?' : n ? 'Cada um viu de um jeito. Contem o porquê, que rende risada.' : 'Nenhuma igual! Essa rodada pede uma boa conversa.',
+  acabaram: 'Vocês já jogaram as rodadas abertas',
+  outroPlano: 'Abrem com outro plano',
+  mais: (abertas: number, total: number) => `São ${total} rodadas, e ${abertas} estão abertas para vocês. As já jogadas ficam sempre aqui.`,
+  /** Quantas cada plano abre, do menor ao maior. */
+  planos: (l: { nome: string; jogo: number }[], total: number) => l.map((x) => `${x.nome}: ${x.jogo === total ? `as ${total}` : x.jogo}`).join(' · '),
   anteriores: 'Rodadas que vocês já abriram',
   total: (n: number, total: number) => `Somando as rodadas, vocês marcaram igual em ${n} de ${total} cartas (${Math.round((n / total) * 100)}%).`,
 };

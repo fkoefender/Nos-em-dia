@@ -14,6 +14,7 @@ import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
 import { Apagar } from '../ui/apagar';
+import { BarraQueAbre } from '../ui/barraQueAbre';
 
 type Curso = { passo: number; textos: string[]; tipo?: TipoDeMomento };
 const NOVO: Curso = { passo: 0, textos: ['', '', ''] };
@@ -36,30 +37,18 @@ function Guardado({ o }: { o: MomentoRevisto }) {
   );
 }
 
-/** Uma barra por coisa que aparece. Ao tocar, as frases da própria pessoa de onde ela saiu. */
+/** As frases são da própria pessoa. */
 function Barra({ x, total, tipo }: { x: Aparece; total: number; tipo: TipoDeMomento }) {
   const { eu, agir } = useLoja();
-  const [aberta, setAberta] = useState(false);
-  const conta = OLHAR.grafico.conta(x.n, total, total >= config.analise.minimoTemas);
   return (
-    <View>
-      <Toque sigiloso accessibilityRole="button" accessibilityLabel={`${x.nome}: ${conta}`} accessibilityState={{ expanded: aberta }} onPress={() => setAberta(!aberta)} style={({ pressed }) => [{ gap: 6, minHeight: 48, justifyContent: 'center' }, pressed && { opacity: 0.7 }]}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-          <T tipo="forte" style={{ flexShrink: 1 }}>{x.nome}</T>
-          <T tipo="pequeno">{conta}</T>
-        </View>
-        <View style={{ height: 14, borderRadius: 4, backgroundColor: cor.cinza }}>
-          <View style={{ height: 14, borderRadius: 4, width: `${(x.n / total) * 100}%`, backgroundColor: TOM[tipo] }} />
-        </View>
-      </Toque>
-      {aberta ? x.vezes.map((v) => (
-        <View key={v.id} style={{ paddingLeft: 12, borderLeftWidth: 3, borderLeftColor: cor.linha, marginVertical: 8 }}>
-          <T tipo="pequeno">{dataCurta(v.em)}</T>
-          {v.frases.map((f, i) => <T key={i}>“{f}”</T>)}
-          <Botao jeito="texto" sigiloso style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={OLHAR.grafico.errado} leitura={`${OLHAR.grafico.errado}: tirar ${x.nome} de ${dataCurta(v.em)}`} onPress={() => agir((y) => naoFoiIsso(y.pessoas[eu].olhares ?? [], v.id, x.id))} />
-        </View>
-      )) : null}
-    </View>
+    <BarraQueAbre
+      nome={x.nome}
+      n={x.n}
+      total={total}
+      tom={TOM[tipo]}
+      vezes={x.vezes.map((v) => ({ id: v.id, em: v.em, textos: v.frases }))}
+      errado={(id) => agir((y) => naoFoiIsso(y.pessoas[eu].olhares ?? [], id, x.id))}
+    />
   );
 }
 

@@ -72,12 +72,13 @@ export function Botao({ texto, embaixo, onPress, jeito = 'cheio', desligado, sty
   );
 }
 
-export function Campo({ valor, mudar, dica, rotulo, linhas = 3, maximo = 600, foco: jaComFoco }: { /** Já abre com o teclado, quando a pessoa tocou para escrever. */ foco?: boolean; valor: string; mudar: (t: string) => void; dica?: string; rotulo: string; linhas?: number; maximo?: number }) {
+export function Campo({ valor, mudar, dica, rotulo, linhas = 3, maximo = 600, foco: jaComFoco, numeros }: { /** Abre o teclado de números. */ numeros?: boolean; /** Já abre com o teclado, quando a pessoa tocou para escrever. */ foco?: boolean; valor: string; mudar: (t: string) => void; dica?: string; rotulo: string; linhas?: number; maximo?: number }) {
   const [foco, setFoco] = useState(false);
   return (
     <TextInput
       accessibilityLabel={rotulo}
       autoFocus={jaComFoco}
+      inputMode={numeros ? 'numeric' : undefined}
       value={valor}
       onChangeText={mudar}
       placeholder={dica}

@@ -50,7 +50,8 @@ export function analisarCasal(e: Estado, m: Medicao, agora: number) {
   const partes = PASSOS.map((n) => comNivel.filter((t) => t.passo === n).length);
 
   // Antes e hoje só com os temas medidos nas duas datas. Somar temas novos mudaria o percentual sem nada ter mudado entre os dois.
-  const desde = agora - diasDeHistorico(e, agora) * DIA;
+  // Mesmo no plano que mostra tudo, a conta olha até 60 dias: no primeiro dia quase nenhum tema tinha retrato para comparar.
+  const desde = agora - Math.min(diasDeHistorico(e, agora), config.assinatura.historicoGratisDias) * DIA;
   const nosDois = comNivel.flatMap((t) => {
     const antes = medidasDe(e, t.grupo, desde).at(-1)?.passo;
     return antes ? [{ antes, hoje: t.passo! }] : [];

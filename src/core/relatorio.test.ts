@@ -44,7 +44,7 @@ describe('relatório do casal', () => {
     const guardado = JSON.stringify(e.casal.historico);
     expect(diasDeHistorico(e, T0)).toBe(60);
     expect(diasDeHistorico(e, depois)).toBe(10);
-    for (const [plano, dias] of [['essencial', 10], ['juntos', 30], ['completo', 60]] as const) {
+    for (const [plano, dias] of [['essencial', 15], ['juntos', 30], ['completo', Math.ceil((depois - Math.min(...e.casal.historico.map((h) => h.em))) / DIA)]] as const) {
       assinar(e, 'A', plano, 'mes', depois);
       expect(diasDeHistorico(e, depois)).toBe(dias);
       expect(datasParaComparar(e, depois).every((d) => plano === 'essencial' || d >= depois - dias * DIA)).toBe(true);

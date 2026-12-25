@@ -27,13 +27,13 @@ const exemplo = (em = QUARTA) => {
   for (const q of AMBOS) { delete e.pessoas[q].juntosAbertos; delete e.pessoas[q].contagens; }
   return e;
 };
-const responder = (e: Estado, q: Quem, texto: string, em = QUARTA, vez = vezDe('pergunta', em)) => rodar(e, q, 'guardarJunto', { id: 'abcd', tipo: 'pergunta', vez, texto }, em);
+const responder = (e: Estado, q: Quem, texto: string, em = QUARTA, vez = vezDe(e, 'pergunta', em)) => rodar(e, q, 'guardarJunto', { id: 'abcd', tipo: 'pergunta', vez, texto }, em);
 
 beforeEach(() => aplicarConfig({}));
 
 describe('perguntas para abrir juntos', () => {
   it('são 104 por ano, sem repetir, e nenhuma cruza a linha', () => {
-    expect(new Set(PERGUNTAS_JUNTOS).size).toBe(104);
+    expect(new Set(PERGUNTAS_JUNTOS).size).toBe(312);
     expect([...PERGUNTAS_JUNTOS, ...TEMAS_DO_CARTAO, ...O_QUE_MARCAR.map((x) => x.vale)].filter((t) => !conferirLinha(t).ok)).toEqual([]);
   });
   it('toda pergunta que vira convite está na lista', () => {
@@ -66,12 +66,18 @@ describe('perguntas para abrir juntos', () => {
     const marcados = () => { A.atualizarAgenda(e, 'A', QUARTA); return a.agenda.filter((x) => x.tipo === 'junto').map((x) => `${new Date(x.em).getDay()} ${new Date(x.em).getHours()}h ${x.junto}`); };
     expect(marcados()).toEqual([]);
     a.avisos.juntos = ['pergunta', 'cartao'];
-    expect(marcados()).toEqual(['3 20h marcar', '4 19h pergunta', '6 20h marcar', '0 18h marcar', '1 19h pergunta']);
-    const vez = vezDe('cartao', QUARTA);
+    expect(marcados()).toEqual(['3 20h marcar', '6 20h marcar', '0 18h marcar', '1 19h pergunta']);
+    const vez = vezDe(e, 'cartao', QUARTA);
     marcarNaSemana(e, 'A', vez, 1, QUARTA);
     expect(marcados()).toContain('0 18h fechar');
     rodar(e, 'A', 'guardarJunto', { tipo: 'cartao', vez, n: 1 }, QUARTA);
-    expect(marcados()).toEqual(['4 19h pergunta', '1 19h pergunta']);
+    expect(marcados()).toEqual(['1 19h pergunta']);
+    // No plano com seis por semana, a pergunta dá lugar à brincadeira quando as duas cairiam no mesmo dia.
+    assinar(e, 'A', 'completo', 'ano', QUARTA);
+    expect(marcados()).toEqual(['3 19h pergunta', '4 19h pergunta', '5 19h pergunta', '6 19h pergunta', '1 19h pergunta', '2 19h pergunta']);
+    delete a.contagens;
+    e.casal.juntos = [];
+    expect(marcados().filter((x) => /^[360]/.test(x))).toEqual(['3 20h marcar', '6 20h marcar', '0 18h marcar']);
     marcarNaSemana(e, 'A', vez, 1, QUARTA);
     expect(a.contagens?.[vez]).toBe(1);
     e.pessoas.B.checagemPendente = true;
@@ -80,10 +86,15 @@ describe('perguntas para abrir juntos', () => {
   it('o aviso não entrega o assunto na tela bloqueada', () => {
     expect(Object.values(AVISOS_JUNTOS.titulos).every((t) => fraseDiscreta(t, 'Teo'))).toBe(true);
   });
-  it('a pergunta troca na segunda e na quinta, e o cartão, na segunda', () => {
+  it('a pergunta troca nos dias do plano, e o cartão, na segunda', () => {
+    const e = exemplo();
     const vezes = Array.from({ length: 14 }, (_, i) => new Date(2027, 0, 11 + i, 0, 5).getTime());
-    const mudou = (tipo: 'pergunta' | 'cartao') => vezes.flatMap((em, i) => (i && vezDe(tipo, em) !== vezDe(tipo, vezes[i - 1]) ? [new Date(em).getDay()] : []));
-    expect([mudou('pergunta'), mudou('cartao')]).toEqual([[4, 1, 4], [1]]);
+    const mudou = (tipo: 'pergunta' | 'cartao') => vezes.flatMap((em, i) => (i && vezDe(e, tipo, em) !== vezDe(e, tipo, vezes[i - 1]) ? [new Date(em).getDay()] : []));
+    expect([mudou('pergunta'), mudou('cartao')]).toEqual([[1], [1]]);
+    for (const [plano, dias] of [['essencial', [4, 1, 4]], ['juntos', [2, 4, 5, 1, 2, 4, 5]], ['completo', [2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6]]] as const) {
+      assinar(e, 'A', plano, 'ano', vezes[0] - DIA);
+      expect(mudou('pergunta')).toEqual(dias);
+    }
   });
   it('a resposta do par não chega antes de as duas existirem, e só diz que existe', () => {
     const e = exemplo();
@@ -99,7 +110,7 @@ describe('perguntas para abrir juntos', () => {
   });
   it('o cartão da semana também espera os dois', () => {
     const e = exemplo();
-    rodar(e, 'A', 'guardarJunto', { id: 'abcd', tipo: 'cartao', vez: vezDe('cartao', QUARTA), n: 11 }, QUARTA);
+    rodar(e, 'A', 'guardarJunto', { id: 'abcd', tipo: 'cartao', vez: vezDe(e, 'cartao', QUARTA), n: 11 }, QUARTA);
     expect(visaoPara(e, 'B', QUARTA).casal.juntos[0].partes.A).toEqual({ em: 0 });
   });
   it('depois das duas, nenhuma muda; cada um abre quando quiser', () => {
@@ -135,10 +146,10 @@ describe('perguntas para abrir juntos', () => {
     expect(e.casal.juntos).toEqual([]);
     guardarRascunho(e, 'A', 'x', 'ontem ele me empurrou', QUARTA);
     expect(lerRascunho(e.pessoas.A, 'x')).toBe('');
-    responder(e, 'A', 'daqui a um ano', QUARTA, vezDe('pergunta', QUARTA) + 50);
-    responder(e, 'A', 'do ano passado', QUARTA, vezDe('pergunta', QUARTA) - 50);
+    responder(e, 'A', 'daqui a um ano', QUARTA, vezDe(e, 'pergunta', QUARTA) + 50);
+    responder(e, 'A', 'do ano passado', QUARTA, vezDe(e, 'pergunta', QUARTA) - 50);
     expect(e.casal.juntos).toEqual([]);
-    for (const n of [0, -1, 41, 1.5, '3']) expect(() => rodar(e, 'A', 'guardarJunto', { id: 'abcd', tipo: 'cartao', vez: vezDe('cartao', QUARTA), n }, QUARTA)).toThrow(PedidoInvalido);
+    for (const n of [0, -1, 41, 1.5, '3']) expect(() => rodar(e, 'A', 'guardarJunto', { id: 'abcd', tipo: 'cartao', vez: vezDe(e, 'cartao', QUARTA), n }, QUARTA)).toThrow(PedidoInvalido);
   });
   it('com o resultado suspenso, nada aparece para nenhum dos dois', () => {
     const e = exemplo();
@@ -150,14 +161,40 @@ describe('perguntas para abrir juntos', () => {
   it('o que ficou pela metade sai depois da semana seguinte; o que os dois abriram fica', () => {
     const e = exemplo();
     responder(e, 'A', 'só eu');
-    const antes = e.casal.juntos[0].vez - 1;
+    const antes = vezDe(e, 'pergunta', QUARTA - 7 * DIA);
     AMBOS.forEach((q) => responder(e, q, 'os dois', QUARTA, antes));
     A.limparVencidos(e, QUARTA + 7 * DIA);
     expect(e.casal.juntos).toHaveLength(2);
     A.limparVencidos(e, QUARTA + 14 * DIA);
     expect(e.casal.juntos.map((x) => x.vez)).toEqual([antes]);
   });
-  it('o tema segue a vez', () => expect(juntoDa(exemplo(), 'pergunta', 209).tema).toBe(1));
+  it('mudar de plano não muda a pergunta do dia, e a lista inteira aparece antes de repetir', () => {
+    const e = exemplo();
+    const temas = (dias: number) => Array.from({ length: dias }, (_, i) => vezDe(e, 'pergunta', QUARTA + (i - 2) * DIA)).filter((v, i, l) => l.indexOf(v) === i).map((v) => juntoDa(e, 'pergunta', v).tema);
+    const semanas = Math.floor(PERGUNTAS_JUNTOS.length / 6);
+    const uma = temas(semanas * 7 * 2);
+    expect(new Set(uma.slice(0, semanas * 2)).size).toBe(semanas * 2);
+    for (const [q, em] of [['A', QUARTA - 3 * DIA], ['B', QUARTA + 360 * DIA]] as const) assinar(e, q, 'completo', 'ano', em);
+    const seis = temas(semanas * 7);
+    expect(seis).toHaveLength(312);
+    expect(new Set(seis).size).toBe(seis.length);
+    expect(seis).toContain(uma[1]);
+    // A conta de quando eram duas por semana continua valendo para o que já estava guardado.
+    expect(juntoDa(e, 'pergunta', 209).tema).toBe(1);
+  });
+  it('de dias passados aparecem só as duas mais novas que ainda dá para completar, também depois de trocar de plano', () => {
+    const e = exemplo();
+    assinar(e, 'A', 'completo', 'mes', QUARTA - DIA);
+    const sexta = QUARTA + 2 * DIA;
+    for (const d of [-2, -1, 0, 1]) responder(e, 'A', `dia ${d}`, QUARTA + d * DIA);
+    const vistas = emAberto(e, 'pergunta', sexta);
+    expect(vistas.slice(1).map((x) => x.partes.A!.texto)).toEqual(['dia 1', 'dia 0']);
+    delete e.pessoas.A.assinatura;
+    const semPlano = emAberto(e, 'pergunta', sexta);
+    expect(new Set(semPlano.map((x) => x.id)).size).toBe(3);
+    responder(e, 'B', 'agora eu', sexta, semPlano[1].vez);
+    expect(completo(e.casal.juntos.find((x) => x.id === semPlano[1].id)!)).toBe(true);
+  });
 });
 
 describe('meu ano', () => {

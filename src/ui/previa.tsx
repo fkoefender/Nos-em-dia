@@ -12,7 +12,8 @@ import { abrirRetrato, marcarVisto, temSurpresa } from '../core/descobertas';
 import { proximaPergunta } from '../core/momentos';
 import { juntosDeExemplo } from '../core/exemplo';
 import { DIA } from '../core/seguranca';
-import type { Estado, Quem } from '../core/tipos';
+import { assinar, planos } from '../core/assinatura';
+import type { Estado, PlanoId, Quem } from '../core/tipos';
 import { gravar, ler } from '../nativo/guardar';
 import { Botao, T } from './base';
 import { useLoja } from './loja';
@@ -186,8 +187,8 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
     setAberto(false);
     ir('Casa');
   };
-  /** Os dias grátis já terminaram e ninguém pagou: dá para testar cada forma de pagar, trocando de pessoa no alto. */
-  const testarPagar = () => {
+  /** Troca só o plano do casal. Sem plano, os dias grátis já terminaram. */
+  const usarPlano = (plano?: PlanoId) =>
     agir((x, em) => {
       for (const q of ['A', 'B'] as Quem[]) delete x.pessoas[q].assinatura;
       delete x.casal.dividido;
@@ -195,7 +196,11 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
       delete x.casal.ofertaAdiada;
       const limite = em - 15 * DIA;
       if (!x.casal.relatorios[0] || x.casal.relatorios[0] > limite) x.casal.relatorios.unshift(limite);
+      if (plano) assinar(x, 'A', plano, 'mes', em);
     });
+  /** Ninguém pagou ainda: dá para testar cada forma de pagar, trocando de pessoa no alto. */
+  const testarPagar = () => {
+    usarPlano();
     setAberto(false);
     nav.dispatch(CommonActions.reset({ index: 1, routes: [{ name: 'Casa' }, { name: 'Planos' }] }));
   };
@@ -251,6 +256,13 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
             {base.casal13 ? <Botao texto="Abrir Lua e Teo depois de 13 semanas" onPress={abrir13} /> : null}
             {antes ? <Botao jeito="contorno" texto="Voltar ao que eu tinha antes das 13 semanas" onPress={voltarAoMeu} /> : null}
             <Botao jeito="contorno" texto="Ver o grátis desde a escolha dos temas" onPress={verGratis} />
+            <T tipo="forte">Ver o app como em cada plano:</T>
+            <T tipo="pequeno">Na prévia, a Retrospectiva aparece em todos. No app, só no Completo.</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {[{ id: undefined, nome: 'Grátis, depois dos 7 dias' }, ...planos()].map((x) => (
+                <Botao key={x.nome} jeito="contorno" texto={x.nome} onPress={() => { usarPlano(x.id); setAberto(false); ir('Casa'); }} />
+              ))}
+            </View>
             <Botao jeito="contorno" texto="Testar as formas de pagar" onPress={testarPagar} />
             <Botao jeito="contorno" texto="Abrir o casal de exemplo" onPress={() => { trocarTudo(A.casalDeExemplo(Date.now())); setAberto(false); ir('Casa'); }} />
             <Botao jeito="contorno" texto="Recomeçar do zero" onPress={() => { trocarTudo(A.estadoInicial()); setAberto(false); ir('Entrada'); }} />

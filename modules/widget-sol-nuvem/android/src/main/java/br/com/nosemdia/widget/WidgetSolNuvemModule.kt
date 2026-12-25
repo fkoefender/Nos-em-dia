@@ -1,6 +1,7 @@
 package br.com.nosemdia.widget
 
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -26,10 +27,16 @@ class WidgetSolNuvemModule : Module() {
       Caderno(contexto).descartar(ids)
     }
 
-    /** Abre o pedido do próprio Android para pôr o widget na tela inicial. Nem toda tela inicial aceita. */
-    AsyncFunction("fixar") {
-      val gerente = AppWidgetManager.getInstance(contexto)
-      gerente != null && gerente.isRequestPinAppWidgetSupported && gerente.requestPinAppWidget(SolNuvemWidget.componente(contexto), null, null)
-    }
+    AsyncFunction("fixar") { fixar(SolNuvemWidget.componente(contexto)) }
+
+    AsyncFunction("configurarDias") { dia: String -> DiasJuntosWidget.configurar(contexto, dia) }
+
+    AsyncFunction("fixarDias") { fixar(DiasJuntosWidget.componente(contexto)) }
+  }
+
+  /** Abre o pedido do próprio Android para pôr o widget na tela inicial. Nem toda tela inicial aceita. */
+  private fun fixar(widget: ComponentName): Boolean {
+    val gerente = AppWidgetManager.getInstance(contexto)
+    return gerente != null && gerente.isRequestPinAppWidgetSupported && gerente.requestPinAppWidget(widget, null, null)
   }
 }

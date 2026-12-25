@@ -4,6 +4,8 @@ import Svg, { Path } from 'react-native-svg';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { COMECO } from '../content/gratis';
 import { DIVIDIDO, PAGAR, PRESENTE } from '../content/pagar';
+import { COMBINADOS, JUNTOS } from '../content/juntos';
+import { QUEM, RODADAS } from '../content/quem';
 import * as S from '../core/assinatura';
 import { diasGratis } from '../core/casal';
 import { GRATIS, NOME_IA } from '../content/textos';
@@ -23,9 +25,15 @@ import { AvisosDoPlano, FormasDePagar, PararParte } from './pagar';
 type Plano = (typeof config.assinatura.planos)[number];
 const vezes = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-/** Sem assinar, os gráficos mostram o mesmo que no menor plano. */
-const graficoDepois = Math.min(...S.planos().map((x) => x.historicoDias));
-const grafico = (dias: number) => `O gráfico mostra os últimos ${dias} dias`;
+const { historicoDepoisDias: graficoDepois, semPlano } = config.assinatura;
+const rodadas = (n: number) => `Jogo “${QUEM.nome}”: ${n === RODADAS.length ? `as ${n}` : n} rodadas`;
+const porSemana = (n: number) => `${vezes(n, 'pergunta', 'perguntas')} por semana`;
+const conversas = (n: number) => `${JUNTOS.pergunta.nome}: ${porSemana(n)}`;
+const grafico = (dias: number | null) => (dias ? `O gráfico mostra os últimos ${dias} dias` : 'O gráfico mostra tudo, desde o começo');
+
+/** O Essencial compara só com o último retrato. */
+const datas = (p: Plano) => p.id !== 'essencial';
+const doTempo = [rodadas(semPlano.jogo), conversas(semPlano.perguntas)];
 
 /** O que o plano já tinha no degrau de baixo e segue igual nele. */
 const continua = (p: Plano, antes?: Plano) => [
@@ -33,6 +41,8 @@ const continua = (p: Plano, antes?: Plano) => [
   ...GRATIS.itens,
   ...(antes ? ['Retrato do casal toda semana'] : []),
   ...(p.historicoDias === (antes?.historicoDias ?? graficoDepois) ? [grafico(p.historicoDias)] : []),
+  ...(antes && datas(antes) ? ['Tocar numa data do gráfico'] : []),
+  ...(antes?.combinam ? [`Gráfico “${COMBINADOS.grafico.titulo}”`] : []),
 ];
 /** Só o que muda em relação ao degrau de baixo, com o número de antes ao lado. */
 const extras = (p: Plano, antes?: Plano) => {
@@ -43,7 +53,11 @@ const extras = (p: Plano, antes?: Plano) => {
     `${vezes(p.aTres, `conversa a três com ${NOME_IA}`, `conversas a três com ${NOME_IA}`)} por mês${era(antes?.aTres)}`,
     ...(antes ? [] : ['Retrato do casal toda semana']),
     ...(p.relatoriosExtras ? [`Mais ${p.relatoriosExtras} retratos por mês, quando quiserem${era(antes?.relatoriosExtras)}`] : []),
-    ...(p.historicoDias === (antes?.historicoDias ?? graficoDepois) ? [] : [`${grafico(p.historicoDias)}${era(antes?.historicoDias)}`]),
+    ...(p.historicoDias === (antes?.historicoDias ?? graficoDepois) ? [] : [`${grafico(p.historicoDias)}${era(antes?.historicoDias ?? graficoDepois)}${p.historicoDias ? '' : ' dias'}`]),
+    ...(datas(p) && !(antes && datas(antes)) ? ['Tocar numa data do gráfico e ver o que mudou desde ela'] : []),
+    ...(p.combinam && !antes?.combinam ? [`Gráfico “${COMBINADOS.grafico.titulo}”`] : []),
+    `${rodadas(p.jogo)}${era((antes ?? semPlano).jogo)}`,
+    `${conversas(p.perguntas)}${era((antes ?? semPlano).perguntas)}`,
     ...(p.id === config.retrospectiva.plano ? ['Retrospectiva para compartilhar, depois de 3 meses'] : []),
   ];
 };
@@ -63,7 +77,11 @@ const LINHAS: [string, (p: Plano) => string][] = [
   [`Conversas com ${NOME_IA}, a IA do app, para cada um`, (p) => `${p.separadas} por mês`],
   [`Conversas a três com ${NOME_IA}`, (p) => `${p.aTres} por mês`],
   ['Retratos além do semanal', (p) => (p.relatoriosExtras ? `${p.relatoriosExtras} por mês` : 'Não')],
-  ['O que o gráfico mostra', (p) => `Últimos ${p.historicoDias} dias`],
+  ['O que o gráfico mostra', (p) => (p.historicoDias ? `Últimos ${p.historicoDias} dias` : 'Tudo, desde o começo')],
+  ['Tocar numa data e ver o que mudou', (p) => (datas(p) ? 'Sim' : 'Não')],
+  [COMBINADOS.grafico.titulo, (p) => (p.combinam ? 'Sim' : 'Não')],
+  [`Rodadas do jogo “${QUEM.nome}”`, (p) => (p.jogo === RODADAS.length ? `As ${p.jogo}` : `${p.jogo}`)],
+  [JUNTOS.pergunta.nome, (p) => porSemana(p.perguntas)],
   ['Retrospectiva, depois de 3 meses', (p) => (p.id === config.retrospectiva.plano ? 'Sim' : 'Não')],
   ['Lembretes e widget', () => 'Sim'],
 ];
@@ -76,6 +94,10 @@ const LINHAS_GRATIS: ((dias: number) => string)[] = [
   (d) => `${gratis.aTres} por semana, ${noComeco(d)}`,
   (d) => `Livres ${noComeco(d)}`,
   (d) => `Últimos ${config.assinatura.historicoGratisDias} dias, ${noComeco(d)}. Depois, ${graficoDepois}`,
+  (d) => `Sim, ${noComeco(d)}`,
+  () => (semPlano.combinam ? 'Sim' : 'Não'),
+  () => `${semPlano.jogo}`,
+  () => porSemana(semPlano.perguntas),
   () => 'Não',
   () => 'Sim',
 ];
@@ -152,12 +174,13 @@ export function Planos() {
               'Retrato do casal quando quiserem',
               grafico(config.assinatura.historicoGratisDias),
               GRATIS.temas,
+              ...doTempo,
               ...GRATIS.itens,
             ]}
           />
         )}
         <T tipo="forte">{GRATIS.depois(gratisAte)}</T>
-        <Itens lista={[GRATIS.temas, ...GRATIS.itens, grafico(graficoDepois)]} />
+        <Itens lista={[GRATIS.temas, ...doTempo, ...GRATIS.itens, grafico(graficoDepois)]} />
       </Bloco>
       {S.planos().map((x, i, todos) => (
         <Bloco key={x.id} fundo={plano === x.id ? cor.ceuClaro : undefined}>
@@ -175,7 +198,7 @@ export function Planos() {
         </Bloco>
       ))}
       <T>Nos dias grátis e em todos os planos, há um intervalo de {horas} horas entre conversas do mesmo tipo.</T>
-      <T>No gráfico, o plano muda só quantos dias aparecem. Os registros de vocês continuam completos e grátis para ver.</T>
+      <T>No gráfico, o plano muda só o que aparece. Os registros de vocês continuam completos e grátis para ver.</T>
 
       {escolher ? (
         <>

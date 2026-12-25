@@ -5,10 +5,12 @@ import type { Estado, Quem, RespostaAviso } from '../core/tipos';
 import { outra } from '../core/tipos';
 import { perguntaDoAviso } from '../core/momentos';
 import { AVISOS_JUNTOS } from '../content/juntos';
-import { TITULO_LEMBRETE } from '../content/textos';
+import { PREVISAO, TITULO_LEMBRETE } from '../content/textos';
 import { horariosDoLembrete, lembretesVisiveis } from '../core/acoes';
 
 const CANAL = 'momentos';
+/** O lembrete do retrato fala de amor. Neste canal, ele não aparece com o celular bloqueado: ver AvisosReservados.kt. */
+const CANAL_RESERVADO = 'previsao';
 
 /** Botões da notificação. No iPhone, responder exige desbloqueio. No Android, o toque abre o app, que pede o desbloqueio. */
 async function preparar() {
@@ -23,6 +25,7 @@ async function preparar() {
   await Notifications.setNotificationCategoryAsync('marcar', [{ identifier: 'marcar', buttonTitle: AVISOS_JUNTOS.sim, options: opcoes }, { identifier: 'nada', buttonTitle: AVISOS_JUNTOS.nao, options: semAbrir }]);
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CANAL, { name: 'Avisos do app', importance: Notifications.AndroidImportance.DEFAULT });
+    await Notifications.setNotificationChannelAsync(CANAL_RESERVADO, { name: 'Retrato novo', importance: Notifications.AndroidImportance.DEFAULT });
   }
 }
 
@@ -36,7 +39,7 @@ export async function agendar(e: Estado, q: Quem) {
   const p = e.pessoas[q];
   if (!p.avisos.ligados) return;
   await preparar();
-  const em = (date: number) => ({ type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CANAL }) as const;
+  const em = (date: number, channelId = CANAL) => ({ type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId }) as const;
   for (const a of p.agenda) {
     await Notifications.scheduleNotificationAsync({
       content:
@@ -46,8 +49,10 @@ export async function agendar(e: Estado, q: Quem) {
             ? { title: 'Você tem uma novidade no app' }
             : a.tipo === 'junto'
               ? { title: AVISOS_JUNTOS.titulos[a.junto!], ...(a.junto === 'marcar' ? { categoryIdentifier: 'marcar', data: { vez: a.vez } } : {}) }
-              : { title: 'Você tem uma pergunta para continuar', data: { abrir: 'pergunta' } },
-      trigger: em(a.em),
+              : a.tipo === 'previsao'
+                ? { title: Platform.OS === 'android' ? PREVISAO.titulo : 'Você tem uma novidade no app', data: { retrato: a.g } }
+                : { title: 'Você tem uma pergunta para continuar', data: { abrir: 'pergunta' } },
+      trigger: em(a.em, a.tipo === 'previsao' ? CANAL_RESERVADO : CANAL),
     });
   }
   for (const l of lembretesVisiveis(e, q)) {
@@ -62,5 +67,20 @@ export function ouvirRespostas(aoResponder: (enviadoEm: number, valor: RespostaA
     if (typeof enviadoEm === 'number' && (v === 'sol' || v === 'nuvem' || v === 'pulou' || v === 'adiar')) aoResponder(enviadoEm, v);
     if (typeof vez === 'number' && v === 'marcar') aoMarcar(vez);
   });
+  return () => sub.remove();
+}
+
+/** O toque no lembrete do retrato leva ao tema, também quando o app estava fechado. */
+export function ouvirRetrato(abrir: (g: number) => void) {
+  const ver = (r: Notifications.NotificationResponse | null) => {
+    const g = r?.notification.request.content.data?.retrato;
+    if (typeof g === 'number') abrir(g);
+  };
+  const inicial = Notifications.getLastNotificationResponse();
+  if (inicial) {
+    Notifications.clearLastNotificationResponse();
+    ver(inicial);
+  }
+  const sub = Notifications.addNotificationResponseReceivedListener(ver);
   return () => sub.remove();
 }

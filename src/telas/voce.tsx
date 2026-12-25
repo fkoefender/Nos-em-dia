@@ -2,15 +2,19 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
-import { ACEITE, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, GESTOS, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE, SOL_E_NUVEM } from '../content/textos';
+import { ACEITE, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, GESTOS, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE, PREVISAO, SOL_E_NUVEM } from '../content/textos';
 import { DADOS } from '../content/dados';
+import { PREENCHI } from '../content/juntos';
 import * as A from '../core/acoes';
 import { meusDados } from '../core/meusDados';
 import { montarPdf, type Trecho } from '../core/pdf';
 import { entregarPdf, limparPdf } from '../nativo/pdf';
-import { NAO_DISPONIVEL, suspenso } from '../core/casal';
+import { GRUPOS } from '../content/grupos';
+import { NAO_DISPONIVEL, suspenso, visaoDoGrupo } from '../core/casal';
+import { querPrevisao, retratoParaVer } from '../core/previsao';
 import { planoDoCasal } from '../core/assinatura';
 import { config } from '../core/config';
+import { contarAcao } from '../core/preencher';
 import type { Estado, Gesto, Lembrete } from '../core/tipos';
 import { fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
@@ -38,8 +42,9 @@ function Confirmar({ botao, aviso, sim, fazer }: { botao: string; aviso: string;
   );
 }
 
-type Desenho = 'ajuda' | 'lembrar' | 'sino' | 'casal' | 'plano' | 'permissao' | 'dados' | 'pdf' | 'escudo' | 'conta' | 'sobre';
+type Desenho = 'numeros' | 'ajuda' | 'lembrar' | 'sino' | 'casal' | 'plano' | 'permissao' | 'dados' | 'pdf' | 'escudo' | 'conta' | 'sobre';
 const TRACOS: Record<Desenho, string> = {
+  numeros: 'M5 20h14M7.5 16v-4M12 16V6M16.5 16v-7',
   ajuda: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM9.8 9.8a2.2 2.2 0 1 1 3.2 2c-.7.4-1 .8-1 1.6M12 16.2v.1',
   lembrar: 'M5 7h14v13H5zM5 11h14M9 4v4M15 4v4',
   sino: 'M6 17h12c-1.5-1.5-1.5-3-1.5-6a4.5 4.5 0 0 0-9 0c0 3 0 4.5-1.5 6zM10.5 20h3',
@@ -99,6 +104,7 @@ export function Voce() {
       ]} />
       <Grupo titulo="No dia a dia" tom={cor.solClaro} itens={[
         { nome: 'Meus lembretes', detalhe: lembretes ? `${lembretes} ${lembretes === 1 ? 'momento separado' : 'momentos separados'}` : 'Separe um momento para o seu par', desenho: 'lembrar', ir: () => nav.navigate('Lembretes', {}) },
+        { nome: PREENCHI.nome, detalhe: PREENCHI.curto, desenho: 'numeros', ir: () => nav.navigate('Preenchi') },
         { nome: 'Notificações e widget', detalhe: p.avisos.ligados ? `Ligadas, até ${p.avisos.porDia} por dia` : 'Notificações desligadas', desenho: 'sino', ir: () => nav.navigate('Momentos') },
       ]} />
       <Grupo titulo="Vocês dois" tom={cor.ceuClaro} itens={[
@@ -211,7 +217,7 @@ function MeusDados() {
   return (
     <>
       <Botao jeito="contorno" texto={copia ? 'Esconder meus dados' : 'Ver tudo o que guardei'} onPress={() => { if (!copia) sinc.baixar().then(setNoServidor); setCopia(!copia); }} />
-      <T tipo="pequeno">O app anota neste aparelho por quais etapas você passou, sem código nem data. Isso não é enviado a ninguém.</T>
+      <T tipo="pequeno">O app anota neste aparelho por quais etapas você passou e que tipo de coisa já fez, como criar, marcar ou apagar, sem texto, código nem data. Isso não é enviado a ninguém.</T>
       {copia ? (
         <>
           <T tipo="pequeno">{DADOS.foraDaTela}</T>
@@ -324,6 +330,7 @@ export function Momentos() {
               </Bloco>
               <T tipo="pequeno">O relógio adia a pergunta uma vez, por {config.avisos.adiarMinutos} minutos. Na volta, dá para pular.</T>
               {p.permissoes.momentos ? <Botao jeito="contorno" texto="Mudar quantidade e momentos" onPress={() => nav.navigate('Ativar', { passo: 2 })} /> : null}
+              {e.casal.ativo ? <LembreteDoRetrato mudar={mudar} /> : null}
               {e.casal.ativo && !suspenso(e) ? <EscolhasDeJuntos /> : null}
               {config.previa && p.agenda.length ? <T tipo="pequeno">Próximas, visíveis só na prévia: {p.agenda.slice(0, 3).map((a) => diaHora(a.em)).join('; ')}.</T> : null}
             </>
@@ -336,6 +343,27 @@ export function Momentos() {
         </>
       )}
     </Tela>
+  );
+}
+
+/** Fica igual com o resultado fora do ar: a escolha é da pessoa e não conta nada sobre ele. */
+function LembreteDoRetrato({ mudar }: { mudar: (x: { previsao: boolean }) => void }) {
+  const nav = useNavigation();
+  const { e, eu, agora } = useLoja();
+  const quer = querPrevisao(e, eu);
+  const g = retratoParaVer(e, eu, agora)?.g ?? GRUPOS.find((x) => visaoDoGrupo(e, x.id, agora).situacao === 'nivel')?.id;
+  const aviso = <Bloco fundo={cor.tinta}><T tipo="forte" style={{ color: cor.branco }}>{PREVISAO.titulo}</T></Bloco>;
+  return (
+    <>
+      <T tipo="forte" style={{ marginTop: 6 }}>Retrato novo</T>
+      <Escolha quadrado marcado={quer} texto={PREVISAO.opcao} onPress={() => mudar({ previsao: !quer })} />
+      {quer ? (
+        <>
+          {config.previa && g ? <Toque tipo="link" accessibilityRole="button" accessibilityLabel={PREVISAO.titulo} onPress={() => nav.navigate('Grupo', { g })}>{aviso}</Toque> : aviso}
+          <T tipo="pequeno">{PREVISAO.como} {PREVISAO.bloqueada}{config.previa && g ? ` ${PREVISAO.previa}` : ''}</T>
+        </>
+      ) : null}
+    </>
   );
 }
 
@@ -422,7 +450,7 @@ function CartaoLembrete({ l, salvar }: { l: Lembrete; salvar: (f: (x: Estado, em
         <Bloco fundo={cor.solClaro}>
           <T>{CALENDARIO.aviso}</T>
           <T tipo="pequeno">{CALENDARIO.dica}{l.semanal ? ` ${CALENDARIO.semanal}` : ''}</T>
-          <Botao texto="Abrir o calendário" onPress={() => { setAberto(null); porNoCalendario(l.quando).then(setRecado); }} />
+          <Botao texto="Abrir o calendário" onPress={() => { setAberto(null); if (l.origem === 'proprio') salvar((x) => contarAcao(x, eu, 'lembretes:calendario')); porNoCalendario(l.quando).then(setRecado); }} />
           <Botao jeito="texto" texto="Agora não" onPress={() => setAberto(null)} />
         </Bloco>
       ) : (

@@ -3,17 +3,20 @@ import { useNavigation } from '@react-navigation/native';
 import { AVISOS_JUNTOS, JUNTOS } from '../content/juntos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
-import type { ComData } from '../core/juntos';
+import { diasDaPergunta, type ComData } from '../core/juntos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { Bloco, Botao, Escolha, T } from './base';
 import { useLoja } from './loja';
 import { cor } from './tema';
 
 function useAviso(tipo: ComData) {
-  const { eu, p, agir } = useLoja();
+  const { e, eu, p, agora, agir } = useLoja();
   const [recado, setRecado] = useState('');
   const quer = !!p.avisos.juntos?.includes(tipo);
   const ligado = quer && p.logada && p.avisos.ligados;
+  // Nos dias da brincadeira, o aviso dela vem no lugar do da pergunta.
+  const tomados = p.avisos.juntos?.includes('cartao') ? config.juntos.avisos.marcar.dias : [];
+  const texto = tipo === 'cartao' ? AVISOS_JUNTOS.cartao : AVISOS_JUNTOS.pergunta(diasDaPergunta(e, agora).filter((d) => !tomados.includes(d)));
   const mudar = async (sim: boolean) => {
     setRecado('');
     const liberou = !sim || p.avisos.ligados || (await pedirPermissao().catch(() => false));
@@ -26,7 +29,7 @@ function useAviso(tipo: ComData) {
     agendar(novo, eu).catch(() => {});
     if (!liberou) setRecado(AVISOS_JUNTOS.negou);
   };
-  return { ligado, mudar, recado };
+  return { ligado, mudar, recado, texto };
 }
 
 /** As duas escolhas em Notificações e widget, para mudar tudo num lugar só. */
@@ -35,8 +38,8 @@ export function EscolhasDeJuntos() {
   return (
     <>
       <T tipo="forte" style={{ marginTop: 6 }}>{JUNTOS.titulo}</T>
-      <Escolha quadrado marcado={pergunta.ligado} texto={AVISOS_JUNTOS.pergunta} onPress={() => void pergunta.mudar(!pergunta.ligado)} />
-      <Escolha quadrado marcado={cartao.ligado} texto={AVISOS_JUNTOS.cartao} onPress={() => void cartao.mudar(!cartao.ligado)} />
+      <Escolha quadrado marcado={pergunta.ligado} texto={pergunta.texto} onPress={() => void pergunta.mudar(!pergunta.ligado)} />
+      <Escolha quadrado marcado={cartao.ligado} texto={cartao.texto} onPress={() => void cartao.mudar(!cartao.ligado)} />
     </>
   );
 }
@@ -45,15 +48,15 @@ export function EscolhasDeJuntos() {
 export function AvisosDeJuntos({ tipo }: { tipo: ComData }) {
   const nav = useNavigation();
   const { p } = useLoja();
-  const { ligado, mudar, recado } = useAviso(tipo);
+  const { ligado, mudar, recado, texto } = useAviso(tipo);
   const N = AVISOS_JUNTOS;
   return (
     <Bloco>
       <T tipo="sub">{N.titulo}</T>
       {tipo === 'cartao' ? <T>{N.cartaoComo}</T> : null}
-      {p.logada ? <Escolha quadrado marcado={ligado} texto={N[tipo]} onPress={() => void mudar(!ligado)} /> : (
+      {p.logada ? <Escolha quadrado marcado={ligado} texto={texto} onPress={() => void mudar(!ligado)} /> : (
         <>
-          <T>{N[tipo]}.</T>
+          <T>{texto}.</T>
           <T tipo="pequeno">{N.conta}</T>
           <Botao jeito="contorno" texto="Criar minha conta" onPress={() => nav.navigate('Login', { volta: true })} />
         </>

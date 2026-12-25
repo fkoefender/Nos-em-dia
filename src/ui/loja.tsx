@@ -2,6 +2,7 @@ import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNod
 import { AppState } from 'react-native';
 import * as A from '../core/acoes';
 import { acompanharEtapas } from '../core/contador';
+import { acompanharPreenchidos } from '../core/preencher';
 import { config, structuredCloneSimples } from '../core/config';
 import type { Estado, Pessoa, Quem } from '../core/tipos';
 import { outra } from '../core/tipos';
@@ -10,8 +11,9 @@ import { ligarVibracao, ouvirTelas, ouvirToques } from './toque';
 import { perguntaDoAviso } from '../core/momentos';
 import { gravar, ler, recomecar } from '../nativo/guardar';
 import { Abrindo, NaoAbriu } from './naoabriu';
-import { configurarWidget, descartarToques, lerToques } from '../nativo/widget';
+import { configurarDias, configurarWidget, descartarToques, lerToques } from '../nativo/widget';
 import { avisoDoDia, marcarNaSemana } from '../core/juntos';
+import { retratoParaVer } from '../core/previsao';
 import { agendar, ouvirRespostas } from '../nativo/avisos';
 import { criarSinc, esperandoPar, rodarAqui, SEM_REDE, type Nome, type Sinc } from './sinc';
 
@@ -67,6 +69,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   const valor = useMemo(() => {
     const aplicar = (novo: Estado) => {
       acompanharEtapas(novo, novo.ativa, Date.now() + novo.relogio);
+      acompanharPreenchidos(novo, novo.ativa, Date.now() + novo.relogio);
       apagarSuspensos(novo, Date.now() + novo.relogio);
       atual.current = novo;
       setE(novo);
@@ -211,12 +214,17 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
     if (dono) configurarWidget(comWidget, pergunta).catch(() => {});
   }, [dono, comWidget, pergunta]);
 
+  // Fica igual com o resultado fora do ar, para o widget não contar nada sobre ele.
+  const inicio = e?.casal.ativo ? e.casal.inicioJuntos : undefined;
+  useEffect(() => void (dono && configurarDias(inicio).catch(() => {})), [dono, inicio]);
+
   // O aceite do par pode chegar pelo servidor: o horário do combinado passa a valer na hora, e sai quando ele acaba.
   const doCombinado = dono ? A.lembretesVisiveis(e, dono).filter((l) => l.origem === 'tarefa' && !l.feito && !l.semAviso).map((l) => `${l.id} ${l.quando}`).join() : '';
   // Quem já respondeu ou fechou a semana não recebe o aviso daquilo.
   const hoje = new Date().setHours(0, 0, 0, 0);
   const deJuntos = dono && e.pessoas[dono].avisos.juntos?.length ? [0, 1, 2, 3, 4, 5, 6].map((d) => avisoDoDia(e, dono, new Date(hoje).setDate(new Date(hoje).getDate() + d))?.junto ?? '').join() : '';
-  const marca = `${doCombinado}|${deJuntos}`;
+  const retrato = dono && e.pessoas[dono].avisos.ligados ? retratoParaVer(e, dono, Date.now() + e.relogio) : null;
+  const marca = `${doCombinado}|${deJuntos}|${retrato ? `${retrato.g} ${retrato.em}` : ''}`;
   const agendado = useRef<string | null>(null);
   useEffect(() => {
     if (!dono || agendado.current === marca) return;

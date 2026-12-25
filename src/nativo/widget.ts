@@ -7,6 +7,9 @@ type Modulo = {
   toques(): Promise<ToqueDoWidget[]>;
   descartar(ids: string[]): Promise<void>;
   fixar(): Promise<boolean>;
+  /** Só no Android. Sem data, o widget pede para abrir o app. */
+  configurarDias?(dia: string): Promise<void>;
+  fixarDias?(): Promise<boolean>;
 };
 /** O código do widget está em modules/widget-sol-nuvem (Android e ponte) e em targets/widget (iPhone). */
 const modulo = requireOptionalNativeModule<Modulo>('WidgetSolNuvem');
@@ -18,3 +21,5 @@ export const configurarWidget = async (ativo: boolean, pergunta: string) => modu
 export const lerToques = async () => (await modulo?.toques()) ?? [];
 export const descartarToques = async (ids: string[]) => modulo?.descartar(ids);
 export const fixarWidget = async () => (await modulo?.fixar()) ?? false;
+export const configurarDias = async (dia?: string) => modulo?.configurarDias?.(dia ?? '');
+export const fixarDias = async () => (await modulo?.fixarDias?.()) ?? false;
