@@ -1,5 +1,6 @@
 import { pergunta } from '../content/grupos';
 import { novaPessoa, novoCasal } from './acoes';
+import { osDoisEscolheram } from './gratis';
 import { juntosPara } from './juntos';
 import { emRisco } from './seguranca';
 import { checagensFeitas, suspenso } from './casal';
@@ -19,6 +20,7 @@ export type Minhas = {
   checagemPendente: boolean;
   intimidade: boolean;
   sonhos: Pessoa['desejos'];
+  escolhidos?: Pessoa['escolhidos'];
 };
 
 /** A resposta de uma pergunta de segurança nunca sai do aparelho: vai só se falta refazer a checagem. */
@@ -45,14 +47,14 @@ export function minhasParaEnviar(p: Pessoa): Minhas {
       })),
     };
   }
-  return structuredCloneSimples({ grupos, checagens: p.checagens.length ? [{ em: 0, risco: emRisco(p) }] : [], checagemPendente: p.checagemPendente, intimidade: p.permissoes.intimidade, sonhos: p.desejos.filter((d) => d.doCasal) });
+  return structuredCloneSimples({ grupos, checagens: p.checagens.length ? [{ em: 0, risco: emRisco(p) }] : [], checagemPendente: p.checagemPendente, intimidade: p.permissoes.intimidade, sonhos: p.desejos.filter((d) => d.doCasal), escolhidos: p.escolhidos });
 }
 
 export type Visao = {
   quem: Quem;
   agora: number;
   eu: Pick<Pessoa, 'minuto' | 'semanaExtra' | 'conferirUso' | 'uso' | 'creditos' | 'assinatura'> & { apelido: string; lembretes: Pessoa['lembretes'] };
-  par: Pick<Pessoa, 'apelido' | 'semanaExtra' | 'assinatura'> & { intimidade: boolean; sonhos: Pessoa['desejos'] };
+  par: Pick<Pessoa, 'apelido' | 'semanaExtra' | 'assinatura' | 'escolhidos'> & { intimidade: boolean; sonhos: Pessoa['desejos'] };
   casal: Casal;
 };
 
@@ -74,6 +76,8 @@ export function visaoPara(e: Estado, q: Quem, agora: number): Visao {
       apelido: c.conectou[par] || c.conectou[q] ? dele.apelido : '',
       semanaExtra: dele.semanaExtra && { dias: dele.semanaExtra.dias },
       assinatura: dele.assinatura && { plano: dele.assinatura.plano, ciclo: dele.assinatura.ciclo, em: dele.assinatura.em },
+      // Os temas de um só aparecem para o outro quando os dois já escolheram.
+      escolhidos: osDoisEscolheram(e) ? dele.escolhidos : undefined,
       intimidade: c.ativo && dele.permissoes.intimidade && eu.permissoes.intimidade,
       sonhos: c.ativo && !fora ? dele.desejos.filter((d) => d.doCasal) : [],
     },
@@ -125,7 +129,7 @@ export function aplicarVisao(e: Estado, v: Visao) {
   eu.lembretes = [...eu.lembretes.filter((l) => l.origem !== 'par'), ...lembretes.map((l) => ({ ...l, ...meus.get(l.id) }))];
   if (comecouAgora && !eu.plano) eu.plano = { feitas: [], semResposta: 0, temasNoInicio: Math.max(1, Object.keys(eu.grupos).length) };
   const par = novaPessoa();
-  Object.assign(par, { apelido: v.par.apelido, semanaExtra: v.par.semanaExtra, assinatura: v.par.assinatura, desejos: v.par.sonhos });
+  Object.assign(par, { apelido: v.par.apelido, semanaExtra: v.par.semanaExtra, assinatura: v.par.assinatura, escolhidos: v.par.escolhidos, desejos: v.par.sonhos });
   par.permissoes.intimidade = v.par.intimidade;
   // O servidor só manda níveis quando as duas checagens foram feitas.
   par.checagens = v.casal.ativo ? [{ em: 0, risco: false }] : [];

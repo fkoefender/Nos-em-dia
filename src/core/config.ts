@@ -106,6 +106,10 @@ export const CONFIG_PADRAO = {
   mapa: { minimoRespostas: 3, minimoSemanas: 2 },
   /** Sol e nuvem por horário e dia. Uma frase só aparece com respostas bastantes dos dois lados e diferença grande entre eles. */
   quando: { dias: 90, minimoParaMostrar: 6, minimoPorLado: 6, minimoSemanas: 3, parte: 0.65, diferenca: 0.3, firmeza: 3, frases: 2 },
+  /** A ordem em que o app sugere os temas a quem tem todos. */
+  ordemDosTemas: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+  /** Decisão do produto (25/12/2026): sem plano, o casal faz 4 temas. Cada um escolhe metade, entre os livres. Os livres são uma sugestão, fácil de trocar aqui. */
+  gratis: { temas: 4, livres: [1, 2, 3, 5, 8, 10, 11, 13] },
   /** Decisão do produto (24/12/2026): 7 dias grátis desde o primeiro relatório, que vão a 14 com a semana do convite. */
   assinatura: {
     /** Na prévia a compra é simulada. Sem `previa`, assinar fica desligado até existirem os produtos nas lojas. */

@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { CONECTAR, CONVERSA, ESPERA, PERMISSAO_CASAL, SEMANA_CONVITE, SO_ANDROID } from '../content/textos';
+import { PRESENTE } from '../content/pagar';
 import * as A from '../core/acoes';
+import * as S from '../core/assinatura';
+import { situacaoPresente } from '../core/pagar';
 import { diasGratis } from '../core/casal';
 import { config } from '../core/config';
 import { contarEtapa } from '../core/contador';
@@ -163,7 +166,8 @@ export function Convite() {
     );
   }
 
-  const texto = (codigo: string) => `${mensagem.trim()} ${A.linkDoConvite(codigo)}`;
+  const presente = e.casal.presente?.de === eu && situacaoPresente(e, agora) === 'enviado';
+  const texto = (codigo: string) => `${mensagem.trim()} ${A.linkDoConvite(codigo)}${presente ? ` ${PRESENTE.noConvite}` : ''}`;
   const enviou = () => agir((x, em) => {
     contarEtapa(x, eu, 'convite');
     umaVez(x, eu, 'convite', 'enviado', em);
@@ -213,8 +217,10 @@ export function Convite() {
           setMensagem(x.texto);
         }}
       />
+      {presente ? <T tipo="pequeno">Vai junto: {PRESENTE.noConvite}</T> : null}
       <T>{SO_ANDROID}</T>
       <Botao texto={meu && !vencido ? 'Copiar de novo' : 'Copiar link'} desligado={!apelido.trim()} onPress={() => void copiarLink()} />
+      {presente || S.planoDoCasal(e, agora) ? null : <Botao jeito="texto" texto={PRESENTE.chamada} onPress={() => nav.navigate('Planos', { presente: true })} />}
       {enviado ? <T tipo="forte">{enviado}</T> : null}
       {meu && !vencido ? (
         <>

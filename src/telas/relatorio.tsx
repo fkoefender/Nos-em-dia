@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { ESCOLHER, FECHADO } from '../content/gratis';
 import { GRUPOS } from '../content/grupos';
 import { IAMIGO, ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME, SIGNIFICADO } from '../content/textos';
 import * as A from '../core/acoes';
@@ -16,6 +17,7 @@ import { contar, semFesta } from '../core/descobertas';
 import { inicioDoDia } from '../core/momentos';
 import { proximoDeDomingo } from '../core/plano';
 import { chamadaDoTema, medirCasal, medirPessoa, type Medicao, type TemaMedido } from '../core/medicao';
+import { acessoAo, noGratis, podeResponder } from '../core/gratis';
 import { lerCurso } from '../core/rascunhos';
 import { fotoDoCasal, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, type OQueMudou } from '../core/relatorio';
 import { cartoesDoRelatorio, destaquesMeus, type Cartao } from '../core/cartoes';
@@ -30,6 +32,7 @@ import { DISTANCIA, DoisCirculos } from '../ui/telas';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta, diaMes } from '../ui/tempo';
 import { cor } from '../ui/tema';
+import { useProximo } from './escolher';
 import { SolENuvem } from './solNuvem';
 import { DIA } from '../core/seguranca';
 import { ConviteRelatorio } from './emTelas';
@@ -81,16 +84,18 @@ function MaisEMenosPerto({ mais, menos }: { mais: string; menos: string }) {
 
 function SoMeu({ solNuvem }: { solNuvem: ReactNode }) {
   const nav = useNavigation();
-  const { p, agora } = useLoja();
+  const { e, eu, p, agora } = useLoja();
   const m = medirPessoa(p);
+  const proximo = useProximo();
   const proximoPasso = useProximoPasso();
   if (!m) {
-    const [aberta, respondeu] = [!!rodadaAberta(p.grupos[1]), !!rodadaPronta(p.grupos[1])];
+    const pronto = GRUPOS.find((g) => rodadaPronta(p.grupos[g.id]) && podeResponder(e, eu, g.id, agora));
+    const [aberta, respondeu] = [!!proximo?.parou, !!pronto];
     return (
       <>
         <T tipo="titulo">{respondeu ? 'Ainda faltam respostas para o seu retrato' : 'Seu retrato começa com o primeiro tema'}</T>
         <T>{respondeu ? 'Cada tema precisa de pelo menos 3 respostas sobre o que você sente e 3 sobre o que você faz.' : 'São 10 perguntas: 5 sobre o que você sente e 5 sobre o que você faz. Depois delas, cada tema ganha um gráfico aqui.'}</T>
-        <Botao texto={respondeu ? 'Responder de novo' : aberta ? 'Continuar o primeiro tema' : 'Responder ao primeiro tema'} onPress={() => nav.navigate('Perguntas', { g: 1 })} />
+        <Botao texto={aberta ? 'Continuar o primeiro tema' : proximo ? (proximo.g ? (respondeu ? 'Responder ao próximo tema' : 'Responder ao primeiro tema') : ESCOLHER.chamada(proximo.escolher)) : 'Responder de novo'} onPress={() => (proximo ? proximo.ir() : nav.navigate('Perguntas', { g: pronto?.id ?? 1 }))} />
         {solNuvem}
       </>
     );
@@ -149,9 +154,11 @@ function SoMeu({ solNuvem }: { solNuvem: ReactNode }) {
 /** O próximo passo de quem ainda não tem medição no tema. */
 function useProximoPasso() {
   const nav = useNavigation();
-  const { e, p } = useLoja();
+  const { e, eu, p, agora } = useLoja();
   return (g: number): { texto: string; ir: () => void } => {
     if (rodadaPronta(p.grupos[g]) && !rodadaPronta(p.grupos[g])!.pulada) return { texto: 'Ver minhas respostas', ir: () => nav.navigate('Respostas', { g }) };
+    const acesso = acessoAo(e, eu, g, agora);
+    if (acesso !== 'aberto') return { texto: acesso === 'escolher' ? ESCOLHER.este : FECHADO.curto, ir: () => nav.navigate('Grupo', { g }) };
     if (!A.temaLiberado(e, g)) return { texto: 'Conhecer este tema', ir: () => nav.navigate('Grupo', { g }) };
     return { texto: rodadaAberta(p.grupos[g]) ? 'Voltar de onde parei' : 'Responder agora', ir: () => nav.navigate('Perguntas', { g }) };
   };
@@ -232,7 +239,7 @@ function CartaoTema({ t }: { t: TemaMedido }) {
       {confirmar ? <T>{cinco === 'feita' ? (semNivel ? FALTA_CONFIRMAR.semNivelFeita : FALTA_CONFIRMAR.feita) : semNivel ? FALTA_CONFIRMAR.semNivel : FALTA_CONFIRMAR.minha}</T> : null}
       {t.direcao ? <T tipo="pequeno">{t.direcao === 'primeira' ? PRIMEIRA_MEDICAO : fraseDoCaminho(t.direcao, t.passo!, t.medicoes.at(-2)?.passo)}{t.valeAtualizar ? ` Atualizado ${haDias(diasDesde(t.medicoes.at(-1)!.em, agora))}.` : ''}</T> : null}
       {confirmar && acao ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}
-      {t.valeAtualizar && !confirmar && minha && !rodadaAberta(p.grupos[t.grupo]) && tomDosDias(diasDesde(minha.fim!, agora)) ? <Botao texto={`Atualizar ${t.nome}`} onPress={() => nav.navigate('Perguntas', { g: t.grupo })} /> : null}
+      {t.valeAtualizar && !confirmar && minha && !rodadaAberta(p.grupos[t.grupo]) && tomDosDias(diasDesde(minha.fim!, agora)) && podeResponder(e, eu, t.grupo, agora) ? <Botao texto={`Atualizar ${t.nome}`} onPress={() => nav.navigate('Perguntas', { g: t.grupo })} /> : null}
       {confirmar && acao ? null : <Botao jeito="contorno" texto={chamadaDoTema(t)} leitura={`${chamadaDoTema(t)}: ${t.nome}`} onPress={() => nav.navigate('Grupo', { g: t.grupo })} />}
     </Bloco>
   );
@@ -294,6 +301,7 @@ function DoCasal() {
   const tirarDuvida = useTirarDuvida();
   const r = montarRelatorio(e, agora);
   const m = medirCasal(e, agora);
+  const proximo = useProximo();
   // Só conta quando o relatório aparece mesmo, e não a tela de espera nem a dos planos.
   const naTela = r && m && !precisaAssinar(e, agora) ? Math.max(0, ...e.casal.relatorios) : 0;
   useEffect(() => {
@@ -301,19 +309,18 @@ function DoCasal() {
   }, [naTela, agir, eu]);
   if (!r || !m) {
     const fora = e.casal.ativo && suspenso(e);
-    const proximo = GRUPOS.find((g) => !g.opcional && !rodadaPronta(e.pessoas[eu].grupos[g.id]));
     return (
       <>
         <Circulos visao={{ situacao: 'comecar' }} largura={220} />
         <T tipo="titulo">{fora ? NAO_DISPONIVEL : 'O retrato do casal chega com o primeiro nível'}</T>
-        <T>{fora ? NAO_DISPONIVEL_EXPLICA : 'Ele mostra onde vocês estão em cada um dos 15 temas, de Desalinhados a Alinhados, e quais estão alinhando ou desalinhando. O primeiro é grátis.'}</T>
+        <T>{fora ? NAO_DISPONIVEL_EXPLICA : 'Ele mostra onde vocês estão em cada tema, de Desalinhados a Alinhados, e quais estão alinhando ou desalinhando. O primeiro é grátis.'}</T>
         <PodeFaltar />
         {fora ? null : A.faltaNaConexao(e, eu) ? (
           <Botao texto="Ver o que falta" onPress={() => nav.navigate('Convite')} />
         ) : !e.casal.ativo && !e.casal.conectou[eu] ? (
           <Botao texto="Convidar meu par" onPress={() => nav.navigate('Convite')} />
-        ) : proximo?.id === 1 ? (
-          <Botao texto="Responder ao primeiro tema" onPress={() => nav.navigate('Perguntas', { g: 1 })} />
+        ) : proximo && !GRUPOS.some((g) => rodadaPronta(p.grupos[g.id])) ? (
+          <Botao texto={proximo.g ? 'Responder ao primeiro tema' : ESCOLHER.chamada(proximo.escolher)} onPress={proximo.ir} />
         ) : (
           <T>{ESPERA}</T>
         )}
@@ -368,7 +375,7 @@ function DoCasal() {
   const importantes = r.importantes.filter((f) => agora - f.em < config.fraseNoRelatorioDias * DIA);
   return (
     <>
-      <T>{dataCurta(agora - 6 * 86_400_000)} a {dataCurta(agora)}, com os últimos dados que vocês salvaram.</T>
+      <T>{dataCurta(agora - 6 * 86_400_000)} a {dataCurta(agora)}, com os últimos dados que vocês salvaram.{noGratis(e, agora) ? ` ${ESCOLHER.retrato(m.temas.filter((t) => t.passo).length)}` : ''}</T>
       <ConviteRelatorio lado="nosso" />
       <Cartoes cartoes={cartoes} />
       {!mudou || semNovidade(mudou) ? (

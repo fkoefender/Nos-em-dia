@@ -811,9 +811,12 @@ export function casalDeExemplo(agora: number): Estado {
   criarConvite(e, 'A', t0);
   confirmarVinculo(e, 'A', t0);
   confirmarVinculo(e, 'B', t0);
-  const perfis: [number, Perfil][] = [[1, 'alinhados'], [2, 'desalinhando'], [8, 'alinhados'], [10, 'desalinhando'], [11, 'desalinhados'], [13, 'fronteira']];
+  const perfis: [number, Perfil][] = [[1, 'alinhados'], [2, 'desalinhando'], [11, 'desalinhados'], [13, 'fronteira']];
+  // Os quatro temas do grátis, dois de cada um.
+  e.pessoas.A.escolhidos = { temas: [1, 2], em: t0 };
+  e.pessoas.B.escolhidos = { temas: [11, 13], em: t0 };
   // Sentir e fazer diferentes em alguns temas, sem mudar o nível do casal.
-  const sentirFazer: Record<number, [Cena, Cena]> = { 2: [2, 1], 10: [1, 2], 11: [3, 2] };
+  const sentirFazer: Record<number, [Cena, Cena]> = { 2: [2, 1], 11: [3, 2] };
   perfis.forEach(([g, perfil], i) => (['A', 'B'] as Quem[]).forEach((q) => preencherExemplo(e, q, g, perfil, t0 + i * DIA, q === 'A' ? sentirFazer[g] : undefined)));
   (['A', 'B'] as Quem[]).forEach((q) => preencherExemplo(e, q, 2, 'alinhados', agora - 2 * DIA));
   guardarRelatorio(e, agora - 5 * DIA);
@@ -822,7 +825,7 @@ export function casalDeExemplo(agora: number): Estado {
   e.casal.pedidos.forEach((p) => (p.situacao = 'aceito'));
   e.casal.pedidos[1].feitaEm = agora - DIA;
   pedir(e, 'B', 'Olhar as contas comigo no domingo', 'tarefa', agora - DIA);
-  podeLevar(e, 'A', 'Eu me canso de ser quem lembra de tudo.', 10, agora - 3 * DIA);
+  podeLevar(e, 'A', 'Eu me canso de ser quem lembra de tudo.', 11, agora - 3 * DIA);
   e.pessoas.A.guardados.push({ id: novoId(), texto: 'Gostei de quando rimos da receita que deu errado.', em: agora - 12 * DIA });
   (['A', 'B'] as Quem[]).forEach((q) => {
     const p = e.pessoas[q];

@@ -3,7 +3,10 @@ export type Rotas = {
   Entrada: undefined;
   Permissoes: undefined;
   Protecao: undefined;
-  Perguntas: { g: number };
+  /** `semPlano`: veio da contestação, que nunca depende de plano. */
+  Perguntas: { g: number; semPlano?: boolean };
+  /** `inicio`: logo depois do cadastro. `g`: já vem marcado. */
+  Escolher: { inicio?: boolean; g?: number } | undefined;
   Checagem: undefined;
   Resumo: { g: number };
   Login: { inicio?: boolean; volta?: boolean };
@@ -27,7 +30,8 @@ export type Rotas = {
   Configurar: { inicio?: boolean } | undefined;
   Bom: undefined;
   Balanco: undefined;
-  Planos: undefined;
+  /** `presente`: veio do convite, para dar uma assinatura de presente. */
+  Planos: { presente?: boolean } | undefined;
   Combinados: undefined;
   Juntos: undefined;
   Cartao: undefined;

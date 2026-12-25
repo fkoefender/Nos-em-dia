@@ -209,7 +209,7 @@ export function Contestar() {
               <Botao jeito="contorno" texto="Trocar minha resposta" onPress={() => nav.navigate('Respostas', { g: g! })} />
             </Bloco>
           ) : null}
-          {motivo === 'mudou' ? <Botao jeito="contorno" texto="Responder o tema de novo" onPress={() => nav.navigate('Perguntas', { g: g! })} /> : null}
+          {motivo === 'mudou' ? <Botao jeito="contorno" texto="Responder o tema de novo" onPress={() => nav.navigate('Perguntas', { g: g!, semPlano: true })} /> : null}
           {motivo === 'outro' ? <Botao jeito="contorno" texto="Abrir Você" onPress={() => nav.navigate('Casa', { aba: 'voce' })} /> : null}
           {g ? (
             <Bloco fundo={cor.solClaro}>

@@ -3,28 +3,33 @@ import { BackHandler, Linking, Platform, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { ESCOLHER, FECHADO } from '../content/gratis';
 import { GRUPOS, grupo, porNome } from '../content/grupos';
 import * as A from '../core/acoes';
-import { atualizacaoPara, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { atualizacaoPara, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { conversaSobreAvisos, perguntaAberta } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
+import { acessoAo, iguaisNoGratis, noGratis, osDoisEscolheram, podeTrocar } from '../core/gratis';
 import { relatorioDeDomingo } from '../core/plano';
 import { temaParaRefazer } from '../core/relatorio';
 import { retratoFechado, semFesta } from '../core/descobertas';
 import { CHAMARIZ, ESPERA, PRAZO, SEMANA_CONVITE } from '../content/textos';
 import { Bloco, Botao, Circulos, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Cadeado, Rasura } from '../ui/fechado';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import { Celebracao, Descoberta, Encontro, Entra } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
 import { cor, LARGURA, tomPrazo } from '../ui/tema';
+import { useProximo } from './escolher';
 import { PodeFaltar } from './perguntas';
 import { CartaoConfigurar } from './configurar';
 import { CartaoPlano } from './plano';
 import { CartaoAnual } from './planos';
+import { AvisosDoPlano } from './pagar';
 import { CartaoUso } from './vinculo';
 import { AvisoDeCombinado, CartaoPedido, pedidosParaMim } from './combinados';
 import { UmTempo } from './juntos';
@@ -155,14 +160,30 @@ function LegendaPrazo({ recentes: n, total }: { /** Quantos dos temas com nível
   );
 }
 
+/** No grátis, faltam temas para escolher. */
+function EscolherNoInicio({ n }: { n: number }) {
+  const nav = useNavigation();
+  const { e } = useLoja();
+  const iguais = iguaisNoGratis(e);
+  return (
+    <Bloco fundo={cor.solClaro}>
+      <T tipo="sub">{ESCOLHER.titulo(n, osDoisEscolheram(e))}</T>
+      <T>{iguais.length ? ESCOLHER.igual(iguais.map((g) => grupo(g).nome).join(' e ')) : ESCOLHER.como}</T>
+      <Botao texto={ESCOLHER.chamada(n)} onPress={() => nav.navigate('Escolher')} />
+    </Bloco>
+  );
+}
+
 function Inicio() {
   const nav = useNavigation();
   const { e, eu, par, p, agora, agir } = useLoja();
   const ativo = e.casal.ativo;
   const visoes = GRUPOS.map((g) => ({ g, v: visaoDoGrupo(e, g.id, agora) }));
   const comNivel = visoes.some((x) => x.v.situacao === 'nivel');
-  const parou = GRUPOS.find((g) => rodadaAberta(p.grupos[g.id]));
-  const proximo = parou ?? GRUPOS.find((g) => !rodadaPronta(p.grupos[g.id]) && A.temaLiberado(e, g.id));
+  const passo = useProximo();
+  const parou = !!passo?.parou;
+  const proximo = passo?.g ? grupo(passo.g) : undefined;
+  const gratis = noGratis(e, agora);
   const fora = ativo && suspenso(e);
   const trio = A.trioAtual(e, agora);
   // Os pedidos de combinado são respondidos em Combinados. Aqui fica só o aviso, e o lembrete que um marca para o outro.
@@ -209,6 +230,7 @@ function Inicio() {
         </View>
       )}
 
+      {passo?.escolher ? <EscolherNoInicio n={passo.escolher} /> : null}
       <PodeFaltar />
       <CartaoConfigurar />
       <CartaoMomento />
@@ -220,6 +242,7 @@ function Inicio() {
       ) : null}
       {A.conferirUso(e, eu, agora) ? <CartaoUso /> : null}
       <CartaoAnual />
+      <AvisosDoPlano />
 
       {trio && !trio.aceito && trio.convidou === par ? (
         <Bloco fundo={cor.solClaro}>
@@ -247,9 +270,9 @@ function Inicio() {
       <CartaoPlano />
       {proximo ? (
         <Bloco>
-          <T tipo="sub">{parou ? 'Continue de onde parou' : rodadaPronta(p.grupos[1]) ? 'Próximo tema sugerido' : 'Comece por aqui'}</T>
+          <T tipo="sub">{parou ? 'Continue de onde parou' : GRUPOS.some((g) => rodadaPronta(p.grupos[g.id])) ? 'Próximo tema sugerido' : 'Comece por aqui'}</T>
           <T>{proximo.nome}, 10 perguntas</T>
-          <Botao jeito="contorno" texto={parou ? 'Continuar' : 'Responder'} onPress={() => nav.navigate('Perguntas', { g: proximo.id })} />
+          <Botao jeito="contorno" texto={parou ? 'Continuar' : 'Responder'} onPress={passo!.ir} />
         </Bloco>
       ) : null}
 
@@ -266,14 +289,29 @@ function Inicio() {
       {refazer && (refazer.dias > config.temaAtualizado.vermelho || !proximo) ? <Chamariz x={refazer} /> : null}
       <View style={{ gap: 8 }}>
         <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>Os 15 temas</T>
+        {gratis ? <T tipo="pequeno">{ESCOLHER.noInicio(passo?.escolher ?? 0, config.gratis.temas)}</T> : null}
+        {gratis && podeTrocar(e, eu) ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={ESCOLHER.mudar} onPress={() => nav.navigate('Escolher')} /> : null}
         {visoes.some((x) => !fechado(x) && atualizacaoPara(e, eu, x.g.id, x.v, agora)?.tom) ? <LegendaPrazo recentes={visoes.filter((x) => x.v.situacao === 'nivel' && !x.v.valeAtualizar).length} total={visoes.filter((x) => x.v.situacao === 'nivel').length} /> : null}
         {emDuasColunas(visoes).map((par) => (
           <View key={par[0].g.id} style={{ flexDirection: 'row', gap: 8 }}>
             {par.map(({ g, v }) => {
+              const acesso = acessoAo(e, eu, g.id, agora);
+              if (acesso === 'plano') {
+                return (
+                  <Toque key={g.id} tipo="link" accessibilityRole="button" accessibilityLabel={`${g.nome}. Fechado. ${FECHADO.curto}`} onPress={() => nav.navigate('Grupo', { g: g.id })} style={({ pressed }) => ({ flex: 1, borderWidth: 1, borderColor: cor.linha, borderRadius: 16, padding: 10, gap: 6, justifyContent: 'space-between', backgroundColor: pressed ? cor.ceuClaro : cor.cinza })}>
+                    <Rasura />
+                    <T tipo="forte" style={{ fontSize: 15, lineHeight: 19, color: cor.texto2 }}>{g.nome}</T>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Cadeado />
+                      <T tipo="pequeno" style={{ flex: 1, fontSize: 13, lineHeight: 16 }}>{FECHADO.curto}</T>
+                    </View>
+                  </Toque>
+                );
+              }
               const novo = fechado({ g, v });
               const prazo = novo ? undefined : atualizacaoPara(e, eu, g.id, v, agora);
               const tom = prazo?.tom && tomPrazo[prazo.tom];
-              const detalhe = [novo ? 'Retrato novo' : ativo ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.podeMudar && 'ainda pode mudar', g.opcional && 'opcional'].filter(Boolean).join(', ');
+              const detalhe = [acesso === 'escolher' ? ESCOLHER.livre : novo ? 'Retrato novo' : ativo ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.podeMudar && 'ainda pode mudar', g.opcional && 'opcional'].filter(Boolean).join(', ');
               return (
                 <Toque
                   key={g.id}

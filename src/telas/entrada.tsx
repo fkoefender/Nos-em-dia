@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { ACEITE, CONVITE, ESPERA, NOME_APP, PAGINA_CONVITE, PERMISSOES, PROTECAO, SOBRE_O_PAR } from '../content/textos';
+import { COMECO } from '../content/gratis';
 import * as A from '../core/acoes';
+import { noGratis } from '../core/gratis';
 import { diasGratis } from '../core/casal';
 import { config } from '../core/config';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
@@ -58,7 +60,7 @@ export function Entrada() {
       <T tipo="grande">{ACEITE.titulo}</T>
       <T tipo="forte">Que bom ter você aqui. Para começar, são 10 perguntas.</T>
       <View style={{ gap: 2 }}>
-        <T>{config.assinatura.diasGratis} dias grátis, sem cartão. Depois, vocês decidem se querem assinar.</T>
+        <T>{COMECO.oferta(config.assinatura.diasGratis)}</T>
         <Botao jeito="texto" texto="Ver preço" onPress={() => nav.navigate('Planos')} />
       </View>
       {ACEITE.itens.map((t) => (
@@ -88,10 +90,10 @@ export function Permissoes() {
       fazer('apelido', { texto: nome });
       fazer('chegar');
     }
-    const perguntas = { name: 'Perguntas', params: { g: 1 } } as const;
+    const perguntas = noGratis(e, Date.now() + e.relogio) ? ({ name: 'Escolher', params: { inicio: true } } as const) : ({ name: 'Perguntas', params: { g: 1 } } as const);
     // Quem não veio por convite pode chamar o par já ao chegar às perguntas.
     const convidar = conectada || e.casal.convite ? [] : [{ name: 'Convite', params: { inicio: true } } as const];
-    // De cima para baixo na pilha: a caixa de configuração, as cinco perguntas, o convite e o primeiro tema. Depois, as cinco só voltam pela Ajuda.
+    // De cima para baixo na pilha: a caixa de configuração, as cinco perguntas, o convite e a escolha dos temas. Depois, as cinco só voltam pela Ajuda.
     const routes = [{ name: 'Casa' } as const, perguntas, ...convidar, { name: 'Checagem' } as const, { name: 'Configurar', params: { inicio: true } } as const];
     nav.reset({ index: routes.length - 1, routes });
   };

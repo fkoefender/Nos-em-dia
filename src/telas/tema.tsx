@@ -2,18 +2,21 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, pergunta, RETOMADA } from '../content/grupos';
+import { ESCOLHER } from '../content/gratis';
 import { PARECE } from '../content/juntos';
 import { CHAT, CONVERSA, ESPERA, FALTA_CONFIRMAR, IAMIGO, MAIS_PRECISO, NOME_IA, PEDIDO, PERMISSAO_INTIMIDADE, PORQUE, PRAZO, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { atualizacaoPara, cincoNovas, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
 import { conversaAberta, podeConversar } from '../core/conversas';
+import { acessoAo, podeResponder } from '../core/gratis';
 import { aoAcaso } from '../core/niveis';
 import { disseNao, guardarCurso, lerCurso } from '../core/rascunhos';
 import { ladoDe, perguntasDaTrava, quantas } from '../core/retomada';
 import type { Cena, CursoConversa, Etapa, Ritmo } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
 import { Balao, Chat, Pronta, Recado } from '../ui/chat';
+import { TemaFechado } from '../ui/fechado';
 import { GraficoNiveis } from '../ui/grafico';
 import { Descoberta, Entra } from '../ui/prazer';
 import { abrirRetrato, retratoFechado } from '../core/descobertas';
@@ -42,7 +45,8 @@ export function Tema() {
   const aberta = rodadaAberta(p.grupos[g]);
   const [aviso, setAviso] = useState('');
   const [vendo, setVendo] = useState(false);
-  const liberado = A.temaLiberado(e, g);
+  const acesso = acessoAo(e, eu, g, agora);
+  const liberado = podeResponder(e, eu, g, agora);
   const alinhado = v.nivel === 'alinhados';
   /** Tema Alinhado não pede conversa. Ela fica guardada em um botão, e já aberta para quem parou no meio de uma. */
   const [conversando, setConversando] = useState(() => !!lerCurso(p, g));
@@ -110,6 +114,16 @@ export function Tema() {
       ) : null}
     </>
   );
+  // Um tema que ainda não é do casal mostra só do que trata e como abre.
+  if (acesso === 'plano' || acesso === 'escolher') {
+    return (
+      <Tela voltar titulo={G.nome}>
+        <T tipo="grande">{G.nome}</T>
+        <T>{G.sobre}</T>
+        {acesso === 'plano' ? <TemaFechado g={g} /> : <><T tipo="pequeno">{ESCOLHER.como}</T><Botao texto={ESCOLHER.este} onPress={() => nav.navigate('Escolher', { g })} /></>}
+      </Tela>
+    );
+  }
   return (
     <Tela voltar titulo={G.nome}>
       <View style={{ backgroundColor: cor.ceuClaro, borderRadius: 28, padding: 22, gap: 10, alignItems: 'center' }}>
@@ -161,7 +175,7 @@ export function Tema() {
         </Bloco>
       ) : null}
 
-      {aberta || !pronta ? (
+      {acesso === 'ver' ? <TemaFechado g={g} jaTem /> : aberta || !pronta ? (
         <Botao texto={aberta ? 'Continuar de onde parei' : 'Responder às 10 perguntas'} desligado={!liberado} onPress={() => nav.navigate('Perguntas', { g })} />
       ) : null}
 

@@ -320,6 +320,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
       p.checagemPendente = m.checagemPendente;
       p.permissoes.intimidade = m.intimidade;
       p.desejos = m.sonhos;
+      p.escolhidos = m.escolhidos;
       for (const g of GRUPOS) if (m.grupos[g.id]?.versao !== antes[g.id]?.versao) recalcular(e, g.id, agora);
     });
 
@@ -587,6 +588,7 @@ export function conferirMinhas(m: Minhas): Minhas {
     checagens: m.checagens.slice(-50).map((c) => ({ em: num(c.em), risco: c.risco === true })),
     checagemPendente: m.checagemPendente === true,
     intimidade: m.intimidade === true,
+    escolhidos: m.escolhidos === undefined ? undefined : Array.isArray(m.escolhidos.temas) ? { temas: config.gratis.livres.filter((g) => m.escolhidos!.temas.includes(g)).slice(0, config.gratis.temas), em: num(m.escolhidos.em) } : nao(),
     sonhos: m.sonhos.map((d) => ({
       id: String(d.id).slice(0, 40),
       texto: String(d.texto).slice(0, 600),

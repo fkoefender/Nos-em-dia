@@ -68,9 +68,13 @@ export function desistirDaParte(e: Estado, q: Quem) {
 export function pararDividido(e: Estado, agora: number) {
   const d = e.casal.dividido;
   if (d?.abriu === undefined || d.ciclo === 'ano' || d.ate !== undefined) return;
+  d.ate = fimSeParar(d.abriu, agora);
+}
+/** O fim do mês que já está pago. */
+export function fimSeParar(abriu: number, agora: number): number {
   let n = 1;
-  while (maisMeses(d.abriu, n) <= agora) n++;
-  d.ate = maisMeses(d.abriu, n);
+  while (maisMeses(abriu, n) <= agora) n++;
+  return maisMeses(abriu, n);
 }
 
 // ---------- Assinatura de presente ----------

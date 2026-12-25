@@ -14,6 +14,7 @@ import { nomeDaTela } from './src/core/toques';
 import { Casa } from './src/telas/casa';
 import { Entrada, Permissoes, Protecao } from './src/telas/entrada';
 import { Checagem, Contatos, Perguntas, Resumo } from './src/telas/perguntas';
+import { Escolher } from './src/telas/escolher';
 import { Contestar } from './src/telas/contestar';
 import { Respostas, Separada, Tema } from './src/telas/tema';
 import { Bom, Balanco } from './src/telas/plano';
@@ -64,6 +65,7 @@ function Navegacao() {
           <Pilha.Screen name="Protecao" component={Protecao} />
           <Pilha.Screen name="Casa" component={Casa} />
           <Pilha.Screen name="Perguntas" component={Perguntas} getId={porTema} />
+          <Pilha.Screen name="Escolher" component={Escolher} />
           <Pilha.Screen name="Checagem" component={Checagem} options={{ gestureEnabled: false }} />
           <Pilha.Screen name="Resumo" component={Resumo} getId={porTema} options={{ gestureEnabled: false }} />
           <Pilha.Screen name="Login" component={Login} />

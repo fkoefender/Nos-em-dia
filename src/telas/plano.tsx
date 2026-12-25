@@ -13,6 +13,7 @@ import { combinados, contar } from '../core/descobertas';
 import { useLoja } from '../ui/loja';
 import { dataCurta, diaHora } from '../ui/tempo';
 import { cor } from '../ui/tema';
+import { useProximo } from './escolher';
 
 const MOTIVO: Record<EtapaPlano, [string, string, string]> = {
   tema2: ['Um tema novo, escolhido por você', 'São 10 perguntas, no seu ritmo.', 'Responder'],
@@ -27,16 +28,14 @@ export function CartaoPlano() {
   const { e, eu, agora } = useLoja();
   const nav = useNavigation();
   const p = planoGratis(e, eu, agora);
+  const proximo = useProximo();
   if (!p) return null;
   const m = p.atual && MOTIVO[p.atual];
   const abrir = () => {
     if (p.atual === 'relatorio') nav.navigate('Casa', { aba: 'relatorio' });
     else if (p.atual === 'bom') nav.navigate('Bom');
     else if (p.atual === 'balanco') nav.navigate('Balanco');
-    else {
-      const g = GRUPOS.find((x) => !x.opcional && !rodadaPronta(e.pessoas[eu].grupos[x.id]));
-      if (g) nav.navigate('Perguntas', { g: g.id });
-    }
+    else proximo?.ir();
   };
   return (
     <Bloco fundo={cor.solClaro}>

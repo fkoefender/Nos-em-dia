@@ -149,6 +149,7 @@ describe('três meses sem beco sem saída', () => {
   it('depois de responder tudo, sugere refazer o tema mais antigo da própria pessoa', () => {
     const e = casal();
     expect(temaParaRefazer(e, 'A', T0)).toBeNull();
+    e.pessoas.B.assinatura = { plano: 'essencial', ciclo: 'mes', em: T0 };
     A.preencherExemplo(e, 'A', 4, 'alinhados', T0);
     A.preencherExemplo(e, 'A', 2, 'alinhados', T0 + DIA);
     expect(temaParaRefazer(e, 'A', T0 + 7 * DIA)).toMatchObject({ grupo: 4, vale: false });

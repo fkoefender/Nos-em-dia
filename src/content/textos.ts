@@ -1,3 +1,4 @@
+import { config } from '../core/config';
 import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
 /** O nome da IA. Pode mudar antes de publicar, por isso fica só aqui. */
@@ -49,7 +50,7 @@ export const SEMANA_CONVITE = {
   mensagem: 'Comecei a usar o Nós em Dia, um app com perguntas para casais. Se quiser conhecer, o link é este:',
 };
 export const PAGINA_CONVITE = {
-  texto: (dias: number) => `Um app com perguntas para casais. São ${dias} dias grátis, e você pode recusar.`,
+  texto: (dias: number) => `Um app com perguntas para casais. Grátis, sem cartão: ${config.gratis.temas} dos 15 temas, à escolha dos dois, e ${dias} dias de conversas com ${NOME_IA}, a IA do app. Você pode recusar.`,
   extra: (seg: string, dias: number) => `Quem chega à primeira pergunta em até ${seg}, contado de quando o link foi copiado, ganha mais ${dias} dias para os dois. O tempo de baixar conta.`,
 };
 export const CONECTAR = {
@@ -395,7 +396,9 @@ export const GRATIS = {
   depois: (dias: number) => `Depois dos ${dias} dias, sem assinar`,
   continua: (plano: string) => `O que continua do ${plano}`,
   extras: (plano: string) => `Os extras do ${plano}`,
-  itens: ['Os 15 temas, com o nível de vocês em cada tema', 'As 5 perguntas para confirmar um nível, sem limite', 'Lembretes, widget e a História de vocês'],
+  temas: `${config.gratis.temas} dos 15 temas, à escolha de vocês, com o nível em cada um`,
+  todos: 'Os 15 temas, com o nível de vocês em cada tema',
+  itens: ['As 5 perguntas para confirmar um nível, sem limite', 'Lembretes, widget e a História de vocês'],
 } as const;
 export const CREDITOS = {
   oQue: `1 crédito vale 1 conversa com ${NOME_IA}, a IA do app, ou 1 retrato do casal, sem esperar.`,

@@ -6,6 +6,8 @@ import { GRUPOS } from '../content/grupos';
 import * as A from '../core/acoes';
 import { recalcular, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { pontos, sentirPraticar } from '../core/niveis';
+import { config } from '../core/config';
+import { escolherTemas, faltaEscolher, noGratis, osDoisEscolheram, paraEscolher, temasDoGratis } from '../core/gratis';
 import { abrirRetrato, marcarVisto, temSurpresa } from '../core/descobertas';
 import { proximaPergunta } from '../core/momentos';
 import { juntosDeExemplo } from '../core/exemplo';
@@ -153,7 +155,12 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
         if (!x.casal.confirmou[q]) A.confirmarVinculo(x, q, em);
         if (!x.pessoas[q].vistos?.chegada) marcarVisto(x.pessoas[q], 'chegada', 0);
       }
-      const g = GRUPOS.find((y) => !y.opcional && !(rodadaPronta(x.pessoas.A.grupos[y.id]) && rodadaPronta(x.pessoas.B.grupos[y.id])))?.id ?? 1;
+      if (noGratis(x, em)) for (const q of ['A', 'B', 'A', 'B'] as Quem[]) {
+        const n = faltaEscolher(x, q);
+        if (n) escolherTemas(x, q, [...temasDoGratis(x, q).slice(0, osDoisEscolheram(x) ? 0 : 9), ...paraEscolher(x, q).map((y) => y.id).sort((y, z) => y - z).filter((y) => !temasDoGratis(x, 'A').includes(y) && !temasDoGratis(x, q).includes(y))].slice(0, osDoisEscolheram(x) ? n : config.gratis.temas / 2), em);
+      }
+      const fila = noGratis(x, em) ? temasDoGratis(x, 'A') : GRUPOS.filter((y) => !y.opcional).map((y) => y.id);
+      const g = fila.find((y) => !(rodadaPronta(x.pessoas.A.grupos[y]) && rodadaPronta(x.pessoas.B.grupos[y]))) ?? fila[0];
       // O nível sai só depois dos dois: senão, a resposta nova de um cruzaria com uma antiga do outro.
       const ativo = x.casal.ativo;
       x.casal.ativo = false;
@@ -163,6 +170,34 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
     });
     setAberto(false);
     ir('Casa');
+  };
+  /** Lua e Teo no primeiro dia, já conectados e sem plano: é onde cada um escolhe os seus temas. */
+  const verGratis = () => {
+    const x = A.estadoInicial();
+    const em = Date.now();
+    for (const q of ['A', 'B'] as Quem[]) {
+      A.entrar(x, q, { estatisticas: false, percurso: false }, em);
+      A.salvarChecagem(x, q, [], em);
+      Object.assign(x.pessoas[q], { apelido: q === 'A' ? 'Lua' : 'Teo', configurou: em, logada: true });
+    }
+    A.criarConvite(x, 'A', em);
+    for (const q of ['A', 'B'] as Quem[]) { A.confirmarVinculo(x, q, em); marcarVisto(x.pessoas[q], 'chegada', 0); }
+    trocarTudo(x);
+    setAberto(false);
+    ir('Casa');
+  };
+  /** Os dias grátis já terminaram e ninguém pagou: dá para testar cada forma de pagar, trocando de pessoa no alto. */
+  const testarPagar = () => {
+    agir((x, em) => {
+      for (const q of ['A', 'B'] as Quem[]) delete x.pessoas[q].assinatura;
+      delete x.casal.dividido;
+      delete x.casal.presente;
+      delete x.casal.ofertaAdiada;
+      const limite = em - 15 * DIA;
+      if (!x.casal.relatorios[0] || x.casal.relatorios[0] > limite) x.casal.relatorios.unshift(limite);
+    });
+    setAberto(false);
+    nav.dispatch(CommonActions.reset({ index: 1, routes: [{ name: 'Casa' }, { name: 'Planos' }] }));
   };
   /** Só na demonstração: depois de um teste com uma resposta de segurança, os resultados voltam na hora. */
   const trazerDeVolta = () =>
@@ -215,6 +250,8 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
             {proxima ? <Botao jeito="contorno" texto="Ir até a próxima pergunta de sol e nuvem" onPress={() => { agir((x, em) => { x.relogio += proxima - em + 60_000; A.limparVencidos(x, Date.now() + x.relogio); }); setAberto(false); ir('Casa'); }} /> : null}
             {base.casal13 ? <Botao texto="Abrir Lua e Teo depois de 13 semanas" onPress={abrir13} /> : null}
             {antes ? <Botao jeito="contorno" texto="Voltar ao que eu tinha antes das 13 semanas" onPress={voltarAoMeu} /> : null}
+            <Botao jeito="contorno" texto="Ver o grátis desde a escolha dos temas" onPress={verGratis} />
+            <Botao jeito="contorno" texto="Testar as formas de pagar" onPress={testarPagar} />
             <Botao jeito="contorno" texto="Abrir o casal de exemplo" onPress={() => { trocarTudo(A.casalDeExemplo(Date.now())); setAberto(false); ir('Casa'); }} />
             <Botao jeito="contorno" texto="Recomeçar do zero" onPress={() => { trocarTudo(A.estadoInicial()); setAberto(false); ir('Entrada'); }} />
             <Botao jeito="texto" texto="Fechar" onPress={() => setAberto(false)} />

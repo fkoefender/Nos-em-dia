@@ -110,6 +110,8 @@ export type Pessoa = {
   /** Primeiro dia no app, para a história. */
   desde?: number;
   creditos?: Creditos;
+  /** Os temas do grátis que esta pessoa escolheu, e quando. */
+  escolhidos?: { temas: number[]; em: number };
   /** Avisos sobre o plano que a pessoa já fechou. Ficam no aparelho. */
   avisosDoPlano?: string[];
   /** De quem pagou. O par usa o mesmo plano. */

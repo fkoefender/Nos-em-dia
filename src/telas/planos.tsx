@@ -1,19 +1,24 @@
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { COMECO } from '../content/gratis';
+import { DIVIDIDO, PAGAR, PRESENTE } from '../content/pagar';
 import * as S from '../core/assinatura';
 import { diasGratis } from '../core/casal';
 import { GRATIS, NOME_IA } from '../content/textos';
 import { config } from '../core/config';
 import { decidiuPlano } from '../core/contador';
 import { DIA } from '../core/seguranca';
+import { parteDe, situacaoDividido, situacaoPresente } from '../core/pagar';
 import { umaVez } from '../core/toques';
 import type { Ciclo, PlanoId } from '../core/tipos';
 import { Bloco, Botao, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
+import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
+import { AvisosDoPlano, FormasDePagar, PararParte } from './pagar';
 
 type Plano = (typeof config.assinatura.planos)[number];
 const vezes = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
@@ -24,6 +29,7 @@ const grafico = (dias: number) => `O gráfico mostra os últimos ${dias} dias`;
 
 /** O que o plano já tinha no degrau de baixo e segue igual nele. */
 const continua = (p: Plano, antes?: Plano) => [
+  ...(antes ? [GRATIS.todos] : []),
   ...GRATIS.itens,
   ...(antes ? ['Retrato do casal toda semana'] : []),
   ...(p.historicoDias === (antes?.historicoDias ?? graficoDepois) ? [grafico(p.historicoDias)] : []),
@@ -32,6 +38,7 @@ const continua = (p: Plano, antes?: Plano) => [
 const extras = (p: Plano, antes?: Plano) => {
   const era = (n?: number) => (n ? `, no lugar de ${n}` : '');
   return [
+    ...(antes ? [] : [`${GRATIS.todos}, no lugar de ${config.gratis.temas}`]),
     `${vezes(p.separadas, `conversa com ${NOME_IA}, a IA do app,`, `conversas com ${NOME_IA}, a IA do app,`)} por mês para cada um${era(antes?.separadas)}`,
     `${vezes(p.aTres, `conversa a três com ${NOME_IA}`, `conversas a três com ${NOME_IA}`)} por mês${era(antes?.aTres)}`,
     ...(antes ? [] : ['Retrato do casal toda semana']),
@@ -52,17 +59,19 @@ function Itens({ lista, extra }: { lista: readonly string[]; extra?: boolean }) 
   ));
 }
 const LINHAS: [string, (p: Plano) => string][] = [
+  ['Temas', () => 'Os 15'],
   [`Conversas com ${NOME_IA}, a IA do app, para cada um`, (p) => `${p.separadas} por mês`],
   [`Conversas a três com ${NOME_IA}`, (p) => `${p.aTres} por mês`],
   ['Retratos além do semanal', (p) => (p.relatoriosExtras ? `${p.relatoriosExtras} por mês` : 'Não')],
   ['O que o gráfico mostra', (p) => `Últimos ${p.historicoDias} dias`],
   ['Retrospectiva, depois de 3 meses', (p) => (p.id === config.retrospectiva.plano ? 'Sim' : 'Não')],
-  ['Todos os temas, lembretes e widget', () => 'Sim'],
+  ['Lembretes e widget', () => 'Sim'],
 ];
 /** O que não custa nada hoje, na mesma ordem de `LINHAS`. Os números vêm da configuração. */
 const { gratis } = config.conversas;
 const noComeco = (dias: number) => `nos ${dias} primeiros dias`;
 const LINHAS_GRATIS: ((dias: number) => string)[] = [
+  () => `${config.gratis.temas} dos 15, à escolha de vocês`,
   (d) => `${gratis.separadas} por semana, ${noComeco(d)}`,
   (d) => `${gratis.aTres} por semana, ${noComeco(d)}`,
   (d) => `Livres ${noComeco(d)}`,
@@ -74,10 +83,12 @@ const RITMOS: [string, PlanoId][] = [['A cada 15 dias', 'essencial'], ['Toda sem
 
 export function Planos() {
   const nav = useNavigation();
+  const presente = useRoute<RouteProp<Rotas, 'Planos'>>().params?.presente;
   const { e, eu, agora, agir, fazer } = useLoja();
   // Mensal aberto e nenhum plano marcado: a escolha é sempre da pessoa.
   const [ciclo, setCiclo] = useState<Ciclo>('mes');
   const [plano, setPlano] = useState<PlanoId | null>(null);
+  const rolagem = useRef<ScrollViewInstance>(null);
   const [ajuda, setAjuda] = useState(false);
   const [ritmo, setRitmo] = useState<number | null>(null);
   const [comparar, setComparar] = useState(false);
@@ -85,15 +96,23 @@ export function Planos() {
   const oferta = S.precisaAssinar(e, agora);
   const atual = S.planoDoCasal(e, agora);
   const renovar = atual?.de === eu && atual.resposta === 'mais_um_ano';
-  const escolher = oferta || renovar;
+  const dividindo = situacaoDividido(e, agora) === 'espera';
+  const sp = situacaoPresente(e, agora);
+  const comPresente = sp === 'enviado' || sp === 'vai_comecar';
+  // Com um plano que já tem data para acabar, dá para presentear o tempo seguinte. Com um que renova, não: seriam dois pagamentos.
+  const soPresente = !!atual && !renovar && atual.fim !== null && !comPresente && sp !== 'valendo';
+  const [presentear, setPresentear] = useState(!!presente);
+  const escolher = !dividindo && !comPresente && (!atual || renovar || (soPresente && presentear));
   const dias = e.casal.relatorios[0] ? Math.round((agora - e.casal.relatorios[0]) / DIA) : 0;
   const trios = e.casal.conversasATres ?? 0;
   const horas = config.assinatura.intervaloHoras;
   const gratisAte = diasGratis(e);
+  const atualDividido = situacaoDividido(e, agora) === 'valendo';
 
   return (
-    <Tela voltar titulo="Planos e preços">
-      {oferta ? (
+    <Tela voltar titulo="Planos e preços" rolagem={rolagem}>
+      {/* Com uma parte paga ou um presente à espera, o aviso embaixo já diz como está. */}
+      {!atual && (dividindo || comPresente) ? null : oferta ? (
         <>
           <T tipo="grande">Vocês já começaram uma história aqui.</T>
           <T>{trios ? `${vezes(trios, 'conversa a três', 'conversas a três')} em ${dias} dias. ` : ''}Querem continuar?</T>
@@ -101,14 +120,17 @@ export function Planos() {
       ) : atual ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">Vocês têm o plano {S.nomePlano(atual.plano)}</T>
-          <T>{atual.ciclo === 'mes' ? 'Renova todo mês, até quem assinou cancelar nos ajustes da loja.' : `Vai até ${dataCurta(S.fimDoPlano(atual)!)} e não renova sozinho.`}</T>
+          <T>{sp === 'valendo' && atual.de === undefined && !atualDividido ? PRESENTE.valendo(dataCurta(atual.fim!)) : atual.fim !== null ? `Vai até ${dataCurta(atual.fim)} e não renova sozinho.` : atual.de ? 'Renova todo mês, até quem assinou cancelar nos ajustes da loja.' : DIVIDIDO.valendo}</T>
+          <PararParte />
+          {soPresente && !presentear ? <Botao jeito="texto" texto={PAGAR.presente.dar} onPress={() => setPresentear(true)} /> : null}
         </Bloco>
       ) : (
         <>
-          <T tipo="grande">{config.assinatura.diasGratis} dias grátis, sem cartão</T>
-          <T>Depois, vocês decidem se querem assinar. Os dias contam do primeiro retrato do casal.{diasGratis(e) > config.assinatura.diasGratis ? ` Vocês têm ${diasGratis(e)}.` : ''}</T>
+          <T tipo="grande">Comecem grátis, sem cartão</T>
+          <T>{COMECO.oferta(config.assinatura.diasGratis)} Os dias contam do primeiro retrato do casal.{diasGratis(e) > config.assinatura.diasGratis ? ` Vocês têm ${diasGratis(e)}.` : ''}</T>
         </>
       )}
+      <AvisosDoPlano emPlanos />
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {([['mes', 'Mensal'], ['ano', 'Anual, 20% menos']] as const).map(([c, t]) => (
@@ -129,18 +151,19 @@ export function Planos() {
               `${vezes(gratis.aTres, `conversa a três com ${NOME_IA}`, `conversas a três com ${NOME_IA}`)} por semana`,
               'Retrato do casal quando quiserem',
               grafico(config.assinatura.historicoGratisDias),
+              GRATIS.temas,
               ...GRATIS.itens,
             ]}
           />
         )}
         <T tipo="forte">{GRATIS.depois(gratisAte)}</T>
-        <Itens lista={[...GRATIS.itens, grafico(graficoDepois)]} />
+        <Itens lista={[GRATIS.temas, ...GRATIS.itens, grafico(graficoDepois)]} />
       </Bloco>
       {S.planos().map((x, i, todos) => (
         <Bloco key={x.id} fundo={plano === x.id ? cor.ceuClaro : undefined}>
           <T tipo="sub">{x.nome}</T>
-          <T tipo="titulo">{S.precoDe(x.id, ciclo)}</T>
-          <T tipo="pequeno">Para os dois. Um assina e os dois usam.</T>
+          <T tipo="titulo">{PAGAR.total(S.precoDe(x.id, ciclo))}</T>
+          <T tipo="pequeno">{PAGAR.cada(S.reais(parteDe(x.id, ciclo)))}</T>
           <T tipo="forte">{GRATIS.continua(todos[i - 1]?.nome ?? GRATIS.nome)}</T>
           <Itens lista={continua(x, todos[i - 1])} />
           <View style={{ backgroundColor: cor.solClaro, borderRadius: 14, padding: 14, gap: 8 }}>
@@ -148,6 +171,7 @@ export function Planos() {
             <Itens extra lista={extras(x, todos[i - 1])} />
           </View>
           {escolher ? <Escolha marcado={plano === x.id} texto={`Escolher ${x.nome}`} onPress={() => setPlano(x.id)} /> : null}
+          {escolher && plano === x.id ? <FormasDePagar key={`${ciclo}${soPresente}`} plano={x.id} ciclo={ciclo} soPresente={soPresente || !!presente} feito={() => { setPlano(null); setPresentear(false); rolagem.current?.scrollTo({ y: 0, animated: false }); }} /> : null}
         </Bloco>
       ))}
       <T>Nos dias grátis e em todos os planos, há um intervalo de {horas} horas entre conversas do mesmo tipo.</T>
@@ -155,13 +179,8 @@ export function Planos() {
 
       {escolher ? (
         <>
-          <Botao
-            texto={plano ? `Assinar ${S.nomePlano(plano)}, ${S.precoDe(plano, ciclo)}` : 'Assinar o plano escolhido'}
-            desligado={!plano || !config.previa}
-            onPress={() => { agir((x, em) => { S.assinar(x, eu, plano!, ciclo, em); decidiuPlano(x, eu, 'assinou', em); }); setPlano(null); }}
-          />
           <Botao jeito="contorno" texto="Agora não" onPress={() => { if (oferta) { fazer('adiarOferta'); agir((x, em) => decidiuPlano(x, eu, 'recusou', em)); } nav.goBack(); }} />
-          {config.previa ? <T tipo="pequeno">Na prévia, a assinatura é simulada e nada é cobrado.</T> : null}
+          {config.previa ? <T tipo="pequeno">{PAGAR.previa}</T> : null}
         </>
       ) : null}
 
@@ -186,7 +205,7 @@ export function Planos() {
         </View>
       )) : null}
 
-      <T tipo="pequeno">O mensal pode ser cancelado nos ajustes da loja. No anual, avisamos antes do fim, e vocês decidem. Desistiu em até 7 dias? Devolvemos tudo.</T>
+      <T tipo="pequeno">O mensal pode ser cancelado nos ajustes da loja. No anual, avisamos antes do fim, e vocês decidem. {PAGAR.desistir}</T>
       <T tipo="pequeno">Sem assinar, tudo o que vocês já salvaram continua aqui, grátis, para ver, baixar e apagar. A checagem privada, os contatos de ajuda e a contestação nunca dependem de plano.</T>
     </Tela>
   );

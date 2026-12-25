@@ -1,6 +1,7 @@
 import { planoDoCasal } from './assinatura';
 import { config } from './config';
 import { diasGratis, rodadaPronta, suspenso } from './casal';
+import { noGratis } from './gratis';
 import { inicioDoDia } from './momentos';
 import { DIA } from './seguranca';
 import { GRUPOS } from '../content/grupos';
@@ -28,11 +29,13 @@ export function planoGratis(e: Estado, q: Quem, agora: number): PlanoGratis | nu
   const p = e.pessoas[q];
   const temas = GRUPOS.filter((g) => !g.opcional && rodadaPronta(p.grupos[g.id])).length;
   const base = p.plano?.temasNoInicio ?? 1;
+  // No grátis, os temas acabam: quem já fez todos não fica com uma etapa que não dá para cumprir.
+  const teto = noGratis(e, agora) ? config.gratis.temas : GRUPOS.length - 1;
   const feitas: Record<EtapaPlano, boolean> = {
-    tema2: temas >= base + 1,
+    tema2: temas >= Math.min(base + 1, teto),
     bom: !!p.plano?.feitas.includes('bom'),
     relatorio: !!p.plano?.feitas.includes('relatorio') || e.casal.relatorios.length > 1,
-    tema3: temas >= base + 2,
+    tema3: temas >= Math.min(base + 2, teto),
     balanco: !!p.plano?.feitas.includes('balanco'),
   };
   const c = config.plano;

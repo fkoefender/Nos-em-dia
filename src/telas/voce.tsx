@@ -103,7 +103,7 @@ export function Voce() {
       ]} />
       <Grupo titulo="Vocês dois" tom={cor.ceuClaro} itens={[
         ...casal,
-        { nome: 'Planos e preços', detalhe: plano ? `Plano ${config.assinatura.planos.find((x) => x.id === plano.plano)!.nome}` : 'Para os dois, com um só pagamento', desenho: 'plano', ir: () => nav.navigate('Planos') },
+        { nome: 'Planos e preços', detalhe: plano ? `Plano ${config.assinatura.planos.find((x) => x.id === plano.plano)!.nome}` : 'O grátis, os três planos e as formas de pagar', desenho: 'plano', ir: () => nav.navigate('Planos') },
       ]} />
       <Grupo titulo="Sua privacidade" tom={cor.solClaro} itens={[
         ...(p.logada ? [] : [{ nome: 'Salvar meu caminho', detalhe: 'Entrar para usar em outro aparelho', desenho: 'conta', ir: () => nav.navigate('Login', {}) } satisfies Item]),

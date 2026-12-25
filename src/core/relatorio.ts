@@ -3,7 +3,7 @@ import { diasDesde, tomDosDias } from './dias';
 import { diasDeHistorico, precisaAssinar, planoDoCasal } from './assinatura';
 import { DIA } from './seguranca';
 import { atualizacaoPara, medidasDe, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from './casal';
-import { temaLiberado } from './acoes';
+import { podeResponder } from './gratis';
 import { combinados } from './descobertas';
 import { inicioDaSemana } from './momentos';
 import { GRUPOS, grupo, TEMAS } from '../content/grupos';
@@ -174,7 +174,7 @@ export function temaParaRefazer(e: Estado, q: Quem, agora: number): { grupo: num
   const todos = GRUPOS.flatMap((g) => {
     const feito = e.pessoas[q].grupos[g.id];
     const r = rodadaPronta(feito);
-    if (!r || r.pulada || rodadaAberta(feito) || !temaLiberado(e, g.id)) return [];
+    if (!r || r.pulada || rodadaAberta(feito) || !podeResponder(e, q, g.id, agora)) return [];
     const x = atualizacaoPara(e, q, g.id, visaoDoGrupo(e, g.id, agora), agora);
     return [{ g, fim: x?.em ?? r.fim!, mostra: !!x }];
   });

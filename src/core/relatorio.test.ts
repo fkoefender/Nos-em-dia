@@ -13,7 +13,7 @@ describe('relatório do casal', () => {
     const r = montarRelatorio(casal(), T0)!;
     expect(r.tarefas.length).toBeGreaterThan(0);
     for (const t of r.tarefas) expect(t.ate).toBeGreaterThan(t.em);
-    expect(r.importantes[0].tema).toBe(grupo(10).nome);
+    expect(r.importantes[0].tema).toBe(grupo(11).nome);
   });
   it('um relatório guardado mostra o nível daquele dia, não o de hoje, e some com a suspensão', () => {
     const e = casal();

@@ -2,14 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { StackActions, useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { DADOS } from '../content/dados';
+import { ESCOLHER } from '../content/gratis';
 import { grupo, GRUPOS, RETOMADA } from '../content/grupos';
 import { REGRA_DO_NIVEL, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_NO_FIM, AJUDA_VOLTA, CHECAGEM, CONTATOS, CONTESTAR, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
+import { acessoAo, noGratis } from '../core/gratis';
 import { emRisco } from '../core/seguranca';
 import { config } from '../core/config';
 import type { Resposta } from '../core/tipos';
 import { Bloco, Botao, Escolha, Linha, T, Tela } from '../ui/base';
+import { TemaFechado } from '../ui/fechado';
 import { Exemplo } from '../ui/exemplo';
 import { useLoja } from '../ui/loja';
 import { Desenho, Entra, useDescoberta } from '../ui/prazer';
@@ -20,8 +23,9 @@ import { cor } from '../ui/tema';
 
 export function Perguntas() {
   const nav = useNavigation();
-  const { g } = useRoute<RouteProp<Rotas, 'Perguntas'>>().params;
-  const { eu, p, agir } = useLoja();
+  const { g, semPlano } = useRoute<RouteProp<Rotas, 'Perguntas'>>().params;
+  const { e, eu, p, agora, agir } = useLoja();
+  const acesso = semPlano ? 'aberto' : acessoAo(e, eu, g, agora);
   const G = grupo(g);
   const aberta = rodadaAberta(p.grupos[g]);
   const primeira = Math.max(0, G.perguntas.findIndex((q) => !aberta?.respostas[q.id]));
@@ -51,6 +55,14 @@ export function Perguntas() {
     else nav.navigate('Resumo', { g });
   };
 
+  if (acesso !== 'aberto') {
+    return (
+      <Tela voltar titulo={G.nome}>
+        <T>{G.sobre}</T>
+        {acesso === 'escolher' ? <Botao texto={ESCOLHER.este} onPress={() => nav.dispatch(StackActions.replace('Escolher', { g }))} /> : <TemaFechado g={g} jaTem={acesso === 'ver'} />}
+      </Tela>
+    );
+  }
   if (!comecou) {
     return (
       <Tela voltar titulo={G.nome} rodape={<><Botao texto="Responder" onPress={() => setComecou(true)} /><Botao jeito="contorno" texto="Pular este tema" onPress={() => terminar(true)} /></>}>
@@ -84,7 +96,7 @@ export function Perguntas() {
       <Entra key={q.id} de="lado" style={{ gap: 16 }}>
       <View style={{ gap: 6, marginTop: 8 }}>
         <T tipo="titulo">{q.tela}</T>
-        <T tipo="pequeno">{i < 6 ? '10 perguntas.' : i < 9 ? `Faltam ${10 - i}.` : 'Última pergunta.'} São 15 temas, um por vez.</T>
+        <T tipo="pequeno">{i < 6 ? '10 perguntas.' : i < 9 ? `Faltam ${10 - i}.` : 'Última pergunta.'} {noGratis(e, agora) ? ESCOLHER.emUmaLinha : 'São 15 temas, um por vez.'}</T>
       </View>
       <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
         {ordem.map((c, pos) => (
