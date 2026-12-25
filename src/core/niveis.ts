@@ -3,19 +3,28 @@ import { semente, sorteador } from './acaso';
 import type { Cena, Nivel, Resposta, Rodada } from './tipos';
 import { grupo } from '../content/grupos';
 
-export type Pontos = Record<number, Cena>;
+export type Pontos = Record<number, number>;
+/** As respostas de cada pergunta que entram na conta: uma, ou duas quando a pessoa também respondeu à de marcar. */
+export type Juntas = Record<number, Cena[]>;
 
-/** Cenas que valem no cálculo: a revista, quando existe, no lugar da original. */
-export function pontos(r: Rodada): Pontos {
-  const saida: Pontos = {};
+const media = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0);
+
+/** A pergunta de marcar se soma à original. Já a correção da própria pessoa fica no lugar da resposta antiga. */
+export function juntas(r: Rodada): Juntas {
+  const saida: Juntas = {};
   for (const [id, resp] of Object.entries(r.respostas)) {
-    const cena = r.revistas[+id] ?? resp.cena;
-    if (cena !== null) saida[+id] = cena;
+    const nova = r.revistas[+id];
+    const lista = nova === undefined ? [resp.cena] : r.marcadas?.includes(+id) ? [resp.cena, nova] : [nova];
+    const valem = lista.filter((c) => c !== null);
+    if (valem.length) saida[+id] = valem;
   }
   return saida;
 }
 
-const media = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0);
+const medias = (j: Juntas): Pontos => Object.fromEntries(Object.entries(j).map(([id, v]) => [id, media(v)]));
+
+/** Quanto vale cada pergunta no cálculo, de 0 a 3. Com duas respostas, é a média delas. */
+export const pontos = (r: Rodada): Pontos => medias(juntas(r));
 
 export const nota = (p: Pontos): number => (media(Object.values(p)) / 3) * 100;
 
@@ -45,14 +54,11 @@ export function classificar(notaA: number, notaB: number, dist: number): Nivel {
   return 'afastando';
 }
 
-function balancar(p: Pontos, r: () => number): Pontos {
+/** Troca algumas respostas pela vizinha. Cada uma balança sozinha, antes da média. */
+function balancar(j: Juntas, r: () => number): Pontos {
   const saida: Pontos = {};
-  for (const id in p) {
-    let c: number = p[id];
-    if (r() < config.margem.chanceVizinha) {
-      c = c === 0 ? 1 : c === 3 ? 2 : c + (r() < 0.5 ? -1 : 1);
-    }
-    saida[id] = c as Cena;
+  for (const id in j) {
+    saida[id] = media(j[id].map((c) => (r() < config.margem.chanceVizinha ? (c === 0 ? 1 : c === 3 ? 2 : c + (r() < 0.5 ? -1 : 1)) : c)));
   }
   return saida;
 }
@@ -67,13 +73,14 @@ export function destravar(c: { nivel: Nivel; vizinho: Nivel; claro: boolean }, a
 }
 
 /** Nível do grupo e em que parte das repetições ele se mantém. */
-export function calcular(a: Pontos, b: Pontos) {
+export function calcular(ja: Juntas, jb: Juntas) {
+  const [a, b] = [medias(ja), medias(jb)];
   const nivel = classificar(nota(a), nota(b), distancia(a, b));
   const r = sorteador(semente(JSON.stringify([a, b])));
   const n = config.margem.repeticoes;
   const vezes: Record<Nivel, number> = { desalinhados: 0, afastando: 0, alinhados: 0 };
   for (let i = 0; i < n; i++) {
-    const [x, y] = [balancar(a, r), balancar(b, r)];
+    const [x, y] = [balancar(ja, r), balancar(jb, r)];
     vezes[classificar(nota(x), nota(y), distancia(x, y))]++;
   }
   const firmeza = vezes[nivel] / n;

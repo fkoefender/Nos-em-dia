@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo, pergunta, RETOMADA } from '../content/grupos';
 import { PARECE } from '../content/juntos';
-import { CHAT, CONVERSA, ESPERA, FALTA_CONFIRMAR, LEMBRAR, IAMIGO, MAIS_PRECISO, PERMISSAO_INTIMIDADE, PORQUE, PRAZO, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
+import { CHAT, CONVERSA, ESPERA, FALTA_CONFIRMAR, IAMIGO, LEMBRAR, MAIS_PRECISO, NOME_IA, PERMISSAO_INTIMIDADE, PORQUE, PRAZO, SIGNIFICADO, SOBRE_O_PAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { atualizacaoPara, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
@@ -168,7 +168,7 @@ export function Tema() {
 
       {cartaoPreciso}
       {alinhado && e.casal.ativo ? (
-        <Botao jeito="contorno" texto={conversando ? 'Fechar as conversas' : 'Conversar'} embaixo={conversando ? undefined : 'Com IAmigo ou a três'} leitura={conversando ? 'Fechar as conversas' : `Conversar sobre ${G.nome}`} onPress={() => setConversando(!conversando)} />
+        <Botao jeito="contorno" texto={conversando ? 'Fechar as conversas' : 'Conversar'} embaixo={conversando ? undefined : `Com ${NOME_IA} ou a três`} leitura={conversando ? 'Fechar as conversas' : `Conversar sobre ${G.nome}`} onPress={() => setConversando(!conversando)} />
       ) : null}
       {!alinhado || conversando ? conversas : null}
       {pronta && !aberta && !atualizar && (pronta.pulada || v.situacao === 'sem_nivel') ? <Botao jeito="texto" texto={pronta.pulada ? 'Responder este tema' : 'Completar as respostas'} desligado={!liberado} onPress={() => nav.navigate('Perguntas', { g })} /> : null}
@@ -244,7 +244,7 @@ function MinhasRespostas({ g }: { g: number }) {
             <T>{nova ? (original != null ? q.cenas[original] : 'Sem resposta') : texto(q.id, atual)}</T>
             {nova ? (
               <Bloco fundo={cor.solClaro}>
-                <T tipo="pequeno">Vale a resposta mais nova, da pergunta de marcar:</T>
+                <T tipo="pequeno">Somada a esta, da pergunta nova:</T>
                 <T tipo="forte">{nova.tela}</T>
                 <T>{nova.cenas[atual.revistas[q.id]]}</T>
               </Bloco>
@@ -484,7 +484,7 @@ export function Separada() {
         ) : (
           <>
             <T tipo="titulo">{ia && !volta ? 'Antes de começar' : `Como você quer ${volta ? 'continuar' : 'conversar'}?`}</T>
-            {volta ? <T>Você parou na pergunta {Math.min(volta.passo + 1, 3)} de 3 da conversa com IAmigo, e o que já respondeu está guardado.</T> : null}
+            {volta ? <T>Você parou na pergunta {Math.min(volta.passo + 1, 3)} de 3 da conversa com {NOME_IA}, e o que já respondeu está guardado.</T> : null}
             {ia && !volta ? null : <T>{CONVERSA.igual}</T>}
             {config.previa ? <T tipo="forte">{CONVERSA.previaEscolha}</T> : null}
             {ia && !volta ? null : (

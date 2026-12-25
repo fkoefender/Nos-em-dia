@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommonActions, type NavigationContainerRefWithCurrent } from '@react-navigation/native';
 import { GRUPOS } from '../content/grupos';
 import * as A from '../core/acoes';
-import { recalcular, rodadaPronta, visaoDoGrupo } from '../core/casal';
+import { recalcular, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { pontos, sentirPraticar } from '../core/niveis';
 import { abrirRetrato, marcarVisto, temSurpresa } from '../core/descobertas';
 import { proximaPergunta } from '../core/momentos';
@@ -164,6 +164,16 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
     setAberto(false);
     ir('Casa');
   };
+  /** Só na demonstração: depois de um teste com uma resposta de segurança, os resultados voltam na hora. */
+  const trazerDeVolta = () =>
+    agir((x) => {
+      for (const q of ['A', 'B'] as Quem[]) {
+        x.pessoas[q].checagemPendente = false;
+        x.pessoas[q].checagens = x.pessoas[q].checagens.slice(-1).map((c) => ({ ...c, risco: false }));
+      }
+      x.casal.pausas = [];
+      delete x.casal.indisponivel;
+    });
   return (
     <View style={{ backgroundColor: cor.tinta, paddingTop: margem.top }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%', maxWidth: LARGURA, alignSelf: 'center', paddingLeft: 20, paddingRight: 8, minHeight: 46 }}>
@@ -174,6 +184,14 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
           </Pressable>
         ))}
       </View>
+      {suspenso(e) ? (
+        <View style={{ backgroundColor: cor.solClaro, paddingHorizontal: 20, paddingVertical: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%', maxWidth: LARGURA - 40, alignSelf: 'center' }}>
+            <T tipo="pequeno" style={{ flex: 1, color: cor.tinta }}>Os resultados saíram do ar por uma escolha neste teste.</T>
+            <Pressable accessibilityRole="button" onPress={trazerDeVolta} style={{ minHeight: 44, justifyContent: 'center' }}><T tipo="forte" style={{ textDecorationLine: 'underline' }}>Trazer de volta</T></Pressable>
+          </View>
+        </View>
+      ) : null}
       <Modal visible={aberto} transparent animationType="fade" onRequestClose={() => setAberto(false)}>
         <Pressable accessibilityLabel="Fechar" onPress={() => setAberto(false)} style={{ flex: 1, backgroundColor: 'rgba(18,38,63,0.55)' }} />
         <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, maxHeight: '88%', backgroundColor: cor.fundo, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>

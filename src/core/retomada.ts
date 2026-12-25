@@ -13,7 +13,7 @@ export function perguntasDaTrava(g: number, r: Rodada): number[] {
   const ids = grupo(g).perguntas.filter((q) => q.id in p && RETOMADA[q.id]).map((q) => q.id);
   const media = ids.reduce((s, id) => s + p[id], 0) / (ids.length || 1);
   // Resposta do meio não puxa para lado nenhum. Depois dela, trava a que contraria o resto do tema.
-  const peso = (id: number) => (p[id] === 1 || p[id] === 2 ? 3 : 0) + Math.abs(p[id] - media);
+  const peso = (id: number) => (p[id] >= 1 && p[id] <= 2 ? 3 : 0) + Math.abs(p[id] - media);
   const vista = (id: number) => Number(id in r.revistas);
   return ids.sort((a, b) => vista(a) - vista(b) || peso(b) - peso(a) || a - b);
 }

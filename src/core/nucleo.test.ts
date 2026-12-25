@@ -13,7 +13,7 @@ import { diasGratis, NAO_DISPONIVEL, recalcular, rotuloPara, visaoDoGrupo } from
 import { CONFIG_PADRAO, aplicarConfig, config } from './config';
 import { conferirLinha } from './linha';
 import { inicioDaSemana, conversaSobreAvisos, inicioDoDia, mapaDaSemana, padroes, perguntaDoAviso, planejarDia, rotinaPadrao } from './momentos';
-import { calcular, classificar, confianca, distancia, nota, type Pontos } from './niveis';
+import { calcular, classificar, confianca, distancia, nota, type Juntas, type Pontos } from './niveis';
 import * as S from './assinatura';
 import { montarRelatorio } from './relatorio';
 import { DIA, emRisco, lerSinais } from './seguranca';
@@ -45,6 +45,7 @@ function responderTudo(e: Estado, q: Quem, g: number, cenas: (number | null)[], 
   A.concluirRodada(e, q, g, em);
 }
 const dez = (c: number) => Array(10).fill(c);
+const uma = (x: Pontos): Juntas => Object.fromEntries(Object.entries(x).map(([id, c]) => [id, [c as Cena]]));
 
 beforeEach(() => aplicarConfig({}));
 
@@ -100,12 +101,12 @@ describe('níveis', () => {
     expect(classificar(90, 90, 45)).toBe('desalinhados');
   });
   it('dois que concordam que está ruim saem Desalinhados', () => {
-    expect(calcular(p(dez(0)), p(dez(0)))).toMatchObject({ nivel: 'desalinhados', claro: true });
+    expect(calcular(uma(p(dez(0))), uma(p(dez(0))))).toMatchObject({ nivel: 'desalinhados', claro: true });
   });
   it('a fronteira não é clara e o cálculo é repetível', () => {
     const [a, b] = [p([2, 2, 2, 2, 2, 2, 2, 2, 2, 2]), p([2, 2, 2, 2, 2, 2, 2, 2, 2, 2])];
-    expect(calcular(a, b).claro).toBe(false);
-    expect(calcular(a, b)).toEqual(calcular(a, b));
+    expect(calcular(uma(a), uma(b)).claro).toBe(false);
+    expect(calcular(uma(a), uma(b))).toEqual(calcular(uma(a), uma(b)));
   });
   it('os cortes mudam pela configuração, sem mexer no código', () => {
     aplicarConfig({ cortes: { alto: 85 } });

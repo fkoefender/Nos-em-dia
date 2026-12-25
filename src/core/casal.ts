@@ -1,7 +1,7 @@
 import { grupo } from '../content/grupos';
 import { config } from './config';
 import { diasDesde, haDias, tomDosDias, type Tom } from './dias';
-import { alinhamento, calcular, confianca, emComum, ladoDoMeio, lerRevisao, nota, pontos, destravar } from './niveis';
+import { alinhamento, calcular, confianca, emComum, juntas, ladoDoMeio, lerRevisao, nota, pontos, destravar } from './niveis';
 import { DIA, emRisco } from './seguranca';
 import type { Estado, GrupoPessoa, Nivel, Passo, Pessoa, Publicado, Quem, Rodada } from './tipos';
 
@@ -84,7 +84,7 @@ export function recalcular(e: Estado, g: number, agora: number): void {
     e.casal.niveis[g] = { ...comum, marco, nivel: null, estado: 'sem_nivel', palpavel: false, notas: { A: nota(pa), B: nota(pb) } };
     return;
   }
-  const c = calcular(pa, pb);
+  const c = calcular(juntas(ra), juntas(rb));
   // Depois das perguntas novas dos dois, o tema sai com um nível. O selo é o mesmo quando os lados diferem, para não contar o que o par marcou.
   const decidido = revistos && !!ra.lado && !!rb.lado;
   let nivel = decidido ? destravar(c, ra.lado, rb.lado) : c.nivel;

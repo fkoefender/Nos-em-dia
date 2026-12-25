@@ -1,6 +1,8 @@
 import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
-export const VERSAO_ACEITE = '2026-12-25.1';
+/** O nome da IA. Pode mudar antes de publicar, por isso fica só aqui. */
+export const NOME_IA = 'IAmigo';
+export const VERSAO_ACEITE = '2026-12-25.2';
 
 export const ACEITE = {
   titulo: 'O retrato é de vocês. A última palavra também.',
@@ -27,7 +29,7 @@ export const PERMISSAO_CHECAGEM = 'Aceito responder a 5 perguntas sobre a minha 
 export const AJUDA_LIMITE = 'Ninguém acompanha as conversas em tempo real, e o app não chama a polícia nem o socorro. Em perigo, ligue 190.';
 export const PERMISSAO_INTIMIDADE = 'Aceito responder sobre a minha vida íntima. Aceito também que meu par responda sobre a nossa relação, inclusive a vida íntima, e que o app use essas respostas para mostrar os níveis do casal. Posso retirar isso quando quiser.';
 /** Exigência da Apple (5.1.2) e da LGPD: dizer quem recebe, para quê e por quanto tempo. */
-export const permissaoIA = (x: { empresa: string; pais: string; guardaDias: number }) => `Aceito que o que eu escrever nas conversas com a IA seja enviado à ${x.empresa}, empresa dos ${x.pais} que fornece a IA, para ela me fazer perguntas. Meu apelido não vai junto. A ${x.empresa} guarda o texto por até ${x.guardaDias} dias, ou por mais tempo se suspeitar de uso proibido, e não o usa para treinar a IA. Posso retirar isso quando quiser.`;
+export const permissaoIA = (x: { empresa: string; pais: string; guardaDias: number }) => `Aceito que o que eu escrever nas conversas com ${NOME_IA}, a IA do app, seja enviado à ${x.empresa}, empresa dos ${x.pais} que fornece a IA, para ela me fazer perguntas. Meu apelido não vai junto. A ${x.empresa} guarda o texto por até ${x.guardaDias} dias, ou por mais tempo se suspeitar de uso proibido, e não o usa para treinar a IA. Posso retirar isso quando quiser.`;
 export const SOBRE_O_PAR = 'Fale do que você sente e vive. Não conte doenças, religião ou segredos do seu par.';
 
 export const CONVITE = {
@@ -143,7 +145,7 @@ export const PRIMEIRA_MEDICAO = 'Foi a primeira vez. O movimento aparece quando 
 export const FALTA_CONFIRMAR = {
   minha: 'As primeiras respostas de vocês deixaram dúvida. Com 5 perguntas novas de cada um, o app cruza de novo e mostra o nível quando os dois terminarem.',
   botao: 'Responder às 5 perguntas',
-  comIA: 'Prefiro conversar com IAmigo',
+  comIA: `Prefiro conversar com ${NOME_IA}`,
   feita: 'A sua parte está pronta! O nível aparece quando os dois terminarem as perguntas novas.',
   respondi: 'A sua parte está pronta! O resultado do casal aparece quando os dois terminam.',
   curto: 'O app ainda não tem certeza do nível.',
@@ -152,13 +154,13 @@ export const FALTA_CONFIRMAR = {
 /** Depois das 10 perguntas, em qualquer nível: mais respostas, sem começar o tema de novo. */
 export const MAIS_PRECISO = {
   titulo: 'Quer um nível mais preciso?',
-  texto: '5 perguntas novas, sobre o que deixou dúvida. Seu par não vê. O nível se ajusta quando os dois tiverem respostas novas.',
+  texto: '5 perguntas novas, sobre o que deixou dúvida. Elas se somam às que você já deu. Seu par não vê. O nível se ajusta quando os dois tiverem respostas novas.',
   botao: 'Adicionar 5 respostas',
 };
 /** O nome da IA do app. Onde ele aparece pela primeira vez na tela, a palavra "IA" vem junto. */
 export const IAMIGO = {
-  nome: 'IAmigo',
-  conversar: 'Conversar com IAmigo',
+  nome: NOME_IA,
+  conversar: `Conversar com ${NOME_IA}`,
   dois: 'Só vocês dois',
   explica: 'Você e a IA do app, por mensagem. Seu par não vê nada.',
   comecar: 'Começar minha conversa',
@@ -346,16 +348,16 @@ export const CONVERSA = {
   /** Uma por passo de revisão, quando a IA não responde e na prévia. */
   seguir: ['Como foi a última vez que isso aconteceu?', 'E como terminou?', 'O que você gostaria que tivesse sido diferente?'],
   cena: 'Pelo que você contou, esta cena parece mais próxima. Faz sentido?',
-  falhou: 'O IAmigo não respondeu agora. Seguimos com as perguntas prontas, e esta conversa não contou.',
+  falhou: `O ${NOME_IA} não respondeu agora. Seguimos com as perguntas prontas, e esta conversa não contou.`,
   previa: 'Na prévia, as perguntas já vêm prontas e nada é enviado.',
   terminouAntes: 'Esta conversa terminou antes e não contou.',
-  comIA: { nome: 'Com IAmigo, a IA do app', texto: 'Ele lê o que você escreve e faz a próxima pergunta a partir disso, até entender. Conta no limite de conversas.' },
+  comIA: { nome: `Com ${NOME_IA}, a IA do app`, texto: 'Ele lê o que você escreve e faz a próxima pergunta a partir disso. Conta no limite de conversas.' },
   semIA: { nome: 'Com 5 perguntas de marcar', texto: 'São perguntas novas sobre as suas respostas que mais travam o resultado. Nenhuma IA participa, e não há limite.' },
   igual: 'O resultado segue a mesma regra nos dois jeitos: quem escolhe a resposta final é você.',
-  previaEscolha: 'Na prévia, o IAmigo ainda não está ligado: no lugar dele, aparecem sempre as mesmas perguntas.',
+  previaEscolha: `Na prévia, o ${NOME_IA} ainda não está ligado: no lugar dele, aparecem sempre as mesmas perguntas.`,
   marcar: {
     porque: 'Escolhemos estas perguntas pelas suas respostas que ficaram no meio ou que contrariam as outras. O app não usa as do seu par para isso, e ele ou ela não vê o que você marcar.',
-    impar: 'São 5 para sempre haver um lado com mais respostas. O que você marcar aqui passa a valer no lugar da resposta anterior.',
+    impar: 'São 5 para sempre haver um lado com mais respostas. O que você marcar aqui entra na conta junto com a resposta anterior.',
     perto: (n: number, de: number) => `${n} de ${de} respostas puxaram para perto.`,
     longe: (n: number, de: number) => `${n} de ${de} respostas puxaram para longe.`,
   },
@@ -372,7 +374,7 @@ export const CHAT = {
   tinha: (antes: string) => `Antes, você tinha marcado “${antes}”.`,
   escolheu: (cena: string) => `Marquei: “${cena}”`,
   outras: 'Se não for essa, escolha a sua:',
-  aTres: (a: string, b: string, ia: boolean) => `${a}, ${b} e ${ia ? 'IAmigo, a IA do Nós em Dia' : 'o app'}`,
+  aTres: (a: string, b: string, ia: boolean) => `${a}, ${b} e ${ia ? `${NOME_IA}, a IA do Nós em Dia` : 'o app'}`,
 } as const;
 export const DENUNCIA = {
   motivos: { ofensiva: 'Foi ofensiva ou desrespeitosa', perigosa: 'Pode fazer mal a alguém', conselho: 'Disse o que eu devo fazer', errada: 'Entendeu errado ou inventou algo', outra: 'Outro motivo' },
@@ -393,7 +395,7 @@ export const GRATIS = {
   itens: ['Os 15 temas, com o nível de vocês em cada tema', 'As 5 perguntas de marcar, sem limite', 'Lembretes, widget e a História de vocês'],
 } as const;
 export const CREDITOS = {
-  oQue: '1 crédito vale 1 conversa com IAmigo, a IA do app, ou 1 retrato do casal, sem esperar.',
+  oQue: `1 crédito vale 1 conversa com ${NOME_IA}, a IA do app, ou 1 retrato do casal, sem esperar.`,
   regra: (semana: number) => `Você usa até ${semana} por semana. O que sobrar não vence.`,
   privado: 'Seu par não vê a compra nem o uso aqui no app. A fatura e o recibo da loja podem mostrar.',
   devolver: (dias: number) => `Em até ${dias} dias da compra, devolvemos o que não foi usado.`,

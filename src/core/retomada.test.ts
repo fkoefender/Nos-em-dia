@@ -3,7 +3,7 @@ import { GRUPOS, RETOMADA } from '../content/grupos';
 import * as A from './acoes';
 import { rodadaPronta, visaoDoGrupo } from './casal';
 import { medirCasal } from './medicao';
-import { calcular, destravar } from './niveis';
+import { calcular, destravar, juntas, pontos } from './niveis';
 import { ladoDe, perguntasDaTrava, quantas } from './retomada';
 import type { Cena, Estado, Quem, Rodada } from './tipos';
 import { minhasParaEnviar } from './visao';
@@ -82,15 +82,21 @@ describe('o nível destrava', () => {
     marcar(e, 'B', 1, T0 + 2);
     expect(visaoDoGrupo(e, 1, T0)).toMatchObject({ situacao: 'nivel', podeMudar: false });
   });
-  it('com as respostas de sempre, o tema em dúvida pode ir para qualquer um dos três níveis', () => {
-    const vistos = new Set<string>();
+  it('5 respostas novas tiram a dúvida para um dos lados, e outras 5 podem levar a qualquer nível', () => {
+    const [uma, duas] = [new Set<string>(), new Set<string>()];
     for (const [a, b] of [[3, 3], [0, 0], [1, 1], [2, 2], [3, 0]]) {
       const e = casal();
       marcar(e, 'A', a, T0 + 1);
       marcar(e, 'B', b, T0 + 2);
-      vistos.add(visaoDoGrupo(e, 1, T0).nivel!);
+      expect(visaoDoGrupo(e, 1, T0)).toMatchObject({ situacao: 'nivel', podeMudar: false });
+      uma.add(visaoDoGrupo(e, 1, T0).nivel!);
+      marcar(e, 'A', a, T0 + 3);
+      marcar(e, 'B', b, T0 + 4);
+      duas.add(visaoDoGrupo(e, 1, T0).nivel!);
     }
-    expect(vistos).toEqual(new Set(['alinhados', 'afastando', 'desalinhados']));
+    // As novas se somam às antigas: uma rodada só não derruba um tema que estava perto de Alinhados.
+    expect(uma).toEqual(new Set(['alinhados', 'afastando']));
+    expect(duas).toEqual(new Set(['alinhados', 'afastando', 'desalinhados']));
   });
   it('rever respostas move a bolinha na mesma medição; só os dois refazendo o tema dá direção', () => {
     const e = casal();
@@ -120,11 +126,21 @@ describe('o nível destrava', () => {
     expect(r.marcadas).not.toContain(id);
     expect(minhasParaEnviar(e.pessoas.A).grupos[1].rodadas.at(-1)!.marcadas).toEqual(r.marcadas);
   });
+  it('a de marcar se soma à original, e a correção da pessoa troca a resposta', () => {
+    const e = casal();
+    marcar(e, 'A', 3, T0 + 1);
+    const r = rodadaPronta(e.pessoas.A.grupos[1])!;
+    const id = r.marcadas!.find((x) => r.respostas[x].cena === 2)!;
+    expect(juntas(r)[id]).toEqual([2, 3]);
+    expect(pontos(r)[id]).toBe(2.5);
+    A.corrigirResposta(e, 'A', 1, id, 0, T0 + 2);
+    expect(juntas(r)[id]).toEqual([0]);
+  });
   it('o lado vai ao servidor junto com as respostas, e o vizinho nunca é o próprio nível', () => {
     const e = casal();
     marcar(e, 'A', 3, T0 + 1);
     expect(minhasParaEnviar(e.pessoas.A).grupos[1].rodadas.at(-1)!.lado).toBe('perto');
-    const x = calcular({ 1: 2, 2: 2 }, { 1: 2, 2: 2 });
+    const x = calcular({ 1: [2], 2: [2] }, { 1: [2], 2: [2] });
     expect(x.vizinho).not.toBe(x.nivel);
   });
 });
