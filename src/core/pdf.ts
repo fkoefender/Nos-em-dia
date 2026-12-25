@@ -2,6 +2,7 @@
  * O PDF dos dados, com os quadros do app, montado no próprio aparelho: nada sai para um servidor.
  * As letras do app entram no arquivo. Sem elas, ficam as que todo leitor de PDF já tem.
  */
+import { CORACAO, COR_DO_CORACAO } from './coracoes';
 import { NOME_NIVEL } from './casal';
 import { ESPECIAIS, type Letra } from './letras';
 import type { DiaDoAno, Passo } from './tipos';
@@ -93,14 +94,19 @@ const quadro = (x: number, y: number, w: number, h: number, r: number, fundo: st
 const bola = (x: number, y: number, r: number, fundo: string, borda?: string, traco = 1.4) => quadro(x - r, y - r, r * 2, r * 2, r, fundo, borda, traco);
 /** Desenha só dentro da forma. */
 const dentro = (forma: string, o: string) => `q ${forma} W n\n${o}Q\n`;
+/** Um desenho de 40 por 40, feito só de M, L, C e Z, com o centro em (x, y). */
+const forma = (d: string, x: number, y: number, t: number, fundo: string) => {
+  const e = t / 40;
+  const passos = d.split(/(?=[MLCZ])/).map((p) => {
+    const l = (p.slice(1).match(/-?[\d.]+/g) ?? []).map((v, i) => n(i % 2 ? ALTO - y - (Number(v) - 20) * e : x + (Number(v) - 20) * e));
+    return p[0] === 'Z' ? 'h' : `${l.join(' ')} ${p[0]!.toLowerCase()}`;
+  });
+  return `${tinta(fundo)} rg ${passos.join(' ')} f\n`;
+};
 const sol = (x: number, y: number, t: number) =>
-  bola(x, y, t * 0.22, cor.sol) + `${tinta(cor.sol)} RG ${n(t * 0.08)} w 1 J\n` + Array.from({ length: 8 }, (_, i) => {
-    const a = (i * Math.PI) / 4;
-    const [c, s] = [Math.cos(a) * t, Math.sin(a) * t];
-    return `${n(x + c * 0.31)} ${n(ALTO - y - s * 0.31)} m ${n(x + c * 0.42)} ${n(ALTO - y - s * 0.42)} l S\n`;
-  }).join('') + '0 J\n';
+  forma(CORACAO.fogo, x, y, t, cor.coral) + forma(CORACAO.chama, x, y, t, cor.sol) + forma(CORACAO.inteiro, x, y, t, COR_DO_CORACAO.inteiro);
 const nuvem = (x: number, y: number, t: number) =>
-  bola(x - t * 0.2, y + t * 0.07, t * 0.17, cor.ceu) + bola(x + t * 0.02, y - t * 0.05, t * 0.24, cor.ceu) + bola(x + t * 0.22, y + t * 0.06, t * 0.18, cor.ceu) + quadro(x - t * 0.2, y, t * 0.42, t * 0.24, 0, cor.ceu);
+  forma(CORACAO.esquerda, x, y, t, COR_DO_CORACAO.partido) + forma(CORACAO.direita, x, y, t, COR_DO_CORACAO.partido);
 /** Os dois círculos do app, com o encontro deles. */
 const circulos = (x: number, y: number, r: number) => {
   const [a, b] = [x - r * 0.6, x + r * 0.6];
@@ -235,7 +241,7 @@ export function montarPdf({ titulo, sob, dias, numeros, recado, rodape, blocos }
     const [comeco, passo] = [58, 48];
     const cabem = Math.floor((TERCO - comeco - 4) / passo);
     return { alto: 10 + Math.ceil(h.marcas.length / cabem) * 16, desenhar: (x, y, alto) => quadro(x, y, TERCO, alto, 9, cor.cinza) + uma(h.dia, x + 10, y + 6, 'pequeno', 'esquerda', cor.tinta)
-      + h.marcas.map((q, i) => { const [cx, cy] = [x + comeco + (i % cabem) * passo, y + 13 + Math.floor(i / cabem) * 16]; return (q.valor === 'sol' ? sol : nuvem)(cx, cy, 15) + uma(q.hora, cx + 9, cy - 6, 'pequeno'); }).join('') };
+      + h.marcas.map((q, i) => { const [cx, cy] = [x + comeco + (i % cabem) * passo, y + 13 + Math.floor(i / cabem) * 16]; return (q.valor === 'sol' ? sol : nuvem)(cx, cy, 13) + uma(q.hora, cx + 9, cy - 6, 'pequeno'); }).join('') };
   };
   const tema = (b: Extract<Bloco, { tipo: 'tema' }>): Peca => ({ alto: 30, desenhar: (x, y) => quadro(x, y, CABE, 30, 10, cor.ceuClaro) + uma(b.nome, x + 14, y + 6.5, 'nome') + uma([b.nota, b.data].filter(Boolean).join(' · '), x + CABE - 14, y + 9, 'pequeno', 'direita') });
   const quadros = (b: Bloco): Fileira[] => {

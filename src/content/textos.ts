@@ -430,6 +430,7 @@ export const ATIVAR = {
   sol: 'estou me sentindo amado(a) na relação.',
   nuvem: 'não estou me sentindo amado(a) na relação.',
   par: 'Seu par não vê essas respostas, e elas não mudam o nível do casal.',
+  fora: 'Os corações só aparecem dentro do app. No widget e na notificação ficam um sol e uma nuvem comuns, para ninguém em volta entender.',
 };
 
 /** A caixa que aparece logo depois do cadastro. */

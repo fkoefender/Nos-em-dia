@@ -11,6 +11,7 @@ import { Bloco, Botao, Nuvem, Sol, T } from './base';
 import { useNaTela } from './grafico';
 import { useLoja } from './loja';
 import { useSubir } from './prazer';
+import { mostrarSol, useSolAVista } from './solAVista';
 import { cor, fonte } from './tema';
 import { periodo } from './tempo';
 import { Toque } from './toque';
@@ -79,11 +80,12 @@ function Escondido() {
 /** O resumo da própria pessoa, no Início, com os dias do plano. Só ela vê, e dá para tirar em Notificações e widget. */
 export function MeuSolENuvem() {
   const nav = useNavigation();
-  const { e, eu, p, agora, agir } = useLoja();
+  const { e, p, agora } = useLoja();
+  const aberto = useSolAVista();
   const { caixa, vista } = useNaTela();
   const [viu, setViu] = useState(false);
   useEffect(() => { if (vista) setViu(true); }, [vista]);
-  const f = useSubir(viu, 1000);
+  const f = useSubir(viu && aberto, 1000);
   if (!p.permissoes.momentos || p.solNoInicio === false) return null;
   const dias = diasDoPlano(e, agora);
   const desde = desdeQuando(dias, agora);
@@ -96,11 +98,11 @@ export function MeuSolENuvem() {
         <View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <T tipo="sub" style={{ flex: 1 }}>{SOL_E_NUVEM.meu}</T>
-            <Olho oculto={!!p.solOculto} trocar={() => agir((x) => void (x.pessoas[eu].solOculto = !p.solOculto))} />
+            <Olho oculto={!aberto} trocar={() => mostrarSol(!aberto)} />
           </View>
           <T tipo="pequeno">{DADOS.ultimos(dias)}{dias === null ? '' : `: ${periodo(desde, agora)}`}. {SOL_E_NUVEM.soEscritos}</T>
         </View>
-        {p.solOculto ? <Escondido /> : <SolContraNuvem sol={sol} nuvem={marcas.length - sol} f={f} />}
+        {!aberto ? <Escondido /> : <SolContraNuvem sol={sol} nuvem={marcas.length - sol} f={f} />}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 }}>
           <Botao jeito="texto" style={{ paddingHorizontal: 0 }} texto="Ver minha semana" onPress={() => nav.navigate('SolNuvem', { parte: 'semana' })} />
           <Botao jeito="texto" sigiloso style={{ paddingHorizontal: 0 }} texto="Ajuda" onPress={() => nav.navigate('Contatos')} />

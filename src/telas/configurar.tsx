@@ -112,7 +112,7 @@ export function Configurar() {
           <T style={{ flex: 1 }}><T tipo="forte">{nome}: </T>{texto}</T>
         </View>
       ))}
-      <T tipo="pequeno">{ATIVAR.par} {SOL_NUVEM_LIMITE}</T>
+      <T tipo="pequeno">{ATIVAR.fora} {ATIVAR.par} {SOL_NUVEM_LIMITE}</T>
       <Escolha quadrado marcado={aceitaSol} texto={PERMISSAO_MOMENTOS} onPress={() => setAceitaSol(!aceitaSol)} />
       {solNuvem ? (
         <>

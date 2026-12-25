@@ -21,7 +21,7 @@ import { fraseDiscreta, perguntaDoAviso } from '../core/momentos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { porNoCalendario, temCalendario } from '../nativo/calendario';
 import { fixarWidget, podeFixar, temWidget } from '../nativo/widget';
-import { Bloco, Botao, Campo, Circulos, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Circulos, Escolha, Nuvem, NuvemDoWidget, Sol, SolDoWidget, T, Tela } from '../ui/base';
 import { Cadeado } from '../ui/fechado';
 import { DiaEHora, Opcao } from '../ui/lembrar';
 import { EscolhasDeJuntos } from '../ui/avisosJuntos';
@@ -97,7 +97,7 @@ export function Voce() {
   const { e, eu, p, agora, agir } = useLoja();
   const lembretes = A.lembretesVisiveis(e, eu).filter((l) => !l.feito).length;
   const plano = planoDoCasal(e, agora);
-  const casal: Item[] = e.casal.ativo ? [{ nome: 'Resultado e vínculo', detalhe: 'Pausar o resultado ou desfazer o vínculo', desenho: 'casal', ir: () => nav.navigate('Ajustes', { parte: 'casal' }) }] : [];
+  const casal: Item[] = e.casal.ativo ? [{ nome: 'Resultado e vínculo', detalhe: 'Parar de mostrar o resultado ou desfazer o vínculo', desenho: 'casal', ir: () => nav.navigate('Ajustes', { parte: 'casal' }) }] : [];
   return (
     <Tela>
       <T tipo="grande">{p.apelido || 'Você'}</T>
@@ -168,8 +168,8 @@ function NossoVinculo() {
   return (
     <>
       <T tipo="sub">O resultado do casal</T>
-      <T>{pausado ? 'Você pausou. ' : ''}Com a pausa, os dois veem só “Não disponível agora”, sem saber quem pausou nem por quê.</T>
-      <Botao jeito="contorno" texto={pausado ? 'Retomar o resultado do casal' : 'Pausar o resultado do casal'} onPress={() => fazer('pausar', { valor: !pausado })} />
+      <Botao jeito="contorno" sigiloso texto={pausado ? 'Voltar a mostrar o resultado do casal' : 'Parar de mostrar o resultado do casal'} onPress={() => fazer('pausar', { valor: !pausado })} />
+      <T tipo="pequeno">{pausado ? 'Você parou de mostrar, e pode desfazer aqui. ' : 'Não precisa dizer o motivo. '}Os dois veem só “{NAO_DISPONIVEL}”, sem saber quem parou.</T>
       <T tipo="sub" style={{ marginTop: 16 }}>O vínculo</T>
       <T>Ao desfazer, cada um fica com o que é seu, e a história do casal deixa de aparecer para os dois.</T>
       <Confirmar
@@ -441,7 +441,7 @@ function CartaoWidget({ pergunta }: { pergunta: string }) {
             <>
               <T tipo="forte" style={{ textAlign: 'center' }}>{pergunta}</T>
               <View style={{ flex: 1, flexDirection: 'row', gap: 10 }}>
-                {([['sol', 'Sol', <Sol key="s" />], ['nuvem', 'Nuvem', <Nuvem key="n" />]] as const).map(([valor, nome, arte]) => (
+                {([['sol', 'Sol', <SolDoWidget key="s" />], ['nuvem', 'Nuvem', <NuvemDoWidget key="n" />]] as const).map(([valor, nome, arte]) => (
                   <Toque key={valor} accessibilityRole="button" accessibilityLabel={`${nome} no widget`} onPress={() => tocar(valor)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: cor.branco }}>
                     {arte}
                     <T tipo="pequeno">{nome}</T>

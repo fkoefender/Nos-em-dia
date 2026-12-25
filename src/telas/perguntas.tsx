@@ -165,8 +165,7 @@ export function PodeFaltar() {
 
 export function Contatos() {
   const nav = useNavigation();
-  const { e, eu, fazer } = useLoja();
-  const pausado = e.casal.pausas.includes(eu);
+  const { e } = useLoja();
   const [regra, setRegra] = useState(false);
   const [copia, setCopia] = useState(!!useRoute<RouteProp<Rotas, 'Contatos'>>().params?.copia);
   return (
@@ -191,12 +190,8 @@ export function Contatos() {
         <T>{AJUDA_VOLTA}</T>
         <Botao texto="Abrir as cinco perguntas" onPress={() => nav.navigate('Checagem')} />
       </Bloco>
-      {e.casal.ativo ? (
-        <>
-          <Botao jeito="contorno" texto={pausado ? 'Voltar a mostrar o resultado do casal' : 'Parar de mostrar o resultado do casal'} onPress={() => fazer('pausar', { valor: !pausado })} />
-          <T tipo="pequeno">{pausado ? 'Você parou de mostrar, e pode desfazer aqui. ' : 'Não precisa dizer o motivo. '}Os dois veem só “{NAO_DISPONIVEL}”, sem saber quem parou.</T>
-        </>
-      ) : null}
+      {/* O botão mora na aba Você, a pedido. Quem chega aqui com medo ainda encontra o caminho. */}
+      {e.casal.ativo ? <Linha sigiloso titulo="Resultado e vínculo" detalhe="Parar de mostrar o resultado do casal, na aba Você" onPress={() => nav.navigate('Ajustes', { parte: 'casal' })} /> : null}
     </Tela>
   );
 }

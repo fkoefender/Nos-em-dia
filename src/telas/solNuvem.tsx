@@ -48,7 +48,7 @@ const PASSO_DO_GIRO = 2000;
 
 /**
  * Tudo de sol, nuvem e escritos mora aqui. Quem abre a página vê um giro, uma vez, pelas quatro opções, porque um menu assim pode passar sem toque.
- * Qualquer toque para o giro. Quem ocultou os números no Início vê só o destaque passar, sem abrir nada.
+ * Qualquer toque para o giro.
  */
 export function SolNuvem() {
   const nav = useNavigation();
@@ -57,9 +57,8 @@ export function SolNuvem() {
   const mover = useMovimento();
   const naFrente = useIsFocused();
   const aceitou = p.permissoes.momentos;
-  const oculto = !!p.solOculto;
-  const inicial = pedida ?? (aceitou && !oculto ? 'semana' : undefined);
-  const [aberta, setAberta] = useState<ParteDoSol | undefined>(oculto && pedida === 'semana' ? undefined : inicial);
+  const inicial = pedida ?? (aceitou ? 'semana' : undefined);
+  const [aberta, setAberta] = useState<ParteDoSol | undefined>(inicial);
   const [giro, setGiro] = useState(aceitou && pedida !== 'escritos' ? 0 : PARTES.length);
   const girando = mover && giro < PARTES.length;
   const parou = useRef(0);
@@ -72,13 +71,12 @@ export function SolNuvem() {
   const parar = () => {
     if (!girando) return;
     parou.current = Date.now();
-    if (!oculto) setAberta(PARTES[giro]);
+    setAberta(PARTES[giro]);
     setGiro(PARTES.length);
   };
   // O toque que para o giro também abre a opção tocada, mesmo que ela já estivesse em destaque.
   const tocar = (x: ParteDoSol) => setAberta(aberta === x && Date.now() - parou.current > 600 ? undefined : x);
   const destaque = girando ? PARTES[giro] : aberta;
-  const mostra = girando && oculto ? undefined : destaque;
   const partes = aceitou ? PARTES : (['escritos'] as const);
   const cartao = (x: ParteDoSol) => {
     const [nome, sobre] = SOL_E_NUVEM.partes[x];
@@ -104,10 +102,10 @@ export function SolNuvem() {
             </>
           )}
         </Bloco>
-        {mostra ? (
-          <Entra key={mostra} style={{ gap: 14 }}>
-            {mostra === 'escritos' ? (girando ? <T>{SOL_E_NUVEM.guardados(p.guardados.length)}</T> : <Escritos />) : !aceitou ? null : mostra === 'semana' ? <Semana /> : mostra === 'horarios' ? <QuandoAparecem /> : <QuadroDoAno />}
-            {mostra === 'semana' || mostra === 'horarios' ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={SOL_E_NUVEM.ajustar} onPress={() => nav.navigate('Momentos')} /> : null}
+        {destaque ? (
+          <Entra key={destaque} style={{ gap: 14 }}>
+            {destaque === 'escritos' ? (girando ? <T>{SOL_E_NUVEM.guardados(p.guardados.length)}</T> : <Escritos />) : !aceitou ? null : destaque === 'semana' ? <Semana /> : destaque === 'horarios' ? <QuandoAparecem /> : <QuadroDoAno />}
+            {destaque === 'semana' || destaque === 'horarios' ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={SOL_E_NUVEM.ajustar} onPress={() => nav.navigate('Momentos')} /> : null}
           </Entra>
         ) : null}
       </View>

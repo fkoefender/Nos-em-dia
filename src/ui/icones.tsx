@@ -1,5 +1,6 @@
 import { View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, G, Path } from 'react-native-svg';
+import { CORACAO, COR_DO_CORACAO } from '../core/coracoes';
 import type { ItemId } from '../core/tipos';
 import { cor } from './tema';
 
@@ -62,10 +63,11 @@ export function Icone({ qual }: { qual: ItemId }) {
             {(qual === 'trio' ? [11.5, 18, 24.5] : [14.5, 21.5]).map((x, i) => <Circle key={x} cx={x} cy={15} r={2.4} fill={[cor.coral, cor.sol, cor.ceu][i]} />)}
           </>
         ) : qual === 'sol' ? (
-          <>
-            <Circle cx={14} cy={13} r={7.5} fill={cor.sol} />
-            <Path d="M12 30a6 6 0 0 1-.5-12 8 8 0 0 1 15-1.500A6.800 6.800 0 0 1 26 30z" fill={cor.branco} stroke={cor.tinta} strokeWidth={2.4} strokeLinejoin="round" />
-          </>
+          <G scale={0.9}>
+            <Path d={CORACAO.fogo} fill={cor.coral} />
+            <Path d={CORACAO.chama} fill={cor.sol} />
+            <Path d={CORACAO.inteiro} fill={COR_DO_CORACAO.inteiro} />
+          </G>
         ) : qual === 'sonhos' ? (
           <Path d="M18 5l3.900 8.200 9 1.200-6.600 6.200 1.700 8.900L18 25.100l-8 4.400 1.700-8.900-6.600-6.200 9-1.200z" fill={cor.sol} stroke={cor.tinta} strokeWidth={2.4} strokeLinejoin="round" />
         ) : qual === 'lembretes' ? (
