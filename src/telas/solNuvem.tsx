@@ -4,22 +4,22 @@ import { useIsFocused, useNavigation, useRoute, type RouteProp } from '@react-na
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { ATIVAR, SOL_E_NUVEM } from '../content/textos';
 import * as A from '../core/acoes';
+import { quadroDoAno } from '../core/ano';
 import { inicioDaSemana, mapaDaSemana } from '../core/momentos';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
-import { semanasDeMomentos } from '../core/relatorio';
 import { DIA } from '../core/seguranca';
 import { Bloco, Botao, Campo, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Calendario, Seta } from '../ui/calendario';
 import { useLoja } from '../ui/loja';
 import { Entra, useMovimento } from '../ui/prazer';
 import { QuandoAparecem } from '../ui/quando';
 import { useRascunho } from '../ui/rascunho';
 import type { ParteDoSol, Rotas } from '../ui/rotas';
-import { dataCurta, diaMes } from '../ui/tempo';
+import { dataCurta, diaDaSemana, diaMes, horaDoRelogio } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
 import { QuadroDoAno } from './ano';
 import { Apagar } from '../ui/apagar';
-import { Seta } from './historia';
 
 const PARTES: ParteDoSol[] = ['semana', 'horarios', 'ano', 'escritos'];
 
@@ -120,10 +120,8 @@ function Semana() {
   // O sentido só aparece se a pessoa pedir: alguém pode estar olhando a tela.
   const [sentido, setSentido] = useState(false);
   const [atras, setAtras] = useState(0);
-  const [todas, setTodas] = useState(false);
   const em = agora - atras * 7 * DIA;
   const mapa = mapaDaSemana(p.momentos, p.avisos.rotina, em);
-  const semanas = semanasDeMomentos(p);
   const temAntes = !!p.momentos.length && Math.min(...p.momentos.map((m) => m.em)) < inicioDaSemana(em);
   return (
     <>
@@ -154,31 +152,58 @@ function Semana() {
       <T tipo="pequeno">{SOL_E_NUVEM.legenda}</T>
       <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={sentido ? 'Esconder' : 'O que querem dizer o sol e a nuvem?'} onPress={() => setSentido(!sentido)} />
       {sentido ? <T>Sol: {ATIVAR.sol} Nuvem: {ATIVAR.nuvem}</T> : null}
-      {semanas.length ? <T tipo="sub">{SOL_E_NUVEM.porSemana}</T> : null}
-      {semanas.slice(0, todas ? 8 : 4).map((x) => <SemanaDeMarcas key={x.de} de={x.de} sol={x.sol} nuvem={x.nuvem} />)}
-      {semanas.length > 4 && !todas ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={`Ver as ${Math.min(8, semanas.length)} últimas`} onPress={() => setTodas(true)} /> : null}
+      <T tipo="sub">{SOL_E_NUVEM.calendario}</T>
+      <T tipo="pequeno">{SOL_E_NUVEM.comoLer}</T>
+      <MeuCalendario />
     </>
   );
 }
 
-/** A parte de cada um nas marcas da semana. O número de marcas vai junto, porque 100% de 2 não é o mesmo que 100% de 20. */
-function SemanaDeMarcas({ de, sol, nuvem }: { de: number; sol: number; nuvem: number }) {
-  const n = sol + nuvem;
-  const parteSol = Math.round((sol / n) * 100);
-  const partes = [{ nome: 'sol', arte: <Sol t={26} />, v: parteSol }, { nome: 'nuvem', arte: <Nuvem t={26} />, v: 100 - parteSol }];
+/** O mês com o sol ou a nuvem de cada dia e a parte dele nas marcas. Depois que a hora é apagada, fica só o desenho. */
+function MeuCalendario() {
+  const { p, agora } = useLoja();
+  const dias = new Map(quadroDoAno(p, agora).filter((d) => d.valor).map((d) => [d.em, d]));
+  const conta = (em: number) => {
+    const d = dias.get(em)!;
+    const [sol, total] = [d.marcas.filter((m) => m.valor === 'sol').length, d.marcas.length];
+    const parteSol = total ? Math.round((sol / total) * 100) : undefined;
+    return { ...d, total, parte: parteSol === undefined ? undefined : d.valor === 'nuvem' ? 100 - parteSol : parteSol };
+  };
   return (
-    <View accessible accessibilityLabel={`Semana de ${dataCurta(de)}: ${partes.map((x) => `${x.v}% ${x.nome}`).join(', ')}, em ${n} ${n === 1 ? 'marca' : 'marcas'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <View style={{ flex: 1 }}>
-        <T>Semana de {diaMes(de)}</T>
-        <T tipo="pequeno">{n} {n === 1 ? 'marca' : 'marcas'}</T>
-      </View>
-      {partes.map((x) => (
-        <View key={x.nome} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          {x.arte}
-          <T tipo="forte" style={{ width: 48 }}>{x.v}%</T>
-        </View>
-      ))}
-    </View>
+    <Calendario
+      agora={agora}
+      desde={Math.min(agora, ...dias.keys())}
+      dia={(em) => {
+        if (!dias.has(em)) return null;
+        const { valor, parte } = conta(em);
+        const nome = valor === 'empate' ? 'sol e nuvem, na mesma quantidade' : valor!;
+        return {
+          leitura: parte === undefined || valor === 'empate' ? nome : `${nome}, ${parte}%`,
+          arte: valor === 'empate' ? <View style={{ flexDirection: 'row' }}><Sol t={17} /><Nuvem t={17} /></View> : valor === 'sol' ? <Sol t={24} /> : <Nuvem t={24} />,
+          texto: parte === undefined ? undefined : `${parte}%`,
+          fundo: valor === 'sol' ? cor.solClaro : valor === 'nuvem' ? cor.ceuClaro : cor.cinza,
+        };
+      }}
+      aberto={(em) => {
+        const { marcas, total } = conta(em);
+        const horas = marcas.map((m) => ({ ...m, hora: horaDoRelogio(m.em) }));
+        return (
+          <Bloco fundo={cor.cinza}>
+            <T tipo="forte">{diaDaSemana(em)}{total ? `: ${total} ${total === 1 ? 'marca' : 'marcas'}` : ''}</T>
+            {total ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+                {horas.map((m) => (
+                  <View key={m.em} accessible accessibilityLabel={`${m.valor === 'sol' ? 'Sol' : 'Nuvem'}, às ${m.hora}`} style={{ alignItems: 'center', gap: 2 }}>
+                    {m.valor === 'sol' ? <Sol t={30} /> : <Nuvem t={30} />}
+                    <T tipo="pequeno">{m.hora}</T>
+                  </View>
+                ))}
+              </View>
+            ) : <T>{SOL_E_NUVEM.semHora}</T>}
+          </Bloco>
+        );
+      }}
+    />
   );
 }
 

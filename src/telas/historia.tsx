@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { FECHADO } from '../content/gratis';
 import { COMBINADOS } from '../content/juntos';
-import { LADOS, SONHOS } from '../content/textos';
+import { CALENDARIO_DOS_TEMAS, LADOS, SONHOS } from '../content/textos';
+import { temasNoDia } from '../core/calendario';
 import { combinadoNaoEIsso, oQueCombinam } from '../core/combinam';
 import { config } from '../core/config';
 import { useNavigation } from '@react-navigation/native';
@@ -12,23 +13,26 @@ import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, suspenso } from '../core/casal';
 import { lembrancas } from '../core/descobertas';
 import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
-import { medirCasal } from '../core/medicao';
+import { medirCasal, type TemaMedido } from '../core/medicao';
+import { inicioDoDia } from '../core/momentos';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { antesEHoje, compararCom, datasParaComparar, type Mudanca } from '../core/relatorio';
 import { diasDeHistorico, limitesJuntos, planoDoCasal, planos } from '../core/assinatura';
-import type { Desejo } from '../core/tipos';
+import { DIA } from '../core/seguranca';
+import type { Desejo, Passo } from '../core/tipos';
 import { Bloco, Botao, Campo, DoisLados, Escolha, Linha, T, Tela } from '../ui/base';
 import { Apagar } from '../ui/apagar';
 import { MudouNaHistoria } from '../ui/analise';
 import { BarraQueAbre } from '../ui/barraQueAbre';
+import { Calendario, Seta } from '../ui/calendario';
 import { Cadeado } from '../ui/fechado';
-import { Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
+import { BARRA, Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
 import { useLoja } from '../ui/loja';
 import { UmTempo } from './juntos';
 import { ConviteRetrospectiva } from './retrospectiva';
 import { Descoberta } from '../ui/prazer';
 import { useRascunho } from '../ui/rascunho';
-import { dataCurta, diaMes, mesDe } from '../ui/tempo';
+import { dataCurta, diaDaSemana, diaMes, mesDe } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
 
@@ -136,16 +140,6 @@ function Caminhos({ medicao }: { medicao: ReturnType<typeof medirCasal> }) {
         </Bloco>
       ) : null}
     </>
-  );
-}
-
-export function Seta({ lado, desligada, onPress }: { lado: 'antes' | 'depois'; desligada: boolean; onPress: () => void }) {
-  return (
-    <Toque accessibilityRole="button" accessibilityLabel={lado === 'antes' ? 'Data anterior' : 'Próxima data'} disabled={desligada} onPress={onPress} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: cor.linha, backgroundColor: cor.branco, alignItems: 'center', justifyContent: 'center', opacity: desligada ? 0.35 : 1 }}>
-      <Svg width={18} height={18} viewBox="0 0 18 18">
-        <Path d={lado === 'antes' ? 'M11 4L6 9l5 5' : 'M7 4l5 5-5 5'} stroke={cor.tinta} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </Svg>
-    </Toque>
   );
 }
 
@@ -259,6 +253,65 @@ function LinhaDoTempo({ marcos, nota }: { marcos: Marco[]; nota?: string }) {
   );
 }
 
+const POSICOES: Passo[] = ['desalinhados', 'desalinhando', 'alinhando', 'alinhados'];
+/** O mês dos temas: em cada dia, uma pilha com a cor das quatro posições e a parte em Alinhados. Mostra só os dias do plano. */
+function CalendarioDosTemas({ temas }: { temas: TemaMedido[] }) {
+  const { e, agora } = useLoja();
+  const C = CALENDARIO_DOS_TEMAS;
+  const primeira = Math.min(...temas.flatMap((t) => t.medicoes.map((m) => m.em)));
+  if (!Number.isFinite(primeira)) return null;
+  const desde = inicioDoDia(Math.max(primeira, agora - diasDeHistorico(e, agora) * DIA));
+  return (
+    <>
+      <T tipo="sub" style={{ marginTop: 10 }}>{C.titulo}</T>
+      <T tipo="pequeno">{C.sobre}</T>
+      <Calendario
+        agora={agora}
+        desde={desde}
+        dia={(em) => {
+          const d = em < desde ? null : temasNoDia(temas, em);
+          return d && {
+            leitura: `${C.resumo(d.niveis.alinhados, d.total)}${d.novos.length ? `. ${d.novos.map((x) => x.nome).join(', ')}` : ''}`,
+            arte: (
+              <View style={{ alignSelf: 'stretch', marginHorizontal: 6, height: 20, borderRadius: 4, overflow: 'hidden' }}>
+                {POSICOES.toReversed().map((x) => (d.niveis[x] ? <View key={x} style={{ flex: d.niveis[x], backgroundColor: BARRA[x].tom }} /> : null))}
+              </View>
+            ),
+            texto: `${Math.round((d.niveis.alinhados / d.total) * 100)}%`,
+            marcado: d.novos.length > 0,
+          };
+        }}
+        aberto={(em) => {
+          const d = temasNoDia(temas, em)!;
+          return (
+            <Bloco fundo={cor.cinza}>
+              <T tipo="forte">{diaDaSemana(em)}: {C.resumo(d.niveis.alinhados, d.total)}</T>
+              {d.novos.length ? d.novos.map((x) => (
+                <View key={x.grupo} style={{ gap: 2 }}>
+                  <T>{x.nome}</T>
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 5 }}>
+                    <Barrinha passo={x.hoje} />
+                    <T tipo="pequeno">{!x.antes ? `${NOME_NIVEL[x.hoje]}, ${C.primeiro}` : x.antes === x.hoje ? `Continua em ${NOME_NIVEL[x.hoje]}` : `De ${NOME_NIVEL[x.antes]} para ${NOME_NIVEL[x.hoje]}`}</T>
+                  </View>
+                </View>
+              )) : <T>{C.nada}</T>}
+            </Bloco>
+          );
+        }}
+      />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4 }}>
+        {POSICOES.toReversed().map((x) => (
+          <View key={x} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: BARRA[x].tom }} />
+            <T tipo="pequeno">{NOME_NIVEL[x]}</T>
+          </View>
+        ))}
+      </View>
+      <T tipo="pequeno">{C.contorno}</T>
+    </>
+  );
+}
+
 /** No jeito de "O que mais aparece": os combinados dos dois, juntados por assunto. Não liga nenhum deles aos níveis de cima. */
 function OQueCombinam() {
   const nav = useNavigation();
@@ -334,6 +387,7 @@ export function Historia() {
           <T tipo="sub">O caminho de cada tema</T>
           {medicao ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
           <Caminhos medicao={medicao} />
+          {medicao ? <CalendarioDosTemas temas={medicao.temas} /> : null}
           <OQueCombinam />
           <ConviteRetrospectiva />
           {medicao ? <MudouNaHistoria m={medicao} /> : null}

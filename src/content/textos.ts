@@ -532,6 +532,15 @@ export const TRIO_AVISO = {
   comecou: (quando: string) => `Começou ${quando}`,
 };
 
+export const CALENDARIO_DOS_TEMAS = {
+  titulo: 'Calendário dos temas',
+  sobre: 'Cada dia mostra como os temas estavam. O percentual é a parte deles em Alinhados.',
+  contorno: 'Contorno escuro: um tema ganhou retrato nesse dia. Toque para ver qual.',
+  resumo: (alinhados: number, total: number) => `${alinhados} de ${total} ${total === 1 ? 'tema' : 'temas'} em Alinhados`,
+  primeiro: 'primeiro retrato',
+  nada: 'Nenhum tema ganhou retrato nesse dia.',
+};
+
 export const SOL_E_NUVEM = {
   titulo: 'Sol, nuvem e escritos',
   /** O resumo no Início e na primeira página do PDF. */
@@ -558,7 +567,10 @@ export const SOL_E_NUVEM = {
   escrever: 'Quer escrever, só para você, o que gostaria que fosse diferente entre vocês?',
   perguntaDe: (quando: string) => `Sua pergunta de ${quando}. Só você vê a resposta.`,
   legenda: 'Ponto: Perguntas desativadas. Círculo vazio: sem resposta ou pulou (não conta como nuvem).',
-  porSemana: 'Semana a semana',
+  calendario: 'Seu calendário',
+  /** O percentual de cada dia é o do desenho que aparece nele. */
+  comoLer: 'Cada dia mostra o que você marcou mais e a parte dele no dia. Toque para ver as marcas.',
+  semHora: 'As horas deste dia já foram apagadas. Ficou só o resultado.',
   nenhumEscrito: 'O que você escrever aqui, ou guardar nas conversas, aparece embaixo.',
   ajustar: 'Mudar a pergunta e os horários',
 } as const;

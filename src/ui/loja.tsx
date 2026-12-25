@@ -157,7 +157,9 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
     };
   }, [valor, tentativa]);
 
-  useEffect(() => ouvirRespostas((em, v) => {
+  // Só ouve depois de ler o que estava guardado: uma resposta que chegasse antes não teria onde entrar.
+  const leu = !!e;
+  useEffect(() => (!leu ? undefined : ouvirRespostas((em, v) => {
     if (!atual.current) return;
     const novo = valor.agir((x, agora) => {
       A.responderAviso(x, x.ativa, em, v, agora);
@@ -167,7 +169,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
     agendar(novo, novo.ativa).catch(() => {});
   }, (vez) => {
     if (atual.current) valor.agir((x, agora) => marcarNaSemana(x, x.ativa, vez, 1, agora));
-  }), [valor]);
+  })), [valor, leu]);
 
   useEffect(
     () =>

@@ -5,7 +5,6 @@ import { DIA } from './seguranca';
 import { atualizacaoPara, medidasDe, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from './casal';
 import { podeResponder } from './gratis';
 import { combinados } from './descobertas';
-import { inicioDaSemana } from './momentos';
 import { GRUPOS, grupo, TEMAS } from '../content/grupos';
 import type { Estado, Nivel, Passo, Pessoa, Quem, Rodada } from './tipos';
 
@@ -151,19 +150,6 @@ export function antesEHoje(p: Pessoa): Mudanca[] {
       return [{ grupo: g.id, pergunta: q.tela, antes: q.cenas[a], hoje: q.cenas[h], em: antes.fim!, perto: h > a }];
     });
   });
-}
-
-/** Sol e nuvem por semana, da mais nova para a mais antiga. Só a própria pessoa vê. */
-export function semanasDeMomentos(p: Pessoa): { de: number; sol: number; nuvem: number }[] {
-  const semanas = new Map<number, { de: number; sol: number; nuvem: number }>();
-  for (const m of p.momentos) {
-    if (m.valor !== 'sol' && m.valor !== 'nuvem') continue;
-    const de = inicioDaSemana(m.em);
-    const s = semanas.get(de) ?? { de, sol: 0, nuvem: 0 };
-    s[m.valor]++;
-    semanas.set(de, s);
-  }
-  return [...semanas.values()].sort((a, b) => b.de - a.de);
 }
 
 /**

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { grupo } from '../content/grupos';
 import * as A from './acoes';
 import { assinar, diasDeHistorico, naJanela } from './assinatura';
-import { antesEHoje, compararCom, datasParaComparar, fotoDoCasal, montarRelatorio, semanasDeMomentos } from './relatorio';
+import { antesEHoje, compararCom, datasParaComparar, fotoDoCasal, montarRelatorio } from './relatorio';
 import { DIA } from './seguranca';
 
 const T0 = Date.UTC(2026, 0, 20, 12);
@@ -75,11 +75,5 @@ describe('o que mudou nas respostas da própria pessoa', () => {
     expect(l.map((x) => x.pergunta)).not.toContain(s.tela);
     for (const q of grupo(g).perguntas) r[0].respostas[q.id].versao = 99;
     expect(antesEHoje(e.pessoas.B)).toEqual([]);
-  });
-  it('soma sol e nuvem por semana', () => {
-    const p = casal().pessoas.A;
-    const s = semanasDeMomentos(p);
-    expect(s.reduce((n, x) => n + x.sol + x.nuvem, 0)).toBe(10);
-    expect(s[0].de).toBeGreaterThan(s.at(-1)!.de);
   });
 });

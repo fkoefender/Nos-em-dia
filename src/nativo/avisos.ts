@@ -20,7 +20,9 @@ async function preparar() {
     { identifier: 'nuvem', buttonTitle: '☁ Nuvem', options: opcoes },
   ];
   const semAbrir = { opensAppToForeground: false };
-  await Notifications.setNotificationCategoryAsync('momento', [...sentir, { identifier: 'adiar', buttonTitle: `🕧 ${config.avisos.adiarMinutos} min`, options: semAbrir }]);
+  // No Android, com o app fechado, um botão que não abre o app não chega até ele, e a pergunta não voltaria.
+  const adiar = { opensAppToForeground: Platform.OS === 'android' };
+  await Notifications.setNotificationCategoryAsync('momento', [...sentir, { identifier: 'adiar', buttonTitle: `🕧 ${config.avisos.adiarMinutos} min`, options: adiar }]);
   await Notifications.setNotificationCategoryAsync('momento_volta', [...sentir, { identifier: 'pulou', buttonTitle: 'Pular', options: semAbrir }]);
   await Notifications.setNotificationCategoryAsync('marcar', [{ identifier: 'marcar', buttonTitle: AVISOS_JUNTOS.sim, options: opcoes }, { identifier: 'nada', buttonTitle: AVISOS_JUNTOS.nao, options: semAbrir }]);
   if (Platform.OS === 'android') {
@@ -61,12 +63,21 @@ export async function agendar(e: Estado, q: Quem) {
 }
 
 export function ouvirRespostas(aoResponder: (enviadoEm: number, valor: RespostaAviso) => void, aoMarcar: (vez: number) => void) {
-  const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+  const ver = (r: Notifications.NotificationResponse) => {
     const { enviadoEm, vez } = r.notification.request.content.data ?? {};
     const v = r.actionIdentifier;
-    if (typeof enviadoEm === 'number' && (v === 'sol' || v === 'nuvem' || v === 'pulou' || v === 'adiar')) aoResponder(enviadoEm, v);
-    if (typeof vez === 'number' && v === 'marcar') aoMarcar(vez);
-  });
+    const respondeu = typeof enviadoEm === 'number' && (v === 'sol' || v === 'nuvem' || v === 'pulou' || v === 'adiar');
+    const marcou = typeof vez === 'number' && v === 'marcar';
+    if (respondeu) aoResponder(enviadoEm, v);
+    if (marcou) aoMarcar(vez);
+    // No Android, o toque num botão não tira a notificação da tela: quem tira é o app.
+    if (respondeu || marcou || v === 'nada') Notifications.dismissNotificationAsync(r.notification.request.identifier).catch(() => {});
+    return respondeu || marcou;
+  };
+  // Com o app fechado, a resposta chega antes de haver quem ouça: ela fica guardada na biblioteca.
+  const inicial = Notifications.getLastNotificationResponse();
+  if (inicial && ver(inicial)) Notifications.clearLastNotificationResponse();
+  const sub = Notifications.addNotificationResponseReceivedListener(ver);
   return () => sub.remove();
 }
 

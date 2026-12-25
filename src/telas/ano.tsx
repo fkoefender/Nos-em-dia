@@ -7,11 +7,11 @@ import { mudarPermissao } from '../core/acoes';
 import { quadroDoAno, type Quadradinho } from '../core/ano';
 import { useSemFoto } from '../nativo/semfoto';
 import { Bloco, Botao, Escolha, Nuvem, Sol, T } from '../ui/base';
+import { Seta } from '../ui/calendario';
 import { useLoja } from '../ui/loja';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
-import { Seta } from './historia';
 
 const COLUNAS = 19;
 const VAZIO = '#F1E7EB';
