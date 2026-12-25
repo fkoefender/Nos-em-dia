@@ -88,7 +88,7 @@ export function Voce() {
       {copia ? <T tipo="pequeno">{COPIA_TELAS_DO_CASAL}</T> : null}
       <Confirmar
         botao="Apagar tudo"
-        aviso="Suas respostas, frases e conversas somem deste app, inclusive do relatório do casal, e o vínculo é desfeito. A prova dos seus aceites fica guardada por 5 anos, sem respostas. Não dá para voltar atrás."
+        aviso="Suas respostas, frases e conversas somem deste app, inclusive do retrato do casal, e o vínculo é desfeito. A prova dos seus aceites fica guardada por 5 anos, sem respostas. Não dá para voltar atrás."
         sim="Apagar tudo agora"
         fazer={() => {
           agir((x) => A.apagarTudo(x, eu));

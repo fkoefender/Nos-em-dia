@@ -334,7 +334,7 @@ export const DENUNCIA = {
   semRede: 'Não deu para enviar agora. Confira a internet e tente de novo.',
 };
 export const CREDITOS = {
-  oQue: '1 crédito vale 1 conversa com a IA ou 1 relatório, sem esperar.',
+  oQue: '1 crédito vale 1 conversa com a IA ou 1 retrato do casal, sem esperar.',
   regra: (semana: number) => `Você usa até ${semana} por semana. O que sobrar não vence.`,
   privado: 'Seu par não vê a compra nem o uso aqui no app. A fatura e o recibo da loja podem mostrar.',
   devolver: (dias: number) => `Em até ${dias} dias da compra, devolvemos o que não foi usado.`,
@@ -386,6 +386,14 @@ export const LADOS = {
     nossa: ['Nossa', ' mostra como cada tema andou e o que vocês dividiram. Os dois podem ver.'],
     minha: ['Só minha', ' mostra o que mudou nas suas respostas e o que você guardou. Seu par não vê.'],
   },
+};
+
+/** Logo acima dos 15 temas, no Início. Chama pela curiosidade: nunca diz que falta algo nem fala da surpresa. */
+export const CHAMARIZ = {
+  titulo: (tema: string) => `O que mudou em ${tema}?`,
+  // Sem os dias: o quadro do tema conta desde a resposta dos dois, e os números não bateriam.
+  texto: (casal: boolean) => (casal ? 'São 10 perguntas para cada um.' : 'São 10 perguntas.'),
+  emDia: (tema: string, dia: string) => `Seus temas estão em dia. O próximo a atualizar é ${tema}, a partir de ${dia}.`,
 };
 
 /** Os números do relatório. Dizem o que aparece junto, nunca a causa. */

@@ -19,14 +19,14 @@ const vezes = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : 
 const itens = (p: Plano) => [
   `${vezes(p.separadas, 'conversa separada', 'conversas separadas')} por mês para cada um`,
   `${vezes(p.aTres, 'conversa a três', 'conversas a três')} por mês`,
-  p.relatoriosExtras ? `Relatório toda semana, e mais ${p.relatoriosExtras} por mês quando quiserem` : 'Relatório toda semana',
+  p.relatoriosExtras ? `Retrato do casal toda semana, e mais ${p.relatoriosExtras} por mês quando quiserem` : 'Retrato do casal toda semana',
   `O gráfico mostra os últimos ${p.historicoDias} dias`,
   ...(p.id === config.retrospectiva.plano ? ['Retrospectiva para compartilhar, depois de 3 meses'] : []),
 ];
 const LINHAS: [string, (p: Plano) => string][] = [
   ['Conversas separadas, para cada um', (p) => `${p.separadas} por mês`],
   ['Conversas a três', (p) => `${p.aTres} por mês`],
-  ['Relatórios além do semanal', (p) => (p.relatoriosExtras ? `${p.relatoriosExtras} por mês` : 'Não')],
+  ['Retratos além do semanal', (p) => (p.relatoriosExtras ? `${p.relatoriosExtras} por mês` : 'Não')],
   ['O que o gráfico mostra', (p) => `Últimos ${p.historicoDias} dias`],
   ['Retrospectiva, depois de 3 meses', (p) => (p.id === config.retrospectiva.plano ? 'Sim' : 'Não')],
   ['Todos os temas, lembretes e widget', () => 'Sim'],
@@ -66,7 +66,7 @@ export function Planos() {
       ) : (
         <>
           <T tipo="grande">{config.assinatura.diasGratis} dias grátis, sem cartão</T>
-          <T>Depois, vocês decidem se querem assinar. Os dias contam do primeiro relatório do casal.{diasGratis(e) > config.assinatura.diasGratis ? ` Vocês têm ${diasGratis(e)}.` : ''}</T>
+          <T>Depois, vocês decidem se querem assinar. Os dias contam do primeiro retrato do casal.{diasGratis(e) > config.assinatura.diasGratis ? ` Vocês têm ${diasGratis(e)}.` : ''}</T>
         </>
       )}
 

@@ -38,7 +38,7 @@ import { PodeFaltar } from './perguntas';
 const maiuscula = (t: string) => t[0].toUpperCase() + t.slice(1);
 const Secao = ({ t }: { t: string }) => <T tipo="sub" style={{ marginTop: 10 }}>{t}</T>;
 
-/** Relatório é a foto de agora; o caminho inteiro fica em História. */
+/** O Retrato: a foto de agora. O caminho inteiro fica em História. No código, continua "relatorio". */
 export function Relatorio() {
   const { e, agora } = useLoja();
   const temNosso = !!medirCasal(e, agora);
@@ -47,7 +47,7 @@ export function Relatorio() {
     <Tela>
       {/* A frase fica ao lado do título e desce só quando a tela é estreita demais. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 4 }}>
-        <T tipo="grande">Relatório</T>
+        <T tipo="grande">Retrato</T>
         <T tipo="pequeno" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 165, fontSize: 13, lineHeight: 17 }}><T tipo="forte" style={{ fontSize: 13, lineHeight: 17 }}>{LADOS.relatorio[lado][0]}</T>{LADOS.relatorio[lado][1]}</T>
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -104,15 +104,16 @@ function SoMeu() {
   const { andou, mudou } = destaquesMeus(p, m);
   const cartoes: CartaoNaTela[] = [
     ...(m.extremos ? [{ id: 'extremos', nome: 'O que você sente', fundo: cor.tinta, corpo: <MaisEMenosPerto {...m.extremos} /> }] : []),
-    { id: 'olhar', nome: 'Olhar primeiro', fundo: cor.sol, titulo: m.foco.nome, texto: SENTIR_FAZER[m.foco.hoje] },
-    { id: 'pergunta', nome: 'Uma pergunta para você', fundo: cor.ceuClaro, titulo: m.foco.pergunta, botao: <Botao texto="Conversar em separado" onPress={() => nav.navigate('Separada', { g: m.foco.grupo })} /> },
-    ...(andou ? [{ id: 'andou', nome: 'O que se aproximou', fundo: cor.ceu, titulo: `Em ${andou.nome}, o que você sente e o que você faz ficaram parecidos`, texto: SENTIR_FAZER_ANTES[andou.antes as 'sente_mais' | 'pratica_mais'] }] : []),
     ...(mudou ? [{ id: 'mudou', nome: 'Uma resposta que mudou', fundo: cor.solClaro, titulo: mudou.pergunta, corpo: (
       <View style={{ gap: 6 }}>
         <T><T tipo="forte">Em {dataCurta(mudou.em)}: </T>{mudou.antes}</T>
         <T><T tipo="forte">Hoje: </T>{mudou.hoje}</T>
       </View>
     ) }] : []),
+    ...(andou ? [{ id: 'andou', nome: 'O que se aproximou', fundo: cor.ceu, titulo: `Em ${andou.nome}, o que você sente e o que você faz ficaram parecidos`, texto: SENTIR_FAZER_ANTES[andou.antes as 'sente_mais' | 'pratica_mais'] }] : []),
+    { id: 'olhar', nome: 'Olhar primeiro', fundo: cor.sol, titulo: m.foco.nome, texto: SENTIR_FAZER[m.foco.hoje] },
+    // Sempre a última: depois de ver tudo, a pergunta leva à conversa.
+    { id: 'pergunta', nome: `Uma pergunta para você, sobre ${m.foco.nome}`, fundo: cor.ceuClaro, titulo: m.foco.pergunta, botao: <Botao texto="Conversar em separado" onPress={() => nav.navigate('Separada', { g: m.foco.grupo })} /> },
   ];
   return (
     <>
@@ -204,8 +205,8 @@ export function MudouNaSemana({ m, abrir }: { m: OQueMudou; abrir?: (g: number) 
   if (semNovidade(m)) return null;
   return (
     <Bloco fundo={cor.solClaro}>
-      <T tipo="titulo">{m.desde ? `O que mudou desde ${dataCurta(m.desde)}` : 'O que há neste primeiro relatório'}</T>
-      {m.desde ? <T tipo="pequeno">Em comparação com o relatório desse dia.</T> : null}
+      <T tipo="titulo">{m.desde ? `O que mudou desde ${dataCurta(m.desde)}` : 'O que há neste primeiro retrato'}</T>
+      {m.desde ? <T tipo="pequeno">Em comparação com o retrato desse dia.</T> : null}
       {m.temas.map((x) => <T key={x.grupo}><T tipo="forte">{x.nome}: </T>{FRASE_MUDOU[x.direcao](x)}</T>)}
       {m.combinados.map((t) => <T key={t}><T tipo="forte">Combinado novo: </T>{t}</T>)}
       {m.frases.map((f) => <T key={f.texto}><T tipo="forte">{f.de} trouxe: </T>“{f.texto}”</T>)}
@@ -293,8 +294,8 @@ function DoCasal() {
     return (
       <>
         <Circulos visao={{ situacao: 'comecar' }} largura={220} />
-        <T tipo="titulo">{fora ? NAO_DISPONIVEL : 'O relatório do casal chega com o primeiro nível'}</T>
-        <T>{fora ? NAO_DISPONIVEL_EXPLICA : 'Ele mede cada um dos 15 temas, de Desalinhados a Alinhados, e mostra quais estão alinhando e quais estão desalinhando. O primeiro é grátis.'}</T>
+        <T tipo="titulo">{fora ? NAO_DISPONIVEL : 'O retrato do casal chega com o primeiro nível'}</T>
+        <T>{fora ? NAO_DISPONIVEL_EXPLICA : 'Ele mostra onde vocês estão em cada um dos 15 temas, de Desalinhados a Alinhados, e quais estão alinhando ou desalinhando. O primeiro é grátis.'}</T>
         <PodeFaltar />
         {fora ? null : A.faltaNaConexao(e, eu) ? (
           <Botao texto="Ver o que falta" onPress={() => nav.navigate('Convite')} />
@@ -313,7 +314,7 @@ function DoCasal() {
     return (
       <>
         <Retrato m={m} a={a} />
-        <T tipo="titulo">O que mudou desde o primeiro relatório</T>
+        <T tipo="titulo">O que mudou desde o primeiro retrato</T>
         {r.niveis.map((n) => (
           <View key={n.grupo}>
             <T tipo="forte">{n.nome}</T>
@@ -321,17 +322,17 @@ function DoCasal() {
           </View>
         ))}
         {e.casal.ofertaAdiada ? (
-          <Botao jeito="contorno" texto="Gerar outro relatório" onPress={() => nav.navigate('Planos')} />
+          <Botao jeito="contorno" texto="Tirar outro retrato" onPress={() => nav.navigate('Planos')} />
         ) : (
           <Bloco fundo={cor.solClaro}>
-            <T tipo="sub">Querem continuar com os relatórios e as conversas?</T>
+            <T tipo="sub">Querem continuar com os retratos e as conversas?</T>
             <T>Os primeiros {diasGratis(e)} dias foram grátis. Nada é cobrado sem você escolher assinar.</T>
             <Botao texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
             <Botao jeito="contorno" texto="Agora não" onPress={() => { fazer('adiarOferta'); agir((x, em) => decidiuPlano(x, eu, 'recusou', em)); }} />
           </Bloco>
         )}
         {/* Sem assinatura, este é o único caminho até o relatório que o casal já recebeu. */}
-        {e.casal.relatorios.length ? <Linha titulo="Ver o último relatório" detalhe={dataCurta(e.casal.relatorios.at(-1)!)} onPress={() => nav.navigate('Guardado', { em: e.casal.relatorios.at(-1)! })} /> : null}
+        {e.casal.relatorios.length ? <Linha titulo="Ver o último retrato" detalhe={dataCurta(e.casal.relatorios.at(-1)!)} onPress={() => nav.navigate('Guardado', { em: e.casal.relatorios.at(-1)! })} /> : null}
         <T tipo="pequeno">O que já foi salvo continua visível, com ou sem assinatura.</T>
       </>
     );
@@ -339,7 +340,7 @@ function DoCasal() {
   const mudou = mudouPorUltimo(e, agora);
   const foco = m.temas.find((t) => t.grupo === m.foco?.grupo);
   const cartoes = cartoesDoRelatorio(e, eu, m, r, agora).map((c): CartaoNaTela => {
-    const base = { id: c.tipo, ...CARA[c.tipo] };
+    const base = { id: c.tipo, ...CARA[c.tipo], ...(c.tipo === 'pergunta' && foco ? { nome: `Uma pergunta sobre ${foco.nome}` } : {}) };
     if (c.tipo === 'juntos') return { ...base, corpo: <Juntos c={m.cruzamento!} de={m.temas.find((t) => t.grupo === m.cruzamento?.de)} para={m.temas.find((t) => t.grupo === m.cruzamento?.para)} /> };
     return {
       ...base,
@@ -415,7 +416,7 @@ function DoCasal() {
       ))}
       <GuardarRelatorio />
       <T tipo="pequeno">
-        {planoGratis(e, eu, agora) ? 'O próximo relatório da semana chega 7 dias depois do primeiro.' : `O relatório da semana sai sozinho aos domingos, às ${config.plano.domingoHora}h, quando um de vocês abre o app. O quadro “O que mudou” compara com o anterior.`}
+        {planoGratis(e, eu, agora) ? 'O próximo retrato da semana chega 7 dias depois do primeiro.' : `O retrato da semana sai sozinho aos domingos, às ${config.plano.domingoHora}h, quando um de vocês abre o app. O quadro “O que mudou” compara com o anterior.`}
       </T>
     </>
   );
@@ -455,9 +456,9 @@ export function Guardado() {
   const { em } = useRoute<RouteProp<Rotas, 'Guardado'>>().params;
   const { e } = useLoja();
   const f = fotoDoCasal(e, em);
-  if (!f) return <Tela voltar titulo="Último relatório"><T tipo="titulo">{NAO_DISPONIVEL}</T><T>{NAO_DISPONIVEL_EXPLICA}</T></Tela>;
+  if (!f) return <Tela voltar titulo="Último retrato"><T tipo="titulo">{NAO_DISPONIVEL}</T><T>{NAO_DISPONIVEL_EXPLICA}</T></Tela>;
   return (
-    <Tela voltar titulo="Último relatório">
+    <Tela voltar titulo="Último retrato">
       <T tipo="grande">{dataCurta(f.em)}</T>
       <T>Como vocês estavam nesse dia. O que alguém apagou depois não aparece.</T>
       <MudouNaSemana m={oQueMudou(e, em)!} />
@@ -486,13 +487,13 @@ function GuardarRelatorio() {
   const vez = podeRelatorio(e, agora);
   const hoje = e.casal.relatorios.find((r) => agora - r < DIA / 2);
   const guardar = (credito: boolean) => { fazer('relatorio', { credito }); nav.navigate('Proximo'); };
-  if (hoje) return <Bloco fundo={cor.ceuClaro}><T tipo="sub">O relatório de hoje já foi gerado</T><T>Os números acima continuam se atualizando.</T></Bloco>;
-  if (vez.pode) return <Botao texto="Gerar relatório de hoje" onPress={() => guardar(false)} />;
+  if (hoje) return <Bloco fundo={cor.ceuClaro}><T tipo="sub">O retrato de hoje já foi tirado</T><T>Os números acima continuam se atualizando.</T></Bloco>;
+  if (vez.pode) return <Botao texto="Tirar o retrato de hoje" onPress={() => guardar(false)} />;
   if (vez.motivo === 'plano') return <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />;
   const temCredito = !semFesta(e, eu, agora) && saldo(p) > 0 && !limiteDeUso(p, agora);
   return (
     <Bloco fundo={cor.ceuClaro}>
-      <T tipo="sub">O próximo relatório para guardar abre em {dataCurta(vez.quando)}</T>
+      <T tipo="sub">Dá para tirar outro retrato em {dataCurta(vez.quando)}</T>
       <T>Ele já faz parte do plano. Os números acima continuam se atualizando.</T>
       {temCredito ? <Botao jeito="contorno" texto="Usar 1 crédito agora" onPress={() => guardar(true)} /> : null}
     </Bloco>

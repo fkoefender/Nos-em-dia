@@ -100,5 +100,5 @@ export function escolherPasso(e: Estado, q: Quem, passo: Passo, quando: number |
 export const NOME_PASSO: Record<Passo, string> = {
   tema: 'Responder o próximo tema',
   separada: 'Conversar em separado',
-  relatorio: 'Ver o relatório do casal',
+  relatorio: 'Ver o retrato do casal',
 };

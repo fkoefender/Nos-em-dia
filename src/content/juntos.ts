@@ -128,8 +128,11 @@ export const TEMAS_DO_CARTAO = [
 
 export const JUNTOS = {
   titulo: 'Um tempo para vocês',
+  sobre: 'Três pausas curtas, fora das perguntas dos temas. Nada aqui muda o nível de vocês.',
   pergunta: {
     nome: 'Pergunta para abrir juntos',
+    serve: 'Para puxar conversa: cada um responde no seu celular, e as duas respostas abrem ao mesmo tempo.',
+    agora: (texto: string) => `A de agora: “${texto}”`,
     aviso: 'Esta resposta os dois vão ver',
     comeca: 'Uma pergunta leve. Cada um responde no próprio celular, e as duas respostas abrem quando os dois terminarem. Ela não muda o nível de nenhum tema.',
     semana: 'São duas por semana, na segunda e na quinta. Pular uma não tem problema.',
@@ -144,6 +147,8 @@ export const JUNTOS = {
   },
   cartao: {
     nome: 'Cartão da semana',
+    serve: 'Para reparar no que é bom: cada um conta os momentos da semana, e no fim sai um desenho dos dois.',
+    agora: (texto: string) => `Nesta semana: ${texto[0].toLowerCase()}${texto.slice(1)}`,
     comeca: 'Durante a semana, toque uma vez para cada momento que você reparar. No fim, cada um fecha a sua parte, e o desenho dos dois aparece.',
     aviso: 'Seu par só vê o desenho depois que os dois fecharem. Não é para comparar: cada um repara em coisas diferentes.',
     cada: (a: string, n: number, b: string, m: number) => `${a} reparou em ${n}. ${b}, em ${m}.`,
@@ -160,7 +165,8 @@ export const JUNTOS = {
 /** Escrita só da pessoa, no aparelho dela. Não promete resultado e não usa IA. */
 export const OLHAR = {
   nome: 'Olhar de fora',
-  detalhe: '7 minutos para escrever, só para você',
+  serve: 'Para rever um desentendimento com calma: você escreve como um amigo dos dois contaria. Só você lê.',
+  sozinho: { titulo: 'Um tempo para você', sobre: 'Uma pausa curta, fora das perguntas dos temas.' },
   abertura: 'Pense em um desentendimento recente e escreva como se um amigo dos dois tivesse visto tudo.',
   privado: 'Só você lê. O texto fica neste aparelho, e nenhuma IA lê.',
   cuidado: 'Se você tem medo do seu par, este exercício não é para agora. Em Ajuda há com quem conversar.',
@@ -169,7 +175,8 @@ export const OLHAR = {
     'O que costuma atrapalhar você de olhar assim na hora em que acontece?',
     'O que ajudaria você a lembrar desse olhar na próxima vez?',
   ],
-  tempo: (min: number) => (min > 0 ? `Só você lê. ${min === 1 ? 'Falta 1 minuto' : `Faltam ${min} minutos`}` : 'Só você lê. Os 7 minutos passaram, e você pode terminar com calma'),
+  total: (n: number) => `São ${n} perguntas, sem tempo marcado.`,
+  onde: (n: number, de: number) => `Pergunta ${n} de ${de}. Só você lê.`,
 };
 
 /** Depois de cada resultado. A resposta fica no aparelho e não muda o nível. */
@@ -242,12 +249,12 @@ export const RETRO = {
   semanas: (n: number) => `${n} ${n === 1 ? 'semana' : 'semanas'} com algo de nós dois`,
 };
 
-/** O relatório em telas que passam sozinhas, no jeito da retrospectiva. Só o que o relatório já mostra. */
+/** O retrato em telas que passam sozinhas, no jeito da retrospectiva. Só o que a aba Retrato já mostra. */
 export const EM_TELAS = {
-  convite: { nosso: 'O relatório de vocês, em telas', meu: 'O seu relatório, em telas' },
-  completo: 'Ver o relatório completo',
+  convite: { nosso: 'O retrato de vocês, em telas', meu: 'O seu retrato, em telas' },
+  completo: 'Ver o retrato completo',
   nosso: {
-    abre: 'O relatório de vocês',
+    abre: 'O retrato de vocês',
     alinhados: 'Quanto de vocês está alinhado hoje?',
     antes: 'E antes, quantos temas estavam alinhados?',
     mesmos: (n: number) => `Contando só os ${n} temas que já tinham retrato nas duas datas.`,
@@ -257,7 +264,7 @@ export const EM_TELAS = {
     semPergunta: 'Qual tema vocês querem conversar primeiro?',
   },
   meu: {
-    abre: 'O seu relatório',
+    abre: 'O seu retrato',
     soVoce: 'Só você vê.',
     parecidos: 'Em quantos temas o que você sente e o que você faz estão parecidos?',
     mais: 'Onde você se sente mais perto?',

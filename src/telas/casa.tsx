@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { Linking, View } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Linking, Platform, View } from 'react-native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import { GRUPOS, grupo, porNome, temaEmPoucasPalavras } from '../content/grupos';
 import * as A from '../core/acoes';
 import { atualizacaoPara, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
@@ -9,17 +10,18 @@ import { conversaSobreAvisos, perguntaAberta } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
-import { haDias } from '../core/dias';
 import { NOME_PASSO, relatorioDeDomingo } from '../core/plano';
+import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { temaParaRefazer } from '../core/relatorio';
 import { DIA } from '../core/seguranca';
 import { combinados, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
-import { ABRIR_TEMA, ESPERA, PRAZO, SEMANA_CONVITE } from '../content/textos';
+import { ABRIR_TEMA, CHAMARIZ, ESPERA, PRAZO, SEMANA_CONVITE } from '../content/textos';
 import { Bloco, Botao, Campo, Circulos, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { MeuHorario, OpcoesDeLembrar, SEM_LEMBRAR, useGuardarLembrar } from '../ui/lembrar';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
-import { Celebracao, Descoberta, Encontro } from '../ui/prazer';
+import { Celebracao, Descoberta, Encontro, Entra } from '../ui/prazer';
+import { useRascunho } from '../ui/rascunho';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta, diaHora } from '../ui/tempo';
 import { cor, LARGURA, tomPrazo } from '../ui/tema';
@@ -35,7 +37,7 @@ import { Voce } from './voce';
 
 const ABAS = [
   ['inicio', 'Início'],
-  ['relatorio', 'Relatório'],
+  ['relatorio', 'Retrato'],
   ['historia', 'História'],
   ['voce', 'Você'],
 ] as const;
@@ -45,6 +47,14 @@ export function Casa() {
   const aba = useRoute<RouteProp<Rotas, 'Casa'>>().params?.aba ?? 'inicio';
   const margem = useSafeAreaInsets();
   const { e, agora, fazer } = useLoja();
+  /** Conta os toques na aba já aberta: cada um leva de volta ao começo dela. */
+  const [volta, setVolta] = useState(0);
+  // O voltar do Android leva de qualquer aba ao Início, e só dali sai do app.
+  useFocusEffect(useCallback(() => {
+    if (Platform.OS !== 'android' || aba === 'inicio') return;
+    const x = BackHandler.addEventListener('hardwareBackPress', () => { nav.setParams({ aba: 'inicio' } as never); return true; });
+    return () => x.remove();
+  }, [aba, nav]));
   const domingo = relatorioDeDomingo(e, agora);
   const tentou = useRef(0);
   // Uma tentativa por domingo: se o servidor discordar, a tela não insiste.
@@ -61,11 +71,11 @@ export function Casa() {
           <T tipo="forte" style={{ fontSize: 15 }}>Ajuda</T>
         </Toque>
       </View>
-      <View style={{ flex: 1 }} key={aba}>{aba === 'inicio' ? <Inicio /> : aba === 'relatorio' ? <Relatorio /> : aba === 'historia' ? <Historia /> : <Voce />}</View>
+      <View style={{ flex: 1 }} key={`${aba}${volta}`}>{aba === 'inicio' ? <Inicio /> : aba === 'relatorio' ? <Relatorio /> : aba === 'historia' ? <Historia /> : <Voce />}</View>
       <View style={{ borderTopWidth: 1, borderTopColor: cor.linha, paddingBottom: margem.bottom }}>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', width: '100%', maxWidth: LARGURA, alignSelf: 'center' }}>
           {ABAS.map(([id, nome]) => (
-            <Toque key={id} tipo="aba" accessibilityRole="tab" accessibilityState={{ selected: aba === id }} onPress={() => nav.setParams({ aba: id, lado: undefined } as never)} style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+            <Toque key={id} tipo="aba" accessibilityRole="tab" accessibilityState={{ selected: aba === id }} onPress={() => (aba === id ? setVolta(volta + 1) : nav.setParams({ aba: id } as never))} style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 5 }}>
               <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: aba === id ? cor.coral : 'transparent' }} />
               <T tipo={aba === id ? 'forte' : 'pequeno'} style={{ fontSize: 14, lineHeight: 18 }}>{nome}</T>
             </Toque>
@@ -281,14 +291,6 @@ function Inicio() {
         </Bloco>
       ) : null}
 
-      {refazer && (refazer.dias > config.temaAtualizado.vermelho || !proximo) ? (
-        <Bloco>
-          <T tipo="sub">{refazer.vale ? `Para atualizar: ${refazer.nome}` : 'Seus temas estão em dia'}</T>
-          <T>{refazer.vale ? `Você respondeu ${haDias(refazer.dias)}. ${ativo && !fora ? 'Quando os dois respondem de novo, a bolinha mostra para onde o tema andou.' : 'Responder de novo mostra o que mudou para você.'}` : `O próximo a atualizar é ${refazer.nome}, a partir de ${dataCurta(refazer.em)}.`}</T>
-          {refazer.vale ? <Botao jeito="contorno" texto="Responder de novo" leitura={`Responder de novo: ${refazer.nome}`} onPress={() => nav.navigate('Perguntas', { g: refazer.grupo })} /> : null}
-        </Bloco>
-      ) : null}
-
       <SobreAvisos />
       {A.muitasNuvens(p) ? (
         <Bloco fundo={cor.ceuClaro}>
@@ -305,6 +307,7 @@ function Inicio() {
 
       <UmTempo />
       <Anuncio />
+      {refazer && (refazer.dias > config.temaAtualizado.vermelho || !proximo) ? <Chamariz x={refazer} /> : null}
       <View style={{ gap: 8 }}>
         <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>Os 15 temas</T>
         {visoes.some((x) => !fechado(x) && atualizacaoPara(e, eu, x.g.id, x.v, agora)?.tom) ? <LegendaPrazo /> : null}
@@ -340,6 +343,29 @@ function Inicio() {
         ))}
       </View>
     </Tela>
+  );
+}
+
+/** Uma faixa baixa, em cima dos 15 temas, que chama para eles pelo que pode ter mudado. Com tudo em dia, vira uma linha só. */
+function Chamariz({ x }: { x: NonNullable<ReturnType<typeof temaParaRefazer>> }) {
+  const nav = useNavigation();
+  const { e, agora } = useLoja();
+  if (!x.vale) return <T tipo="pequeno" style={{ marginTop: 12 }}>{CHAMARIZ.emDia(x.nome, dataCurta(x.em))}</T>;
+  const branco = { color: cor.branco };
+  const v = visaoDoGrupo(e, x.grupo, agora);
+  return (
+    <Entra de="lado" ms={500}>
+      <Toque tipo="link" accessibilityRole="button" accessibilityHint="Abre as 10 perguntas do tema" onPress={() => nav.navigate('Perguntas', { g: x.grupo })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: cor.tinta, borderRadius: 20, paddingVertical: 12, paddingHorizontal: 16, marginTop: 12, opacity: pressed ? 0.8 : 1 })}>
+        {v.situacao === 'nivel' ? <Circulos visao={v} largura={52} /> : null}
+        <View style={{ flex: 1 }}>
+          <T tipo="forte" style={branco}>{CHAMARIZ.titulo(x.nome)}</T>
+          <T tipo="pequeno" style={branco}>{CHAMARIZ.texto(e.casal.ativo && !suspenso(e))}</T>
+        </View>
+        <Svg width={18} height={18} viewBox="0 0 18 18">
+          <Path d="M7 4l5 5-5 5" stroke={cor.branco} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      </Toque>
+    </Entra>
   );
 }
 
@@ -381,8 +407,9 @@ function Anuncio() {
 }
 
 function CartaoPedido({ id }: { id: string }) {
-  const { e, eu, fazer } = useLoja();
-  const [outra, setOutra] = useState<string | null>(null);
+  const { e, eu, p, agir, fazer } = useLoja();
+  const [outra, setOutra] = useState<string | null>(() => lerRascunho<string>(p, `proposta-${id}`) ?? null);
+  useRascunho<string>(outra?.trim() ? outra : null, (v) => agir((y, em) => guardarRascunho(y, eu, `proposta-${id}`, v, em)));
   const [lembrar, setLembrar] = useState(SEM_LEMBRAR);
   const guardarLembrar = useGuardarLembrar();
   const x = e.casal.pedidos.find((y) => y.id === id)!;

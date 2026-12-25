@@ -116,7 +116,7 @@ export function AnaliseMinha({ a }: { a: ReturnType<typeof analisarPessoa> }) {
           <T tipo="forte">{ANALISE.respostas.titulo}</T>
           <T>{ANALISE.respostas.sobre(a.respostas.total)}</T>
           <Partes nomes={ANALISE.respostas.nomes} partes={a.respostas.partes} tons={RUMO} />
-          <Botao jeito="contorno" texto={ANALISE.respostas.ver} onPress={() => nav.navigate('Casa', { aba: 'historia', lado: 'minha' })} />
+          <Botao jeito="contorno" texto={ANALISE.respostas.ver} onPress={() => nav.navigate('MinhasMudancas')} />
         </Bloco>
       ) : null}
       {a.areas.length ? (

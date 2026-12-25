@@ -663,7 +663,7 @@ export function Separada() {
           rotulo="Frase para enviar"
           dica="Uma frase sua"
           maximo={200}
-          onde="A frase aparece no relatório, na história de vocês e na conversa a três."
+          onde="A frase aparece no Retrato, na História e na conversa a três."
           nomePar={nomePar}
           texto={texto}
           mudar={setTexto}

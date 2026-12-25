@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { LADOS } from '../content/textos';
 import { config } from '../core/config';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { TEMAS } from '../content/grupos';
 import * as A from '../core/acoes';
@@ -10,6 +10,7 @@ import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, suspenso } from '..
 import { lembrancas } from '../core/descobertas';
 import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
 import { medirCasal } from '../core/medicao';
+import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { antesEHoje, compararCom, datasParaComparar, semanasDeMomentos, type Mudanca } from '../core/relatorio';
 import { diasDeHistorico, planoDoCasal } from '../core/assinatura';
 import type { Desejo } from '../core/tipos';
@@ -18,9 +19,9 @@ import { Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
 import { useLoja } from '../ui/loja';
 import { ConviteRetrospectiva } from './retrospectiva';
 import { Descoberta } from '../ui/prazer';
+import { useRascunho } from '../ui/rascunho';
 import { dataCurta, diaMes, mesDe } from '../ui/tempo';
 import { cor } from '../ui/tema';
-import type { Rotas } from '../ui/rotas';
 import { Toque } from '../ui/toque';
 
 export function Apagar({ tipo, id, nome }: { tipo: Parameters<typeof A.apagarItem>[2]; id: string; nome: string }) {
@@ -68,6 +69,29 @@ export function AntesHoje({ m }: { m: Mudanca }) {
       <T><T tipo="forte">Em {dataCurta(m.em)}: </T>{m.antes}</T>
       <T><T tipo="forte">Hoje: </T>{m.hoje}</T>
     </Bloco>
+  );
+}
+
+/** Tudo o que a pessoa respondeu diferente, um tema por vez. Tela própria, para a seta voltar ao ponto de onde ela veio. */
+export function MinhasMudancas() {
+  const { p } = useLoja();
+  const l = antesEHoje(p);
+  const temas = TEMAS.filter((g) => l.some((m) => m.grupo === g.id));
+  const [aberto, setAberto] = useState<number | undefined>(temas.length === 1 ? temas[0].id : undefined);
+  return (
+    <Tela voltar ajuda titulo="Antes e hoje">
+      <T>{l.length ? 'As perguntas em que a sua resposta mudou. Só você vê.' : 'Quando você responder um tema de novo, a diferença aparece aqui.'}</T>
+      {temas.length > 1 ? <T tipo="pequeno">Toque em um tema para ver o que mudou nele.</T> : null}
+      {temas.map((g) => {
+        const minhas = l.filter((m) => m.grupo === g.id);
+        return (
+          <View key={g.id} style={{ gap: 10 }}>
+            <Linha titulo={g.nome} detalhe={minhas.length === 1 ? '1 resposta mudou' : `${minhas.length} respostas mudaram`} aberta={aberto === g.id} onPress={() => setAberto(aberto === g.id ? undefined : g.id)} />
+            {aberto === g.id ? minhas.map((m) => <AntesHoje key={m.pergunta} m={m} />) : null}
+          </View>
+        );
+      })}
+    </Tela>
   );
 }
 
@@ -190,11 +214,11 @@ function LinhaDoTempo({ marcos, nota }: { marcos: Marco[]; nota?: string }) {
 export function Historia() {
   const { e, eu, par, p, agir, agora } = useLoja();
   const nav = useNavigation();
-  const [lado, setLado] = useState<'minha' | 'nossa'>(useRoute<RouteProp<Rotas, 'Casa'>>().params?.lado ?? (e.casal.ativo && !suspenso(e) ? 'nossa' : 'minha'));
-  const [texto, setTexto] = useState('');
+  const [lado, setLado] = useState<'minha' | 'nossa'>(e.casal.ativo && !suspenso(e) ? 'nossa' : 'minha');
+  const [texto, setTexto] = useState(() => lerRascunho<string>(p, 'sonho') ?? '');
+  useRascunho<string>(texto.trim() ? texto : null, (v) => agir((x, em) => guardarRascunho(x, eu, 'sonho', v, em)));
   const fora = !e.casal.ativo || suspenso(e);
   const linha = lado === 'minha' ? minhaLinha(e, eu) : nossaLinha(e, eu, agora);
-  const [todas, setTodas] = useState(false);
   const medicao = medirCasal(e, agora);
   const mudancas = antesEHoje(p);
   const semanas = semanasDeMomentos(p);
@@ -216,8 +240,8 @@ export function Historia() {
           <Lembranca />
           <T tipo="sub" style={{ marginTop: 10 }}>Suas respostas, antes e hoje</T>
           {mudancas.length ? null : <T>Quando você responder um tema de novo, a diferença aparece aqui.</T>}
-          {mudancas.slice(0, todas ? undefined : 3).map((m) => <AntesHoje key={m.pergunta} m={m} />)}
-          {mudancas.length > 3 && !todas ? <Botao jeito="texto" texto={`Ver as ${mudancas.length}`} onPress={() => setTodas(true)} /> : null}
+          {mudancas.slice(0, 3).map((m) => <AntesHoje key={m.pergunta} m={m} />)}
+          {mudancas.length > 3 ? <Botao jeito="texto" texto={`Ver as ${mudancas.length}`} onPress={() => nav.navigate('MinhasMudancas')} /> : null}
           <T tipo="sub" style={{ marginTop: 10 }}>Sonhos e desejos</T>
           {p.desejos.map((d) => (
             <Bloco key={d.id}>

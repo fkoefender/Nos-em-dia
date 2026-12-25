@@ -25,10 +25,40 @@ function useResumo(tipo: TipoJunto) {
   if (completo(x)) return tipo === 'pergunta' ? JUNTOS.pergunta.proxima(proximaPergunta(agora)) : 'O desta semana já está aberto.';
   if (x.partes[eu]) return tipo === 'pergunta' ? 'Sua resposta está guardada' : 'Sua parte está fechada';
   if (x.partes[par]) return `${nome} já ${tipo === 'pergunta' ? 'respondeu' : 'terminou'}`;
-  return textoDo(x);
+  return JUNTOS[tipo].agora(textoDo(x));
 }
 
-/** As três coisas leves da tela inicial. Sem casal, fica só a que é da própria pessoa. */
+/** Um desenho por item, para reconhecer sem ler. */
+function Icone({ qual }: { qual: 'pergunta' | 'cartao' | 'olhar' }) {
+  return (
+    <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: qual === 'cartao' ? cor.solClaro : cor.ceuClaro, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={36} height={36} viewBox="0 0 36 36">
+        {qual === 'pergunta' ? (
+          <>
+            <Path d="M6 5h15a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-8l-5 4v-4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z" fill={cor.sol} />
+            <Path d="M16 13h14a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-2v4l-5-4h-7a4 4 0 0 1-4-4v-6a4 4 0 0 1 4-4z" fill={cor.ceu} />
+          </>
+        ) : qual === 'cartao' ? (
+          <>
+            {Array.from({ length: 10 }, (_, i) => {
+              const a = (i / 10) * 2 * Math.PI - Math.PI / 2;
+              const ate = i % 2 ? 14 : 17;
+              return <Path key={i} d={`M${18 + Math.cos(a) * 10.5} ${18 + Math.sin(a) * 10.5}L${18 + Math.cos(a) * ate} ${18 + Math.sin(a) * ate}`} stroke={cor.coral} strokeWidth={2.6} strokeLinecap="round" />;
+            })}
+            <Circle cx={18} cy={18} r={7} fill={cor.coral} />
+          </>
+        ) : (
+          <>
+            <Path d="M3 18s5.5-9 15-9 15 9 15 9-5.5 9-15 9-15-9-15-9z" fill={cor.branco} stroke={cor.tinta} strokeWidth={2.4} strokeLinejoin="round" />
+            <Circle cx={18} cy={18} r={5} fill={cor.tinta} />
+          </>
+        )}
+      </Svg>
+    </View>
+  );
+}
+
+/** As três pausas da tela inicial, cada uma com o que ela serve para fazer. Sem casal, fica só a que é da própria pessoa. */
 export function UmTempo() {
   const nav = useNavigation();
   const { e } = useLoja();
@@ -36,10 +66,11 @@ export function UmTempo() {
   const junto = e.casal.ativo && !suspenso(e);
   return (
     <View>
-      <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>{junto ? JUNTOS.titulo : 'Um tempo para você'}</T>
-      {junto ? <Linha titulo={JUNTOS.pergunta.nome} detalhe={pergunta} onPress={() => nav.navigate('Juntos')} /> : null}
-      {junto ? <Linha titulo={JUNTOS.cartao.nome} detalhe={cartao} onPress={() => nav.navigate('Cartao')} /> : null}
-      <Linha titulo={OLHAR.nome} detalhe={OLHAR.detalhe} onPress={() => nav.navigate('Olhar')} />
+      <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>{junto ? JUNTOS.titulo : OLHAR.sozinho.titulo}</T>
+      <T>{junto ? JUNTOS.sobre : OLHAR.sozinho.sobre}</T>
+      {junto ? <Linha esquerda={<Icone qual="pergunta" />} titulo={JUNTOS.pergunta.nome} detalhe={JUNTOS.pergunta.serve} agora={pergunta} onPress={() => nav.navigate('Juntos')} /> : null}
+      {junto ? <Linha esquerda={<Icone qual="cartao" />} titulo={JUNTOS.cartao.nome} detalhe={JUNTOS.cartao.serve} agora={cartao} onPress={() => nav.navigate('Cartao')} /> : null}
+      <Linha esquerda={<Icone qual="olhar" />} titulo={OLHAR.nome} detalhe={OLHAR.serve} onPress={() => nav.navigate('Olhar')} />
     </View>
   );
 }
@@ -214,6 +245,7 @@ export function Cartao() {
   const antigos = abertos(e, eu, 'cartao').filter((x) => x.id !== lista[0]?.id);
   return (
     <Tela voltar ajuda titulo={JUNTOS.cartao.nome}>
+      <T>{JUNTOS.cartao.serve}</T>
       {lista.map((x) => <UmCartao key={x.id} x={x} />)}
       <T tipo="pequeno">{JUNTOS.cartao.aviso}</T>
       {antigos.length ? <T tipo="sub" style={{ marginTop: 16 }}>Os que vocês já abriram</T> : null}

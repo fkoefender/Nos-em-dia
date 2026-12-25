@@ -93,7 +93,7 @@ export const DESCOBERTAS = {
   balanco: [
     'Nossos primeiros {total} dias: {temas}, {combinados} e uma história que é de vocês.',
     'Vejam o que coube em {total} dias.',
-    'Há {dias} dias, vocês abriram o primeiro relatório. Este é o caminho até aqui.',
+    'Há {dias} dias, vocês abriram o primeiro retrato do casal. Este é o caminho até aqui.',
     'Estes {total} dias são de vocês. Qual momento vocês guardariam?',
     '{total} dias, {temas} e o que vocês quiseram dividir.',
   ],

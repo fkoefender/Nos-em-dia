@@ -17,7 +17,7 @@ import { cor } from '../ui/tema';
 const MOTIVO: Record<EtapaPlano, [string, string, string]> = {
   tema2: ['Um tema novo, escolhido por você', '10 perguntas, cerca de 10 minutos.', 'Responder'],
   bom: ['O que foi bom nesta semana?', 'Uma frase basta.', 'Escrever'],
-  relatorio: ['O relatório da semana está pronto', 'Veja o que mudou e conversem, se quiserem.', 'Abrir o relatório'],
+  relatorio: ['O retrato da semana está pronto', 'Veja o que mudou e conversem, se quiserem.', 'Abrir o retrato'],
   tema3: ['Mais um tema e a situação dos pedidos', '10 perguntas, cerca de 10 minutos.', 'Responder'],
   balanco: ['Nossos primeiros dias', 'O que vocês fizeram juntos até aqui.', 'Ver'],
 };
@@ -72,7 +72,7 @@ export function Bom() {
     <Tela voltar rodape={<Botao texto="Guardar" desligado={!texto.trim()} onPress={guardar} />}>
       <T tipo="titulo">O que foi bom nesta semana?</T>
       <Campo rotulo="Algo bom desta semana" valor={texto} mudar={setTexto} dica="Uma frase sua" maximo={200} />
-      {e.casal.ativo ? <Escolha quadrado marcado={levar} texto="Pode levar: mostrar esta frase ao meu par no relatório" onPress={() => setLevar(!levar)} /> : null}
+      {e.casal.ativo ? <Escolha quadrado marcado={levar} texto="Pode levar: mostrar esta frase ao meu par no Retrato" onPress={() => setLevar(!levar)} /> : null}
       <T tipo="pequeno">Sem essa marca, só você vê.</T>
     </Tela>
   );

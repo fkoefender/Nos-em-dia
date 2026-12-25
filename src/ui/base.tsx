@@ -111,16 +111,17 @@ export function Bloco({ children, fundo, style }: { children: ReactNode; fundo?:
   return <View style={[s.bloco, fundo ? { backgroundColor: fundo } : { borderWidth: 1, borderColor: cor.linha }, style]}>{children}</View>;
 }
 
-export function Linha({ titulo, detalhe, onPress, esquerda, sigiloso }: { sigiloso?: boolean; titulo: string; detalhe?: string; onPress: () => void; esquerda?: ReactNode }) {
+export function Linha({ titulo, detalhe, agora, onPress, esquerda, sigiloso, aberta }: { sigiloso?: boolean; titulo: string; detalhe?: string; /** Como está neste momento, embaixo da explicação. */ agora?: string; onPress: () => void; esquerda?: ReactNode; /** Só na linha que abre o conteúdo embaixo dela. */ aberta?: boolean }) {
   return (
-    <Toque tipo="link" sigiloso={sigiloso} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.linha, pressed && { backgroundColor: cor.ceuClaro }]}>
+    <Toque tipo="link" sigiloso={sigiloso} accessibilityRole="button" accessibilityState={aberta === undefined ? undefined : { expanded: aberta }} onPress={onPress} style={({ pressed }) => [s.linha, pressed && { backgroundColor: cor.ceuClaro }]}>
       {esquerda}
       <View style={{ flex: 1 }}>
         <T tipo="forte">{titulo}</T>
         {detalhe ? <T tipo="pequeno">{detalhe}</T> : null}
+        {agora ? <T tipo="pequeno" style={{ color: cor.tinta, marginTop: 4 }}>{agora}</T> : null}
       </View>
       <Svg width={18} height={18} viewBox="0 0 18 18">
-        <Path d="M7 4l5 5-5 5" stroke={cor.texto2} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={aberta === undefined ? 'M7 4l5 5-5 5' : aberta ? 'M4 11l5-5 5 5' : 'M4 7l5 5 5-5'} stroke={cor.texto2} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
     </Toque>
   );

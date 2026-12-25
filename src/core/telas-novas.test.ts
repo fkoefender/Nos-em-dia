@@ -156,10 +156,10 @@ describe('meu ano', () => {
 });
 
 describe('relatório em cartões e retrospectiva', () => {
-  it('começa pelo que está bom e não tem cartão vazio', () => {
+  it('começa pelo que está bom, termina na pergunta e não tem cartão vazio', () => {
     const e = exemplo();
     const l = cartoesDoRelatorio(e, 'A', medirCasal(e, QUARTA)!, montarRelatorio(e, QUARTA)!, QUARTA);
-    expect(l.map((c) => c.tipo)).toEqual(['bom', 'olhar', 'pergunta', 'juntos', 'dividiram', 'combinado']);
+    expect(l.map((c) => c.tipo)).toEqual(['bom', 'dividiram', 'combinado', 'juntos', 'olhar', 'pergunta']);
     expect(l.every((c) => c.titulo && c.detalhe?.texto !== '' && conferirLinha(c.titulo).ok)).toBe(true);
   });
   it('sem nada alinhado, o cartão do que está bom não aparece', () => {

@@ -25,7 +25,7 @@ writeFileSync(
 <head>
 <meta charset="utf-8">
 <title>Nós em Dia</title>
-<meta name="claude:search" content="Prévia navegável de um aplicativo de celular para casais, em português. A pessoa responde perguntas com cenas do dia a dia, vê o nível de cada tema em dois círculos que se aproximam ou se afastam, conversa em separado ou a três, abre o relatório e a história. Respostas inventadas, guardadas só no navegador.">
+<meta name="claude:search" content="Prévia navegável de um aplicativo de celular para casais, em português. A pessoa responde perguntas com cenas do dia a dia, vê o nível de cada tema em dois círculos que se aproximam ou se afastam, conversa em separado ou a três, abre o retrato e a história. Respostas inventadas, guardadas só no navegador.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 html,body{height:100%;margin:0;background:#fff;color:#12263F;color-scheme:light}

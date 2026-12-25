@@ -13,7 +13,7 @@ export type Cartao = {
   detalhe?: { texto: string; em?: number };
 };
 
-/** O resumo que abre o relatório. Começa pelo que está bom, segue com o tema para olhar primeiro, e nenhum cartão sai vazio. */
+/** O resumo que abre o retrato. Começa pelo que está bom e pelo que o casal fez, e termina no tema para olhar primeiro, com a pergunta que leva à conversa. Nenhum cartão sai vazio. */
 export function cartoesDoRelatorio(e: Estado, q: Quem, m: Medicao, r: Relatorio, agora: number): Cartao[] {
   const recente = (em: number) => agora - em < config.fraseNoRelatorioDias * DIA;
   const l: Cartao[] = [];
@@ -30,12 +30,6 @@ export function cartoesDoRelatorio(e: Estado, q: Quem, m: Medicao, r: Relatorio,
       : { tipo: 'bom', titulo: `${bom.nome} está em ${NOME_NIVEL[bom.passo!]}`, detalhe: { texto: 'Última vez em', em: ultima(bom) } });
   }
 
-  if (m.foco) {
-    l.push({ tipo: 'olhar', titulo: m.foco.nome, detalhe: m.foco.desde ? { texto: `${m.foco.porque} É assim desde`, em: m.foco.desde } : { texto: m.foco.porque } });
-    l.push({ tipo: 'pergunta', titulo: m.foco.pergunta });
-  }
-  if (m.cruzamento) l.push({ tipo: 'juntos', titulo: m.cruzamento.pergunta });
-
   const frase = r.importantes.filter((f) => recente(f.em)).at(-1);
   const junto = abertos(e, q, 'pergunta')[0];
   const quando = junto && Math.max(junto.partes.A!.em, junto.partes.B!.em);
@@ -44,6 +38,12 @@ export function cartoesDoRelatorio(e: Estado, q: Quem, m: Medicao, r: Relatorio,
 
   const combinado = [...r.tarefas].sort((a, b) => a.em - b.em).at(-1);
   if (combinado) l.push({ tipo: 'combinado', titulo: combinado.texto, detalhe: { texto: 'Vale até', em: combinado.ate } });
+
+  if (m.cruzamento) l.push({ tipo: 'juntos', titulo: m.cruzamento.pergunta });
+  if (m.foco) {
+    l.push({ tipo: 'olhar', titulo: m.foco.nome, detalhe: m.foco.desde ? { texto: `${m.foco.porque} É assim desde`, em: m.foco.desde } : { texto: m.foco.porque } });
+    l.push({ tipo: 'pergunta', titulo: m.foco.pergunta });
+  }
   return l;
 }
 

@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { OLHAR } from '../content/juntos';
 import * as A from '../core/acoes';
-import { config } from '../core/config';
 import { pedeCuidado } from '../core/descobertas';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { Bloco, Botao, Campo, T, Tela } from '../ui/base';
@@ -13,26 +12,20 @@ import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Apagar } from './historia';
 
-type Curso = { passo: number; textos: string[]; segundos: number };
-const NOVO: Curso = { passo: 0, textos: ['', '', ''], segundos: 0 };
+type Curso = { passo: number; textos: string[] };
+const NOVO: Curso = { passo: 0, textos: ['', '', ''] };
 const CHAVE = 'olhar';
 
-/** Escrita curta, só da pessoa. O relógio nunca corta, nenhuma IA lê, e nada sai do aparelho. */
+/** Escrita curta, só da pessoa. Sem relógio, nenhuma IA lê, e nada sai do aparelho. */
 export function Olhar() {
   const nav = useNavigation();
   const { e, eu, p, agora, agir } = useLoja();
   const [c, setC] = useState<Curso>(() => lerRascunho<Curso>(p, CHAVE) ?? NOVO);
   const [guardou, setGuardou] = useState(false);
-  const { passo, textos, segundos } = c;
+  const { passo, textos } = c;
   const total = OLHAR.perguntas.length;
   const mudar = (x: Partial<Curso>) => setC((y) => ({ ...y, ...x }));
   useRascunho<Curso>(passo && textos.some((t) => t.trim()) ? c : null, (x) => agir((y, em) => guardarRascunho(y, eu, CHAVE, x, em)));
-  const escrevendo = passo > 0;
-  useEffect(() => {
-    if (!escrevendo) return;
-    const t = setInterval(() => setC((y) => ({ ...y, segundos: y.segundos + 5 })), 5000);
-    return () => clearInterval(t);
-  }, [escrevendo]);
 
   if (pedeCuidado(e, eu, agora)) {
     return (
@@ -48,7 +41,7 @@ export function Olhar() {
       <Tela voltar ajuda titulo={OLHAR.nome} rodape={<Botao texto="Começar a escrever" onPress={() => { setGuardou(false); setC({ ...NOVO, passo: 1 }); }} />}>
         {guardou ? <Bloco fundo={cor.solClaro}><T tipo="forte">Guardado, só para você.</T></Bloco> : null}
         <T tipo="titulo">{OLHAR.abertura}</T>
-        <T>São {total} perguntas em cerca de {config.olharMinutos} minutos. {OLHAR.privado}</T>
+        <T>{OLHAR.total(total)} {OLHAR.privado}</T>
         <T tipo="pequeno">{OLHAR.cuidado}</T>
         {antigos.length ? <T tipo="sub" style={{ marginTop: 10 }}>O que você já escreveu</T> : null}
         {antigos.map((o) => (
@@ -80,10 +73,10 @@ export function Olhar() {
       titulo={OLHAR.nome}
       rodape={<Botao texto={passo < total ? 'Próxima pergunta' : 'Guardar só para mim'} desligado={!textos.some((t) => t.trim())} onPress={seguir} />}
     >
-      <T tipo="pequeno">{OLHAR.tempo(config.olharMinutos - Math.floor(segundos / 60))}</T>
+      <T tipo="pequeno">{OLHAR.onde(passo, total)}</T>
       <T tipo="titulo">{OLHAR.perguntas[passo - 1]}</T>
       <Campo key={passo} rotulo={OLHAR.perguntas[passo - 1]} valor={texto} mudar={(t) => mudar({ textos: textos.map((y, i) => (i === passo - 1 ? t : y)) })} dica="Escreva do seu jeito" linhas={9} maximo={2000} />
-      <T tipo="pequeno">Pergunta {passo} de {total}. Se sair, o texto fica guardado aqui.</T>
+      <T tipo="pequeno">Se sair, o texto fica guardado aqui.</T>
     </Tela>
   );
 }

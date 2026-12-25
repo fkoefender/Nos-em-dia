@@ -55,7 +55,6 @@ export const CONFIG_PADRAO = {
   graficoDoTempoMs: 1600,
   /** Pergunta para abrir juntos e cartão da semana. `semanasEmAberto`: até quando dá para completar o que só um fez. */
   juntos: { letras: 300, semanasEmAberto: 1, contagemMaxima: 40 },
-  olharMinutos: 7,
   /** A retrospectiva aparece depois destes dias de casal no app, no plano indicado. */
   /** `telaMs`: quanto cada tela da retrospectiva fica antes de passar sozinha. `minimoDias`: vezes para dizer qual é o dia do casal. */
   retrospectiva: { diasMinimos: 90, plano: 'completo', telaMs: 5000, minimoDias: 8 },

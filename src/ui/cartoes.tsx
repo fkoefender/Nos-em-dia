@@ -19,7 +19,7 @@ export type CartaoNaTela = {
   botao?: ReactNode;
 };
 
-/** O resumo do relatório, um cartão por vez. Passar o dedo ou tocar leva ao próximo; no último, o toque volta ao primeiro. */
+/** O resumo do retrato, um cartão por vez. Passar o dedo ou tocar leva ao próximo; no último, o toque volta ao primeiro. */
 export function Cartoes({ cartoes }: { cartoes: CartaoNaTela[] }) {
   const [largura, setLargura] = useState(0);
   // Todos ficam da altura do maior, para o marcador de baixo cair sempre dentro do cartão.
@@ -68,7 +68,7 @@ export function Cartoes({ cartoes }: { cartoes: CartaoNaTela[] }) {
           </View>
         ) : null}
       </View>
-      {varios ? <T tipo="pequeno">Passe para o lado ou toque para ver o próximo. O relatório completo está abaixo.</T> : null}
+      {varios ? <T tipo="pequeno">Passe para o lado ou toque para ver o próximo. O retrato completo está abaixo.</T> : null}
     </View>
   );
 }

@@ -22,6 +22,7 @@ import { Cartao, Juntos } from './src/telas/juntos';
 import { Olhar } from './src/telas/olhar';
 import { RelatorioEmTelas } from './src/telas/emTelas';
 import { Retrospectiva } from './src/telas/retrospectiva';
+import { MinhasMudancas } from './src/telas/historia';
 import { Guardado } from './src/telas/relatorio';
 import { Creditos } from './src/telas/limite';
 import { TelaTrio } from './src/telas/trio';
@@ -69,6 +70,7 @@ function Navegacao() {
           <Pilha.Screen name="Trio" component={TelaTrio} />
           <Pilha.Screen name="Contestar" component={Contestar} />
           <Pilha.Screen name="Respostas" component={Respostas} />
+          <Pilha.Screen name="MinhasMudancas" component={MinhasMudancas} />
           <Pilha.Screen name="Guardado" component={Guardado} />
           <Pilha.Screen name="Momentos" component={Momentos} />
           <Pilha.Screen name="Lembretes" component={Lembretes} />

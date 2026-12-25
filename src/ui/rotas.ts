@@ -8,13 +8,14 @@ export type Rotas = {
   Login: { inicio?: boolean; volta?: boolean };
   Convite: { inicio?: boolean } | undefined;
   Conectar: undefined;
-  Casa: { aba?: 'inicio' | 'relatorio' | 'historia' | 'voce'; /** Abre a História direto em Só minha. */ lado?: 'minha' } | undefined;
+  Casa: { aba?: 'inicio' | 'relatorio' | 'historia' | 'voce' } | undefined;
   Grupo: { g: number };
   Separada: { g: number };
   Trio: { g?: number } | undefined;
   Creditos: undefined;
   Contestar: undefined;
   Respostas: { g: number };
+  MinhasMudancas: undefined;
   Guardado: { em: number };
   Momentos: undefined;
   Lembretes: { texto?: string };

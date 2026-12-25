@@ -426,7 +426,7 @@ export function Contagem({ linhas, total }: { linhas: { nome: string; n: number;
           <View style={{ height: 12, borderRadius: 4, backgroundColor: cor.branco }}>
             {l.n ? <View style={{ height: 12, borderRadius: 4, width: `${(l.n / total) * 100}%`, backgroundColor: l.neutra ? cor.neutro : cor.tinta }} /> : null}
           </View>
-          {l.explica ? <T style={{ fontSize: 15, lineHeight: 21 }}>{l.explica[0]} <T tipo="pequeno">{l.explica[1]}</T></T> : null}
+          {l.explica ? <View style={{ gap: 2 }}><T style={{ fontSize: 15, lineHeight: 21 }}>{l.explica[0]}</T><T tipo="pequeno">{l.explica[1]}</T></View> : null}
           {l.detalhe && l.n ? <T tipo="pequeno">{l.detalhe}</T> : null}
         </View>
       ))}

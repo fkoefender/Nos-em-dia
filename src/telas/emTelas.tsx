@@ -154,7 +154,7 @@ export function RelatorioEmTelas() {
   const vale = !!montar(lado, e, eu, agora);
   if (!x || !vale) {
     return (
-      <Tela voltar titulo="Relatório">
+      <Tela voltar titulo="Retrato">
         <T tipo="titulo">{NAO_DISPONIVEL}</T>
         <T>{NAO_DISPONIVEL_EXPLICA}</T>
       </Tela>
