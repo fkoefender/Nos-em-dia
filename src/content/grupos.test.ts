@@ -3,7 +3,7 @@ import lua from '../../scripts/casal-13-semanas.json';
 import { medirCasal, medirPessoa } from '../core/medicao';
 import { antesEHoje, compararCom, fotoDoCasal, montarRelatorio, oQueMudou } from '../core/relatorio';
 import type { Estado } from '../core/tipos';
-import { GRUPOS, TEMAS } from './grupos';
+import { GRUPOS, TEMAS, temaEmPoucasPalavras } from './grupos';
 
 describe('os temas na tela', () => {
   it('aparecem sempre em ordem alfabética', () => {
@@ -23,5 +23,6 @@ describe('os temas na tela', () => {
   it('cada um diz do que trata, em uma frase curta', () => {
     for (const g of GRUPOS) expect([g.nome, /^[A-Z].{40,110}\.$/.test(g.sobre)]).toEqual([g.nome, true]);
     expect(new Set(GRUPOS.map((g) => g.sobre)).size).toBe(GRUPOS.length);
+    for (const g of GRUPOS) expect([g.nome, /^[A-Z][^:,]{15,40}\.$/.test(temaEmPoucasPalavras(g))]).toEqual([g.nome, true]);
   });
 });

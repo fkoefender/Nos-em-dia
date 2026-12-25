@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GRUPOS, grupo, porNome } from '../content/grupos';
+import { GRUPOS, grupo, porNome, temaEmPoucasPalavras } from '../content/grupos';
 import * as A from '../core/acoes';
 import { atualizacaoPara, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, rodadaAberta, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { conversaSobreAvisos, perguntaAberta } from '../core/momentos';
@@ -14,7 +14,7 @@ import { NOME_PASSO, relatorioDeDomingo } from '../core/plano';
 import { temaParaRefazer } from '../core/relatorio';
 import { DIA } from '../core/seguranca';
 import { combinados, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
-import { ESPERA, PRAZO, SEMANA_CONVITE } from '../content/textos';
+import { ABRIR_TEMA, ESPERA, PRAZO, SEMANA_CONVITE } from '../content/textos';
 import { Bloco, Botao, Campo, Circulos, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { MeuHorario, OpcoesDeLembrar, SEM_LEMBRAR, useGuardarLembrar } from '../ui/lembrar';
 import { useLoja } from '../ui/loja';
@@ -173,6 +173,12 @@ function Inicio() {
   const calma = semFesta(e, eu, agora);
   // Depois que um relatório é guardado, os níveis já apareceram para os dois: o retrato deixa de ser surpresa.
   const fechado = (x: (typeof visoes)[number]) => !calma && retratoFechado(p, x.g.id, x.v) && !e.casal.relatorios.some((r) => r > (x.v.em ?? 0));
+  const minha = rodadaPronta(p.grupos[destaque.g.id]);
+  const dentro = fechado(destaque) ? 'novo'
+    : destaque.v.situacao === 'nivel' ? (destaque.v.nivel === 'alinhados' ? 'alinhados' : 'nivel')
+    : destaque.v.situacao === 'a_confirmar' ? 'duvida'
+    : minha && !minha.pulada ? 'respondeu'
+    : A.temaLiberado(e, destaque.g.id) ? 'responder' : 'fechado';
   const refazer = parou ? null : temaParaRefazer(e, eu, agora);
   const apelidos = { apelidoA: e.pessoas.A.apelido, apelidoB: e.pessoas.B.apelido };
   const selo = fora || calma || !ativo ? undefined : seloNovo(e, eu);
@@ -187,8 +193,13 @@ function Inicio() {
           <>
             <Circulos visao={fechado(destaque) ? { situacao: 'comecar' } : destaque.v} largura={260} />
             <T tipo="grande" style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL : fechado(destaque) ? 'Retrato novo' : rotuloPara(e, eu, destaque.g.id, destaque.v)}</T>
-            <T style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL_EXPLICA : comNivel.length ? `${destaque.g.nome}, em ${dataCurta(destaque.v.em ?? agora)}` : ESPERA}</T>
-            {!fora && comNivel.length ? <Botao texto={`Abrir ${destaque.g.nome}`} onPress={() => nav.navigate('Grupo', { g: destaque.g.id })} /> : null}
+            {fora || !comNivel.length ? <T style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL_EXPLICA : ESPERA}</T> : (
+              <>
+                <T tipo="forte" style={{ textAlign: 'center' }}>{destaque.g.nome}{destaque.v.em ? `, em ${dataCurta(destaque.v.em)}` : ''}</T>
+                <T style={{ textAlign: 'center' }}>{temaEmPoucasPalavras(destaque.g)} {ABRIR_TEMA[dentro]}</T>
+                <Botao texto={`Abrir ${destaque.g.nome}`} onPress={() => nav.navigate('Grupo', { g: destaque.g.id })} />
+              </>
+            )}
           </>
         ) : (
           <>

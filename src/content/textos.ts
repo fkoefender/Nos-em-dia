@@ -109,6 +109,16 @@ export const EXEMPLO = {
 /** O texto só cita a posição em que o tema está. Outra posição só aparece quando ele passou de uma para a outra. */
 /** A cor do quadro fala só do prazo. */
 export const PRAZO = { legenda: 'Dias sem atualizar o tema:', vale: 'O nível continua valendo.' };
+/** No Início, logo antes do botão que abre o tema: o que a pessoa faz lá dentro. Não fala da surpresa, que nem sempre existe. */
+export const ABRIR_TEMA = {
+  novo: 'Abra para ver o retrato novo de vocês.',
+  alinhados: 'Abra para entender o nível e rever suas respostas.',
+  nivel: 'Abra para entender o nível, rever suas respostas e conversar.',
+  duvida: 'Abra para tirar a dúvida do nível ou rever suas respostas.',
+  respondeu: 'Abra para rever suas respostas.',
+  responder: 'Abra para responder às 10 perguntas, em cerca de 10 minutos.',
+  fechado: 'Abra para ver como este tema começa.',
+};
 export const PRIMEIRA_MEDICAO = 'Foi a primeira vez. O movimento aparece quando vocês refizerem o tema.';
 
 /** Quando as respostas não bastam para ter certeza do nível. */
