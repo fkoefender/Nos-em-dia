@@ -12,7 +12,7 @@ import { dataCurta, diaHora } from './tempo';
 import { cor } from './tema';
 import { Toque } from './toque';
 
-export const SEM_LEMBRAR: Lembrar = { avisar: false, calendario: false, dia: 1, hora: 18, semanal: false };
+const SEM_LEMBRAR: Lembrar = { avisar: false, calendario: false, dia: 1, hora: 18, semanal: false };
 
 export function Opcao({ marcado, t, f, caixa }: { marcado: boolean; t: string; f: () => void; caixa?: boolean }) {
   return (
@@ -36,8 +36,8 @@ export function DiaEHora({ dia, hora, mudar }: { dia: number; hora: number; muda
   );
 }
 
-/** Notificação e calendário de um combinado, ali mesmo onde ele é escrito ou aceito. `espera`: quem ainda precisa aceitar. */
-export function OpcoesDeLembrar({ v, mudar, espera }: { v: Lembrar; mudar: (v: Lembrar) => void; espera?: string }) {
+/** Notificação e calendário de um combinado que já vale. */
+function OpcoesDeLembrar({ v, mudar }: { v: Lembrar; mudar: (v: Lembrar) => void }) {
   const nav = useNavigation();
   const { p } = useLoja();
   return (
@@ -49,7 +49,6 @@ export function OpcoesDeLembrar({ v, mudar, espera }: { v: Lembrar; mudar: (v: L
         <>
           <DiaEHora dia={v.dia} hora={v.hora} mudar={(dia, hora) => mudar({ ...v, dia, hora })} />
           <Escolha quadrado marcado={v.semanal} texto={LEMBRAR.semanal} onPress={() => mudar({ ...v, semanal: !v.semanal })} />
-          {espera ? <T tipo="pequeno">{LEMBRAR.espera(espera)}</T> : null}
           {v.avisar ? <T tipo="pequeno">{LEMBRAR.discreta(TITULO_LEMBRETE)}{p.logada && !p.avisos.ligados ? ` ${LEMBRAR.liga}` : ''}</T> : null}
           {v.avisar && !p.logada ? (
             <>
@@ -57,7 +56,7 @@ export function OpcoesDeLembrar({ v, mudar, espera }: { v: Lembrar; mudar: (v: L
               <Botao jeito="contorno" texto="Criar minha conta" onPress={() => nav.navigate('Login', { volta: true })} />
             </>
           ) : null}
-          {v.calendario ? <T tipo="pequeno">{espera ? LEMBRAR.abreDepois(espera) : LEMBRAR.abre} {LEMBRAR.aviso}{v.semanal ? ` ${CALENDARIO.semanal}` : ''}</T> : null}
+          {v.calendario ? <T tipo="pequeno">{LEMBRAR.abre} {LEMBRAR.aviso}{v.semanal ? ` ${CALENDARIO.semanal}` : ''}</T> : null}
         </>
       ) : null}
       <T tipo="pequeno">{LEMBRAR.so}</T>
@@ -65,10 +64,10 @@ export function OpcoesDeLembrar({ v, mudar, espera }: { v: Lembrar; mudar: (v: L
   );
 }
 
-/** Guarda a escolha e, se for preciso, liga as notificações. `abrir`: o combinado já vale, então o calendário pode abrir. */
-export function useGuardarLembrar() {
+/** Guarda a escolha, liga as notificações se for preciso e abre o calendário. */
+function useGuardarLembrar() {
   const { eu, p, agir } = useLoja();
-  return async (id: string, v: Lembrar, abrir = false): Promise<string> => {
+  return async (id: string, v: Lembrar): Promise<string> => {
     const quando = agir((x, em) => {
       A.lembrarDoCombinado(x, eu, id, v, em);
       return A.quandoLembrar(v, em);
@@ -78,24 +77,24 @@ export function useGuardarLembrar() {
       if (await pedirPermissao().catch(() => false)) agir((x, em) => A.guardarRotina(x, eu, x.pessoas[eu].avisos.porDia, x.pessoas[eu].avisos.rotina, true, em));
       else recado = LEMBRAR.negou;
     }
-    if (abrir && v.calendario) recado = [recado, await porNoCalendario(quando)].filter(Boolean).join(' ');
+    if (v.calendario) recado = [recado, await porNoCalendario(quando)].filter(Boolean).join(' ');
     return recado;
   };
 }
 
-/** O horário que a pessoa separou para um combinado que já vale, para ver, mudar ou tirar. */
-export function MeuHorario({ id }: { id: string }) {
+/** O horário que a pessoa separou para um combinado que já vale, para ver, mudar ou tirar. `fechar`: no aviso do Início, as opções já vêm abertas. */
+export function MeuHorario({ id, fechar }: { id: string; fechar?: () => void }) {
   const { e, eu, p, agora } = useLoja();
   const guardar = useGuardarLembrar();
-  const [v, setV] = useState<Lembrar | null>(null);
-  const [recado, setRecado] = useState('');
   const l = A.lembretesVisiveis(e, eu).find((x) => x.pedido === id && x.origem === 'tarefa' && !x.feito);
+  const [v, setV] = useState<Lembrar | null>(fechar && !l ? SEM_LEMBRAR : null);
+  const [recado, setRecado] = useState('');
   if (v) {
     return (
       <>
         <OpcoesDeLembrar v={v} mudar={setV} />
-        <Botao texto="Guardar" desligado={!l && !v.avisar && !v.calendario} onPress={() => { void guardar(id, v, true).then(setRecado); setV(null); }} />
-        <Botao jeito="texto" texto="Voltar" onPress={() => setV(null)} />
+        {l || v.avisar || v.calendario || !fechar ? <Botao texto="Guardar" desligado={!l && !v.avisar && !v.calendario} onPress={() => { void guardar(id, v).then(setRecado); setV(null); }} /> : null}
+        {fechar && !l ? <Botao jeito="contorno" texto="Agora não" onPress={fechar} /> : <Botao jeito="texto" texto="Voltar" onPress={() => setV(null)} />}
       </>
     );
   }
@@ -117,6 +116,7 @@ export function MeuHorario({ id }: { id: string }) {
         </Bloco>
       ) : <Botao jeito="contorno" texto={LEMBRAR.botao} onPress={abrir} />}
       {recado ? <T tipo="pequeno">{recado}</T> : null}
+      {fechar ? <Botao jeito="contorno" texto="Fechar" onPress={fechar} /> : null}
     </>
   );
 }

@@ -14,9 +14,9 @@ import { relatorioDeDomingo } from '../core/plano';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { temaParaRefazer } from '../core/relatorio';
 import { combinados, retratoFechado, seloNovo, semFesta } from '../core/descobertas';
-import { CHAMARIZ, ESPERA, PRAZO, SEMANA_CONVITE } from '../content/textos';
+import { CHAMARIZ, ESPERA, PEDIDO, PRAZO, SEMANA_CONVITE } from '../content/textos';
 import { Bloco, Botao, Campo, Circulos, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
-import { MeuHorario, OpcoesDeLembrar, SEM_LEMBRAR, useGuardarLembrar } from '../ui/lembrar';
+import { MeuHorario } from '../ui/lembrar';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import { Celebracao, Descoberta, Encontro, Entra } from '../ui/prazer';
@@ -176,7 +176,8 @@ function Inicio() {
   const fechado = (x: (typeof visoes)[number]) => !calma && retratoFechado(p, x.g.id, x.v) && !e.casal.relatorios.some((r) => r > (x.v.em ?? 0));
   const refazer = parou ? null : temaParaRefazer(e, eu, agora);
   const apelidos = { apelidoA: e.pessoas.A.apelido, apelidoB: e.pessoas.B.apelido };
-  const selo = fora || calma || !ativo ? undefined : seloNovo(e, eu);
+  const selo = fora || !ativo ? undefined : seloNovo(e, eu, agora);
+  const fecharSelo = () => agir((x) => void (x.pessoas[eu].selos ??= []).push(selo!.id));
   const obrigado = fora || !ativo ? undefined : combinados(e).find((x) => x.de === par && x.obrigado && !x.obrigado.visto);
   const [chegou, setChegou] = useState(() => ativo && !fora && !calma && !p.vistos?.chegada);
 
@@ -228,7 +229,17 @@ function Inicio() {
         </Bloco>
       ) : null}
 
-      {selo ? (
+      {/* O pedido e, depois do sim, o combinado ficam no mesmo lugar da tela. */}
+      {pedidos.map((x) => (
+        <CartaoPedido key={x.id} id={x.id} />
+      ))}
+      {selo && calma ? (
+        <Bloco key={selo.id} fundo={cor.solClaro}>
+          <T tipo="sub">{PEDIDO.combinaram}</T>
+          <T>{selo.proposta ?? selo.texto}</T>
+          <MeuHorario id={selo.id} fechar={fecharSelo} />
+        </Bloco>
+      ) : selo ? (
         <Descoberta key={selo.id} o="combinado" dados={{ ...apelidos, combinado: selo.proposta ?? selo.texto }}>
           {(frase) => (
             <>
@@ -236,8 +247,7 @@ function Inicio() {
               <View style={{ alignSelf: 'flex-start', borderWidth: 2, borderColor: cor.coral, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 6, transform: [{ rotate: '-3deg' }] }}>
                 <T tipo="forte">{apelidos.apelidoA} + {apelidos.apelidoB}</T>
               </View>
-              <MeuHorario id={selo.id} />
-              <Botao jeito="contorno" texto="Fechar" onPress={() => agir((x) => void (x.pessoas[eu].selos ??= []).push(selo.id))} />
+              <MeuHorario id={selo.id} fechar={fecharSelo} />
             </>
           )}
         </Descoberta>
@@ -273,10 +283,6 @@ function Inicio() {
           <Botao jeito="texto" sigiloso texto="Ver contatos" onPress={() => nav.navigate('Contatos')} />
         </Bloco>
       ) : null}
-
-      {pedidos.map((x) => (
-        <CartaoPedido key={x.id} id={x.id} />
-      ))}
 
       {refazer && (refazer.dias > config.temaAtualizado.vermelho || !proximo) ? <Chamariz x={refazer} /> : null}
       <View style={{ gap: 8 }}>
@@ -381,14 +387,9 @@ function CartaoPedido({ id }: { id: string }) {
   const { e, eu, p, agir, fazer } = useLoja();
   const [outra, setOutra] = useState<string | null>(() => lerRascunho<string>(p, `proposta-${id}`) ?? null);
   useRascunho<string>(outra?.trim() ? outra : null, (v) => agir((y, em) => guardarRascunho(y, eu, `proposta-${id}`, v, em)));
-  const [lembrar, setLembrar] = useState(SEM_LEMBRAR);
-  const guardarLembrar = useGuardarLembrar();
   const x = e.casal.pedidos.find((y) => y.id === id)!;
   const nome = e.pessoas[eu === 'A' ? 'B' : 'A'].apelido;
-  const r = (v: 'aceito' | 'recusado' | 'outra_proposta', t?: string) => {
-    fazer('responderPedido', { id, r: v, proposta: t });
-    if (v !== 'recusado' && x.tipo === 'tarefa' && (lembrar.avisar || lembrar.calendario)) void guardarLembrar(id, lembrar, v === 'aceito');
-  };
+  const r = (v: 'aceito' | 'recusado' | 'outra_proposta', t?: string) => fazer('responderPedido', { id, r: v, proposta: t });
   return (
     <Bloco>
       <T tipo="pequeno">{x.situacao === 'enviado' ? (x.tipo === 'lembrete' ? `Algo importante para ${nome}` : `${nome} pediu`) : `${nome} propôs outra coisa`}</T>
@@ -396,7 +397,7 @@ function CartaoPedido({ id }: { id: string }) {
       {x.quando ? <T tipo="pequeno">{diaHora(x.quando)}</T> : null}
       {outra === null ? (
         <>
-          {x.tipo === 'tarefa' ? <OpcoesDeLembrar v={lembrar} mudar={setLembrar} /> : null}
+          {x.tipo === 'tarefa' ? <T>{PEDIDO.recebeu}</T> : null}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Botao style={{ flex: 1 }} texto={x.tipo === 'lembrete' ? 'Quero estar presente' : 'Aceitar'} onPress={() => r('aceito')} />
             <Botao style={{ flex: 1 }} jeito="contorno" texto={x.tipo === 'lembrete' ? 'Agora não' : 'Recusar'} onPress={() => r('recusado')} />
@@ -406,7 +407,6 @@ function CartaoPedido({ id }: { id: string }) {
       ) : (
         <>
           <Campo rotulo="Sua proposta" valor={outra} mudar={setOutra} linhas={2} />
-          {x.tipo === 'tarefa' ? <OpcoesDeLembrar v={lembrar} mudar={setLembrar} espera={nome} /> : null}
           <Botao texto="Enviar proposta" desligado={!outra.trim()} onPress={() => { r('outra_proposta', outra); setOutra(null); }} />
         </>
       )}

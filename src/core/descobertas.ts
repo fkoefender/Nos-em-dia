@@ -55,7 +55,8 @@ export const lembrancas = (p: Pessoa, agora: number): Guardado[] =>
 /** Combinados aceitos pelos dois. "Feito" é privado e nunca entra nesta conta. */
 export const combinados = (e: Estado) => e.casal.pedidos.filter((p) => p.tipo === 'tarefa' && p.situacao === 'aceito');
 export const contar = (n: number, um: string, varios: string) => (n ? `${n} ${n === 1 ? um : varios}` : undefined);
-export const seloNovo = (e: Estado, q: Quem) => combinados(e).find((x) => !e.pessoas[q].selos?.includes(x.id));
+/** O combinado aceito que a pessoa ainda não viu no Início, enquanto ele vale. */
+export const seloNovo = (e: Estado, q: Quem, agora: number) => combinados(e).find((x) => agora - x.em <= config.combinadoDias * 86_400_000 && !e.pessoas[q].selos?.includes(x.id));
 
 /** Há um resultado que a pessoa ainda não abriu. No Início, o tema diz "Retrato novo". */
 export const retratoFechado = (p: Pessoa, g: number, v: { situacao: string; em?: number }) => v.situacao === 'nivel' && p.abertos?.[g] !== v.em;

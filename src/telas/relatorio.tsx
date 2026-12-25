@@ -22,7 +22,7 @@ import { cartoesDoRelatorio, destaquesMeus, type Cartao } from '../core/cartoes'
 import { Cartoes, type CartaoNaTela } from '../ui/cartoes';
 import { AnaliseDoCasal, AnaliseMinha } from '../ui/analise';
 import { Bloco, Botao, Circulos, Escolha, Linha, T, Tela } from '../ui/base';
-import { MeuHorario, OpcoesDeLembrar, SEM_LEMBRAR, useGuardarLembrar } from '../ui/lembrar';
+import { MeuHorario } from '../ui/lembrar';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import { Contagem, GraficoMeu, GraficoNiveis, fraseDoCaminho, LegendaSentirFazer, MinhasPistas, TodosAndando } from '../ui/grafico';
@@ -437,8 +437,6 @@ function DoCasal() {
 function PedirDeNovo() {
   const { e, par, agora, fazer } = useLoja();
   const [abrir, setAbrir] = useState(false);
-  const [lembrar, setLembrar] = useState(SEM_LEMBRAR);
-  const guardarLembrar = useGuardarLembrar();
   const validade = config.combinadoDias * DIA;
   const x = combinados(e).filter((y) => agora - y.em > validade && agora - y.em < 2 * validade).at(-1);
   if (!x) return null;
@@ -453,8 +451,7 @@ function PedirDeNovo() {
       {abrir ? (
         <>
           <T>{nome} vai ler: “{texto}”. E pode aceitar, propor outra coisa ou dizer não.</T>
-          <OpcoesDeLembrar v={lembrar} mudar={setLembrar} espera={nome} />
-          <Botao texto={`Enviar para ${nome}`} onPress={() => { const id = A.novoId(); fazer('pedir', { id, texto, tipo: 'tarefa' }); void guardarLembrar(id, lembrar); }} />
+          <Botao texto={`Enviar para ${nome}`} onPress={() => fazer('pedir', { id: A.novoId(), texto, tipo: 'tarefa' })} />
           <Botao jeito="texto" texto="Voltar" onPress={() => setAbrir(false)} />
         </>
       ) : <Botao jeito="contorno" texto="Combinar de novo" onPress={() => setAbrir(true)} />}

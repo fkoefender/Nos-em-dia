@@ -582,20 +582,32 @@ export const CALENDARIO = {
   soNoApp: 'Este lembrete fica só no app',
 };
 
-/** Notificação e calendário de um combinado, em todo lugar onde se escreve ou se aceita um. */
+/** Um pedido para o par, do começo ao combinado. O lembrete só entra depois do sim: antes disso, ainda não há o que lembrar. */
+export const PEDIDO = {
+  como: 'Como funciona',
+  passos: (nome: string) => [
+    'Você escreve um pedido simples, como “jantar sem celular na quarta”.',
+    `${nome} recebe no app e pode aceitar, propor outra coisa ou recusar.`,
+    `Se ${nome} aceitar, vira um combinado dos dois, e cada um escolhe se quer um lembrete.`,
+  ],
+  escrever: (nome: string) => `${nome} recebe no app e pode aceitar, propor outra coisa ou recusar. Se aceitar, vira um combinado dos dois.`,
+  dica: 'Por exemplo: jantar sem celular na quarta',
+  recebeu: 'Se você aceitar, vira um combinado dos dois. Você também pode recusar, sem explicar.',
+  depois: (nome: string) => `Se ${nome} aceitar, o combinado aparece no seu Início, e ali você escolhe se quer um lembrete.`,
+  combinaram: 'Vocês combinaram!',
+};
+/** Notificação e calendário de um combinado que já vale. */
 export const LEMBRAR = {
-  titulo: 'Quer separar um horário para isto?',
+  titulo: 'Quer um lembrete?',
   so: 'Vale só para você. Seu par escolhe à parte e não vê o que você marcar.',
   avisar: 'Receber notificação',
   calendario: 'Pôr no meu calendário',
   semanal: 'Repetir toda semana, até o combinado terminar',
-  espera: (nome: string) => `O horário começa a valer quando ${nome} aceitar.`,
   discreta: (titulo: string) => `A notificação diz só “${titulo}”, sem mostrar o combinado.`,
   liga: 'As notificações do app ficam ligadas neste celular, e ele pede a sua permissão.',
   conta: 'Para o celular avisar, é preciso ter uma conta.',
   negou: 'O celular não liberou as notificações. O horário ficou guardado em Meus lembretes. Para o celular avisar, use os ajustes do aparelho.',
   abre: 'O calendário do celular abre já preenchido, e você salva.',
-  abreDepois: (nome: string) => `Quando ${nome} aceitar, um botão no Início abre o calendário já preenchido.`,
   aviso: 'Entra só como “Lembrete”. Quem vê o seu calendário também vê o horário, e ele fica lá até você apagar.',
   botao: 'Notificação ou calendário',
 };

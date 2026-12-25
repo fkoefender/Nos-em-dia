@@ -48,7 +48,7 @@ export type Lembrete = { id: string; texto: string; quando: number; origem: 'pro
 export type Lembrar = { avisar: boolean; calendario: boolean; dia: number; hora: number; semanal: boolean };
 export type Gesto = 'perguntar' | 'ouvir' | 'junto' | 'agradecer';
 /** Um passo da conversa separada, como a pessoa o deixou. */
-export type Etapa = { texto: string; relato: string | null; sugerida: Cena | null; recado: string; falas?: { de: 'app' | 'pessoa'; texto: string; em?: number }[]; /** Só no passo do pedido. */ lembrar?: Lembrar };
+export type Etapa = { texto: string; relato: string | null; sugerida: Cena | null; recado: string; falas?: { de: 'app' | 'pessoa'; texto: string; em?: number }[] };
 /** `rodada`: fim da rodada de respostas a que a conversa se refere. */
 export type CursoConversa = { rodada: number; modo: 'ia' | 'prontas'; conversa: string; passo: number; /** Só nas perguntas de marcar: as do tema, na ordem em que entram. */ fila?: number[]; /** Tempo e posição de cada uma. Somem quando as perguntas terminam. */ ritmo?: Record<number, Ritmo>; cenas: Record<number, Cena>; etapas: Record<number, Etapa>; escreveu: boolean };
 /** O que a pessoa já escolheu em "Algo não parece certo?". Há um só por pessoa. `detalhe` e `quando` são a posição da opção; -1 é "outra coisa". */

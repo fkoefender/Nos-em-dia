@@ -2,14 +2,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { grupo } from '../content/grupos';
-import { CHAT, CONVERSA, IAMIGO, LEMBRAR, NOME_IA } from '../content/textos';
+import { CHAT, CONVERSA, IAMIGO, NOME_IA, PEDIDO } from '../content/textos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
 import { podeConversar } from '../core/conversas';
 import { lerSinais } from '../core/seguranca';
 import { Bloco, Botao, T, Tela } from '../ui/base';
 import { Balao, Chat, Compositor, Recado } from '../ui/chat';
-import { OpcoesDeLembrar, SEM_LEMBRAR, useGuardarLembrar } from '../ui/lembrar';
 import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
@@ -29,9 +28,6 @@ export function TelaTrio() {
   const [tentou, setTentou] = useState(false);
   const [texto, setTexto] = useState('');
   const [acabou, setAcabou] = useState(false);
-  const [lembrar, setLembrar] = useState(SEM_LEMBRAR);
-  const guardarLembrar = useGuardarLembrar();
-  const [negou, setNegou] = useState('');
   const t = A.trioAtual(e, agora);
   const nomes = { A: e.pessoas.A.apelido, B: e.pessoas.B.apelido };
   const casa = () => nav.navigate('Casa');
@@ -67,7 +63,7 @@ export function TelaTrio() {
       <Tela fundo={cor.ceuClaro} rodape={<Botao texto="Voltar ao início" onPress={casa} />}>
         <T tipo="grande">{acabou ? 'Pedido enviado.' : 'Não há conversa aberta.'}</T>
         <T>{acabou ? `${nomes[par]} pode aceitar, propor outra coisa ou recusar. Daqui a 7 dias, vocês contam como foi.` : 'Para começar outra, abra um tema.'}</T>
-        {acabou && (lembrar.avisar || lembrar.calendario) ? <T>{LEMBRAR.espera(nomes[par])}{negou ? ` ${negou}` : ''}</T> : null}
+        {acabou ? <T>{PEDIDO.depois(nomes[par])}</T> : null}
       </Tela>
     );
   }
@@ -109,10 +105,7 @@ export function TelaTrio() {
     }
     const id = A.novoId();
     const r = fazer('trioFalar', { id, texto });
-    if (r === 'ok' && passo.tipo === 'combinado') {
-      void guardarLembrar(id, lembrar).then(setNegou);
-      setAcabou(true);
-    }
+    if (r === 'ok' && passo.tipo === 'combinado') setAcabou(true);
     if (r !== 'fora_da_vez') setTexto('');
   };
   const comIA = !!t.conversa && sinc.ligado;
@@ -124,7 +117,6 @@ export function TelaTrio() {
       voltar={casa}
       rodape={
         <>
-          {!pausado && minhaVez && combinando ? <OpcoesDeLembrar v={lembrar} mudar={setLembrar} espera={nomes[par]} /> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
             {!pausado && minhaVez && combinando ? <Botao jeito="texto" style={CURTO} texto="Terminar sem combinar" onPress={() => { fazer('trioEncerrar', { completa: true }); casa(); }} /> : null}
             <Botao jeito="texto" style={CURTO} texto="Encerrar a conversa" onPress={() => { fazer('trioEncerrar'); casa(); }} />
