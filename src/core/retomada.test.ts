@@ -50,10 +50,18 @@ describe('perguntas de marcar', () => {
 describe('o nível destrava', () => {
   const c = { nivel: 'afastando', vizinho: 'alinhados', claro: false } as const;
   it('vai para o lado dos dois, e a conta vale quando cada um puxa para um', () => {
-    expect(destravar(c, 'perto', 'perto')).toBe('alinhados');
-    expect(destravar(c, 'longe', 'longe')).toBe('afastando');
-    expect(destravar(c, 'perto', 'longe')).toBe('afastando');
-    expect(destravar({ ...c, claro: true }, 'perto', 'perto')).toBe('afastando');
+    const embaixo = { nivel: 'desalinhados', vizinho: 'afastando', claro: false } as const;
+    expect(destravar(embaixo, 'perto', 'perto')).toBe('afastando');
+    expect(destravar({ ...embaixo, nivel: 'afastando', vizinho: 'desalinhados' }, 'longe', 'longe')).toBe('desalinhados');
+    expect(destravar(embaixo, 'perto', 'longe')).toBe('desalinhados');
+    expect(destravar({ ...embaixo, claro: true }, 'perto', 'perto')).toBe('desalinhados');
+  });
+  it('Alinhados só sai quando a conta e a maioria dos dois concordam', () => {
+    const emCima = { nivel: 'alinhados', vizinho: 'afastando', claro: false } as const;
+    expect(destravar(emCima, 'perto', 'perto')).toBe('alinhados');
+    for (const [a, b] of [['perto', 'longe'], ['longe', 'perto'], ['longe', 'longe']] as const) expect(destravar(emCima, a, b)).toBe('afastando');
+    expect(destravar(c, 'perto', 'perto')).toBe('afastando');
+    expect(destravar({ ...emCima, claro: true }, 'longe', 'longe')).toBe('alinhados');
   });
   const responder = (e: Estado, q: Quem, cenas: number[], em: number) => {
     A.abrirRodada(e, q, 1, em);

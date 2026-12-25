@@ -114,8 +114,10 @@ export const REGRA_DO_NIVEL = {
   detalhe: 'A regra, igual para todos os temas.',
   linhas: (c: { baixo: number; alto: number; distanciaAlinhados: number; distanciaDesalinhados: number }): [string, string][] => [
     ['Cada resposta', `vale de 0%, longe, a 100%, perto. O app junta as respostas de cada um e vê a diferença entre as dos dois.`],
+    ['A diferença', 'compara o que um sentiu com o que o outro fez, quando as perguntas falam do mesmo momento. Nas outras, compara a mesma pergunta.'],
     ['Alinhados', `os dois têm ${c.alto}% ou mais, com até ${c.distanciaAlinhados}% de diferença.`],
     ['Desalinhados', `um dos dois ou ambos têm menos de ${c.baixo}%, ou a diferença é de ${c.distanciaDesalinhados}% ou mais.`],
+    ['Na dúvida', 'entram 5 respostas novas de cada um. Para sair em Alinhados, a conta e a maioria das 5, dos dois, precisam concordar.'],
     ['No meio', 'o nome é Alinhando quando o tema sobe e Desalinhando quando ele desce.'],
   ],
   limite: 'O app não diz qual parte da regra valeu em um tema, para proteger as respostas de cada um.',
@@ -142,6 +144,8 @@ export const EXEMPLO = {
 /** O texto só cita a posição em que o tema está. Outra posição só aparece quando ele passou de uma para a outra. */
 /** A cor do quadro fala só do prazo. */
 export const PRAZO = { legenda: 'Dias sem atualizar o tema:', vale: 'O nível continua valendo.', recentes: (n: number, total: number, dias: number) => `${Math.round((n / total) * 100)}% recente: vocês dois atualizaram ${n} de ${total} temas nos últimos ${dias} dias.` };
+/** Ao refazer um tema: há perguntas sobre algo que não acontece toda semana, e repetir a resposta também é uma resposta. */
+export const MESMA_RESPOSTA = 'Se nada novo aconteceu desde a última vez, vale a mesma resposta.';
 export const PRIMEIRA_MEDICAO = 'Foi a primeira vez. O movimento aparece quando vocês refizerem o tema.';
 
 /** Quando as respostas não bastam para ter certeza do nível. */
@@ -174,12 +178,12 @@ export const DUANIMA = {
 /** O que os níveis mostram quando são vistos juntos. Descreve e pergunta; quem conclui é o casal. */
 export const CRUZAMENTO = {
   doisLados: (perto: string, longe: string) => ({ texto: `${perto} está em Alinhados.`, pergunta: `O que vocês fazem em ${perto} que gostariam de levar para ${longe}?` }),
-  perto: { texto: (n: number) => (n === 1 ? 'No tema que os dois responderam, vocês contam a mesma história.' : 'Nos temas que os dois responderam, vocês contam a mesma história.'), pergunta: 'O que vocês fazem que mantém isso assim?' },
+  perto: { texto: (n: number) => (n === 1 ? 'No tema que os dois responderam, vocês vivem os momentos de um jeito parecido.' : 'Nos temas que os dois responderam, vocês vivem os momentos de um jeito parecido.'), pergunta: 'O que vocês fazem que mantém isso assim?' },
   base: { texto: 'Há base, e há pontos para conversar.', pergunta: 'O que vocês gostariam de fortalecer primeiro?' },
   subindo: { texto: 'O que ainda não está alinhado vem subindo.', pergunta: 'O que mudou entre vocês que gostariam de manter?' },
   baseEmParte: { texto: 'Em parte dos temas, há base e há pontos para conversar.', pergunta: 'O que vocês gostariam de fortalecer primeiro?' },
   longe: {
-    texto: (n: number) => `${n === 1 ? 'No tema que os dois responderam' : 'Nos temas que os dois responderam'}, pelo menos um de vocês não está bem, ou os dois vivem relações diferentes. Isso fala deste momento, e não de quem vocês são.`,
+    texto: (n: number) => `${n === 1 ? 'No tema que os dois responderam' : 'Nos temas que os dois responderam'}, há respostas que puxam para longe, ou vocês viveram os mesmos momentos de jeitos diferentes. Isso fala deste momento, e não de quem vocês são.`,
     pergunta: (n: number) => (n === 1 ? 'Como seria mais fácil começar uma conversa sobre ele?' : 'Por qual tema seria mais fácil começar uma conversa?'),
   },
   semNivel: { texto: (n: number) => (n === 1 ? 'O tema respondido ainda não tem nível claro.' : 'Nenhum tema tem nível claro ainda.'), pergunta: (n: number) => (n === 1 ? 'Querem rever as respostas dele, cada um no seu tempo?' : 'Qual vocês querem rever primeiro?') },

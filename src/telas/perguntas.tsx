@@ -4,7 +4,7 @@ import { StackActions, useFocusEffect, useNavigation, useRoute, type RouteProp }
 import { DADOS } from '../content/dados';
 import { ESCOLHER } from '../content/gratis';
 import { grupo, GRUPOS, RETOMADA } from '../content/grupos';
-import { REGRA_DO_NIVEL, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_NO_FIM, AJUDA_VOLTA, CHECAGEM, CONTATOS, CONTESTAR, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
+import { REGRA_DO_NIVEL, MESMA_RESPOSTA, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_NO_FIM, AJUDA_VOLTA, CHECAGEM, CONTATOS, CONTESTAR, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { acessoAo, noGratis } from '../core/gratis';
@@ -92,6 +92,7 @@ export function Perguntas() {
   return (
     <Tela voltar={() => (i > 0 ? setI(i - 1) : nav.navigate('Casa'))} titulo={G.nome}>
       {i === 0 && !G.opcional ? <T>{G.sobre}</T> : null}
+      {i === 0 && rodada > 0 ? <T tipo="pequeno">{MESMA_RESPOSTA}</T> : null}
       {i === 5 ? <Metade /> : null}
       <Entra key={q.id} de="lado" style={{ gap: 16 }}>
       <View style={{ gap: 6, marginTop: 8 }}>
@@ -301,7 +302,8 @@ export function Resumo() {
       <T tipo="pequeno" style={{ textAlign: 'center' }}>Só você vê.</T>
       <FimDoTema g={g} em={r?.fim ?? 0} primeiro={Object.values(p.grupos).flatMap((x) => x.rodadas).filter((x) => x.fim && !x.pulada).length === 1} />
       <T style={{ textAlign: 'center' }}>{ESPERA}</T>
-      {G.perguntas.some((q) => q.seguranca) ? (
+      {/* Conflitos também: ali há uma pergunta sobre xingar e humilhar. É igual para todos, qualquer que seja a resposta. */}
+      {G.id === 3 || G.perguntas.some((q) => q.seguranca) ? (
         <View style={{ gap: 8 }}>
           <T style={{ textAlign: 'center' }}>{AJUDA_NO_FIM}</T>
           <Botao jeito="contorno" sigiloso texto="Ajuda e contatos" onPress={() => nav.navigate('Contatos')} />

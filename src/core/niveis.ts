@@ -1,7 +1,7 @@
 import { config } from './config';
 import { semente, sorteador } from './acaso';
 import type { Cena, Nivel, Resposta, Ritmo, Rodada } from './tipos';
-import { grupo, GRUPOS } from '../content/grupos';
+import { grupo, GRUPOS, quemRecebe } from '../content/grupos';
 
 export type Pontos = Record<number, number>;
 /** As respostas de cada pergunta que entram na conta: uma, ou duas quando a pessoa também respondeu à de marcar. */
@@ -38,8 +38,18 @@ export const nota = (p: Pontos): number => (media(Object.values(p)) / 3) * 100;
 
 export const emComum = (a: Pontos, b: Pontos): number[] => Object.keys(a).map(Number).filter((id) => id in b);
 
-export const distancia = (a: Pontos, b: Pontos): number =>
-  (media(emComum(a, b).map((id) => Math.abs(a[id] - b[id]))) / 3) * 100;
+/**
+ * O quanto os dois contam histórias diferentes. O que um fez é comparado com o que o outro sentiu ao receber,
+ * porque comparar o que cada um fez não diz se os dois veem a mesma coisa. Sem essa outra metade, compara a mesma pergunta.
+ */
+export function distancia(a: Pontos, b: Pontos): number {
+  const diferencas = emComum(a, b).flatMap((id) => {
+    const recebe = quemRecebe(id);
+    const dois = recebe === undefined ? [] : [[a[recebe], b[id]], [b[recebe], a[id]]].filter(([x]) => x !== undefined);
+    return (dois.length ? dois : [[a[id], b[id]]]).map(([x, y]) => Math.abs(x - y));
+  });
+  return (media(diferencas) / 3) * 100;
+}
 
 /** Um número só para dizer se o alinhamento subiu ou caiu: a menor nota menos a distância. Nunca sai do cálculo. */
 export const alinhamento = (a: Pontos, b: Pontos): number => Math.min(nota(a), nota(b)) - distancia(a, b);
@@ -73,9 +83,14 @@ function balancar(j: Juntas, r: () => number): Pontos {
 
 const ORDEM: Nivel[] = ['desalinhados', 'afastando', 'alinhados'];
 
-/** Entre dois níveis, decide o lado para onde os dois puxaram. Se cada um puxou para um lado, vale a conta. */
+/**
+ * Entre dois níveis, decide o lado para onde os dois puxaram. Se cada um puxou para um lado, vale a conta.
+ * Alinhados pede mais: a conta e a maioria dos dois. A maioria sozinha já vale no meio da escala, bem antes do corte de Alinhados.
+ */
 export function destravar(c: { nivel: Nivel; vizinho: Nivel; claro: boolean }, a: Rodada['lado'], b: Rodada['lado']): Nivel {
-  if (c.claro || !a || a !== b) return c.nivel;
+  if (c.claro || !a || !b) return c.nivel;
+  if (c.nivel === 'alinhados') return a === 'perto' && b === 'perto' ? c.nivel : 'afastando';
+  if (c.vizinho === 'alinhados' || a !== b) return c.nivel;
   const [menor, maior] = [c.nivel, c.vizinho].sort((x, y) => ORDEM.indexOf(x) - ORDEM.indexOf(y));
   return a === 'perto' ? maior : menor;
 }

@@ -43,7 +43,7 @@ describe('medição do casal', () => {
   it('cruza os níveis sem chamar Desalinhados de distância', () => {
     const e = vazio();
     osDois(e, 11, 0);
-    expect(medirCasal(e, T0)!.cruzamento!.texto).toMatch(/^No tema que os dois responderam, pelo menos um de vocês não está bem/);
+    expect(medirCasal(e, T0)!.cruzamento!.texto).toMatch(/^No tema que os dois responderam, há respostas que puxam para longe/);
     osDois(e, 8, 3);
     const m = medirCasal(e, T0)!;
     expect(m.cruzamento!.texto).toBe('Afeto e admiração está em Alinhados.');

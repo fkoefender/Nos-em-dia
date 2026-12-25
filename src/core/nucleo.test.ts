@@ -64,7 +64,7 @@ describe('conteúdo', () => {
     const nomes = { A: 'Lua', B: 'Teo' };
     const trio = roteiro({ grupo: 1, convidou: 'A', em: 0, aceito: true, passo: 0, falas: [] }, nomes, 'Rotina').map((x) => x.pergunta);
     const { bomSaber: _limites, ...aceite } = T.ACEITE;
-    const textos = JSON.stringify([RODADAS, QUEM, QUEM.espera('Teo'), QUEM.jaJogou('Teo'), [0, 2, 4, 5].map((n) => QUEM.frase(n, 5)), MIMO, GRUPOS.map((g) => MIMO.vale(g.nome)), T.GRATIS, T.MAIS_PRECISO, T.AJUDA_NO_FIM, T.PEDIDO, T.PEDIDO.passos('Teo'), T.PEDIDO.escrever('Teo'), T.PEDIDO.depois('Teo'), T.LEMBRAR, T.DUANIMA, T.CHAT, T.CHAT.tinha('x'), T.CHAT.aTres('Lua', 'Teo', true), T.FALTA_CONFIRMAR, GRUPOS, RETOMADA, T.CONVERSA.marcar, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.FALTA_CONFIRMAR, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.SENTIR_FAZER_LEGENDA, T.SENTIR_FAZER_COMO, T.SENTIR_FAZER_ANTES, T.PERGUNTA_MEDICAO, T.WIDGET, T.SONHOS, T.SONHOS.dividir('Teo'), T.SOL_E_NUVEM, T.QUANDO, T.PRAZO, T.PORQUE, T.REGRA_DO_NIVEL, T.REGRA_DO_NIVEL.linhas(config.cortes), T.PORQUE.falta(65, 30, 15), PASSINHO, T.CHAMARIZ, T.CHAMARIZ.titulo('Dinheiro'), T.CHAMARIZ.texto(19, true), T.PRAZO.vale, T.PRAZO.recentes(1, 15, 7), T.CHAMARIZ.emDia('Dinheiro', '3 de janeiro'), T.PRIMEIRA_MEDICAO, T.ANALISE, T.ANALISE.area.vazios(['Alinhados', 'Alinhando']), T.ANALISE.refez.sobre(2, 15), T.ANALISE.refez.nenhum(['Igual']), T.ANALISE.emDia.sobre(2, 15, 7), T.CONFIGURAR, T.CONFIGURAR.avisosComSol(3), T.LEMBRAR, T.LEMBRAR.discreta(T.TITULO_LEMBRETE), T.CONVERSA.sobre, T.CONVERSA.comIA, T.CONVERSA.semIA, T.CONVERSA.igual, trio, PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO, JUNTOS, JUNTOS.pergunta.combinar.explica('Teo'), AVISOS_JUNTOS, O_QUE_MARCAR, COMBINADOS, COMBINADOS.como('Teo'), COMBINADOS.valendo(2), COMBINADOS.novo('x'), OLHAR, OLHAR.grafico.em.ruim(1), OLHAR.grafico.em.ruim(3), OLHAR.grafico.em.bom(1), OLHAR.grafico.em.bom(3), OLHAR.grafico.poucos(3), PARECE, RECOMPENSA, RECOMPENSA.conta(2, '7 de dezembro'), ANO, RETRO, RETRO.semanasDe(13, 14), RETRO.tema('Dinheiro', 'Desalinhando', 'Alinhados'), RETRO.assistir(6), EM_TELAS, EM_TELAS.nosso.mesmos(14), EM_TELAS.nosso.combinado(3), EM_TELAS.meu.comparadas(49)]).match(/"[^"]+"/g)!;
+    const textos = JSON.stringify([RODADAS, QUEM, QUEM.espera('Teo'), QUEM.jaJogou('Teo'), [0, 2, 4, 5].map((n) => QUEM.frase(n, 5)), MIMO, GRUPOS.map((g) => MIMO.vale(g.nome)), T.GRATIS, T.MAIS_PRECISO, T.AJUDA_NO_FIM, T.PEDIDO, T.PEDIDO.passos('Teo'), T.PEDIDO.escrever('Teo'), T.PEDIDO.depois('Teo'), T.LEMBRAR, T.DUANIMA, T.CHAT, T.CHAT.tinha('x'), T.CHAT.aTres('Lua', 'Teo', true), T.FALTA_CONFIRMAR, GRUPOS, RETOMADA, T.CONVERSA.marcar, aceite, T.PERMISSOES, T.PROTECAO, T.PROXIMO_PASSO, T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.FALTA_CONFIRMAR, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.SENTIR_FAZER_LEGENDA, T.SENTIR_FAZER_COMO, T.SENTIR_FAZER_ANTES, T.PERGUNTA_MEDICAO, T.WIDGET, T.SONHOS, T.SONHOS.dividir('Teo'), T.SOL_E_NUVEM, T.QUANDO, T.PRAZO, T.PORQUE, T.REGRA_DO_NIVEL, T.REGRA_DO_NIVEL.linhas(config.cortes), T.MESMA_RESPOSTA, T.CRUZAMENTO.perto.texto(1), T.PORQUE.falta(65, 30, 15), PASSINHO, T.CHAMARIZ, T.CHAMARIZ.titulo('Dinheiro'), T.CHAMARIZ.texto(19, true), T.PRAZO.vale, T.PRAZO.recentes(1, 15, 7), T.CHAMARIZ.emDia('Dinheiro', '3 de janeiro'), T.PRIMEIRA_MEDICAO, T.ANALISE, T.ANALISE.area.vazios(['Alinhados', 'Alinhando']), T.ANALISE.refez.sobre(2, 15), T.ANALISE.refez.nenhum(['Igual']), T.ANALISE.emDia.sobre(2, 15, 7), T.CONFIGURAR, T.CONFIGURAR.avisosComSol(3), T.LEMBRAR, T.LEMBRAR.discreta(T.TITULO_LEMBRETE), T.CONVERSA.sobre, T.CONVERSA.comIA, T.CONVERSA.semIA, T.CONVERSA.igual, trio, PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO, JUNTOS, JUNTOS.pergunta.combinar.explica('Teo'), AVISOS_JUNTOS, O_QUE_MARCAR, COMBINADOS, COMBINADOS.como('Teo'), COMBINADOS.valendo(2), COMBINADOS.novo('x'), OLHAR, OLHAR.grafico.em.ruim(1), OLHAR.grafico.em.ruim(3), OLHAR.grafico.em.bom(1), OLHAR.grafico.em.bom(3), OLHAR.grafico.poucos(3), PARECE, RECOMPENSA, RECOMPENSA.conta(2, '7 de dezembro'), ANO, RETRO, RETRO.semanasDe(13, 14), RETRO.tema('Dinheiro', 'Desalinhando', 'Alinhados'), RETRO.assistir(6), EM_TELAS, EM_TELAS.nosso.mesmos(14), EM_TELAS.nosso.combinado(3), EM_TELAS.meu.comparadas(49)]).match(/"[^"]+"/g)!;
     expect(textos.filter((t) => !conferirLinha(t).ok)).toEqual([]);
     // Medir a relação soa como avaliação psicológica: na tela, é "vez" ou "retrato".
     expect(textos.filter((t) => /mediç/i.test(t))).toEqual([]);
@@ -88,10 +88,39 @@ describe('o app não é de saúde', () => {
 
 describe('níveis', () => {
   it('repete o exemplo do documento: 80 e 57, distância 27, sai no meio', () => {
-    const a = p([3, 3, 3, 3, 3, 3, 2, 2, 1, 1]);
-    const b = p([2, 2, 2, 2, 2, 2, 1, 2, 1, 1]);
+    const a = p([3, 3, 3, 3, 3, 3, 2, 2, 1, 1], 0);
+    const b = p([2, 2, 2, 2, 2, 2, 1, 2, 1, 1], 0);
     expect([nota(a), nota(b), distancia(a, b)].map(Math.round)).toEqual([80, 57, 23]);
     expect(classificar(80, 57, 27)).toBe('afastando');
+  });
+  it('a diferença cruza o que um sentiu com o que o outro fez, no mesmo momento', () => {
+    const todas = (c: number) => Object.fromEntries(GRUPOS[1].perguntas.map((x) => [x.id, c as Cena])) as Pontos;
+    const [[recebe, fez]] = GRUPOS[1].espelhos;
+    // A sentiu que ninguém ouvia, e B diz que parou para ouvir: antes, só a própria pergunta dos dois era comparada.
+    const [a, b] = [{ ...todas(3), [recebe]: 0 as Cena }, todas(3)];
+    expect(distancia(a, b)).toBeCloseTo((100 * 2) / 12, 5);
+    expect(distancia(b, a)).toBeCloseTo(distancia(a, b), 5);
+    // B também diz que não ouviu: os dois contam a mesma história nesse ponto.
+    expect(distancia(a, { ...b, [fez]: 0 as Cena })).toBeCloseTo(100 / 12, 5);
+    // Sem a resposta do outro lado, compara a mesma pergunta.
+    const sem = (x: Pontos) => Object.fromEntries(Object.entries(x).filter(([id]) => +id !== recebe)) as Pontos;
+    expect(distancia(sem(a), { ...sem(b), [fez]: 0 as Cena })).toBeGreaterThan(0);
+  });
+  it('cada espelho liga um sentimento a uma atitude do mesmo tema, e nada de segurança nem de intimidade entra', () => {
+    for (const g of GRUPOS) {
+      const mede = (id: number) => g.perguntas.find((x) => x.id === id && !x.seguranca)?.mede;
+      for (const par of g.espelhos) expect(par.map(mede)).toEqual(['sentimento', 'pratica']);
+      expect(new Set(g.espelhos.flat()).size).toBe(g.espelhos.length * 2);
+      expect(g.par.map(mede).every(Boolean)).toBe(true);
+      if (g.opcional) expect(g.espelhos).toEqual([]);
+    }
+    expect(GRUPOS.flatMap((g) => g.espelhos)).toHaveLength(17);
+    // Um pode sentir controle e o outro negar: cruzar isso avisaria quem controla.
+    expect(GRUPOS.flatMap((g) => g.espelhos.flat()).filter((id) => [62, 69, 104, 108].includes(id))).toEqual([]);
+  });
+  it('o que a pessoa faz é perguntado pelo que aconteceu ou costuma acontecer, e não por suposição', () => {
+    const fazer = GRUPOS.flatMap((g) => g.perguntas).filter((x) => x.mede === 'pratica');
+    expect(fazer.flatMap((x) => [x.tela, RETOMADA[x.id]?.tela ?? '']).filter((t) => /^Se /.test(t))).toEqual([]);
   });
   it('respeita os cortes nas bordas', () => {
     expect(classificar(39.9, 90, 0)).toBe('desalinhados');
@@ -203,7 +232,7 @@ describe('validade', () => {
     return e.pessoas.A.grupos[1].rodadas[0];
   };
   it('combina os três sinais', () => {
-    const contra = [3, 3, 3, 3, 3, 3, 3, 0, 3, 3]; // par 8 e 10
+    const contra = GRUPOS[0].perguntas.map((x) => (x.id === GRUPOS[0].par[0] ? 0 : 3));
     expect(confianca(1, rodada({}))).toBe('confiavel');
     expect(confianca(1, rodada({ ms: 1000 }))).toBe('confiavel');
     expect(confianca(1, rodada({ ms: 1000, posicao: 0 }))).toBe('rever');
