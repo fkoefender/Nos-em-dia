@@ -101,6 +101,12 @@ export function Tema() {
         {v.podeMudar ? <T tipo="forte">Ainda pode mudar</T> : null}
         {v.nivel === 'alinhados' && temConversa && v.palpavel ? <T tipo="forte">Revisto pelos dois</T> : null}
         {v.em ? <T tipo="pequeno" style={{ textAlign: 'center' }}>{prazo?.medido ? `${prazo.texto}.${prazo.tom ? ` ${PRAZO.vale}` : ''}` : `${prazo ? `${prazo.texto}. ` : ''}Último retrato em ${dataCurta(v.em)}`}</T> : null}
+        {temConversa ? (
+          <View style={{ alignSelf: 'stretch', gap: 10 }}>
+            <Botao jeito="contorno" texto={vendo ? 'Esconder minhas respostas' : 'Ver minhas respostas'} leitura={`${vendo ? 'Esconder' : 'Ver'} minhas respostas de ${G.nome}`} style={{ paddingHorizontal: 12 }} onPress={() => setVendo(!vendo)} />
+            {vendo ? <Bloco fundo={cor.branco}><MinhasRespostas g={g} /></Bloco> : null}
+          </View>
+        ) : null}
       </View>
 
       {alinhado ? <Recompensa key={v.em} g={g} em={v.em!} /> : null}
@@ -131,12 +137,6 @@ export function Tema() {
         <Botao jeito="contorno" texto={conversando ? 'Fechar as conversas' : 'Conversar'} leitura={conversando ? 'Fechar as conversas' : `Conversar sobre ${G.nome}`} onPress={() => setConversando(!conversando)} />
       ) : null}
       {!alinhado || conversando ? conversas : null}
-      {temConversa ? (
-        <>
-          <Botao jeito="contorno" texto={vendo ? 'Esconder minhas respostas' : 'Ver minhas respostas'} leitura={`${vendo ? 'Esconder' : 'Ver'} minhas respostas de ${G.nome}`} onPress={() => setVendo(!vendo)} />
-          {vendo ? <Bloco><MinhasRespostas g={g} /></Bloco> : null}
-        </>
-      ) : null}
       {pronta && !aberta && !atualizar ? <Botao jeito="texto" texto={pronta.pulada ? 'Responder este tema' : 'Refazer as 10 perguntas'} desligado={!liberado} onPress={() => nav.navigate('Perguntas', { g })} /> : null}
     </Tela>
   );
