@@ -4,7 +4,7 @@ import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-
 import { ATIVAR, CONFIGURAR, PERMISSAO_MOMENTOS, SOL_NUVEM_LIMITE, WIDGET } from '../content/textos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
-import { perguntaDoAviso } from '../core/momentos';
+import { ajustarRotina, perguntaDoAviso } from '../core/momentos';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import type { MomentoRotina } from '../core/tipos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
@@ -18,14 +18,15 @@ import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
 
 const CHAVE = 'configurar';
-type Curso = { porDia: number; rotina: MomentoRotina[]; tirados: string[]; pergunta: string };
+/** `rotina`: os quatro momentos, com a hora da pessoa. Aparecem tantos quantos ela escolheu por dia. */
+type Curso = { porDia: number; rotina: MomentoRotina[]; pergunta: string };
 
 /** A caixa que aparece logo depois do cadastro: sol e nuvem, notificações e efeitos numa tela só. Nada vem marcado por conta própria, menos os efeitos. */
 export function Configurar() {
   const nav = useNavigation();
   const inicio = !!useRoute<RouteProp<Rotas, 'Configurar'>>().params?.inicio;
   const { e, eu, par, p, agir } = useLoja();
-  const [c, setC] = useState<Curso>(() => (lerRascunho(p, CHAVE) as Curso | undefined) ?? { porDia: p.avisos.porDia, rotina: p.avisos.rotina, tirados: [], pergunta: perguntaDoAviso(p, e.pessoas[par].apelido) });
+  const [c, setC] = useState<Curso>(() => (lerRascunho(p, CHAVE) as Curso | undefined) ?? { porDia: p.avisos.porDia, rotina: ajustarRotina(p.avisos.rotina, 4), pergunta: perguntaDoAviso(p, e.pessoas[par].apelido) });
   // Os aceites não entram no rascunho: quem sai no meio marca de novo.
   const [solNuvem, setSolNuvem] = useState(p.permissoes.momentos);
   const [avisos, setAvisos] = useState(p.avisos.ligados);
@@ -36,7 +37,7 @@ export function Configurar() {
   const foiEntrar = useRef(false);
   useRascunho<Curso>(guardou ? null : c, (x) => agir((y, em) => guardarRascunho(y, eu, CHAVE, x, em)));
 
-  const usados = c.rotina.filter((m) => !c.tirados.includes(m.id));
+  const usados = ajustarRotina([], c.porDia, c.rotina);
   const mudar = (id: string, soma: number) => setC({ ...c, rotina: c.rotina.map((m) => (m.id === id ? { ...m, hora: m.hora + soma } : m)) });
   const sair = () => (nav.canGoBack() ? nav.goBack() : nav.reset({ index: 0, routes: [{ name: 'Casa' }] }));
 
@@ -115,21 +116,14 @@ export function Configurar() {
               ))}
             </View>
             <T tipo="forte" style={{ marginTop: 6 }}>Perto de que horas?</T>
-            {c.rotina.map((m) => {
-              const usa = !c.tirados.includes(m.id);
-              return (
-                <View key={m.id} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
-                  <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 140 }}>
-                    <Escolha quadrado marcado={usa} texto={m.nome} onPress={() => (usa && usados.length === 1 ? undefined : setC({ ...c, tirados: usa ? [...c.tirados, m.id] : c.tirados.filter((x) => x !== m.id) }))} />
-                  </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', opacity: usa ? 1 : 0.4 }}>
-                    <Passo sinal="menos" rotulo={`${m.nome}, mais cedo`} desligado={!usa || m.hora <= 0} onPress={() => mudar(m.id, -0.5)} />
-                    <T tipo="forte" style={{ width: 54, textAlign: 'center' }}>{horaCurta(m.hora)}</T>
-                    <Passo sinal="mais" rotulo={`${m.nome}, mais tarde`} desligado={!usa || m.hora >= 23.5} onPress={() => mudar(m.id, 0.5)} />
-                  </View>
-                </View>
-              );
-            })}
+            {usados.map((m) => (
+              <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <T style={{ flex: 1 }}>{m.nome}</T>
+                <Passo sinal="menos" rotulo={`${m.nome}, mais cedo`} desligado={m.hora <= 0} onPress={() => mudar(m.id, -0.5)} />
+                <T tipo="forte" style={{ width: 54, textAlign: 'center' }}>{horaCurta(m.hora)}</T>
+                <Passo sinal="mais" rotulo={`${m.nome}, mais tarde`} desligado={m.hora >= 23.5} onPress={() => mudar(m.id, 0.5)} />
+              </View>
+            ))}
             <T tipo="pequeno">{CONFIGURAR.horarios}</T>
             {podeFixar || config.previa ? <Escolha quadrado marcado={widget} texto={CONFIGURAR.widget} onPress={() => setWidget(!widget)} /> : null}
             {widget ? <T tipo="pequeno">{WIDGET.explica}{config.previa ? ' Na prévia, isso é só para ver.' : ''}</T> : null}
@@ -139,7 +133,7 @@ export function Configurar() {
 
       <Bloco fundo={cor.branco}>
         <T tipo="sub">Notificações</T>
-        <T>{solNuvem ? CONFIGURAR.avisosComSol(Math.min(c.porDia, usados.length)) : CONFIGURAR.avisosSemSol}</T>
+        <T>{solNuvem ? CONFIGURAR.avisosComSol(c.porDia) : CONFIGURAR.avisosSemSol}</T>
         <Escolha quadrado marcado={avisos} texto="Aceito receber notificações, com texto discreto" onPress={() => { setRecado(''); setAvisos(!avisos); }} />
         {avisos ? <T tipo="pequeno">{p.logada ? '' : `${CONFIGURAR.conta} `}{CONFIGURAR.celular}</T> : solNuvem ? <T tipo="pequeno">{CONFIGURAR.soNoApp}</T> : null}
         {solNuvem ? (

@@ -13,7 +13,7 @@ import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
 import { Denunciar } from './denunciar';
-import { Apagar } from './historia';
+import { Apagar } from '../ui/apagar';
 import { AceiteIA, EsperaConversa } from './limite';
 import { ListaContatos } from './perguntas';
 

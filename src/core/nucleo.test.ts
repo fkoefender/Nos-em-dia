@@ -12,7 +12,7 @@ import { anuncioAtual } from './anuncio';
 import { diasGratis, NAO_DISPONIVEL, recalcular, rotuloPara, visaoDoGrupo } from './casal';
 import { CONFIG_PADRAO, aplicarConfig, config } from './config';
 import { conferirLinha } from './linha';
-import { inicioDaSemana, conversaSobreAvisos, inicioDoDia, mapaDaSemana, padroes, perguntaDoAviso, planejarDia, rotinaPadrao } from './momentos';
+import { inicioDaSemana, conversaSobreAvisos, inicioDoDia, mapaDaSemana, padroes, perguntaDoAviso, planejarDia, rotinaComRespostas, rotinaPadrao } from './momentos';
 import { calcular, classificar, confianca, distancia, nota, type Juntas, type Pontos } from './niveis';
 import * as S from './assinatura';
 import { montarRelatorio } from './relatorio';
@@ -408,8 +408,27 @@ describe('momentos e notificações', () => {
     const e = casal();
     A.guardarRotina(e, 'A', 4, rotinaPadrao().slice(1), false, AGORA);
     expect(e.pessoas.A.avisos).toMatchObject({ porDia: 4, ligados: false });
-    expect(e.pessoas.A.avisos.rotina).toHaveLength(3);
+    expect(e.pessoas.A.avisos.rotina).toHaveLength(4);
     expect(e.pessoas.A.agenda).toEqual([]);
+  });
+  it('os horários seguem a quantidade: 3 vezes por dia, 3 horários', () => {
+    const e = A.casalDeExemplo(AGORA);
+    const ids = () => e.pessoas.A.avisos.rotina.map((m) => m.id);
+    expect(A.estadoInicial().pessoas.A.avisos.rotina).toHaveLength(config.avisos.porDia);
+    const minha = rotinaPadrao().map((m) => (m.id === 'acordar' ? { ...m, nome: 'No café', hora: 6 } : m));
+    for (const [n, quais] of [[2, 'acordar reencontro'], [3, 'acordar reencontro dormir'], [4, 'acordar longe reencontro dormir']] as const) {
+      A.guardarRotina(e, 'A', n, minha, false, AGORA);
+      expect(ids().join(' ')).toBe(quais);
+      expect(e.pessoas.A.avisos.rotina[0]).toMatchObject({ nome: 'No café', hora: 6 });
+    }
+    // Quem já tinha 4 horários com 3 por dia fica com 3 ao abrir o app.
+    e.pessoas.A.avisos.porDia = 3;
+    A.completar(e);
+    expect(ids()).toHaveLength(3);
+    // As respostas do momento que saiu continuam na análise.
+    const marca = { em: AGORA, valor: 'sol' as const, origem: 'notificacao' as const, momento: 'longe' };
+    expect(rotinaComRespostas([marca], e.pessoas.A.avisos.rotina).map((m) => m.id)).toContain('longe');
+    expect(rotinaComRespostas([], e.pessoas.A.avisos.rotina)).toHaveLength(3);
   });
   it('o relógio adia uma vez por 30 minutos, e a volta não conta no limite', () => {
     const e = casal();

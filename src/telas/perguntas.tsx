@@ -79,12 +79,12 @@ export function Perguntas() {
   return (
     <Tela voltar={() => (i > 0 ? setI(i - 1) : nav.navigate('Casa'))} titulo={G.nome}>
       {i === 0 && !G.opcional ? <T>{G.sobre}</T> : null}
-      <T tipo="pequeno" style={{ minHeight: 20 }}>
-        {i === 0 ? '10 perguntas. São 15 temas, um por vez.' : i === 6 ? 'Faltam 4.' : i === 7 ? 'Faltam 3.' : i === 8 ? 'Faltam 2.' : i === 9 ? 'Última pergunta.' : ''}
-      </T>
       {i === 5 ? <Metade /> : null}
       <Entra key={q.id} de="lado" style={{ gap: 16 }}>
-      <T tipo="titulo" style={{ marginTop: 8, marginBottom: 4 }}>{q.tela}</T>
+      <View style={{ gap: 6, marginTop: 8 }}>
+        <T tipo="titulo">{q.tela}</T>
+        <T tipo="pequeno">{i < 6 ? '10 perguntas.' : i < 9 ? `Faltam ${10 - i}.` : 'Última pergunta.'} São 15 temas, um por vez.</T>
+      </View>
       <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
         {ordem.map((c, pos) => (
           <Escolha key={`${q.id}-${c}`} marcado={dada?.cena === c} texto={q.cenas[c]} onPress={() => responder({ cena: c, tipo: 'cena', posicao: pos })} />

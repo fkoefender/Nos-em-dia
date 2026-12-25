@@ -7,6 +7,18 @@ export const NOMES_ROTINA = { acordar: 'Ao acordar', longe: 'Longe um do outro',
 export const rotinaPadrao = (): MomentoRotina[] =>
   (Object.keys(NOMES_ROTINA) as (keyof typeof NOMES_ROTINA)[]).map((id) => ({ id, nome: NOMES_ROTINA[id], hora: config.rotina[id] }));
 
+/** Um horário para cada pergunta do dia: nem mais, nem menos do que a quantidade escolhida. `todas` guarda o nome e a hora de um momento que saiu e voltou. */
+export function ajustarRotina(rotina: MomentoRotina[], porDia: number, todas: MomentoRotina[] = rotinaPadrao()): MomentoRotina[] {
+  const vez = (m: MomentoRotina) => config.ordemDaRotina.indexOf(m.id);
+  const usados = [...rotina].sort((a, b) => vez(a) - vez(b));
+  const fora = todas.filter((m) => !rotina.some((x) => x.id === m.id)).sort((a, b) => vez(a) - vez(b));
+  return [...usados, ...fora].slice(0, porDia).sort((a, b) => a.hora - b.hora);
+}
+
+/** Os momentos de hoje e os que saíram da escolha, mas já têm respostas: o que a pessoa marcou não some da análise. */
+export const rotinaComRespostas = (momentos: Momento[], rotina: MomentoRotina[]): MomentoRotina[] =>
+  [...rotina, ...rotinaPadrao().filter((r) => !rotina.some((x) => x.id === r.id) && momentos.some((m) => respondido(m) && m.momento === r.id))].sort((a, b) => a.hora - b.hora);
+
 const horaDe = (em: number) => (em - inicioDoDia(em)) / 3_600_000;
 /** O momento guardado no registro ou, se não houver, o mais próximo do horário da resposta. */
 export function momentoDe(m: Momento, rotina: MomentoRotina[]): string | undefined {
@@ -57,8 +69,8 @@ const contar = (l: Momento[]): Conta => ({ sol: l.filter((m) => m.valor === 'sol
  */
 export function quandoAparecem(p: Pessoa, agora: number) {
   const c = config.quando;
-  const rotina = p.avisos.rotina;
   const todas = p.momentos.filter((m) => respondido(m) && m.em <= agora && agora - m.em < c.dias * DIA);
+  const rotina = rotinaComRespostas(todas, p.avisos.rotina);
   const dia = (m: Momento) => (new Date(m.em).getDay() + 6) % 7;
   const fim = (m: Momento) => dia(m) >= 5;
   const linhas = rotina.map((momento) => {
@@ -196,8 +208,9 @@ export function proximaPergunta(p: Pessoa, agora: number): number | null {
 }
 
 /** Semana de segunda a domingo, por momento da rotina. Ponto = o app não perguntou. */
-export function mapaDaSemana(momentos: Momento[], rotina: MomentoRotina[], agora: number) {
+export function mapaDaSemana(momentos: Momento[], daPessoa: MomentoRotina[], agora: number) {
   const seg = inicioDaSemana(agora);
+  const rotina = rotinaComRespostas(momentos.filter((m) => inicioDaSemana(m.em) === seg), daPessoa);
   return rotina.map((momento) => ({
     momento,
     dias: Array.from({ length: 7 }, (_, i) => {

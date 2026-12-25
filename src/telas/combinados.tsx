@@ -18,7 +18,7 @@ import { Descoberta } from '../ui/prazer';
 import { useRascunho } from '../ui/rascunho';
 import { dataCurta, diaHora } from '../ui/tempo';
 import { cor } from '../ui/tema';
-import { Apagar } from './historia';
+import { Apagar } from '../ui/apagar';
 
 /** O que espera uma resposta da pessoa: um pedido do par ou outra proposta para o pedido dela. */
 export const pedidosParaMim = (e: Estado, q: Quem, agora: number) =>

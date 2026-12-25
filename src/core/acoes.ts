@@ -3,7 +3,7 @@ import { config } from './config';
 import { embaralhar, semente, sorteador } from './acaso';
 import { recalcular, rodadaAberta, rodadaPronta, suspenso } from './casal';
 import { DIA, emRisco, enxugarChecagens, lerSinais, temRisco } from './seguranca';
-import { inicioDaSemana, inicioDoDia, planejarDia, rotinaPadrao, seguidasSemResposta } from './momentos';
+import { ajustarRotina, inicioDaSemana, inicioDoDia, planejarDia, rotinaPadrao, seguidasSemResposta } from './momentos';
 import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso } from './toques';
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
 import { apagarRitmo, esquecerRitmo, ladoDoMeio, lerRitmo, pontos } from './niveis';
@@ -34,7 +34,7 @@ export const novaPessoa = (): Pessoa => ({
   momentos: [],
   lembretes: [],
   agenda: [],
-  avisos: { ligados: false, porDia: config.avisos.porDia, rotina: rotinaPadrao() },
+  avisos: { ligados: false, porDia: config.avisos.porDia, rotina: ajustarRotina([], config.avisos.porDia) },
   conversas: {},
 });
 
@@ -638,6 +638,7 @@ export function completar(e: Estado) {
     const p = e.pessoas[q];
     p.permissoes = { ...nova.permissoes, ...p.permissoes };
     p.avisos = { ...nova.avisos, ...p.avisos };
+    p.avisos.rotina = ajustarRotina(p.avisos.rotina, p.avisos.porDia);
     for (const m of p.momentos) if ((m.valor as string) === 'agora_nao') m.valor = 'pulou';
   }
   // Medições de antes de existirem só quatro posições: o lado sai das respostas guardadas.
@@ -652,7 +653,7 @@ export function completar(e: Estado) {
 export function guardarRotina(e: Estado, q: Quem, porDia: number, rotina: Pessoa['avisos']['rotina'], ligar: boolean, agora: number) {
   const a = e.pessoas[q].avisos;
   a.porDia = porDia;
-  a.rotina = rotina.map((m) => ({ ...m, nome: m.nome.trim() || rotinaPadrao().find((r) => r.id === m.id)!.nome })).sort((m, n) => m.hora - n.hora);
+  a.rotina = ajustarRotina(rotina, porDia).map((m) => ({ ...m, nome: m.nome.trim() || rotinaPadrao().find((r) => r.id === m.id)!.nome }));
   if (ligar && !a.ligados) Object.assign(a, { ligados: true, desde: agora, conferido: agora });
   atualizarAgenda(e, q, agora);
 }

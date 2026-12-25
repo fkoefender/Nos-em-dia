@@ -4,7 +4,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { ATIVAR, PERMISSAO_MOMENTOS, SOL_NUVEM_LIMITE } from '../content/textos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
-import { rotinaPadrao } from '../core/momentos';
+import { ajustarRotina } from '../core/momentos';
 import type { MomentoRotina } from '../core/tipos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { Bloco, Botao, Campo, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
@@ -21,7 +21,9 @@ export function Ativar() {
   const [passo, setPasso] = useState(direto ? 2 : 1);
   const [aceita, setAceita] = useState(p.permissoes.momentos);
   const [porDia, setPorDia] = useState(p.avisos.porDia);
-  const [rotina, setRotina] = useState<MomentoRotina[]>(p.avisos.rotina);
+  /** Os quatro momentos, com o nome e a hora da pessoa: quem passa de 4 para 2 e volta não perde o que mudou. */
+  const [todas, setTodas] = useState<MomentoRotina[]>(() => ajustarRotina(p.avisos.rotina, 4));
+  const rotina = ajustarRotina(todas.filter((m) => p.avisos.rotina.some((x) => x.id === m.id)), porDia, todas);
   const [negou, setNegou] = useState(false);
 
   if (passo === 1) {
@@ -52,8 +54,7 @@ export function Ativar() {
   }
 
   const c = config.avisos;
-  const mudar = (id: string, campo: Partial<MomentoRotina>) => setRotina(rotina.map((m) => (m.id === id ? { ...m, ...campo } : m)));
-  const tirados = rotinaPadrao().filter((m) => !rotina.some((x) => x.id === m.id));
+  const mudar = (id: string, campo: Partial<MomentoRotina>) => setTodas(todas.map((m) => (m.id === id ? { ...m, ...campo } : m)));
   const guardar = async (ligar: boolean) => {
     const liberou = ligar && (await pedirPermissao());
     const novo = agir((x, em) => {
@@ -94,7 +95,7 @@ export function Ativar() {
       <T tipo="pequeno">Sugerimos {c.porDia}. Esse é o máximo do dia, somando perguntas, lembretes e avisos do app. Só passa disso se você marcar mais lembretes.</T>
 
       <T tipo="titulo" style={{ marginTop: 8 }}>Em que momentos da sua rotina?</T>
-      <T>O horário é aproximado. Mude o nome ou tire o que não existe no seu dia.</T>
+      <T>São {porDia} horários, um para cada vez. Mude o nome e a hora para caber no seu dia. O horário é aproximado.</T>
       {rotina.map((m) => (
         <Bloco key={m.id}>
           <Campo rotulo={`Nome do momento ${m.nome}`} valor={m.nome} mudar={(nome) => mudar(m.id, { nome })} linhas={1} maximo={24} />
@@ -103,11 +104,8 @@ export function Ativar() {
             <T tipo="sub" style={{ minWidth: 62, textAlign: 'center' }}>{horaCurta(m.hora)}</T>
             <Botao jeito="contorno" texto="Mais tarde" style={{ flex: 1, paddingHorizontal: 8 }} desligado={m.hora >= 23.5} onPress={() => mudar(m.id, { hora: m.hora + 0.5 })} />
           </View>
-          {rotina.length > 1 ? <Botao jeito="texto" texto="Tirar este momento" onPress={() => setRotina(rotina.filter((x) => x.id !== m.id))} /> : null}
         </Bloco>
       ))}
-      {tirados.map((m) => <Botao key={m.id} jeito="contorno" texto={`Voltar com “${m.nome}”`} onPress={() => setRotina([...rotina, m].sort((a, b) => a.hora - b.hora))} />)}
-      {rotina.length < porDia ? <T tipo="pequeno">Com {rotina.length} {rotina.length === 1 ? 'momento' : 'momentos'}, o app pergunta no máximo {rotina.length} {rotina.length === 1 ? 'vez' : 'vezes'} por dia.</T> : null}
       <T tipo="pequeno">Seu par não vê a quantidade nem os horários.</T>
     </Tela>
   );

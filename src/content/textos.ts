@@ -500,9 +500,8 @@ export const SONHOS = {
   osDois: 'os dois veem',
 } as const;
 
-/** São menos perguntas do que momentos: a frase precisa dizer que o app escolhe alguns a cada dia. */
-export const AVISOS_POR_DIA = (n: number, momentos: number) =>
-  n < momentos ? `Até ${n} perguntas por dia. A cada dia, o app escolhe ${n} destes ${momentos} momentos, perto da hora marcada:` : `Até ${momentos} ${momentos === 1 ? 'pergunta' : 'perguntas'} por dia, perto da hora marcada:`;
+/** A lista logo abaixo tem sempre a mesma quantidade de horários. */
+export const AVISOS_POR_DIA = (n: number) => `Até ${n} perguntas por dia, perto da hora marcada:`;
 
 /** Sol e nuvem por horário e dia. Conta e pergunta; nunca explica o motivo nem avalia a pessoa. */
 export const SOL_E_NUVEM = {

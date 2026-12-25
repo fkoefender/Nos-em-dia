@@ -15,27 +15,16 @@ import { antesEHoje, compararCom, datasParaComparar, type Mudanca } from '../cor
 import { diasDeHistorico, planoDoCasal } from '../core/assinatura';
 import type { Desejo } from '../core/tipos';
 import { Bloco, Botao, Campo, DoisLados, Escolha, Linha, T, Tela } from '../ui/base';
+import { Apagar } from '../ui/apagar';
 import { Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
 import { useLoja } from '../ui/loja';
+import { UmTempo } from './juntos';
 import { ConviteRetrospectiva } from './retrospectiva';
 import { Descoberta } from '../ui/prazer';
 import { useRascunho } from '../ui/rascunho';
 import { dataCurta, diaMes, mesDe } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
-
-export function Apagar({ tipo, id, nome }: { tipo: Parameters<typeof A.apagarItem>[2]; id: string; nome: string }) {
-  const { eu, agir, fazer } = useLoja();
-  const [certeza, setCerteza] = useState(false);
-  if (!certeza) return <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Apagar" leitura={`Apagar ${nome}`} onPress={() => setCerteza(true)} />;
-  return (
-    <Bloco fundo={cor.solClaro}>
-      <T>{tipo === 'combinado' ? 'Este combinado e o agradecimento somem do app para vocês dois. Não dá para desfazer.' : tipo === 'guardado' || tipo === 'olhar' ? 'Este trecho some do app. Não dá para desfazer.' : 'Some do app, também do que aparece para o seu par. Não dá para desfazer.'}</T>
-      <Botao texto="Apagar agora" onPress={() => (tipo === 'combinado' || tipo === 'frase' ? fazer('apagarDoCasal', { tipo, id }) : agir((x) => A.apagarItem(x, eu, tipo, id)))} />
-      <Botao jeito="texto" texto="Voltar" onPress={() => setCerteza(false)} />
-    </Bloco>
-  );
-}
 
 function Lembranca() {
   const { eu, p, agora, agir } = useLoja();
@@ -308,6 +297,7 @@ export function Historia() {
           <Caminhos medicao={medicao} />
           <ConviteRetrospectiva />
           <LinhaDoTempo key="nossa" marcos={linha} nota="Combinados, frases e sonhos que vocês dividirem também entram aqui." />
+          <UmTempo />
         </>
       )}
     </Tela>

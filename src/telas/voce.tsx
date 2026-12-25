@@ -262,7 +262,7 @@ export function Momentos() {
           <Escolha quadrado marcado={p.avisos.ligados} texto={`Aceito receber até ${p.avisos.porDia} notificações por dia, com texto discreto`} onPress={() => mudar({ ligados: !p.avisos.ligados })} />
           {p.avisos.ligados ? (
             <>
-              <T>{AVISOS_POR_DIA(p.avisos.porDia, p.avisos.rotina.length)}</T>
+              <T>{AVISOS_POR_DIA(p.avisos.porDia)}</T>
               <View>
                 {p.avisos.rotina.map((m) => (
                   <View key={m.id} accessible style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: cor.linha }}>

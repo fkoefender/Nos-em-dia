@@ -3,7 +3,7 @@ import { EXEMPLO, QUANDO } from '../content/textos';
 import * as A from './acoes';
 import { nasPrimeirasSemanas } from './casal';
 import { config } from './config';
-import { momentoDe, quandoAparecem } from './momentos';
+import { momentoDe, quandoAparecem, rotinaPadrao } from './momentos';
 import { classificar, distancia, nota } from './niveis';
 import { DIA } from './seguranca';
 import type { Momento } from './tipos';
@@ -12,6 +12,7 @@ const SEG = new Date(2026, 9, 5).getTime(); // segunda-feira
 const pessoa = (valor: (dia: number, momento: string, semana: number) => Momento['valor'] | null, semanas = 6) => {
   const p = A.novaPessoa();
   p.permissoes.momentos = true;
+  Object.assign(p.avisos, { porDia: 4, rotina: rotinaPadrao() });
   for (let s = 0; s < semanas; s++) for (let d = 0; d < 7; d++) for (const r of p.avisos.rotina) {
     const v = valor(d, r.id, s);
     const em = new Date(SEG);

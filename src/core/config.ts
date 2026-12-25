@@ -101,6 +101,8 @@ export const CONFIG_PADRAO = {
   },
   /** Horário sugerido de cada momento da rotina, até a pessoa mudar. */
   rotina: { acordar: 8, longe: 13, reencontro: 19, dormir: 22 },
+  /** Quais momentos entram primeiro: com 2 por dia, os dois primeiros; com 3, os três primeiros. */
+  ordemDaRotina: ['acordar', 'reencontro', 'dormir', 'longe'],
   mapa: { minimoRespostas: 3, minimoSemanas: 2 },
   /** Sol e nuvem por horário e dia. Uma frase só aparece com respostas bastantes dos dois lados e diferença grande entre eles. */
   quando: { dias: 90, minimoParaMostrar: 6, minimoPorLado: 6, minimoSemanas: 3, parte: 0.65, diferenca: 0.3, firmeza: 3, frases: 2 },

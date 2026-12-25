@@ -13,7 +13,7 @@ import { useRascunho } from '../ui/rascunho';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
-import { Apagar } from './historia';
+import { Apagar } from '../ui/apagar';
 
 type Curso = { passo: number; textos: string[]; tipo?: TipoDeMomento };
 const NOVO: Curso = { passo: 0, textos: ['', '', ''] };

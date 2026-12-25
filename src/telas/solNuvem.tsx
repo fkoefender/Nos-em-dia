@@ -17,7 +17,8 @@ import { dataCurta, diaMes } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
 import { QuadroDoAno } from './ano';
-import { Apagar, Seta } from './historia';
+import { Apagar } from '../ui/apagar';
+import { Seta } from './historia';
 
 const PARTES: ParteDoSol[] = ['semana', 'horarios', 'ano', 'escritos'];
 
