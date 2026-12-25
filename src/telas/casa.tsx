@@ -120,11 +120,10 @@ function CartaoMomento() {
   );
 }
 
-/** Ordem alfabética de cima para baixo: a primeira coluna inteira, depois a segunda. */
+/** Ordem alfabética da esquerda para a direita, linha por linha. */
 function emDuasColunas<X extends { g: { nome: string } }>(l: X[]): X[][] {
   const ordem = [...l].sort((a, b) => porNome(a.g, b.g));
-  const n = Math.ceil(ordem.length / 2);
-  return ordem.slice(0, n).map((x, i) => [x, ...ordem.slice(n + i, n + i + 1)]);
+  return ordem.flatMap((x, i) => (i % 2 ? [] : [[x, ...ordem.slice(i + 1, i + 2)]]));
 }
 
 /** O que cada cor de fundo quer dizer, em uma linha. */
