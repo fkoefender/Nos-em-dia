@@ -102,7 +102,7 @@ export function MeuSolENuvem() {
         </View>
         {p.solOculto ? <Escondido /> : <SolContraNuvem sol={sol} nuvem={marcas.length - sol} f={f} />}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 }}>
-          <Botao jeito="texto" style={{ paddingHorizontal: 0 }} texto="Ver minha semana" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'semana' })} />
+          <Botao jeito="texto" style={{ paddingHorizontal: 0 }} texto="Ver minha semana" onPress={() => nav.navigate('SolNuvem', { parte: 'semana' })} />
           <Botao jeito="texto" sigiloso style={{ paddingHorizontal: 0 }} texto="Ajuda" onPress={() => nav.navigate('Contatos')} />
         </View>
       </Bloco>

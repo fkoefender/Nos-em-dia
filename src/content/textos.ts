@@ -537,7 +537,11 @@ export const SOL_E_NUVEM = {
   ocultar: 'Ocultar os números de sol e nuvem',
   mostrar: 'Mostrar os números de sol e nuvem',
   oculto: 'Números ocultos',
-  sobre: 'Só você vê. Abre fechado, para ninguém ler ao passar. Toque no que quer ver.',
+  sobre: 'Só você vê. Toque no que quer ver.',
+  /** A linha do Retrato, em Só meu, que leva até a página. */
+  linha: 'Sua semana, os horários, o ano e o que você escreveu. Só você vê.',
+  /** No giro automático, os textos guardados não aparecem. */
+  guardados: (n: number) => (n ? `Você guardou ${n} ${n === 1 ? 'escrito' : 'escritos'}. Toque em “Meus escritos” para ler.` : 'Um lugar para escrever só para você. Toque em “Meus escritos” para começar.'),
   soEscritos: 'Só você vê.',
   partes: {
     semana: ['Minha semana', 'Cada marca, dia a dia'],
@@ -549,7 +553,7 @@ export const SOL_E_NUVEM = {
   nuvens: (n: number) => `Suas últimas ${n} marcas foram de nuvem`,
   escrever: 'Quer escrever, só para você, o que gostaria que fosse diferente entre vocês?',
   perguntaDe: (quando: string) => `Sua pergunta de ${quando}. Só você vê a resposta.`,
-  legenda: 'Ponto: o app não perguntou. Círculo vazio: sem resposta ou pulou, e isso não conta como nuvem.',
+  legenda: 'Ponto: Perguntas desativadas. Círculo vazio: sem resposta ou pulou (não conta como nuvem).',
   porSemana: 'Semana a semana',
   nenhumEscrito: 'O que você escrever aqui, ou guardar nas conversas, aparece embaixo.',
   ajustar: 'Mudar a pergunta e os horários',

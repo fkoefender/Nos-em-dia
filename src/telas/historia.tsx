@@ -49,7 +49,7 @@ function Lembranca() {
         <Botao style={{ flex: 1 }} jeito="contorno" texto="Manter" onPress={() => setFechou(true)} />
         <Botao style={{ flex: 1 }} jeito="contorno" texto="Esconder" onPress={() => { agir((x) => void (x.pessoas[eu].guardados.find((y) => y.id === g.id)!.escondido = true)); setFechou(true); }} />
       </View>
-      <T tipo="pequeno">Ao esconder, ela não volta mais por conta própria. O texto continua no Retrato, em Só meu.</T>
+      <T tipo="pequeno">Ao esconder, ela não volta mais por conta própria. O texto continua em Meus escritos, que abre pelo Retrato.</T>
     </Descoberta>
   );
 }

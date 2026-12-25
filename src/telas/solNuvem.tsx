@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { ATIVAR, SOL_E_NUVEM } from '../content/textos';
 import * as A from '../core/acoes';
@@ -8,11 +8,12 @@ import { inicioDaSemana, mapaDaSemana } from '../core/momentos';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { semanasDeMomentos } from '../core/relatorio';
 import { DIA } from '../core/seguranca';
-import { Bloco, Botao, Campo, Nuvem, Sol, T } from '../ui/base';
+import { Bloco, Botao, Campo, Nuvem, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
+import { Entra, useMovimento } from '../ui/prazer';
 import { QuandoAparecem } from '../ui/quando';
 import { useRascunho } from '../ui/rascunho';
-import type { ParteDoSol } from '../ui/rotas';
+import type { ParteDoSol, Rotas } from '../ui/rotas';
 import { dataCurta, diaMes } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
@@ -42,18 +43,48 @@ const ICONE: Record<ParteDoSol, ReactNode> = {
   ),
 };
 
-/** Tudo de sol, nuvem e escritos mora aqui, no Retrato, em Só meu. Começa fechado, e uma parte aparece por vez. */
-export function SolENuvem({ inicial }: { inicial?: ParteDoSol }) {
+/** Quanto tempo cada opção fica aberta no giro. */
+const PASSO_DO_GIRO = 2000;
+
+/**
+ * Tudo de sol, nuvem e escritos mora aqui. Quem abre a página vê um giro, uma vez, pelas quatro opções, porque um menu assim pode passar sem toque.
+ * Qualquer toque para o giro. Quem ocultou os números no Início vê só o destaque passar, sem abrir nada.
+ */
+export function SolNuvem() {
   const nav = useNavigation();
   const { p } = useLoja();
+  const pedida = useRoute<RouteProp<Rotas, 'SolNuvem'>>().params?.parte;
+  const mover = useMovimento();
+  const naFrente = useIsFocused();
   const aceitou = p.permissoes.momentos;
-  const [aberta, setAberta] = useState<ParteDoSol | undefined>(inicial);
+  const oculto = !!p.solOculto;
+  const inicial = pedida ?? (aceitou && !oculto ? 'semana' : undefined);
+  const [aberta, setAberta] = useState<ParteDoSol | undefined>(oculto && pedida === 'semana' ? undefined : inicial);
+  const [giro, setGiro] = useState(aceitou && pedida !== 'escritos' ? 0 : PARTES.length);
+  const girando = mover && giro < PARTES.length;
+  const parou = useRef(0);
+  useEffect(() => {
+    if (!girando) return;
+    if (!naFrente) return setGiro(PARTES.length);
+    const t = setTimeout(() => setGiro(giro + 1), PASSO_DO_GIRO);
+    return () => clearTimeout(t);
+  }, [girando, giro, naFrente]);
+  const parar = () => {
+    if (!girando) return;
+    parou.current = Date.now();
+    if (!oculto) setAberta(PARTES[giro]);
+    setGiro(PARTES.length);
+  };
+  // O toque que para o giro também abre a opção tocada, mesmo que ela já estivesse em destaque.
+  const tocar = (x: ParteDoSol) => setAberta(aberta === x && Date.now() - parou.current > 600 ? undefined : x);
+  const destaque = girando ? PARTES[giro] : aberta;
+  const mostra = girando && oculto ? undefined : destaque;
   const partes = aceitou ? PARTES : (['escritos'] as const);
   const cartao = (x: ParteDoSol) => {
     const [nome, sobre] = SOL_E_NUVEM.partes[x];
-    const esta = aberta === x;
+    const esta = destaque === x;
     return (
-      <Toque key={x} accessibilityRole="button" accessibilityLabel={`${nome}. ${sobre}`} accessibilityState={{ expanded: esta }} onPress={() => setAberta(esta ? undefined : x)} style={({ pressed }) => ({ flex: 1, borderRadius: 16, padding: 12, gap: 6, borderWidth: 2, borderColor: esta ? cor.tinta : 'transparent', backgroundColor: cor.branco, opacity: pressed ? 0.7 : 1 })}>
+      <Toque key={x} accessibilityRole="button" accessibilityLabel={`${nome}. ${sobre}`} aria-expanded={esta} onPress={() => tocar(x)} style={({ pressed }) => ({ flex: 1, borderRadius: 16, padding: 12, gap: 6, borderWidth: 2, borderColor: esta ? cor.tinta : 'transparent', backgroundColor: esta ? cor.solClaro : cor.branco, opacity: pressed ? 0.7 : 1 })}>
         {ICONE[x]}
         <T tipo="forte" style={{ fontSize: 15, lineHeight: 19 }}>{nome}</T>
         <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 16 }}>{sobre}</T>
@@ -61,27 +92,26 @@ export function SolENuvem({ inicial }: { inicial?: ParteDoSol }) {
     );
   };
   return (
-    <View style={{ gap: 14 }}>
-      <Bloco fundo={cor.ceuClaro}>
-        <T tipo="titulo">{SOL_E_NUVEM.titulo}</T>
-        <T>{aceitou ? SOL_E_NUVEM.sobre : SOL_E_NUVEM.soEscritos}</T>
-        {[partes.slice(0, 2), partes.slice(2)].map((l) => (l.length ? <View key={l[0]} style={{ flexDirection: 'row', gap: 10 }}>{l.map(cartao)}</View> : null))}
-        {aceitou ? null : (
-          <>
-            <T>{SOL_E_NUVEM.convite}</T>
-            <Botao jeito="contorno" texto="Saber mais" leitura="Saber mais sobre sol e nuvem" onPress={() => nav.navigate('Ativar')} />
-          </>
-        )}
-      </Bloco>
-      {aberta === 'escritos' ? <Escritos /> : !aceitou || !aberta ? null : aberta === 'semana' ? <Semana /> : aberta === 'horarios' ? <QuandoAparecem /> : <QuadroDoAno />}
-      {aberta ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 }}>
-          {aberta === 'semana' || aberta === 'horarios' ? <Botao jeito="texto" style={{ paddingHorizontal: 0 }} texto={SOL_E_NUVEM.ajustar} onPress={() => nav.navigate('Momentos')} /> : null}
-          {/* Quem vê muita nuvem, ou escreve sobre algo difícil, encontra a Ajuda ali mesmo. */}
-          <Botao jeito="texto" sigiloso style={{ paddingHorizontal: 0 }} texto="Ajuda" onPress={() => nav.navigate('Contatos')} />
-        </View>
-      ) : null}
-    </View>
+    <Tela voltar ajuda titulo={SOL_E_NUVEM.titulo}>
+      <View onStartShouldSetResponderCapture={() => { parar(); return false; }} style={{ gap: 14 }}>
+        <Bloco fundo={cor.ceuClaro}>
+          <T>{aceitou ? SOL_E_NUVEM.sobre : SOL_E_NUVEM.soEscritos}</T>
+          {[partes.slice(0, 2), partes.slice(2)].map((l) => (l.length ? <View key={l[0]} style={{ flexDirection: 'row', gap: 10 }}>{l.map(cartao)}</View> : null))}
+          {aceitou ? null : (
+            <>
+              <T>{SOL_E_NUVEM.convite}</T>
+              <Botao jeito="contorno" texto="Saber mais" leitura="Saber mais sobre sol e nuvem" onPress={() => nav.navigate('Ativar')} />
+            </>
+          )}
+        </Bloco>
+        {mostra ? (
+          <Entra key={mostra} style={{ gap: 14 }}>
+            {mostra === 'escritos' ? (girando ? <T>{SOL_E_NUVEM.guardados(p.guardados.length)}</T> : <Escritos />) : !aceitou ? null : mostra === 'semana' ? <Semana /> : mostra === 'horarios' ? <QuandoAparecem /> : <QuadroDoAno />}
+            {mostra === 'semana' || mostra === 'horarios' ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={SOL_E_NUVEM.ajustar} onPress={() => nav.navigate('Momentos')} /> : null}
+          </Entra>
+        ) : null}
+      </View>
+    </Tela>
   );
 }
 
@@ -110,8 +140,11 @@ function Semana() {
         {mapa.map((l) => (
           <View key={l.momento.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
             <T tipo="pequeno" style={{ width: 88 }}>{l.momento.nome}</T>
-            {l.dias.map((v, i) => (
-              <View key={i} accessibilityLabel={v ? { sol: 'Sol', nuvem: 'Nuvem', pulou: 'Pulou', sem_resposta: 'Sem resposta' }[v] : 'Sem pergunta'} style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            {l.dias.map((v, i) => !v && inicioDaSemana(em) + i * DIA + l.momento.hora * 3_600_000 > agora ? (
+              // O que ainda não chegou fica em branco: o ponto é só das perguntas desativadas.
+              <View key={i} style={{ flex: 1, height: 44 }} />
+            ) : (
+              <View key={i} accessibilityLabel={v ? { sol: 'Sol', nuvem: 'Nuvem', pulou: 'Pulou', sem_resposta: 'Sem resposta' }[v] : 'Perguntas desativadas'} style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                 {v === 'sol' ? <Sol t={34} /> : v === 'nuvem' ? <Nuvem t={34} /> : <View style={{ width: v ? 14 : 5, height: v ? 14 : 5, borderRadius: 7, borderWidth: v ? 2 : 0, borderColor: cor.texto2, backgroundColor: v ? 'transparent' : cor.linha }} />}
               </View>
             ))}

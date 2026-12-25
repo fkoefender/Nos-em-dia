@@ -109,7 +109,7 @@ function CartaoMomento() {
       <Bloco>
         <T tipo="sub">Anotado</T>
         <T>{ultimo.valor === 'sol' ? 'O que aconteceu entre vocês que ajudou?' : 'Aconteceu alguma coisa entre vocês, ou foi só o momento?'}</T>
-        <Botao jeito="contorno" texto="Escrever só para mim" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'escritos' })} />
+        <Botao jeito="contorno" texto="Escrever só para mim" onPress={() => nav.navigate('SolNuvem', { parte: 'escritos' })} />
       </Bloco>
     );
   }
@@ -123,7 +123,7 @@ function CartaoMomento() {
           </Toque>
         ))}
       </View>
-      <Botao jeito="texto" texto="Ver minha semana" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'semana' })} />
+      <Botao jeito="texto" texto="Ver minha semana" onPress={() => nav.navigate('SolNuvem', { parte: 'semana' })} />
     </Aviso>
   );
 }
@@ -266,7 +266,7 @@ function Inicio() {
       ))}
       {!ativo && (conv?.de === eu || e.casal.conectou[eu]) ? (
         <Descoberta o="espera">
-          <Botao jeito="contorno" texto="Responder só para mim" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'escritos' })} />
+          <Botao jeito="contorno" texto="Responder só para mim" onPress={() => nav.navigate('SolNuvem', { parte: 'escritos' })} />
         </Descoberta>
       ) : null}
 
@@ -283,7 +283,7 @@ function Inicio() {
       {nuvens && !fechou(`n${nuvens.de}`) ? (
         <Aviso fundo={cor.ceuClaro} titulo={SOL_E_NUVEM.nuvens(nuvens.n)} quando={diaMes(nuvens.de) === diaMes(nuvens.ate) ? diaMes(nuvens.de) : periodo(nuvens.de, nuvens.ate)} fechar={() => fechar(`n${nuvens.de}`)}>
           <T>{SOL_E_NUVEM.escrever}</T>
-          <Botao jeito="contorno" texto="Escrever" onPress={() => nav.navigate('Casa', { aba: 'relatorio', sol: 'escritos' })} />
+          <Botao jeito="contorno" texto="Escrever" onPress={() => nav.navigate('SolNuvem', { parte: 'escritos' })} />
           <Botao jeito="texto" sigiloso texto="Ver contatos" onPress={() => nav.navigate('Contatos')} />
         </Aviso>
       ) : null}

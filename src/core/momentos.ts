@@ -207,7 +207,7 @@ export function proximaPergunta(p: Pessoa, agora: number): number | null {
   return l.filter((em) => em > agora).sort((a, b) => a - b)[0] ?? null;
 }
 
-/** Semana de segunda a domingo, por momento da rotina. Ponto = o app não perguntou. */
+/** Semana de segunda a domingo, por momento da rotina. Ponto = perguntas desativadas. */
 export function mapaDaSemana(momentos: Momento[], daPessoa: MomentoRotina[], agora: number) {
   const seg = inicioDaSemana(agora);
   const rotina = rotinaComRespostas(momentos.filter((m) => inicioDaSemana(m.em) === seg), daPessoa);

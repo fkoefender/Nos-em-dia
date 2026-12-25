@@ -35,6 +35,7 @@ import { TelaTrio } from './src/telas/trio';
 import { Planos } from './src/telas/planos';
 import { Conectar, Convite, Login } from './src/telas/vinculo';
 import { Preenchi } from './src/telas/preenchi';
+import { SolNuvem } from './src/telas/solNuvem';
 import { Ajustes, Lembretes, Momentos } from './src/telas/voce';
 import { ProvedorLoja, useLoja } from './src/ui/loja';
 import { Abrindo } from './src/ui/naoabriu';
@@ -89,6 +90,7 @@ function Navegacao() {
           <Pilha.Screen name="Momentos" component={Momentos} />
           <Pilha.Screen name="Lembretes" component={Lembretes} />
           <Pilha.Screen name="Preenchi" component={Preenchi} />
+          <Pilha.Screen name="SolNuvem" component={SolNuvem} />
           <Pilha.Screen name="Bom" component={Bom} />
           <Pilha.Screen name="Balanco" component={Balanco} />
           <Pilha.Screen name="Ativar" component={Ativar} />

@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { ESCOLHER, FECHADO } from '../content/gratis';
 import { GRUPOS } from '../content/grupos';
-import { DUANIMA, ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME, SIGNIFICADO } from '../content/textos';
+import { DUANIMA, ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME, SIGNIFICADO, SOL_E_NUVEM } from '../content/textos';
 import * as A from '../core/acoes';
 import { analisarCasal, analisarPessoa, EQUILIBRIOS, PASSOS, percentuais } from '../core/analise';
 import { precisaAssinar } from '../core/assinatura';
@@ -23,7 +23,7 @@ import { fotoDoCasal, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, t
 import { cartoesDoRelatorio, destaquesMeus, type Cartao } from '../core/cartoes';
 import { Cartoes, type CartaoNaTela } from '../ui/cartoes';
 import { AnaliseDoCasal, AnaliseMinha, Recente } from '../ui/analise';
-import { Bloco, Botao, Circulos, DoisLados, Linha, T, Tela } from '../ui/base';
+import { Bloco, Botao, Circulos, DoisLados, Linha, Sol, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import { Contagem, GraficoMeu, GraficoNiveis, fraseDoCaminho, LegendaSentirFazer, MinhasPistas, TodosAndando } from '../ui/grafico';
@@ -33,7 +33,6 @@ import type { Rotas } from '../ui/rotas';
 import { dataCurta, diaMes } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { useProximo } from './escolher';
-import { SolENuvem } from './solNuvem';
 import { DIA } from '../core/seguranca';
 import { ConviteRelatorio } from './emTelas';
 import { PodeFaltar } from './perguntas';
@@ -45,17 +44,11 @@ const Secao = ({ t }: { t: string }) => <T tipo="sub" style={{ marginTop: 10 }}>
 export function Relatorio() {
   const { e, agora } = useLoja();
   const temNosso = !!medirCasal(e, agora);
-  // Quem vem de "Escrever só para mim" cai direto nos escritos.
-  const sol = useRoute<RouteProp<Rotas, 'Casa'>>().params?.sol;
-  const [lado, setLado] = useState<'nosso' | 'meu'>(temNosso && !sol ? 'nosso' : 'meu');
-  const rolagem = useRef<ScrollViewInstance>(null);
-  const chegou = useRef(Date.now());
-  // Só ao chegar: o que está em cima ainda pode mudar de altura enquanto a tela monta.
-  const aoMedir = (y: number) => { if (sol && Date.now() - chegou.current < 1500) rolagem.current?.scrollTo({ y: Math.max(0, y - 8), animated: false }); };
+  const [lado, setLado] = useState<'nosso' | 'meu'>(temNosso ? 'nosso' : 'meu');
   return (
-    <Tela rolagem={rolagem}>
+    <Tela>
       <DoisLados titulo="Retrato" frase={LADOS.relatorio[lado]} lados={[['meu', 'Só meu'], ['nosso', 'Do casal']]} lado={lado} mudar={setLado} />
-      {lado === 'nosso' ? <DoCasal /> : <SoMeu solNuvem={<View onLayout={(x) => aoMedir(x.nativeEvent.layout.y)}><SolENuvem inicial={sol} /></View>} />}
+      {lado === 'nosso' ? <DoCasal /> : <SoMeu />}
     </Tela>
   );
 }
@@ -82,8 +75,9 @@ function MaisEMenosPerto({ mais, menos }: { mais: string; menos: string }) {
   );
 }
 
-function SoMeu({ solNuvem }: { solNuvem: ReactNode }) {
+function SoMeu() {
   const nav = useNavigation();
+  const solNuvem = <Linha titulo={SOL_E_NUVEM.titulo} detalhe={SOL_E_NUVEM.linha} esquerda={<Sol t={30} />} onPress={() => nav.navigate('SolNuvem')} />;
   const { e, eu, p, agora } = useLoja();
   const m = medirPessoa(p);
   const proximo = useProximo();
