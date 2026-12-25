@@ -366,15 +366,16 @@ export const DENUNCIA = {
   obrigado: 'Recebemos. A equipe vai rever esta fala.',
   semRede: 'Não deu para enviar agora. Confira a internet e tente de novo.',
 };
-/** O cartão do que não custa nada, ao lado dos planos pagos. Só entra aqui o que o app já faz sem assinatura. */
+/** O cartão do que não custa nada, ao lado dos planos pagos. `itens` é o que o app já faz sem assinatura, e segue em todos os planos. */
 export const GRATIS = {
   nome: 'Grátis',
   para: 'Para os dois, sem cartão.',
   aqui: 'Vocês estão aqui.',
   comeco: (dias: number) => `Nos primeiros ${dias} dias`,
   acabou: (dias: number) => `Os ${dias} dias grátis já terminaram.`,
-  sempre: 'Sempre',
-  grafico: (dias: number, antesDoFim: boolean) => `${antesDoFim ? 'Depois dos dias grátis, o' : 'O'} gráfico mostra os últimos ${dias} dias`,
+  depois: (dias: number) => `Depois dos ${dias} dias, sem assinar`,
+  continua: (plano: string) => `O que continua do ${plano}`,
+  extras: (plano: string) => `Os extras do ${plano}`,
   itens: ['Os 15 temas, com o nível de vocês em cada tema', 'As 5 perguntas de marcar, sem limite', 'Lembretes, widget e a História de vocês'],
 } as const;
 export const CREDITOS = {

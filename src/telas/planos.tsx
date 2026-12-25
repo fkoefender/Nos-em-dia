@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 import * as S from '../core/assinatura';
 import { diasGratis } from '../core/casal';
@@ -17,16 +18,42 @@ import { cor } from '../ui/tema';
 type Plano = (typeof config.assinatura.planos)[number];
 const vezes = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-const itens = (p: Plano) => [
-  `${vezes(p.separadas, 'conversa separada', 'conversas separadas')} por mês para cada um`,
-  `${vezes(p.aTres, 'conversa a três', 'conversas a três')} por mês`,
-  p.relatoriosExtras ? `Retrato do casal toda semana, e mais ${p.relatoriosExtras} por mês quando quiserem` : 'Retrato do casal toda semana',
-  `O gráfico mostra os últimos ${p.historicoDias} dias`,
-  ...(p.id === config.retrospectiva.plano ? ['Retrospectiva para compartilhar, depois de 3 meses'] : []),
+/** Sem assinar, os gráficos mostram o mesmo que no menor plano. */
+const graficoDepois = Math.min(...S.planos().map((x) => x.historicoDias));
+const grafico = (dias: number) => `O gráfico mostra os últimos ${dias} dias`;
+
+/** O que o plano já tinha no degrau de baixo e segue igual nele. */
+const continua = (p: Plano, antes?: Plano) => [
+  ...GRATIS.itens,
+  ...(antes ? ['Retrato do casal toda semana'] : []),
+  ...(p.historicoDias === (antes?.historicoDias ?? graficoDepois) ? [grafico(p.historicoDias)] : []),
 ];
+/** Só o que muda em relação ao degrau de baixo, com o número de antes ao lado. */
+const extras = (p: Plano, antes?: Plano) => {
+  const era = (n?: number) => (n ? `, no lugar de ${n}` : '');
+  return [
+    `${vezes(p.separadas, 'conversa com a IA', 'conversas com a IA')} por mês para cada um${era(antes?.separadas)}`,
+    `${vezes(p.aTres, 'conversa a três com a IA', 'conversas a três com a IA')} por mês${era(antes?.aTres)}`,
+    ...(antes ? [] : ['Retrato do casal toda semana']),
+    ...(p.relatoriosExtras ? [`Mais ${p.relatoriosExtras} retratos por mês, quando quiserem${era(antes?.relatoriosExtras)}`] : []),
+    ...(p.historicoDias === (antes?.historicoDias ?? graficoDepois) ? [] : [`${grafico(p.historicoDias)}${era(antes?.historicoDias)}`]),
+    ...(p.id === config.retrospectiva.plano ? ['Retrospectiva para compartilhar, depois de 3 meses'] : []),
+  ];
+};
+/** Um item por linha. `extra` leva o sinal de mais e a letra forte; o resto, o de certo. */
+function Itens({ lista, extra }: { lista: readonly string[]; extra?: boolean }) {
+  return lista.map((t) => (
+    <View key={t} style={{ flexDirection: 'row', gap: 10 }}>
+      <Svg width={16} height={16} viewBox="0 0 16 16" style={{ marginTop: 4 }}>
+        <Path d={extra ? 'M8 3v10M3 8h10' : 'M3 8.5l3.5 3.5L13 5'} stroke={extra ? cor.tinta : cor.texto2} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+      <T tipo={extra ? 'forte' : 'corpo'} style={{ flex: 1 }}>{t}</T>
+    </View>
+  ));
+}
 const LINHAS: [string, (p: Plano) => string][] = [
-  ['Conversas separadas, para cada um', (p) => `${p.separadas} por mês`],
-  ['Conversas a três', (p) => `${p.aTres} por mês`],
+  ['Conversas com a IA, para cada um', (p) => `${p.separadas} por mês`],
+  ['Conversas a três com a IA', (p) => `${p.aTres} por mês`],
   ['Retratos além do semanal', (p) => (p.relatoriosExtras ? `${p.relatoriosExtras} por mês` : 'Não')],
   ['O que o gráfico mostra', (p) => `Últimos ${p.historicoDias} dias`],
   ['Retrospectiva, depois de 3 meses', (p) => (p.id === config.retrospectiva.plano ? 'Sim' : 'Não')],
@@ -35,7 +62,6 @@ const LINHAS: [string, (p: Plano) => string][] = [
 /** O que não custa nada hoje, na mesma ordem de `LINHAS`. Os números vêm da configuração. */
 const { gratis } = config.conversas;
 const noComeco = (dias: number) => `nos ${dias} primeiros dias`;
-const graficoDepois = Math.min(...S.planos().map((x) => x.historicoDias));
 const LINHAS_GRATIS: ((dias: number) => string)[] = [
   (d) => `${gratis.separadas} por semana, ${noComeco(d)}`,
   (d) => `${gratis.aTres} por semana, ${noComeco(d)}`,
@@ -91,34 +117,41 @@ export function Planos() {
       </View>
       <T tipo="forte">{ciclo === 'mes' ? 'O plano mensal renova todo mês, até você cancelar.' : 'O plano anual é pago de uma vez e não renova sozinho.'}</T>
 
-      <Bloco fundo={atual ? undefined : cor.ceuClaro}>
+      <Bloco fundo={atual || plano ? undefined : cor.ceuClaro}>
         <T tipo="sub">{GRATIS.nome}</T>
         <T tipo="titulo">{S.reais(0)}</T>
         <T tipo="pequeno">{GRATIS.para}{atual ? '' : ` ${GRATIS.aqui}`}</T>
         <T tipo="forte">{oferta ? GRATIS.acabou(gratisAte) : GRATIS.comeco(gratisAte)}</T>
         {oferta ? null : (
-          <>
-            <T>{vezes(gratis.separadas, 'conversa separada', 'conversas separadas')} por semana para cada um</T>
-            <T>{vezes(gratis.aTres, 'conversa a três', 'conversas a três')} por semana</T>
-            <T>Retrato do casal quando quiserem</T>
-            <T>O gráfico mostra os últimos {config.assinatura.historicoGratisDias} dias</T>
-          </>
+          <Itens
+            lista={[
+              `${vezes(gratis.separadas, 'conversa com a IA', 'conversas com a IA')} por semana para cada um`,
+              `${vezes(gratis.aTres, 'conversa a três com a IA', 'conversas a três com a IA')} por semana`,
+              'Retrato do casal quando quiserem',
+              grafico(config.assinatura.historicoGratisDias),
+              ...GRATIS.itens,
+            ]}
+          />
         )}
-        <T tipo="forte">{GRATIS.sempre}</T>
-        {GRATIS.itens.map((t) => <T key={t}>{t}</T>)}
-        <T>{GRATIS.grafico(graficoDepois, !oferta)}</T>
+        <T tipo="forte">{GRATIS.depois(gratisAte)}</T>
+        <Itens lista={[...GRATIS.itens, grafico(graficoDepois)]} />
       </Bloco>
-      {S.planos().map((x) => (
-        <Bloco key={x.id} fundo={plano === x.id ? cor.solClaro : undefined}>
+      {S.planos().map((x, i, todos) => (
+        <Bloco key={x.id} fundo={plano === x.id ? cor.ceuClaro : undefined}>
           <T tipo="sub">{x.nome}</T>
           <T tipo="titulo">{S.precoDe(x.id, ciclo)}</T>
           <T tipo="pequeno">Para os dois. Um assina e os dois usam.</T>
-          {itens(x).map((t) => <T key={t}>{t}</T>)}
+          <T tipo="forte">{GRATIS.continua(todos[i - 1]?.nome ?? GRATIS.nome)}</T>
+          <Itens lista={continua(x, todos[i - 1])} />
+          <View style={{ backgroundColor: cor.solClaro, borderRadius: 14, padding: 14, gap: 8 }}>
+            <T tipo="forte">{GRATIS.extras(x.nome)}</T>
+            <Itens extra lista={extras(x, todos[i - 1])} />
+          </View>
           {escolher ? <Escolha marcado={plano === x.id} texto={`Escolher ${x.nome}`} onPress={() => setPlano(x.id)} /> : null}
         </Bloco>
       ))}
       <T>Nos dias grátis e em todos os planos, há um intervalo de {horas} horas entre conversas do mesmo tipo.</T>
-      <T>O plano muda só o que o gráfico mostra. Os registros de vocês continuam completos e grátis para ver.</T>
+      <T>No gráfico, o plano muda só quantos dias aparecem. Os registros de vocês continuam completos e grátis para ver.</T>
 
       {escolher ? (
         <>
