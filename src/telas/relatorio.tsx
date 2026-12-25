@@ -13,7 +13,7 @@ import { cincoNovas, diasGratis, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NI
 import { diasDesde, haDias, tomDosDias } from '../core/dias';
 import { limiteDeUso, podeRelatorio, saldo } from '../core/conversas';
 import { contar, semFesta } from '../core/descobertas';
-import { planoGratis } from '../core/plano';
+import { planoGratis, proximoDeDomingo } from '../core/plano';
 import { chamadaDoTema, medirCasal, medirPessoa, type Medicao, type TemaMedido } from '../core/medicao';
 import { lerCurso } from '../core/rascunhos';
 import { fotoDoCasal, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, type OQueMudou } from '../core/relatorio';
@@ -381,9 +381,6 @@ function DoCasal() {
         </View>
       ))}
       <GuardarRelatorio />
-      <T tipo="pequeno">
-        {planoGratis(e, eu, agora) ? 'O próximo retrato da semana chega 7 dias depois do primeiro.' : `O retrato da semana sai sozinho aos domingos, às ${config.plano.domingoHora}h, quando um de vocês abre o app.`}
-      </T>
     </>
   );
 }
@@ -424,15 +421,23 @@ function GuardarRelatorio() {
   const vez = podeRelatorio(e, agora);
   const hoje = e.casal.relatorios.find((r) => agora - r < DIA / 2);
   const guardar = (credito: boolean) => fazer('relatorio', { credito });
-  if (hoje) return <Bloco fundo={cor.ceuClaro}><T tipo="sub">Retrato atualizado em: {diaMes(hoje)}</T><T>Os números acima continuam se atualizando.</T></Bloco>;
-  if (vez.pode) return <Botao texto="Tirar o retrato de hoje" onPress={() => guardar(false)} />;
-  if (vez.motivo === 'plano') return <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />;
   const temCredito = !semFesta(e, eu, agora) && saldo(p) > 0 && !limiteDeUso(p, agora);
+  const tirar = <Botao texto="Tirar o retrato de hoje" onPress={() => guardar(false)} />;
+  if (!e.casal.relatorios.length) return tirar;
+  // Um quadro só, com duas datas: a deste retrato e a do próximo.
+  const proximo = proximoDeDomingo(e, agora);
   return (
     <Bloco fundo={cor.ceuClaro}>
-      <T tipo="sub">Dá para tirar outro retrato em {dataCurta(vez.quando)}</T>
-      <T>Ele já faz parte do plano. Os números acima continuam se atualizando.</T>
-      {temCredito ? <Botao jeito="contorno" texto="Usar 1 crédito agora" onPress={() => guardar(true)} /> : null}
+      <T tipo="sub">Retrato atualizado em: {diaMes(Math.max(...e.casal.relatorios))}</T>
+      {proximo ? <T>O próximo sai sozinho no domingo, {diaMes(proximo)}, às {config.plano.domingoHora}h.</T> : planoGratis(e, eu, agora) ? <T>Nos dias grátis, dá para tirar um por dia.</T> : null}
+      {hoje ? null : vez.pode ? tirar : vez.motivo === 'plano' ? (
+        <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
+      ) : (
+        <>
+          {proximo && vez.quando < proximo - DIA ? <T>Antes disso, dá para tirar outro a partir de {diaMes(vez.quando)}.</T> : null}
+          {temCredito ? <Botao jeito="contorno" texto="Usar 1 crédito agora" onPress={() => guardar(true)} /> : null}
+        </>
+      )}
     </Bloco>
   );
 }

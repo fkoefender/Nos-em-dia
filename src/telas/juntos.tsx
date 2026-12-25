@@ -3,10 +3,11 @@ import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import Svg, { Circle, Path, Text as TextoSvg } from 'react-native-svg';
 import { COMBINADOS, JUNTOS, OLHAR } from '../content/juntos';
+import { QUEM } from '../content/quem';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, suspenso } from '../core/casal';
 import { config } from '../core/config';
-import { abertos, abrirJunto, completo, conviteDe, emAberto, fechou, horaDeFechar, juntoDa, marcarNaSemana, oQueMarcar, prontos, proximaPergunta, textoDo, vezDe, viraConvite, type TipoJunto } from '../core/juntos';
+import { abertos, abrirJunto, completo, conviteDe, emAberto, fechou, horaDeFechar, juntoDa, marcarNaSemana, oQueMarcar, prontos, proximaPergunta, textoDo, vezDe, viraConvite, type ComData } from '../core/juntos';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import type { Junto } from '../core/tipos';
 import { Bloco, Botao, Campo, Linha, T, Tela } from '../ui/base';
@@ -17,9 +18,10 @@ import { AvisosDeJuntos } from '../ui/avisosJuntos';
 import { dataCurta, periodo } from '../ui/tempo';
 import { cor, fonte } from '../ui/tema';
 import { resumoDosCombinados } from './combinados';
+import { resumoDoJogo } from './quem';
 
 /** O que dizer na lista, sem cobrar ninguém. */
-function useResumo(tipo: TipoJunto) {
+function useResumo(tipo: ComData) {
   const { e, eu, par, agora } = useLoja();
   const x = emAberto(e, tipo, agora)[0];
   if (!x) return '';
@@ -34,7 +36,7 @@ function useResumo(tipo: TipoJunto) {
 }
 
 /** Um desenho por item, para reconhecer sem ler. */
-function Icone({ qual }: { qual: 'combinados' | 'pergunta' | 'cartao' | 'olhar' }) {
+function Icone({ qual }: { qual: 'combinados' | 'jogo' | 'pergunta' | 'cartao' | 'olhar' }) {
   return (
     <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: qual === 'cartao' || qual === 'combinados' ? cor.solClaro : cor.ceuClaro, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={36} height={36} viewBox="0 0 36 36">
@@ -43,6 +45,13 @@ function Icone({ qual }: { qual: 'combinados' | 'pergunta' | 'cartao' | 'olhar' 
             <Path d="M7 8h22a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z" fill={cor.branco} stroke={cor.tinta} strokeWidth={2.4} />
             <Path d="M4 14h28M12 4.5v6M24 4.5v6" stroke={cor.tinta} strokeWidth={2.4} strokeLinecap="round" />
             <Path d="M12.5 22l4 4 7.5-7.5" fill="none" stroke={cor.coral} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+          </>
+        ) : qual === 'jogo' ? (
+          <>
+            <Path d="M6.5 10.5l11-4a2.5 2.5 0 0 1 3.2 1.5l5.5 15a2.5 2.5 0 0 1-1.5 3.200l-11 4a2.5 2.5 0 0 1-3.2-1.500l-5.5-15a2.5 2.5 0 0 1 1.5-3.200z" fill={cor.ceu} />
+            <Path d="M17.5 7h11A2.5 2.5 0 0 1 31 9.500v17a2.5 2.5 0 0 1-2.5 2.500h-11a2.5 2.5 0 0 1-2.5-2.500v-17A2.5 2.5 0 0 1 17.5 7z" fill={cor.branco} stroke={cor.tinta} strokeWidth={2.4} />
+            <Path d="M20 14.600a3.2 3.2 0 1 1 4.6 3c-1 .5-1.5 1.1-1.5 2.2" fill="none" stroke={cor.coral} strokeWidth={2.6} strokeLinecap="round" />
+            <Circle cx={23.1} cy={23.8} r={1.6} fill={cor.coral} />
           </>
         ) : qual === 'pergunta' ? (
           <>
@@ -69,7 +78,7 @@ function Icone({ qual }: { qual: 'combinados' | 'pergunta' | 'cartao' | 'olhar' 
   );
 }
 
-/** Os combinados e as três pausas da tela inicial, cada uma com o que ela serve para fazer. Sem casal, fica só a que é da própria pessoa. */
+/** Os combinados, o jogo e as três pausas da tela inicial, cada uma com o que ela serve para fazer. Sem casal, fica só a que é da própria pessoa. */
 export function UmTempo() {
   const nav = useNavigation();
   const { e, eu, agora } = useLoja();
@@ -80,6 +89,7 @@ export function UmTempo() {
       <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>{junto ? JUNTOS.titulo : OLHAR.sozinho.titulo}</T>
       <T>{junto ? JUNTOS.sobre : OLHAR.sozinho.sobre}</T>
       {junto ? <Linha esquerda={<Icone qual="combinados" />} titulo={COMBINADOS.nome} detalhe={COMBINADOS.serve} agora={resumoDosCombinados(e, eu, agora)} onPress={() => nav.navigate('Combinados')} /> : null}
+      {junto ? <Linha esquerda={<Icone qual="jogo" />} titulo={QUEM.nome} detalhe={QUEM.serve} agora={resumoDoJogo(e, eu)} onPress={() => nav.navigate('Quem')} /> : null}
       {junto ? <Linha esquerda={<Icone qual="pergunta" />} titulo={JUNTOS.pergunta.nome} detalhe={JUNTOS.pergunta.serve} agora={pergunta} onPress={() => nav.navigate('Juntos')} /> : null}
       {junto ? <Linha esquerda={<Icone qual="cartao" />} titulo={JUNTOS.cartao.nome} detalhe={JUNTOS.cartao.serve} agora={cartao} onPress={() => nav.navigate('Cartao')} /> : null}
       <Linha esquerda={<Icone qual="olhar" />} titulo={OLHAR.nome} detalhe={OLHAR.serve} onPress={() => nav.navigate('Olhar')} />
@@ -87,7 +97,7 @@ export function UmTempo() {
   );
 }
 
-function Fora({ titulo }: { titulo: string }) {
+export function Fora({ titulo }: { titulo: string }) {
   return (
     <Tela voltar ajuda titulo={titulo}>
       <T tipo="titulo">{NAO_DISPONIVEL}</T>

@@ -3,13 +3,13 @@ import { useNavigation } from '@react-navigation/native';
 import { AVISOS_JUNTOS, JUNTOS } from '../content/juntos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
-import type { TipoJunto } from '../core/juntos';
+import type { ComData } from '../core/juntos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { Bloco, Botao, Escolha, T } from './base';
 import { useLoja } from './loja';
 import { cor } from './tema';
 
-function useAviso(tipo: TipoJunto) {
+function useAviso(tipo: ComData) {
   const { eu, p, agir } = useLoja();
   const [recado, setRecado] = useState('');
   const quer = !!p.avisos.juntos?.includes(tipo);
@@ -42,7 +42,7 @@ export function EscolhasDeJuntos() {
 }
 
 /** Liga e desliga, na própria página, o aviso da pergunta ou do cartão. Só vale para a pessoa, e o texto não entrega o assunto. */
-export function AvisosDeJuntos({ tipo }: { tipo: TipoJunto }) {
+export function AvisosDeJuntos({ tipo }: { tipo: ComData }) {
   const nav = useNavigation();
   const { p } = useLoja();
   const { ligado, mudar, recado } = useAviso(tipo);

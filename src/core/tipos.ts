@@ -173,7 +173,9 @@ export type DiaDoAno = 'sol' | 'nuvem' | 'empate';
  * antes disso, o servidor diz apenas que ela existe. `vez` conta as perguntas ou as semanas desde 1970.
  */
 export type AvisoJunto = 'pergunta' | 'marcar' | 'fechar';
-export type Junto = { id: string; tipo: 'pergunta' | 'cartao'; vez: number; /** Posição na lista de textos. */ tema: number; partes: Partial<Record<Quem, { em: number; texto?: string; n?: number }>> };
+export type Junto = { id: string; tipo: 'pergunta' | 'cartao' | 'jogo'; vez: number; /** Posição na lista de textos. */ tema: number; partes: Partial<Record<Quem, ParteJunto>> };
+/** `cartas`, só no jogo: quem a pessoa marcou em cada uma. 0 é A, 1 é B e 2 são os dois. */
+export type ParteJunto = { em: number; texto?: string; n?: number; cartas?: number[] };
 export type Frase = { id: string; de: Quem; texto: string; em: number; grupo: number };
 
 export type FalaTrio = { quem: Quem | 'app'; texto: string; em: number };

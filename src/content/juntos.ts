@@ -190,7 +190,7 @@ export const AVISOS_JUNTOS = {
 
 export const JUNTOS = {
   titulo: 'Um tempo para vocês',
-  sobre: 'Os combinados e três pausas curtas, fora das perguntas dos temas. Nada aqui muda o nível de vocês.',
+  sobre: 'Os combinados, um jogo e três pausas curtas, fora das perguntas dos temas. Nada aqui muda o nível de vocês.',
   pergunta: {
     nome: 'Para puxar conversa',
     serve: 'Pergunta para abrir juntos e conversar: cada um responde no seu celular, e as duas respostas abrem ao mesmo tempo.',

@@ -83,6 +83,17 @@ export function relatorioDeDomingo(e: Estado, agora: number): number | null {
   return Math.max(...e.casal.relatorios) < domingo - 6 * DIA ? domingo : null;
 }
 
+/** O domingo em que o próximo sai sozinho. Um retrato tirado no meio da semana vale por ela, então o seguinte pula um domingo. */
+export function proximoDeDomingo(e: Estado, agora: number): number | null {
+  if (!e.casal.relatorios.length || !planoDoCasal(e, agora)) return null;
+  const ultimo = Math.max(...e.casal.relatorios);
+  const d = new Date(agora);
+  d.setDate(d.getDate() - d.getDay());
+  d.setHours(config.plano.domingoHora, 0, 0, 0);
+  while (d.getTime() <= agora || ultimo >= d.getTime() - 6 * DIA) d.setDate(d.getDate() + 7);
+  return d.getTime();
+}
+
 export function guardarDeDomingo(e: Estado, domingo: number, agora: number) {
   if (domingo > agora || agora - domingo >= 7 * DIA || !planoDoCasal(e, agora) || !e.casal.relatorios.length || Math.max(...e.casal.relatorios) >= domingo - 6 * DIA) return;
   e.casal.relatorios.push(domingo);

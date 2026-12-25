@@ -9,7 +9,7 @@ import { rodar } from './comandos';
 import { podeRelatorio } from './conversas';
 import { medirCasal } from './medicao';
 import { seguidasSemResposta } from './momentos';
-import { guardarDeDomingo, relatorioDeDomingo } from './plano';
+import { guardarDeDomingo, proximoDeDomingo, relatorioDeDomingo } from './plano';
 import { COMECO, compararCom, datasParaComparar, montarRelatorio, mudouPorUltimo, oQueMudou, semNovidade, temaParaRefazer } from './relatorio';
 import { DIA } from './seguranca';
 import type { Cena, Estado } from './tipos';
@@ -88,6 +88,18 @@ describe('relatório de domingo', () => {
     assinar(e, 'A', 'juntos', 'mes', T0 + 2 * DIA);
     return e;
   };
+  it('a data do próximo que a tela promete é a do domingo em que ele entra mesmo', () => {
+    const e = comPlano();
+    for (const ultimo of [domingo(1), domingo(1) + 3 * DIA, domingo(1) + 5 * DIA + 1]) {
+      e.casal.relatorios = [ultimo];
+      const prometido = proximoDeDomingo(e, ultimo)!;
+      expect(new Date(prometido).getDay()).toBe(0);
+      expect(relatorioDeDomingo(e, prometido - 1)).toBeNull();
+      expect(relatorioDeDomingo(e, prometido + 1)).toBe(prometido);
+    }
+    delete e.pessoas.A.assinatura;
+    expect(proximoDeDomingo(e, domingo(2))).toBeNull();
+  });
   it('entra sozinho com a data do domingo, uma vez, e só com plano', () => {
     const e = comPlano();
     expect(relatorioDeDomingo(e, domingo(1, 17))).toBeNull();

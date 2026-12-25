@@ -20,6 +20,7 @@ import { Ativar } from './src/telas/ativar';
 import { Configurar } from './src/telas/configurar';
 import { Combinados } from './src/telas/combinados';
 import { Cartao, Juntos } from './src/telas/juntos';
+import { QuemDeNos } from './src/telas/quem';
 import { Olhar } from './src/telas/olhar';
 import { RelatorioEmTelas } from './src/telas/emTelas';
 import { Retrospectiva } from './src/telas/retrospectiva';
@@ -85,6 +86,7 @@ function Navegacao() {
           <Pilha.Screen name="Combinados" component={Combinados} />
           <Pilha.Screen name="Juntos" component={Juntos} />
           <Pilha.Screen name="Cartao" component={Cartao} />
+          <Pilha.Screen name="Quem" component={QuemDeNos} />
           <Pilha.Screen name="Retrospectiva" component={Retrospectiva} />
           <Pilha.Screen name="RelatorioEmTelas" component={RelatorioEmTelas} />
           <Pilha.Screen name="Olhar" component={Olhar} />

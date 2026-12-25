@@ -31,6 +31,7 @@ export type Rotas = {
   Combinados: undefined;
   Juntos: undefined;
   Cartao: undefined;
+  Quem: undefined;
   Retrospectiva: undefined;
   RelatorioEmTelas: { lado: 'nosso' | 'meu' };
   Olhar: undefined;

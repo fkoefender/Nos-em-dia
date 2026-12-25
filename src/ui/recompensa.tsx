@@ -23,7 +23,7 @@ const PAPEIS = Array.from({ length: 28 }, (_, i) => {
 });
 
 /** Sai do meio, abre e cai. Dura menos de 2 segundos e não atrapalha os toques. */
-function Confete({ vez }: { vez: number }) {
+export function Confete({ vez }: { vez: number }) {
   const mover = useMovimento();
   const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
