@@ -20,6 +20,7 @@ import { Respostas, Separada, Tema } from './src/telas/tema';
 import { Bom, Balanco } from './src/telas/plano';
 import { Ativar } from './src/telas/ativar';
 import { Configurar } from './src/telas/configurar';
+import { Grade } from './src/telas/grade';
 import { Combinados } from './src/telas/combinados';
 import { Cartao, Juntos } from './src/telas/juntos';
 import { Dias } from './src/telas/dias';
@@ -91,6 +92,7 @@ function Navegacao() {
           <Pilha.Screen name="Bom" component={Bom} />
           <Pilha.Screen name="Balanco" component={Balanco} />
           <Pilha.Screen name="Ativar" component={Ativar} />
+          <Pilha.Screen name="Grade" component={Grade} />
           <Pilha.Screen name="Configurar" component={Configurar} />
           <Pilha.Screen name="Combinados" component={Combinados} />
           <Pilha.Screen name="Juntos" component={Juntos} />

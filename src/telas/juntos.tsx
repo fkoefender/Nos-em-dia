@@ -4,16 +4,19 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import Svg, { Circle, Path, Text as TextoSvg } from 'react-native-svg';
+import { ITENS, LISTA } from '../content/itens';
 import { COMBINADOS, JUNTOS, OLHAR } from '../content/juntos';
 import { QUEM } from '../content/quem';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, suspenso } from '../core/casal';
 import { config } from '../core/config';
+import { marcadosEm, precisaDoPar, primeiroOsMeus } from '../core/itens';
 import { abertos, abrirJunto, completo, conviteDe, diasDaPergunta, emAberto, fechou, horaDeFechar, juntoDa, marcarNaSemana, oQueMarcar, prontos, proximaPergunta, textoDo, vezDe, viraConvite, type ComData } from '../core/juntos';
 import { contarAcao } from '../core/preencher';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
-import type { Estado, Junto, Quem } from '../core/tipos';
+import type { Estado, ItemId, Junto, Quem } from '../core/tipos';
 import { Bloco, Botao, Campo, Linha, T, Tela } from '../ui/base';
+import { Icone } from '../ui/icones';
 import { useLoja } from '../ui/loja';
 import { useRascunho } from '../ui/rascunho';
 import { MeuHorario, Opcao } from '../ui/lembrar';
@@ -44,70 +47,31 @@ function resumoDosDias(e: Estado, eu: Quem, agora: number): string {
   return dia ? DIAS.resumo(diasJuntos(dia, agora)) : x ? DIAS.resumoMarcada : '';
 }
 
-/** Um desenho por item, para reconhecer sem ler. */
-function Icone({ qual }: { qual: 'combinados' | 'jogo' | 'pergunta' | 'cartao' | 'olhar' | 'dias' }) {
-  return (
-    <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: qual === 'cartao' || qual === 'combinados' ? cor.solClaro : cor.ceuClaro, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={36} height={36} viewBox="0 0 36 36">
-        {qual === 'combinados' ? (
-          <>
-            <Path d="M7 8h22a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z" fill={cor.branco} stroke={cor.tinta} strokeWidth={2.4} />
-            <Path d="M4 14h28M12 4.5v6M24 4.5v6" stroke={cor.tinta} strokeWidth={2.4} strokeLinecap="round" />
-            <Path d="M12.5 22l4 4 7.5-7.5" fill="none" stroke={cor.coral} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-          </>
-        ) : qual === 'dias' ? (
-          <>
-            <Circle cx={13.5} cy={19} r={8.5} fill="none" stroke={cor.tinta} strokeWidth={2.6} />
-            <Circle cx={22.5} cy={19} r={8.5} fill="none" stroke={cor.coral} strokeWidth={2.6} />
-          </>
-        ) : qual === 'jogo' ? (
-          <>
-            <Path d="M6.5 10.5l11-4a2.5 2.5 0 0 1 3.2 1.5l5.5 15a2.5 2.5 0 0 1-1.5 3.200l-11 4a2.5 2.5 0 0 1-3.2-1.500l-5.5-15a2.5 2.5 0 0 1 1.5-3.200z" fill={cor.ceu} />
-            <Path d="M17.5 7h11A2.5 2.5 0 0 1 31 9.500v17a2.5 2.5 0 0 1-2.5 2.500h-11a2.5 2.5 0 0 1-2.5-2.500v-17A2.5 2.5 0 0 1 17.5 7z" fill={cor.branco} stroke={cor.tinta} strokeWidth={2.4} />
-            <Path d="M20 14.600a3.2 3.2 0 1 1 4.6 3c-1 .5-1.5 1.1-1.5 2.2" fill="none" stroke={cor.coral} strokeWidth={2.6} strokeLinecap="round" />
-            <Circle cx={23.1} cy={23.8} r={1.6} fill={cor.coral} />
-          </>
-        ) : qual === 'pergunta' ? (
-          <>
-            <Path d="M6 5h15a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-8l-5 4v-4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z" fill={cor.sol} />
-            <Path d="M16 13h14a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-2v4l-5-4h-7a4 4 0 0 1-4-4v-6a4 4 0 0 1 4-4z" fill={cor.ceu} />
-          </>
-        ) : qual === 'cartao' ? (
-          <>
-            {Array.from({ length: 10 }, (_, i) => {
-              const a = (i / 10) * 2 * Math.PI - Math.PI / 2;
-              const ate = i % 2 ? 14 : 17;
-              return <Path key={i} d={`M${18 + Math.cos(a) * 10.5} ${18 + Math.sin(a) * 10.5}L${18 + Math.cos(a) * ate} ${18 + Math.sin(a) * ate}`} stroke={cor.coral} strokeWidth={2.6} strokeLinecap="round" />;
-            })}
-            <Circle cx={18} cy={18} r={7} fill={cor.coral} />
-          </>
-        ) : (
-          <>
-            <Path d="M3 18s5.5-9 15-9 15 9 15 9-5.5 9-15 9-15-9-15-9z" fill={cor.branco} stroke={cor.tinta} strokeWidth={2.4} strokeLinejoin="round" />
-            <Circle cx={18} cy={18} r={5} fill={cor.tinta} />
-          </>
-        )}
-      </Svg>
-    </View>
-  );
-}
+const DO_CASAL: ItemId[] = ['combinados', 'jogo', 'pergunta', 'cartao', 'dias', 'olhar'];
 
-/** Os combinados, o jogo e as três pausas da tela inicial, cada uma com o que ela serve para fazer. Sem casal, fica só a que é da própria pessoa. */
+/** Os combinados, o jogo e as três pausas da tela inicial, cada uma com o que ela serve para fazer. O que a pessoa marcou na configuração vem antes. Sem casal, fica só a que é da própria pessoa. */
 export function UmTempo() {
   const nav = useNavigation();
-  const { e, eu, agora } = useLoja();
+  const { e, eu, p, agora } = useLoja();
   const [pergunta, cartao] = [useResumo('pergunta'), useResumo('cartao')];
   const junto = e.casal.ativo && !suspenso(e);
+  // O que a pessoa marcou e só funciona a dois já aparece, com o que falta.
+  const esperando = e.casal.ativo ? [] : marcadosEm(p.quero).filter((x) => DO_CASAL.includes(x) && precisaDoPar(x));
+  const linhas = {
+    combinados: { titulo: COMBINADOS.nome, detalhe: COMBINADOS.serve, agora: resumoDosCombinados(e, eu, agora), onPress: () => nav.navigate('Combinados') },
+    jogo: { titulo: QUEM.nome, detalhe: QUEM.serve, agora: resumoDoJogo(e, eu, agora), onPress: () => nav.navigate('Quem') },
+    pergunta: { titulo: JUNTOS.pergunta.nome, detalhe: JUNTOS.pergunta.serve, agora: pergunta, onPress: () => nav.navigate('Juntos') },
+    cartao: { titulo: JUNTOS.cartao.nome, detalhe: JUNTOS.cartao.serve, agora: cartao, onPress: () => nav.navigate('Cartao') },
+    dias: { titulo: DIAS.nome, detalhe: DIAS.serve, agora: resumoDosDias(e, eu, agora), onPress: () => nav.navigate('Dias') },
+    olhar: { titulo: OLHAR.nome, detalhe: OLHAR.serve, onPress: () => nav.navigate('Olhar') },
+  };
   return (
     <View>
       <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>{junto ? JUNTOS.titulo : OLHAR.sozinho.titulo}</T>
       <T>{junto ? JUNTOS.sobre : OLHAR.sozinho.sobre}</T>
-      {junto ? <Linha esquerda={<Icone qual="combinados" />} titulo={COMBINADOS.nome} detalhe={COMBINADOS.serve} agora={resumoDosCombinados(e, eu, agora)} onPress={() => nav.navigate('Combinados')} /> : null}
-      {junto ? <Linha esquerda={<Icone qual="jogo" />} titulo={QUEM.nome} detalhe={QUEM.serve} agora={resumoDoJogo(e, eu, agora)} onPress={() => nav.navigate('Quem')} /> : null}
-      {junto ? <Linha esquerda={<Icone qual="pergunta" />} titulo={JUNTOS.pergunta.nome} detalhe={JUNTOS.pergunta.serve} agora={pergunta} onPress={() => nav.navigate('Juntos')} /> : null}
-      {junto ? <Linha esquerda={<Icone qual="cartao" />} titulo={JUNTOS.cartao.nome} detalhe={JUNTOS.cartao.serve} agora={cartao} onPress={() => nav.navigate('Cartao')} /> : null}
-      {junto ? <Linha esquerda={<Icone qual="dias" />} titulo={DIAS.nome} detalhe={DIAS.serve} agora={resumoDosDias(e, eu, agora)} onPress={() => nav.navigate('Dias')} /> : null}
-      <Linha esquerda={<Icone qual="olhar" />} titulo={OLHAR.nome} detalhe={OLHAR.serve} onPress={() => nav.navigate('Olhar')} />
+      {primeiroOsMeus(junto ? DO_CASAL : ['olhar'], p.quero).map((x) => <Linha key={x} esquerda={<Icone qual={x} />} {...linhas[x as keyof typeof linhas]} />)}
+      {esperando.length ? <T tipo="sub" style={{ marginTop: 16 }}>{LISTA.esperando}</T> : null}
+      {esperando.map((x) => <Linha key={x} esquerda={<Icone qual={x} />} titulo={ITENS[x].nome} detalhe={ITENS[x].como} onPress={() => nav.navigate('Convite')} />)}
     </View>
   );
 }

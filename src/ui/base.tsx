@@ -93,18 +93,22 @@ export function Campo({ valor, mudar, dica, rotulo, linhas = 3, maximo = 600, fo
   );
 }
 
+export function Caixa({ marcada }: { marcada: boolean }) {
+  return (
+    <View style={[s.caixa, marcada && { backgroundColor: cor.tinta }]}>
+      {marcada ? (
+        <Svg width={16} height={16} viewBox="0 0 16 16">
+          <Path d="M3 8.5l3.2 3L13 4.5" stroke={cor.branco} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
+
 export function Escolha({ marcado, texto, onPress, quadrado, sigiloso, centro }: { centro?: boolean; sigiloso?: boolean; marcado: boolean; texto: string; onPress: () => void; quadrado?: boolean }) {
   return (
     <Toque tipo="escolha" sigiloso={sigiloso} accessibilityRole={quadrado ? 'checkbox' : 'radio'} accessibilityState={{ checked: marcado }} aria-checked={marcado} onPress={onPress} style={({ pressed }) => [s.escolha, marcado && s.escolhaMarcada, pressed && { opacity: 0.8 }]}>
-      {quadrado ? (
-        <View style={[s.caixa, marcado && { backgroundColor: cor.tinta }]}>
-          {marcado ? (
-            <Svg width={16} height={16} viewBox="0 0 16 16">
-              <Path d="M3 8.5l3.2 3L13 4.5" stroke={cor.branco} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            </Svg>
-          ) : null}
-        </View>
-      ) : null}
+      {quadrado ? <Caixa marcada={marcado} /> : null}
       <T style={[{ flex: 1 }, centro && { textAlign: 'center' }]}>{texto}</T>
     </Toque>
   );

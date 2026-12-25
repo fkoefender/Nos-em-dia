@@ -81,6 +81,8 @@ export type Pessoa = {
   horarios?: boolean;
   /** Quando passou pela caixa de configuração do começo, tenha guardado ou não. */
   configurou?: number;
+  /** O que ela marcou na lista da configuração. Só põe antes, para ela, o que marcou: fica no aparelho, o par não vê, e nada some por isso. */
+  quero?: ItemId[];
   /** Aceitou o texto que inclui o quadro do ano. */
   quadroDoAno?: boolean;
   /** O resultado de cada dia que já passou do prazo da hora. A chave é o dia, AAAA-MM-DD. */
@@ -250,6 +252,8 @@ export type Casal = {
 export type EtapaContada =
   | 'entrada' | 'primeira_resposta' | 'tema_1' | 'login' | 'convite' | 'par_tema_1' | 'relatorio_1' | 'outro_dia' | 'relatorio_2' | 'plano_decidido' | 'mes_2'
   | 'dia_1' | 'dia_3' | 'dia_7' | 'dia_14' | 'dia_30';
+/** Cada coisa do app na lista da configuração inicial. */
+export type ItemId = 'temas' | 'retrato' | 'conversa' | 'trio' | 'combinados' | 'jogo' | 'pergunta' | 'cartao' | 'dias' | 'sol' | 'olhar' | 'sonhos' | 'lembretes' | 'frases' | 'preenchi' | 'historia' | 'datas' | 'combinam' | 'retro';
 /** O que a pessoa preenche no app, para os números dela e para o contador. */
 export type Preenchido = 'temas' | 'combinados' | 'sonhos' | 'escritos' | 'sol_nuvem' | 'momentos' | 'perguntas' | 'brincadeira' | 'jogo' | 'lembretes';
 export type AcaoContada = `${Preenchido}:${'comecou' | 'terminou' | 'de_novo' | 'parou' | 'mudou' | 'apagou' | 'pediu' | 'desistiu' | 'sem_resposta' | 'horario' | 'calendario' | 'feito' | 'sem_marca'}` | 'combinados:teve_pedido' | 'combinados:ficou' | 'par_ligado';

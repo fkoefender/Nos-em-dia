@@ -431,9 +431,9 @@ export const ATIVAR = {
 /** A caixa que aparece logo depois do cadastro. */
 export const CONFIGURAR = {
   titulo: 'Deixe o app do seu jeito',
-  texto: 'Nada aqui é obrigatório, e dá para mudar tudo depois, na aba Você.',
-  chamada: 'Escolha se e quando o app pode perguntar por sol ou nuvem, e como as notificações aparecem.',
-  solNuvem: 'Perto dos horários que você escolher, o app pergunta como está entre vocês, e você responde com um toque.',
+  texto: 'Aqui está tudo o que o app tem e como cada coisa funciona. Marque o que você quer usar.',
+  livre: 'Nada é obrigatório. Seu par não vê o que você marcou, e dá para mudar tudo depois, na aba Você.',
+  chamada: 'Veja tudo o que o app tem, marque o que quer usar e escolha as notificações.',
   horarios: 'O horário é aproximado. A pergunta só aparece no app perto dessas horas, e some depois que você responde.',
   widget: 'Pôr também um botão de sol e nuvem na tela inicial do celular',
   avisosComSol: (n: number) => `Até ${n} por dia: a pergunta de sol e nuvem, novidades e perguntas para continuar.`,
@@ -575,7 +575,7 @@ export const QUANDO = {
 };
 
 /** O limite dito na tela de ativação. Só aqui e no Bom saber aparece a palavra saúde. */
-export const SOL_NUVEM_LIMITE = 'Eles falam da relação. O app não avalia seu humor nem sua saúde. Mesmo assim, protegemos essas marcas como dado sensível, porque muitas juntas podem dizer algo sobre você.';
+export const SOL_NUVEM_LIMITE = 'Sol e nuvem falam da relação. O app não avalia seu humor nem sua saúde. Mesmo assim, protegemos essas marcas como dado sensível, porque muitas juntas podem dizer algo sobre você.';
 
 /** Os textos do próprio widget ficam no código de cada aparelho e precisam ser iguais a estes (há um teste). */
 export const WIDGET = {

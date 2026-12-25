@@ -235,7 +235,7 @@ export function Convite() {
         </>
       ) : null}
       {meu && !vencido ? (
-        <Botao jeito="contorno" texto={inicio ? 'Começar as perguntas' : 'Continuar sem esperar'} onPress={sair} />
+        <Botao jeito="contorno" texto={inicio ? 'Continuar' : 'Continuar sem esperar'} onPress={sair} />
       ) : (
         <>
           <Botao jeito="contorno" texto="Agora não" onPress={sair} />

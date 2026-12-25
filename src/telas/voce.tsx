@@ -45,8 +45,9 @@ function Confirmar({ botao, aviso, sim, fazer }: { botao: string; aviso: string;
   );
 }
 
-type Desenho = 'numeros' | 'ajuda' | 'lembrar' | 'sino' | 'casal' | 'plano' | 'permissao' | 'dados' | 'pdf' | 'escudo' | 'conta' | 'sobre';
+type Desenho = 'lista' | 'numeros' | 'ajuda' | 'lembrar' | 'sino' | 'casal' | 'plano' | 'permissao' | 'dados' | 'pdf' | 'escudo' | 'conta' | 'sobre';
 const TRACOS: Record<Desenho, string> = {
+  lista: 'M5 7l1.5 1.5L9 6M5 16l1.5 1.5L9 15M12 7.5h7M12 16.5h7',
   numeros: 'M5 20h14M7.5 16v-4M12 16V6M16.5 16v-7',
   ajuda: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM9.8 9.8a2.2 2.2 0 1 1 3.2 2c-.7.4-1 .8-1 1.6M12 16.2v.1',
   lembrar: 'M5 7h14v13H5zM5 11h14M9 4v4M15 4v4',
@@ -120,7 +121,7 @@ export function Voce() {
         { nome: 'Meus dados', detalhe: 'Ver ou apagar tudo', desenho: 'dados', ir: () => nav.navigate('Ajustes', { parte: 'dados' }) },
         { nome: 'Como protegemos você', detalhe: 'O que fica guardado e quem vê', desenho: 'escudo', ir: () => nav.navigate('Protecao') },
       ]} />
-      <Grupo titulo="O app" tom={cor.ceuClaro} itens={[{ nome: 'Sobre o app', detalhe: 'Bom saber, privacidade e contato', desenho: 'sobre', ir: () => nav.navigate('Ajustes', { parte: 'sobre' }) }]}>
+      <Grupo titulo="O app" tom={cor.ceuClaro} itens={[{ nome: 'O que o app tem', detalhe: 'Como cada coisa funciona e o que você marcou', desenho: 'lista', ir: () => nav.navigate('Configurar') }, { nome: 'Sobre o app', detalhe: 'Bom saber, privacidade e contato', desenho: 'sobre', ir: () => nav.navigate('Ajustes', { parte: 'sobre' }) }]}>
         <Escolha quadrado marcado={p.efeitos !== false} texto="Movimento e vibração leve" onPress={() => agir((x) => void (x.pessoas[eu].efeitos = p.efeitos === false))} />
       </Grupo>
     </Tela>

@@ -1,5 +1,6 @@
 import { DIAS } from '../content/dias';
 import { grupo, RETOMADA, TEMAS } from '../content/grupos';
+import { ITENS, LISTA } from '../content/itens';
 import { OLHAR } from '../content/juntos';
 import { RODADAS } from '../content/quem';
 import { NOME_IA, SOL_E_NUVEM } from '../content/textos';
@@ -8,6 +9,7 @@ import { naJanela } from './assinatura';
 import { medidasDe, NAO_DISPONIVEL, suspenso, visaoDoGrupo } from './casal';
 import { paraTela } from './inicioJuntos';
 import { textoDo } from './juntos';
+import { marcadosEm } from './itens';
 import { inicioDoDia } from './momentos';
 import { tipoDe } from './olhar';
 import type { Bloco, Cartao, Marca } from './pdf';
@@ -112,6 +114,7 @@ export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo =
   ]);
 
   if (tudo) {
+    secao(LISTA.titulo, [cartoes(p.quero?.length ? [{ texto: marcadosEm(p.quero).map((x) => ITENS[x].nome).join(', ') }] : [])]);
     secao(`Suas conversas com ${NOME_IA}`, temas.flatMap((g): Bloco[] => {
       const c = p.conversas[g.id];
       return c?.falas.length ? [{ tipo: 'tema', nome: g.nome, data: data(c.em) }, cartoes(c.falas.map((f) => ({ alto: f.de === 'app' ? `${NOME_IA}, a IA do app` : 'Você', texto: f.texto, tom: f.de === 'app' ? 'ceu' : 'sol' })))] : [];

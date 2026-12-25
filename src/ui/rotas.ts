@@ -30,6 +30,8 @@ export type Rotas = {
   Ativar: { passo?: 2 } | undefined;
   /** `inicio`: logo depois do cadastro, sem seta de voltar. */
   Configurar: { inicio?: boolean } | undefined;
+  /** O que a pessoa marcou e de que plano é cada coisa. */
+  Grade: undefined;
   Bom: undefined;
   Balanco: undefined;
   /** `presente`: veio do convite, para dar uma assinatura de presente. */

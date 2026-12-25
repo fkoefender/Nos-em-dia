@@ -93,8 +93,8 @@ export function Permissoes() {
     const perguntas = noGratis(e, Date.now() + e.relogio) ? ({ name: 'Escolher', params: { inicio: true } } as const) : ({ name: 'Perguntas', params: { g: 1 } } as const);
     // Quem não veio por convite pode chamar o par já ao chegar às perguntas.
     const convidar = conectada || e.casal.convite ? [] : [{ name: 'Convite', params: { inicio: true } } as const];
-    // De cima para baixo na pilha: a caixa de configuração, as cinco perguntas, o convite e a escolha dos temas. Depois, as cinco só voltam pela Ajuda.
-    const routes = [{ name: 'Casa' } as const, perguntas, ...convidar, { name: 'Checagem' } as const, { name: 'Configurar', params: { inicio: true } } as const];
+    // De cima para baixo na pilha: as cinco perguntas, o convite, a configuração (que segue para a grade dos planos) e a escolha dos temas. Depois, as cinco só voltam pela Ajuda.
+    const routes = [{ name: 'Casa' } as const, perguntas, { name: 'Configurar', params: { inicio: true } } as const, ...convidar, { name: 'Checagem' } as const];
     nav.reset({ index: routes.length - 1, routes });
   };
   return (
