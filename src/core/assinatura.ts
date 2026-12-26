@@ -18,6 +18,13 @@ export const precoDeRenovar = (id: PlanoId) => Math.floor(valor(id, 'ano') * (10
 /** Quanto o anual custa a menos que 12 meses no mensal, em %. Vale para todos os planos: fica o menor, sem arredondar para cima. */
 export const menosNoAno = () => Math.min(...planos().map((p) => Math.floor((1 - p.ano / (12 * p.mes)) * 100)));
 
+/** Os números que a tela mostra ao renovar. A parcela é só um apoio e arredonda para cima, para nunca parecer menor do que é. */
+export function contaDeRenovar(id: PlanoId) {
+  const paga = precoDeRenovar(id);
+  const mensal = 12 * valor(id, 'mes');
+  return { mensal, ano: valor(id, 'ano'), paga, economia: mensal - paga, porMes: Math.ceil((paga / 12) * 100 - 1e-6) / 100 };
+}
+
 /** O anual não renova sozinho: sem um novo sim, termina e nada é cobrado. O mensal vai até cancelar. */
 export const fimDoPlano = (a: Assinatura) => (a.ciclo === 'ano' ? contaDe(a) + ANO * DIA : null);
 /** De onde contam os meses ou o ano pago, já com os dias a mais. */

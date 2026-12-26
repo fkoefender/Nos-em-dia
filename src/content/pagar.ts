@@ -58,8 +58,15 @@ export const PAGAR = {
     quando: (de: string, ate: string) => `O novo ano começa em ${de}, sem perder nenhum dia do atual, e vai até ${ate}.`,
     quer: (plano: string) => `Quer mais um ano do ${plano}?`,
     falta: (plano: string) => `Falta o pagamento de mais um ano do ${plano}.`,
-    desconto: (data: string, cheio: string, paga: string) => `${config.assinatura.descontoRenovar}% de desconto se renovar antes de ${data}: de ${junto(cheio)} por ${junto(paga)}.`,
-    noAno: (menos: number) => `O anual já custa ${menos}% menos que 12 meses no mensal.`,
+    /** A conta do preço, linha por linha: de onde sai cada desconto. */
+    conta: {
+      mensal: '12 meses no mensal',
+      ano: (menos: number) => `No anual, ${menos}% menos`,
+      antes: (data: string) => `Renovando antes de ${data}, mais ${config.assinatura.descontoRenovar}% de desconto`,
+      economia: (valor: string) => `Vocês economizam ${junto(valor)} em comparação com o mensal`,
+      porMes: (valor: string) => `Dá ${junto(valor)} por mês, pago de uma vez.`,
+      ouvir: (nome: string, valor: string, riscado: boolean) => `${nome}: ${riscado ? 'de ' : 'por '}${valor}`,
+    },
     semResposta: 'Sem resposta, o plano termina e nada é cobrado.',
     semPagar: 'Sem o pagamento, o plano termina e nada é cobrado.',
     botao: (paga: string) => `Pagar ${paga}`,

@@ -55,13 +55,27 @@ export function ParaQuem({ o, soDesenho }: { o: 'presente' | 'parte'; /** Sem os
 }
 
 /** As três formas de pagar o plano escolhido. Nenhuma vem marcada. */
-/** Mais um ano: quanto cai para quem paga antes de vencer e quanto o anual já custa a menos. */
-export const DescontoDoAno = ({ plano, fim }: { plano: PlanoId; fim: number }) => (
-  <>
-    <T tipo="forte">{PAGAR.renovar.desconto(dataCurta(fim), S.reais(P.valor(plano, 'ano')), S.reais(S.precoDeRenovar(plano)))}</T>
-    <T>{PAGAR.renovar.noAno(S.menosNoAno())}</T>
-  </>
-);
+/** Mais um ano: a conta do preço, dos 12 meses no mensal até o que a pessoa paga renovando antes de vencer. */
+export function DescontoDoAno({ plano, fim }: { plano: PlanoId; fim: number }) {
+  const C = PAGAR.renovar.conta;
+  const { mensal, ano, paga, economia, porMes } = S.contaDeRenovar(plano);
+  const linhas = [[C.mensal, mensal], [C.ano(S.menosNoAno()), ano], [C.antes(dataCurta(fim)), paga]] as const;
+  return (
+    <View style={{ backgroundColor: cor.branco, borderWidth: 1, borderColor: cor.linha, borderRadius: 14, padding: 14, gap: 8 }}>
+      {linhas.map(([nome, v], i) => {
+        const ultima = i === linhas.length - 1;
+        return (
+          <View key={nome} accessible accessibilityLabel={C.ouvir(nome, S.reais(v), !ultima)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, ...(ultima ? { borderTopWidth: 1, borderColor: cor.linha, paddingTop: 8 } : {}) }}>
+            <T tipo={ultima ? 'forte' : undefined} style={{ flex: 1 }}>{nome}</T>
+            <T tipo={ultima ? 'titulo' : undefined} style={ultima ? undefined : { textDecorationLine: 'line-through' }}>{S.reais(v).replace(' ', '\u00a0')}</T>
+          </View>
+        );
+      })}
+      <T tipo="forte">{C.economia(S.reais(economia))}</T>
+      <T tipo="pequeno">{C.porMes(S.reais(porMes))}</T>
+    </View>
+  );
+}
 
 export function FormasDePagar({ plano, ciclo, soPresente, inicial, renovar, feito }: { plano: PlanoId; ciclo: Ciclo; /** O casal já tem um plano com data para acabar. */ soPresente?: boolean; /** A forma escolhida no convite. */ inicial?: Forma; /** Mais um ano do mesmo plano: quem assinou paga, e o texto diz de quando até quando ele vai. */ renovar?: string; feito: () => void }) {
   const nav = useNavigation();
