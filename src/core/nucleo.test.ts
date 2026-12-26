@@ -482,6 +482,24 @@ describe('momentos e notificações', () => {
     expect(x.momentos).toHaveLength(1);
     expect(x.momentos[0]).toMatchObject({ valor: 'pulou', adiada: true, enviadoEm: primeira.em });
   });
+  it('o que foi adiado com o app fechado entra ao abrir, com a hora do toque', () => {
+    const e = casal();
+    const x = e.pessoas.A;
+    x.logada = x.permissoes.momentos = true;
+    Object.assign(x.avisos, { ligados: true, desde: AGORA });
+    A.atualizarAgenda(e, 'A', AGORA);
+    const primeira = x.agenda.filter((a) => a.tipo === 'momento')[0].em;
+    const toque = primeira + 60_000;
+    const volta = toque + config.avisos.adiarMinutos * 60_000;
+    A.responderAviso(e, 'A', primeira, 'adiar', toque);
+    A.atualizarAgenda(e, 'A', toque + 10 * 60_000);
+    expect(x.agenda.find((a) => a.adiadaDe)).toMatchObject({ em: volta, adiadaDe: primeira });
+    // A mesma resposta chega de novo pela biblioteca, com a hora em que o app abriu: não vale outra vez.
+    A.responderAviso(e, 'A', primeira, 'adiar', toque + 20 * 60_000);
+    expect(x.agenda.filter((a) => a.adiadaDe)).toHaveLength(1);
+    A.responderAviso(e, 'A', volta, 'sol', volta + 1);
+    expect(x.momentos.at(-1)).toMatchObject({ valor: 'sol', adiada: true, enviadoEm: primeira });
+  });
   it('sem a permissão própria, não pergunta nem guarda sol e nuvem', () => {
     const e = casal();
     Object.assign(e.pessoas.A, { logada: true });

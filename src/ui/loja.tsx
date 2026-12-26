@@ -15,7 +15,7 @@ import { Abrindo, NaoAbriu } from './naoabriu';
 import { configurarDias, configurarWidget, descartarToques, lerToques } from '../nativo/widget';
 import { avisoDoDia, marcarNaSemana } from '../core/juntos';
 import { retratoParaVer } from '../core/previsao';
-import { agendar, ouvirRespostas } from '../nativo/avisos';
+import { agendar, esquecerGuardadas, ouvirRespostas, respostasGuardadas } from '../nativo/avisos';
 import { criarSinc, esperandoPar, rodarAqui, SEM_REDE, type Nome, type Sinc } from './sinc';
 
 // A simulação guarda em outro lugar, para não apagar o que a pessoa já fez na prévia.
@@ -137,13 +137,16 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       if (percurso) inicial = { ...inicial, percurso };
       const contador = await ler(CHAVE_CONTADOR).then((x) => x && JSON.parse(x)).catch(() => null);
       if (contador) inicial = { ...inicial, contador };
+      const guardadas = await respostasGuardadas().catch(() => []);
       if (!vivo) return;
       try {
         A.completar(inicial);
+        for (const r of guardadas) A.responderAviso(inicial, inicial.ativa, r.enviadoEm, r.valor, r.em);
         if (config.previa) A.juntarNaPrevia(inicial, Date.now() + inicial.relogio);
         A.limparVencidos(inicial, Date.now() + inicial.relogio);
         A.atualizarAgenda(inicial, inicial.ativa, Date.now() + inicial.relogio);
         valor.aplicar(inicial);
+        if (guardadas.length) void esquecerGuardadas();
       } catch (erro) {
         // Um dado guardado que o app não entende: melhor uma tela com saída do que uma tela em branco.
         if (vivo) setFalhou(erro instanceof Error ? erro.message : String(erro));

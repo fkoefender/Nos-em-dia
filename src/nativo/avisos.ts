@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import * as TaskManager from 'expo-task-manager';
 import { config } from '../core/config';
 import type { Estado, Quem, RespostaAviso } from '../core/tipos';
 import { outra } from '../core/tipos';
@@ -10,12 +11,55 @@ import { CONTA_PARADA, PREVISAO, TITULO_LEMBRETE } from '../content/textos';
 import { DIA } from '../core/seguranca';
 import { dataComAno } from '../ui/tempo';
 import { horariosDoLembrete, lembretesVisiveis } from '../core/acoes';
+import { apagar, gravar, ler } from './guardar';
 
 const CANAL = 'momentos';
 /** O lembrete do retrato fala de amor. Neste canal, ele não aparece com o celular bloqueado: ver AvisosReservados.kt. */
 const CANAL_RESERVADO = 'previsao';
 
-/** Botões da notificação. No iPhone, responder exige desbloqueio. No Android, o toque abre o app, que pede o desbloqueio. */
+const TAREFA = 'botao-da-notificacao';
+const GUARDADAS = 'respostas-com-o-app-fechado';
+type Guardada = { enviadoEm: number; valor: RespostaAviso; em: number };
+/** Com o app vivo, quem responde é `ouvirRespostas`. */
+let ouvindo = false;
+
+/**
+ * No Android, um botão que não abre a tela chega aqui quando o app está fechado. A pergunta adiada é marcada na hora, e a resposta fica guardada até o app abrir.
+ * Precisa estar no alto do módulo: o sistema carrega o código sem tela nenhuma.
+ */
+if (Platform.OS === 'android') {
+  TaskManager.defineTask<Notifications.NotificationTaskPayload>(TAREFA, async ({ data: r }) => {
+    if (ouvindo || !r || !('actionIdentifier' in r)) return;
+    const { identifier, content } = r.notification.request;
+    const v = r.actionIdentifier;
+    if (v !== 'adiar' && v !== 'pulou' && v !== 'nada') return;
+    // Nesta entrada, os dados da notificação podem chegar ainda como texto.
+    const texto = (content as { dataString?: string }).dataString;
+    const enviadoEm = (content.data ?? (texto ? JSON.parse(texto) : {})).enviadoEm;
+    if (v !== 'nada' && typeof enviadoEm === 'number') {
+      const em = Date.now();
+      const volta = em + config.avisos.adiarMinutos * 60_000;
+      if (v === 'adiar') {
+        await Notifications.scheduleNotificationAsync({
+          content: { title: content.title, categoryIdentifier: 'momento_volta', data: { enviadoEm: volta } },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: volta, channelId: CANAL },
+        });
+      }
+      const antes: Guardada[] = JSON.parse((await ler(GUARDADAS)) ?? '[]');
+      await gravar(GUARDADAS, JSON.stringify([...antes, { enviadoEm, valor: v, em }]));
+    }
+    await Notifications.dismissNotificationAsync(identifier);
+  });
+  Notifications.registerTaskAsync(TAREFA).catch(() => {});
+}
+
+/** O que a pessoa respondeu com o app fechado, na ordem. Ler antes de refazer a agenda, que troca todas as notificações marcadas. */
+export async function respostasGuardadas(): Promise<Guardada[]> {
+  return JSON.parse((await ler(GUARDADAS).catch(() => null)) ?? '[]');
+}
+export const esquecerGuardadas = () => apagar(GUARDADAS).catch(() => {});
+
+/** Botões da notificação. No iPhone, responder exige desbloqueio. No Android, sol, nuvem e marcar abrem o app, que pede o desbloqueio. Adiar e pular não abrem nada. */
 async function preparar() {
   const opcoes = { isAuthenticationRequired: true, opensAppToForeground: Platform.OS === 'android' };
   const sentir = [
@@ -23,9 +67,7 @@ async function preparar() {
     { identifier: 'nuvem', buttonTitle: '☁ Nuvem', options: opcoes },
   ];
   const semAbrir = { opensAppToForeground: false };
-  // No Android, com o app fechado, um botão que não abre o app não chega até ele, e a pergunta não voltaria.
-  const adiar = { opensAppToForeground: Platform.OS === 'android' };
-  await Notifications.setNotificationCategoryAsync('momento', [...sentir, { identifier: 'adiar', buttonTitle: `🕧 ${config.avisos.adiarMinutos} min`, options: adiar }]);
+  await Notifications.setNotificationCategoryAsync('momento', [...sentir, { identifier: 'adiar', buttonTitle: `🕧 ${config.avisos.adiarMinutos} min`, options: semAbrir }]);
   await Notifications.setNotificationCategoryAsync('momento_volta', [...sentir, { identifier: 'pulou', buttonTitle: 'Pular', options: semAbrir }]);
   await Notifications.setNotificationCategoryAsync('marcar', [{ identifier: 'marcar', buttonTitle: AVISOS_JUNTOS.sim, options: opcoes }, { identifier: 'nada', buttonTitle: AVISOS_JUNTOS.nao, options: semAbrir }]);
   if (Platform.OS === 'android') {
@@ -83,11 +125,12 @@ export function ouvirRespostas(aoResponder: (enviadoEm: number, valor: RespostaA
     if (respondeu || marcou || v === 'nada') Notifications.dismissNotificationAsync(r.notification.request.identifier).catch(() => {});
     return respondeu || marcou;
   };
+  ouvindo = true;
   // Com o app fechado, a resposta chega antes de haver quem ouça: ela fica guardada na biblioteca.
   const inicial = Notifications.getLastNotificationResponse();
   if (inicial && ver(inicial)) Notifications.clearLastNotificationResponse();
   const sub = Notifications.addNotificationResponseReceivedListener(ver);
-  return () => sub.remove();
+  return () => { ouvindo = false; sub.remove(); };
 }
 
 /** O toque no lembrete do retrato leva ao tema, e o da data da união, à pergunta. Vale também quando o app estava fechado. */

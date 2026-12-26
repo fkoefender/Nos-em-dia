@@ -4,18 +4,18 @@ import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-
 import { CORACAO, QUADRO } from '../core/coracoes';
 
 /** Os desenhos do fogo são nossos. A labareda curva cabe em 10 por 16, e a que se solta, em 6 por 16. */
-const CURVA = 'M7.6 0 C6.6 4.6 10 6.6 9.4 11.4 C9 14.6 7.2 16 5 16 C2.4 16 0.4 14.4 0.4 11.6 C0.4 7.4 6 6.4 7.6 0 Z';
-const SOLTA = 'M3.8 0 C3.6 4 5.8 6 5.4 10 C5.2 13 4 14.4 2.6 16 C2.8 13.6 0.6 12 0.6 8.8 C0.6 5.4 3.2 3.6 3.8 0 Z';
-const [AMARELO, LARANJA, PALHA] = ['#FFD21F', '#FF7A2E', '#FFE79A'];
+const CURVA = 'M6.8 0 C8.8 3.6 8 6.6 7.7 9.2 C7.5 12.4 8.4 14.6 10 16 L0 16 C1.6 14.6 1.9 12.8 2.3 10.6 C3 7 7 4.8 6.8 0 Z';
+const SOLTA = 'M4.6 0 C5.9 3.4 6 7.2 5 10.4 C4.3 12.8 3.2 14.4 1.6 16 C1.6 14 0.2 12.4 0.1 9.6 C0 5.8 3.4 4 4.6 0 Z';
+const [AMARELO, LARANJA] = ['#FFD028', '#FF8A3C'];
 const VOLTA = 1650;
 /** Quantas vezes o fogo sobe em cada volta do relógio: uma a cada 0,55 segundo. */
 const SUBIDAS = 3;
 /** As labaredas presas ao fundo: centro, largura, altura, ritmo, atraso e para que lado a ponta vira. */
 const PRESAS = [
-  [12.4, 4.2, 5.4, 3, 0.1, 1], [27.6, 4.2, 5.4, 3, 0.6, -1], [16.4, 5.6, 9, 3, 0.35, 1], [23.8, 5.6, 9, 3, 0.85, -1], [20.2, 4.6, 5, 5, 0.2, 1],
+  [13.4, 4.8, 5.2, 3, 0.1, 1], [26.9, 5, 6.4, 3, 0.6, -1], [17.2, 6.6, 8.4, 3, 0.35, 1], [22.6, 7, 10.2, 3, 0.8, -1],
 ] as const;
-/** As que se soltam e sobem, uma de cada lado, sempre alternadas: onde nascem, quanto vão para o meio, atraso e lado. */
-const SOLTAS = [[12.2, 1.6, 0, 1], [27.8, -1.6, 0.5, -1]] as const;
+/** As que se soltam e sobem até o alto, uma de cada lado, sempre alternadas: onde nascem, quanto vão para o meio, atraso e lado. */
+const SOLTAS = [[12.4, 1.2, 0, 1], [27.8, -1.4, 0.5, -1]] as const;
 const onda = (z: number, ritmo: number, atraso: number) => Math.sin(2 * Math.PI * (z * ritmo + atraso));
 
 /** Um relógio só para todo o coração. Cada parte lê dele o próprio ritmo, e a volta fecha sem salto. */
@@ -45,10 +45,10 @@ function subida(v: Animated.Value, atraso: number, f: (p: number) => number) {
 /** O fogo dentro do coração: o fundo aceso, as labaredas presas a ele e as que se soltam e somem lá em cima. `k` é o tamanho de um ponto do desenho. */
 export function Fogo({ v, forca, k }: { v: Animated.Value; forca: number; k: number }) {
   const id = useId().replace(/\W/g, '');
-  const nivel = 30.6 - 5.4 * Math.sqrt(forca);
+  const nivel = 31 - 4 * Math.sqrt(forca);
   // Perto da ponta o coração é estreito: com pouco fogo, as labaredas se juntam no meio.
-  const abre = (31.8 - nivel) / 6.6;
-  const alto = 0.62 + 0.5 * Math.sqrt(forca);
+  const abre = 0.42 + 0.58 * Math.sqrt(forca);
+  const alto = 0.55 + 0.5 * Math.sqrt(forca);
   const parte = (x: number, y: number, l: number, a: number) => ({ position: 'absolute', left: (x - l / 2 - QUADRO.x) * k, top: (y - a - QUADRO.y) * k, width: l * k, height: a * k, transformOrigin: '50% 100%' }) as const;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: Math.min(1, forca * 8) }]}>
@@ -57,11 +57,11 @@ export function Fogo({ v, forca, k }: { v: Animated.Value; forca: number; k: num
           <ClipPath id={`c${id}`}><Path d={CORACAO.inteiro} /></ClipPath>
           <LinearGradient id={`b${id}`} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={LARANJA} stopOpacity={0} />
-            <Stop offset="1" stopColor={LARANJA} stopOpacity={0.95} />
+            <Stop offset="1" stopColor={LARANJA} stopOpacity={0.8} />
           </LinearGradient>
         </Defs>
         <G clipPath={`url(#c${id})`}>
-          <Rect x={0} y={nivel - 7 * alto} width={40} height={7 * alto + 0.6} fill={`url(#b${id})`} />
+          <Rect x={0} y={nivel - 7 * alto} width={40} height={7 * alto + 2} fill={`url(#b${id})`} />
           <Path d={`M0 ${nivel} Q10 ${nivel + 1.6} 20 ${nivel + 0.8} T40 ${nivel} V40 H0 Z`} fill={AMARELO} />
         </G>
       </Svg>
@@ -69,25 +69,33 @@ export function Fogo({ v, forca, k }: { v: Animated.Value; forca: number; k: num
         <Animated.View
           key={x}
           style={{
-            ...parte(20 + (x - 20) * Math.min(1, abre), nivel + 1, 3.6, 8.6),
-            opacity: subida(v, atraso, (p) => Math.min(1, p * 5, (1 - p) * 2.2)),
+            ...parte(20 + (x - 20) * abre, nivel - 0.6, 4.2, 9.4),
+            opacity: subida(v, atraso, (p) => Math.min(1, p * 6, (1 - p) * 3)),
             transform: [
-              { translateY: subida(v, atraso, (p) => -(nivel - 17.5) * alto * p * k) },
+              { translateY: subida(v, atraso, (p) => -(nivel - 16) * alto * p * k) },
               { translateX: subida(v, atraso, (p) => desvio * p * k) },
-              { rotate: `${lado * 10}deg` },
+              { rotate: `${lado * 6}deg` },
               { scaleX: subida(v, atraso, (p) => lado * (1 - 0.35 * p)) },
-              { scaleY: subida(v, atraso, (p) => 1.05 - 0.45 * p) },
+              { scaleY: subida(v, atraso, (p) => 1.05 - 0.4 * p) },
             ],
           }}
         >
-          <Svg width={3.6 * k} height={8.6 * k} viewBox="0 0 6 16" preserveAspectRatio="none"><Path d={SOLTA} fill={PALHA} /></Svg>
+          <Svg width={4.2 * k} height={9.4 * k} viewBox="0 0 6 16" preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient id={`s${id}${lado > 0 ? 'e' : 'd'}`} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#FFB765" />
+                <Stop offset="1" stopColor="#FFE9A8" />
+              </LinearGradient>
+            </Defs>
+            <Path d={SOLTA} fill={`url(#s${id}${lado > 0 ? 'e' : 'd'})`} />
+          </Svg>
         </Animated.View>
       )) : null}
       {PRESAS.map(([x, l, a, ritmo, atraso, lado]) => (
         <Animated.View
           key={x}
           style={{
-            ...parte(20 + (x - 20) * Math.min(1, abre), nivel + 1.8, l, a * alto),
+            ...parte(20 + (x - 20) * abre, nivel + 1.4, l, a * alto),
             transform: [
               { rotate: suave(v, (z) => `${(6 * onda(z, ritmo, atraso + 0.2)).toFixed(2)}deg`) },
               { scaleX: lado },
@@ -95,7 +103,15 @@ export function Fogo({ v, forca, k }: { v: Animated.Value; forca: number; k: num
             ],
           }}
         >
-          <Svg width={l * k} height={a * alto * k} viewBox="0 0 10 16" preserveAspectRatio="none"><Path d={CURVA} fill={AMARELO} /></Svg>
+          <Svg width={l * k} height={a * alto * k} viewBox="0 0 10 16" preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient id={`p${id}${x}`.replace('.', '_')} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={LARANJA} />
+                <Stop offset="0.45" stopColor={AMARELO} />
+              </LinearGradient>
+            </Defs>
+            <Path d={CURVA} fill={`url(#p${id}${x})`.replace('.', '_')} />
+          </Svg>
         </Animated.View>
       ))}
     </View>

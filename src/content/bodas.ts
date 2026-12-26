@@ -30,7 +30,7 @@ const meses = (n: number) => (n === 12 ? '1 ano' : n === 1 ? '1 mês' : `${n} me
 export const BODAS = {
   nome: 'O primeiro ano de vocês',
   chamada: 'Vocês se casaram ou foram morar juntos há menos de um ano?',
-  presente: 'Cada um diz o dia e o mês no próprio celular. Se as datas baterem, uma surpresa abre para os dois, dentro do app e sem valor em dinheiro. Vale em qualquer plano, inclusive no Grátis.',
+  presente: 'Vamos confirmar sua data e uma surpresa abre para os dois, dentro do app e sem valor em dinheiro. Vale em qualquer plano, inclusive no Grátis.',
   sim: 'Sim, contar a data',
   nao: 'Não é o nosso caso',
   falta: 'Falta a sua data',
@@ -38,7 +38,7 @@ export const BODAS = {
   contar: 'Contar a minha data',
   linha: 'Para quem se casou ou foi morar junto há menos de um ano.',
   pergunta: 'Em que dia vocês se uniram?',
-  como: 'Vale o casamento ou o dia em que começaram a morar juntos. Não pedimos o ano. Seu par só vê a data se as duas forem iguais.',
+  como: 'Vale o casamento ou o dia em que começaram a morar juntos. Não pedimos o ano. A surpresa abre se as duas datas forem iguais, e só assim seu par vê a sua.',
   guardar: 'Guardar a minha data',
   /** Quem respondeu nunca fica sabendo se o par recusou. */
   espera: 'Sua data está guardada. Quando os dois responderem, aparece aqui.',
