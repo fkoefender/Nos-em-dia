@@ -4,7 +4,7 @@ import { StackActions, useFocusEffect, useNavigation, useRoute, type RouteProp }
 import { DADOS } from '../content/dados';
 import { ESCOLHER } from '../content/gratis';
 import { grupo, GRUPOS, RETOMADA } from '../content/grupos';
-import { REGRA_DO_NIVEL, MESMA_RESPOSTA, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_NO_FIM, AJUDA_VOLTA, CHECAGEM, CHECAGEM_PROTEGE, COBRANCA, CONTATOS, CONTESTAR, CVV, ESPERA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
+import { REGRA_DO_NIVEL, MESMA_RESPOSTA, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_NO_FIM, AJUDA_VOLTA, CHECAGEM, CHECAGEM_PROTEGE, COBRANCA, CONTATOS, CONTESTAR, CVV, ESPERA, PAUSA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, recusouTudo, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { acessoAo, faltaDoPar, noGratis } from '../core/gratis';
@@ -227,8 +227,13 @@ export function Contatos() {
         {config.previa ? <T>{COBRANCA.previa}</T> : null}
         {COBRANCA.itens.map(([a, b]) => <View key={a}><T tipo="forte">{a}</T><T>{b}</T></View>)}
       </Bloco>
-      {/* O botão mora na aba Você, a pedido. Quem chega aqui com medo ainda encontra o caminho. */}
-      {e.casal.ativo ? <Linha sigiloso titulo="Resultado e vínculo" detalhe="Parar de mostrar o resultado do casal, na aba Você" onPress={() => nav.navigate('Ajustes', { parte: 'casal' })} /> : null}
+      {/* Os botões moram na aba Você, a pedido. Quem chega aqui com medo ainda encontra o caminho. */}
+      {e.casal.ativo ? (
+        <View>
+          <Linha sigiloso titulo={PAUSA.titulo} detalhe={PAUSA.linha} onPress={() => nav.navigate('Ajustes', { parte: 'resultado' })} />
+          <Linha sigiloso titulo="O vínculo" detalhe="Baixar seus dados ou desfazer o vínculo" onPress={() => nav.navigate('Ajustes', { parte: 'casal' })} />
+        </View>
+      ) : null}
     </Tela>
   );
 }

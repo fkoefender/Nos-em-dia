@@ -95,6 +95,8 @@ export type Pessoa = {
   quero?: ItemId[];
   /** Aceitou o texto que inclui o quadro do ano. */
   quadroDoAno?: boolean;
+  /** Aceitou o texto que inclui mostrar as marcas ao lado do que escreveu no mesmo dia. */
+  diaNoEscrito?: boolean;
   /** O resultado de cada dia que já passou do prazo da hora. A chave é o dia, AAAA-MM-DD. */
   ano?: Record<string, DiaDoAno>;
   /** Se o retrato de cada tema parece com o casal. Fica no aparelho e não muda o nível. */

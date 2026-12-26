@@ -25,7 +25,7 @@ import { SAIR, TRAVA } from '../content/trava';
 import { EscolhasDaTrava } from './trava';
 import { porNoCalendario, temCalendario } from '../nativo/calendario';
 import { fixarWidget, podeFixar, temWidget } from '../nativo/widget';
-import { Bloco, Botao, Campo, Circulos, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Circulos, Escolha, Linha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Cadeado } from '../ui/fechado';
 import { DiaEHora, Opcao } from '../ui/lembrar';
 import { EscolhasDeJuntos } from '../ui/avisosJuntos';
@@ -101,7 +101,7 @@ export function Voce() {
   const { e, eu, p, agora, agir } = useLoja();
   const lembretes = A.lembretesVisiveis(e, eu).filter((l) => !l.feito).length;
   const plano = planoDoCasal(e, agora);
-  const casal: Item[] = e.casal.ativo ? [{ nome: 'Resultado e vínculo', detalhe: 'Parar de mostrar o resultado ou desfazer o vínculo', desenho: 'casal', ir: () => nav.navigate('Ajustes', { parte: 'casal' }) }] : [];
+  const casal: Item[] = e.casal.ativo ? [{ nome: 'O vínculo', detalhe: 'Baixar seus dados ou desfazer o vínculo', desenho: 'casal', ir: () => nav.navigate('Ajustes', { parte: 'casal' }) }] : [];
   return (
     <Tela>
       <T tipo="grande">{p.apelido || 'Você'}</T>
@@ -134,19 +134,20 @@ export function Voce() {
   );
 }
 
-const TITULO_DO_AJUSTE = { permissoes: 'Permissões', casal: 'Resultado e vínculo', dados: 'Meus dados', pdf: DADOS.nome, sobre: 'Sobre o app', sair: SAIR.nome };
+const TITULO_DO_AJUSTE = { permissoes: 'Permissões', casal: 'O vínculo', resultado: PAUSA.titulo, dados: 'Meus dados', pdf: DADOS.nome, sobre: 'Sobre o app', sair: SAIR.nome };
 
 /** As páginas curtas da aba Você, uma para cada assunto. */
 export function Ajustes() {
   const { parte } = useRoute<RouteProp<Rotas, 'Ajustes'>>().params;
   return (
     <Tela voltar ajuda titulo={TITULO_DO_AJUSTE[parte]}>
-      {parte === 'permissoes' ? <Permitidas /> : parte === 'sair' ? <Sair /> : parte === 'casal' ? <NossoVinculo /> : parte === 'dados' ? <MeusDados /> : parte === 'pdf' ? <GerarPdf /> : <Sobre />}
+      {parte === 'permissoes' ? <Permitidas /> : parte === 'sair' ? <Sair /> : parte === 'casal' ? <NossoVinculo /> : parte === 'resultado' ? <MostrarResultado /> : parte === 'dados' ? <MeusDados /> : parte === 'pdf' ? <GerarPdf /> : <Sobre />}
     </Tela>
   );
 }
 
 function Permitidas() {
+  const nav = useNavigation();
   const { e, eu, p, agir, fazer } = useLoja();
   const permissao = (c: 'estatisticas' | 'percurso') => agir((x, em) => A.mudarPermissao(x, eu, c, !p.permissoes[c], em));
   return (
@@ -160,6 +161,8 @@ function Permitidas() {
       <T tipo="pequeno">Quem sai deixa de entrar nas próximas somas. Os totais já somados não mudam.</T>
       {e.casal.ativo ? <Escolha quadrado marcado={p.permissoes.intimidade} texto={PERMISSAO_INTIMIDADE} onPress={() => agir((x, em) => A.mudarPermissao(x, eu, 'intimidade', !p.permissoes.intimidade, em))} /> : null}
       <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
+      {/* Fora da primeira página da aba, a pedido. Parar é retirar um aceite, então mora junto dos outros, e Ajuda também leva até lá. */}
+      {e.casal.ativo ? <Linha sigiloso titulo={PAUSA.titulo} detalhe={PAUSA.linha} onPress={() => nav.navigate('Ajustes', { parte: 'resultado' })} /> : null}
       {p.permissoes.momentos ? (
         <Confirmar botao="Retirar a permissão de sol e nuvem" aviso="O app para de perguntar e apaga o seu mapa. Lembretes e outros avisos continuam como estão." sim="Retirar e apagar o mapa" fazer={() => {
           const novo = agir((x, em) => { A.retirarMomentos(x, eu, em); return x; });
@@ -225,7 +228,6 @@ function MostrarResultado() {
   const fora = suspenso(e);
   return (
     <>
-      <T tipo="sub">{PAUSA.titulo}</T>
       {voltou ? <Bloco fundo={cor.ceuClaro}><T tipo="forte">{PAUSA.voltou}</T><T>{fora ? `${PAUSA.ainda} ${NAO_DISPONIVEL_EXPLICA}` : PAUSA.voltouComo}</T></Bloco> : <T>{fora ? `${NAO_DISPONIVEL}.` : PAUSA.agora}</T>}
       <Botao jeito="contorno" sigiloso texto={PAUSA.parar} onPress={() => { setVendo(true); setVoltou(false); }} />
     </>
@@ -238,8 +240,6 @@ function NossoVinculo() {
   if (!e.casal.ativo) return <T>Não há um vínculo agora.</T>;
   return (
     <>
-      <MostrarResultado />
-      <T tipo="sub" style={{ marginTop: 16 }}>O vínculo</T>
       <Botao jeito="contorno" texto={DESFAZER.pdf} onPress={() => nav.navigate('Ajustes', { parte: 'pdf' })} />
       <Confirmar
         botao="Desfazer o vínculo"

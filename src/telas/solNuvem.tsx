@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useIsFocused, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { ATIVAR, SOL_E_NUVEM } from '../content/textos';
+import { ATIVAR, PERMISSAO_MOMENTOS, SOL_E_NUVEM } from '../content/textos';
 import * as A from '../core/acoes';
 import { quadroDoAno } from '../core/ano';
 import { escritos, type Escrito } from '../core/escritos';
@@ -11,7 +11,7 @@ import { inicioDaSemana, mapaDaSemana } from '../core/momentos';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { DIA } from '../core/seguranca';
 import { agendar } from '../nativo/avisos';
-import { Bloco, Botao, Campo, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Calendario, Seta } from '../ui/calendario';
 import { useLoja } from '../ui/loja';
 import { Entra, useMovimento } from '../ui/prazer';
@@ -227,7 +227,7 @@ function Pagina({ g, liga }: { g: Escrito; /** Há outro texto embaixo, no mesmo
   const { p, eu, agora, agir } = useLoja();
   const d = new Date(g.em);
   // Só o dia de hoje pode ser marcado daqui: o app não pede para adivinhar um dia que já passou.
-  const falta = p.quadroDoAno && !g.dia.valor && d.toDateString() === new Date(agora).toDateString();
+  const falta = p.diaNoEscrito && !g.dia.valor && d.toDateString() === new Date(agora).toDateString();
   const marcar = (v: 'sol' | 'nuvem') => {
     const novo = agir((x, em) => { A.marcarMomento(x, eu, v, 'app', em); A.atualizarAgenda(x, eu, em); return x; });
     agendar(novo, eu).catch(() => {});
@@ -260,7 +260,7 @@ function Pagina({ g, liga }: { g: Escrito; /** Há outro texto embaixo, no mesmo
           {/* Depois que a hora das marcas sai do app, fica só o resultado do dia. */}
           {!sol && !nuvem && valor ? <Etiqueta arte={valor === 'nuvem' ? <Nuvem t={16} /> : <Sol t={16} />} texto={E.dia[valor]} /> : null}
           {temas.length ? <Etiqueta texto={E.respondeu(temas)} /> : null}
-          {g.de === undefined ? null : <Etiqueta texto={g.de === 'bom' ? E.bom : E.conversa(grupo(g.de).nome)} />}
+          {g.de === undefined ? null : <Etiqueta texto={g.de === 'bom' ? E.bom : E.conversa(grupo(g.de).opcional ? undefined : grupo(g.de).nome)} />}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
           <T tipo="pequeno">{horaCurta(d.getHours() + d.getMinutes() / 60)}</T>
@@ -311,6 +311,7 @@ function Escritos() {
   const [texto, setTexto] = useState(() => lerRascunho<string>(p, 'escrito') ?? '');
   useRascunho<string>(texto.trim() ? texto : null, (v) => agir((x, em) => guardarRascunho(x, eu, 'escrito', v, em)));
   const lista = escritos(p, agora);
+  const [aceita, setAceita] = useState(false);
   return (
     <>
       <Campo rotulo="Escrever só para mim" valor={texto} mudar={setTexto} dica="O que aconteceu entre vocês hoje?" linhas={3} />
@@ -323,6 +324,13 @@ function Escritos() {
         setTexto('');
         if (s.vida || s.violencia) nav.navigate('Contatos');
       }} />
+      {lista.length && p.permissoes.momentos && !p.diaNoEscrito ? (
+        <Bloco>
+          <T>{E.aceitar}</T>
+          <Escolha quadrado marcado={aceita} texto={PERMISSAO_MOMENTOS} onPress={() => setAceita(!aceita)} />
+          <Botao texto="Aceitar e ver" desligado={!aceita} onPress={() => agir((x, em) => A.mudarPermissao(x, eu, 'momentos', true, em))} />
+        </Bloco>
+      ) : null}
       {lista.length ? <Diario lista={lista} /> : <T>{SOL_E_NUVEM.nenhumEscrito}</T>}
     </>
   );

@@ -3,7 +3,7 @@ import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
 /** O nome da IA. Não diz sozinho que é uma IA: por isso "a IA do app" vem junto onde ele aparece pela primeira vez. Fica só aqui. */
 export const NOME_IA = 'Duanima';
-export const VERSAO_ACEITE = '2026-12-25.4';
+export const VERSAO_ACEITE = '2026-12-26.1';
 /** Onde há frase curta, a prova do aceite guarda as duas versões: a do texto inteiro e a dela. */
 export const VERSAO_CURTA = `${VERSAO_ACEITE}+c1`;
 
@@ -434,7 +434,7 @@ export const AJUDA_DE_NOVO = 'Se o resultado do casal não voltar, responda de n
 export const AJUDA_VOLTA = 'Se o resultado do casal não está disponível, você pode responder de novo aqui. Ele pode levar alguns dias para voltar.';
 export const ESPERA = 'O resultado do casal aparece quando os dois terminam. Cada um responde no seu tempo.';
 
-export const PERMISSAO_MOMENTOS = 'Aceito que o app guarde quando marco sol ou nuvem, que dizem se me sinto amado(a) na relação, para montar o mapa da minha semana e o quadro do meu ano, mostrar em que horários e dias cada um aparece e escolher quando me perguntar. A hora é apagada em 90 dias, e o dia, em até 12 meses. Meu par não vê. Posso retirar esta permissão na aba Você, quando quiser.';
+export const PERMISSAO_MOMENTOS = 'Aceito que o app guarde quando marco sol ou nuvem, que dizem se me sinto amado(a) na relação, para montar o mapa da minha semana e o quadro do meu ano, mostrar o que marquei ao lado do que escrevi no mesmo dia, mostrar em que horários e dias cada um aparece e escolher quando me perguntar. A hora é apagada em 90 dias, e o dia, em até 12 meses. Meu par não vê. Posso retirar esta permissão na aba Você, quando quiser.';
 /** Sentido definido: notificações e widget mostram de forma mais fina o que a pessoa sente. Nunca prometer ajustar a relação. */
 export const ATIVAR = {
   titulo: 'Cada toque ajuda a entender melhor o que você sente na relação.',
@@ -601,11 +601,12 @@ export const SOL_E_NUVEM = {
     marcar: 'Como foi entre vocês hoje?',
     dia: { sol: 'Dia de sol', nuvem: 'Dia de nuvem', empate: 'Sol e nuvem' },
     respondeu: (temas: string[]) => `Respondeu ${temas.length > 2 ? `${temas.length} temas` : temas.join(' e ')}`,
-    conversa: (tema: string) => `Da conversa sobre ${tema}`,
+    /** Sem o tema, quando o texto veio de Carinho e intimidade. */
+    conversa: (tema?: string) => (tema ? `Da conversa sobre ${tema}` : 'De uma conversa'),
+    aceitar: 'O texto desta permissão mudou. Para ver o sol e a nuvem ao lado do que você escreveu, leia e aceite de novo. Sem isso, o resto continua como está.',
     bom: 'Algo bom da semana',
     filtro: { todos: 'Todos', sol: 'Dias de sol', nuvem: 'Dias de nuvem' },
     mes: (mes: string, ano: number, n: number) => `${mes[0].toUpperCase()}${mes.slice(1)} de ${ano}, ${n} ${n === 1 ? 'texto' : 'textos'}`,
-    vazio: { sol: 'Nenhum texto em dia de sol.', nuvem: 'Nenhum texto em dia de nuvem.' },
   },
   ajustar: 'Mudar a pergunta e os horários',
 } as const;
@@ -713,14 +714,16 @@ const PLANO_CANCELADO = 'Desfazer o vínculo cancela a assinatura de vocês. O p
 /** Parar de mostrar o resultado do casal: tudo o que muda é dito antes. Nunca diz a quem volta por que o resultado ainda não apareceu. */
 export const PAUSA = {
   titulo: 'O resultado do casal',
+  /** A linha discreta em Permissões e em Ajuda. */
+  linha: 'Ver como está ou parar de mostrar',
   agora: 'Está aparecendo para vocês dois.',
   parar: 'Parar de mostrar o resultado',
   pergunta: 'O que muda se você parar',
   some: 'Deixa de aparecer, para os dois',
   somem: ['Níveis e Retrato do casal', 'História do casal', 'Combinados e jogo', 'Perguntas e brincadeira da semana', 'Dias juntos', 'Conversa a três'],
   segue: 'Continua igual',
-  seguem: ['Suas respostas e tudo em “Só meu”', 'Seu sol e nuvem', `Suas conversas com ${NOME_IA}`, 'A assinatura, com a mesma cobrança'],
-  como: 'Nada é apagado. Seu par percebe que o resultado saiu, mas o app não diz quem parou nem por quê.',
+  seguem: ['Suas respostas e tudo em “Só meu”', 'Seu sol e nuvem', `Suas conversas com ${NOME_IA}`, 'A assinatura: parar de mostrar não cancela o plano. Se o resultado ficar fora por mais de 7 dias, compensamos os dias parados.'],
+  como: 'Nada é apagado. Seu par percebe que o resultado saiu, mas o app não diz quem parou nem por quê. Se você tem medo da reação, ligue antes para o 180 ou o 190.',
   sim: 'Parar agora',
   nao: 'Voltar',
   parou: 'Você parou de mostrar',

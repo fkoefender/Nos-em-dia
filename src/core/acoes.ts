@@ -95,7 +95,7 @@ const versaoDo = (chave: string) => (chave === 'ia' || chave === 'percurso' ? VE
 export function mudarPermissao(e: Estado, q: Quem, chave: 'estatisticas' | 'percurso' | 'ia' | 'intimidade' | 'momentos', valor: boolean, agora: number) {
   registrarAceite(e, q, chave, valor, versaoDo(chave), agora);
   e.pessoas[q].permissoes[chave] = valor;
-  if (chave === 'momentos') e.pessoas[q].horarios = e.pessoas[q].quadroDoAno = valor;
+  if (chave === 'momentos') e.pessoas[q].horarios = e.pessoas[q].quadroDoAno = e.pessoas[q].diaNoEscrito = valor;
   if (chave !== 'percurso' || valor) return;
   e.percurso[q] = { codigo: novoCodigoUso(), eventos: [], toques: [] };
   // Sem os dois aceites, o que já havia das telas do casal some também de quem continua aceitando.
@@ -870,7 +870,7 @@ export function casalDeExemplo(agora: number): Estado {
   });
   e.pessoas.A.desejos.push({ id: novoId(), texto: 'Morar perto do mar', em: agora - 16 * DIA, situacao: 'aberto', doCasal: false });
   e.pessoas.A.avisos.ligados = true;
-  e.pessoas.A.permissoes.momentos = e.pessoas.A.horarios = e.pessoas.A.quadroDoAno = true;
+  e.pessoas.A.permissoes.momentos = e.pessoas.A.horarios = e.pessoas.A.quadroDoAno = e.pessoas.A.diaNoEscrito = true;
   const marcas: [number, number, Momento['valor']][] = [
     [13, 9, 'sol'], [12, 20, 'nuvem'], [11, 14, 'sol'], [10, 20, 'nuvem'], [9, 10, 'sol'], [8, 15, 'pulou'],
     [6, 20, 'nuvem'], [5, 9, 'sol'], [4, 13, 'sol'], [3, 20, 'nuvem'], [2, 10, 'sem_resposta'], [1, 19, 'sol'],

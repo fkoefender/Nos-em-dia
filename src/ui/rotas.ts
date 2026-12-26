@@ -48,7 +48,7 @@ export type Rotas = {
   RelatorioEmTelas: { lado: 'nosso' | 'meu' };
   Olhar: undefined;
   Sonhos: undefined;
-  Ajustes: { parte: 'permissoes' | 'casal' | 'dados' | 'pdf' | 'sobre' | 'sair' };
+  Ajustes: { parte: 'permissoes' | 'casal' | 'resultado' | 'dados' | 'pdf' | 'sobre' | 'sair' };
 };
 declare global {
   namespace ReactNavigation {

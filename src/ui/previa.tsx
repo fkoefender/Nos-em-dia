@@ -92,7 +92,7 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
     escritosDaLua(novo, Date.now() + novo.relogio);
     void gravar(COM_SONHOS, 'sim');
     void gravar(COM_ESCRITOS, 'sim');
-    for (const q of ['A', 'B'] as Quem[]) novo.pessoas[q].quadroDoAno = novo.pessoas[q].permissoes.momentos;
+    for (const q of ['A', 'B'] as Quem[]) novo.pessoas[q].quadroDoAno = novo.pessoas[q].diaNoEscrito = novo.pessoas[q].permissoes.momentos;
     trocarTudo(novo);
     setAberto(false);
     ir('Casa');
@@ -135,6 +135,8 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
       void gravar(COM_ESCRITOS, 'sim');
       agir((x, em) => escritosDaLua(x, em));
     });
+    // Lua e Teo são inventados: na prévia, os dois já têm o aceite novo do sol e nuvem ao lado dos escritos.
+    agir((x) => { for (const q of ['A', 'B'] as Quem[]) if (x.pessoas.A.apelido === 'Lua' && x.pessoas[q].quadroDoAno) x.pessoas[q].diaNoEscrito ??= true; });
   }, []);
   const proxima = proximaPergunta(e.pessoas[eu], agora);
   const trocar = () => {
