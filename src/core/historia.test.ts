@@ -51,6 +51,13 @@ describe('história da relação', () => {
     A.alternarPausa(e, 'B');
     expect(nossosDias(e, 'A', T0)).toEqual([]);
   });
+  it('desfazer o vínculo apaga os toques das telas do casal, nos dois, e deixa os da própria pessoa', () => {
+    const e = A.casalDeExemplo(T0);
+    const toque = (tela: string) => ({ tela, tipo: 'botao' as const, ordem: 1, segundos: 1, semana: T0, versao: '1' });
+    for (const q of ['A', 'B'] as const) e.percurso[q].toques = [toque('Combinados'), toque('Olhar')];
+    A.desfazerVinculo(e);
+    for (const q of ['A', 'B'] as const) expect(e.percurso[q].toques.map((x) => x.tela)).toEqual(['Olhar']);
+  });
   it('na prévia, duas pessoas que já entraram ficam conectadas; quem desfez o vínculo não', () => {
     const e = A.estadoInicial();
     for (const q of ['A', 'B'] as const) A.entrar(e, q, { estatisticas: false, percurso: false }, T0);

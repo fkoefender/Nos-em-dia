@@ -333,6 +333,7 @@ export function desfazerVinculo(e: Estado) {
   const cancelou = temPlanoPago(e, Date.now() + e.relogio);
   // Os dias grátis valem uma vez por casal: a data de começo fica guardada para o caso de os dois voltarem.
   const comecouAntes = inicioDoGratis(e) ?? e.casal.comecouAntes;
+  if (e.casal.ativo) for (const q of ['A', 'B'] as Quem[]) apagarTelasDoCasal(e.percurso[q]);
   e.casal = { ...novoCasal(), desfeito: true, ...(cancelou ? { cancelou } : {}), ...(comecouAntes === undefined ? {} : { comecouAntes }) };
   if (comecouAntes !== undefined) for (const q of ['A', 'B'] as Quem[]) e.pessoas[q].gratisAntes = true;
   for (const q of ['A', 'B'] as Quem[]) delete e.pessoas[q].assinatura;

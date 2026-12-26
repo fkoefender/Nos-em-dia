@@ -423,7 +423,10 @@ export const USO = {
 } as const;
 export const CREDITOS = {
   oQue: `1 crédito vale 1 conversa com ${NOME_IA}, a IA do app, ou 1 retrato do casal, sem esperar.`,
+  /** Sem plano, o retrato fica fechado, então o crédito que sobrou abre só a conversa. */
+  semPlano: `Sem plano, 1 crédito vale 1 conversa com ${NOME_IA}, a IA do app.`,
   regra: (semana: number) => `Você usa até ${semana} por semana. O que sobrar não vence.`,
+  usar: (tem: number) => (tem === 1 ? 'Usar meu último crédito' : `Usar 1 dos meus ${tem} créditos`),
   privado: 'Seu par não vê a compra nem o uso aqui no app. A fatura e o recibo da loja podem mostrar.',
   devolver: (dias: number) => `Em até ${dias} dias da compra, devolvemos o que não foi usado.`,
 };

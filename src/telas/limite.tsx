@@ -6,7 +6,7 @@ import { AceiteCurto } from '../ui/aceite';
 import { ACEITE_CURTO, CONVERSA, CREDITOS, permissaoIA, USO } from '../content/textos';
 import { FECHADO } from '../content/gratis';
 import * as A from '../core/acoes';
-import { nomePlano, planoDoCasal, planos, reais } from '../core/assinatura';
+import { nomePlano, planoDoCasal, planos, precisaAssinar, reais } from '../core/assinatura';
 import { config } from '../core/config';
 import { comprarCreditos, limiteDeUso, podeComprar, saldo, type Vez } from '../core/conversas';
 import { semFesta } from '../core/descobertas';
@@ -28,10 +28,13 @@ export function EsperaConversa({ vez, usar, prontas }: { vez: Exclude<Vez, { pod
   const nav = useNavigation();
   const { e, eu, p, agora, agir } = useLoja();
   const [recado, setRecado] = useState('');
+  // Quem comprou créditos continua podendo usar, mesmo sem plano. Depois de um relato de medo ou de muita tristeza, nada é oferecido.
+  const comCredito = saldo(p) && !semFesta(e, eu, agora) && !limiteDeUso(p, agora) ? <Botao jeito="contorno" texto={CREDITOS.usar(saldo(p))} onPress={usar} /> : null;
   if (vez.motivo === 'plano') {
     return (
       <>
         <T tipo="titulo">{CONVERSA.acabouGratis}</T>
+        {comCredito}
         {prontas ? <Botao jeito="contorno" texto="Responder às 5 perguntas" onPress={prontas} /> : null}
         <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
         <Botao jeito="contorno" sigiloso texto="Preciso de ajuda agora" onPress={() => nav.navigate('Contatos')} />
@@ -56,9 +59,7 @@ export function EsperaConversa({ vez, usar, prontas }: { vez: Exclude<Vez, { pod
       {/* Depois de um relato de medo ou de muita tristeza, nada é oferecido. */}
       {semFesta(e, eu, agora) ? null : barra ? (
         <T>O próximo crédito pode ser usado {diaHora(barra.quando)}.</T>
-      ) : (
-        <Botao jeito="contorno" texto={saldo(p) ? `Usar 1 dos meus ${saldo(p) === 1 ? 'créditos: é o último' : `${saldo(p)} créditos`}` : `Ver os créditos, a partir de ${reais(config.creditos.pacotes[0].preco)}`} onPress={() => (saldo(p) ? usar() : nav.navigate('Creditos'))} />
-      )}
+      ) : comCredito ?? <Botao jeito="contorno" texto={`Ver os créditos, a partir de ${reais(config.creditos.pacotes[0].preco)}`} onPress={() => nav.navigate('Creditos')} />}
       <Botao jeito="contorno" sigiloso texto="Preciso de ajuda agora" onPress={() => nav.navigate('Contatos')} />
       {prontas ? (
         <Bloco fundo={cor.ceuClaro}>
@@ -119,6 +120,9 @@ export function Creditos() {
   const atual = planoDoCasal(e, agora);
   // Depois de um relato de medo ou de muita tristeza, nada é oferecido.
   const calma = semFesta(e, eu, agora);
+  // Sem plano, o retrato e a conversa ficam fechados: o app não vende crédito para o que não abre.
+  const semPlano = precisaAssinar(e, agora);
+  const vende = !calma && !semPlano;
   const acabaram = calma ? [] : usos.filter((u) => u.acabou && u.plano);
   return (
     <Tela voltar titulo={USO.titulo}>
@@ -140,18 +144,18 @@ export function Creditos() {
             );
           })}
           <Botao texto={USO.verPlano(nomePlano(acabaram[0].plano!))} onPress={() => nav.navigate('Planos')} />
-          {acabaram.some((u) => u.qual === 'separada' || u.qual === 'aTres' || u.qual === 'retrato') ? <T>{USO.comCredito}</T> : null}
+          {vende && acabaram.some((u) => u.qual === 'separada' || u.qual === 'aTres' || u.qual === 'retrato') ? <T>{USO.comCredito}</T> : null}
         </Bloco>
       ) : null}
 
-      {calma && !tem ? null : (
+      {!vende && !tem ? null : (
         <Bloco fundo={cor.ceuClaro}>
           <View accessible style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
             <T tipo="grande">{String(tem)}</T>
             <T tipo="sub" style={{ flex: 1 }}>{USO.saldo(tem)}</T>
           </View>
-          <T>{CREDITOS.oQue} {CREDITOS.regra(config.creditos.porSemana)}</T>
-          {calma ? null : (
+          <T>{semPlano ? CREDITOS.semPlano : CREDITOS.oQue} {CREDITOS.regra(config.creditos.porSemana)}</T>
+          {!vende ? <T tipo="pequeno">{CREDITOS.devolver(config.creditos.devolverDias)}</T> : (
             <>
               {config.creditos.pacotes.map((x) => (
                 <Escolha key={x.quantidade} marcado={qual === x.quantidade} texto={`${nome(x.quantidade)}, ${reais(x.preco)}`} onPress={() => { setQual(x.quantidade); setComprou(false); }} />
