@@ -19,7 +19,7 @@ import { roteiro } from './trio';
 import { comecarConversa, encerrarConversa } from './conversas';
 import { copiaVale } from './copia';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
-import { VERSAO_ACEITE, VERSAO_CURTA } from '../content/textos';
+import { VERSAO_ACEITE, VERSAO_CURTA, VERSAO_IA } from '../content/textos';
 import { sortearOrdem } from './perguntasRetrato';
 import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Ritmo, Rodada, RespostaAviso, ToqueDoWidget, Gesto, Lembrar, Lembrete } from './tipos';
 import { outra } from './tipos';
@@ -93,10 +93,11 @@ function registrarAceite(e: Estado, q: Quem, texto: string, aceito: boolean, ver
 }
 
 /** A IA e os toques têm frase curta ao lado da caixa. */
-const versaoDo = (chave: string) => (chave === 'ia' || chave === 'percurso' ? VERSAO_CURTA : VERSAO_ACEITE);
+const versaoDo = (chave: string) => (chave === 'ia' ? VERSAO_IA : chave === 'percurso' ? VERSAO_CURTA : VERSAO_ACEITE);
 export function mudarPermissao(e: Estado, q: Quem, chave: 'estatisticas' | 'percurso' | 'ia' | 'intimidade' | 'momentos', valor: boolean, agora: number) {
   registrarAceite(e, q, chave, valor, versaoDo(chave), agora);
   e.pessoas[q].permissoes[chave] = valor;
+  if (chave === 'ia') e.pessoas[q].iaVersao = valor ? VERSAO_IA : undefined;
   if (chave === 'momentos') e.pessoas[q].horarios = e.pessoas[q].quadroDoAno = e.pessoas[q].diaNoEscrito = valor;
   if (chave !== 'percurso' || valor) return;
   e.percurso[q] = { codigo: novoCodigoUso(), eventos: [], toques: [] };
@@ -669,6 +670,8 @@ export function completar(e: Estado) {
     const nova = novaPessoa();
     const p = e.pessoas[q];
     p.permissoes = { ...nova.permissoes, ...p.permissoes };
+    // Quem aceitou quando a IA recebia menos precisa ler e aceitar de novo.
+    if (p.iaVersao !== VERSAO_IA) p.permissoes.ia = false;
     p.ordemPerguntas ??= sortearOrdem();
     // O pedido antigo, de antes do código por e-mail, não tem como seguir.
     if (p.copia && !p.copia.situacao) delete p.copia;

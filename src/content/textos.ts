@@ -6,6 +6,8 @@ export const NOME_IA = 'Duanima';
 export const VERSAO_ACEITE = '2026-12-26.4';
 /** Onde há frase curta, a prova do aceite guarda as duas versões: a do texto inteiro e a dela. */
 export const VERSAO_CURTA = `${VERSAO_ACEITE}+c1`;
+/** O aceite da IA tem versão própria: quando muda o que ela recebe, o app pede só este de novo. */
+export const VERSAO_IA = '2026-12-26.5+c1';
 
 export const ACEITE = {
   titulo: 'O retrato é de vocês. A última palavra também.',
@@ -28,7 +30,7 @@ export const PERMISSOES = {
 /** Ao lado da caixa, com o texto inteiro a um toque (texto da revisão jurídica, 25/12/2026). Dado, empresa ou prazo novo muda as duas e pede o aceite de novo. */
 export const ACEITE_CURTO = {
   percurso: 'Aceito que a equipe autorizada e a IA do app vejam meus toques e as etapas que fiz, por um código, sem meu nome nem minhas respostas, para corrigir o que não funciona. Cada toque some em 30 dias.',
-  ia: (x: { empresa: string; pais: string; guardaDias: number }) => `Aceito que o que eu escrever nas conversas com ${NOME_IA}, a IA do app, vá para a ${x.empresa}, dos ${x.pais}, para ela me responder. Ela guarda o texto, em geral, por até ${x.guardaDias} dias.`,
+  ia: (x: { empresa: string; pais: string; guardaDias: number }) => `Aceito que o que eu escrever nas conversas com ${NOME_IA}, a IA do app, e as minhas respostas no tema da conversa vão para a ${x.empresa}, dos ${x.pais}, para ela me responder. As de segurança e as de Carinho e intimidade não vão. Ela guarda o que recebe, em geral, por até ${x.guardaDias} dias.`,
   opcional: 'É opcional. Você pode mudar quando quiser.',
   ler: 'Ler tudo',
   fechar: 'Fechar',
@@ -57,7 +59,7 @@ export const CHECAGEM_PROTEGE = {
 export const AJUDA_LIMITE = 'Ninguém acompanha as conversas em tempo real, e o app não chama a polícia nem o socorro. Em perigo, ligue 190.';
 export const PERMISSAO_INTIMIDADE = 'Aceito responder sobre a minha vida íntima. Aceito também que meu par responda sobre a nossa relação, inclusive a vida íntima, e que o app use essas respostas para mostrar os níveis do casal. Posso retirar isso quando quiser.';
 /** Exigência da Apple (5.1.2) e da LGPD: dizer quem recebe, para quê e por quanto tempo. */
-export const permissaoIA = (x: { empresa: string; pais: string; guardaDias: number }) => `Aceito que o que eu escrever nas conversas com ${NOME_IA}, a IA do app, seja enviado à ${x.empresa}, empresa dos ${x.pais} que fornece a IA, para ela me fazer perguntas. Meu apelido não vai junto. A ${x.empresa} guarda o texto por até ${x.guardaDias} dias, ou por mais tempo se suspeitar de uso proibido, e não o usa para treinar a IA. Posso retirar isso quando quiser.`;
+export const permissaoIA = (x: { empresa: string; pais: string; guardaDias: number }) => `Aceito que o que eu escrever nas conversas com ${NOME_IA}, a IA do app, e as respostas que dei no tema da conversa sejam enviados à ${x.empresa}, empresa dos ${x.pais} que fornece a IA, para ela me fazer perguntas. Minhas respostas de segurança, as de Carinho e intimidade e as respostas do meu par não vão. Meu apelido não vai junto. A ${x.empresa} guarda o que recebe por até ${x.guardaDias} dias, ou por mais tempo se suspeitar de uso proibido, e não o usa para treinar a IA. Posso retirar isso quando quiser.`;
 export const SOBRE_O_PAR = 'Fale do que você sente e vive. Não conte doenças, religião ou segredos do seu par.';
 
 export const CONVITE = {
@@ -237,7 +239,9 @@ export const DUANIMA = {
   nome: NOME_IA,
   conversar: `Conversar com ${NOME_IA}`,
   dois: 'Só você e a IA',
-  explica: 'Você e a IA do app, por mensagem. Seu par não vê nada.',
+  explica: 'Você e a IA do app, por mensagem. Ela já sabe o que você respondeu neste tema. Seu par não vê nada.',
+  /** Em Carinho e intimidade, as respostas não vão para a IA. */
+  semRespostas: 'Você e a IA do app, por mensagem. Neste tema, ela não recebe as suas respostas. Seu par não vê nada.',
   comecar: 'Começar minha conversa',
 };
 /** O que os níveis mostram quando são vistos juntos. Descreve e pergunta; quem conclui é o casal. */
@@ -358,10 +362,12 @@ export const CONVERSA = {
   falhouSo: `${NOME_IA} não respondeu agora, e esta conversa não contou. Tente de novo mais tarde.`,
   previa: 'Na prévia, as perguntas já vêm prontas e nada é enviado.',
   terminouAntes: 'Esta conversa terminou antes e não contou.',
-  comIA: { nome: `Com ${NOME_IA}, a IA do app`, texto: 'A IA lê o que você escreve e faz a próxima pergunta a partir disso. Conta no limite de conversas.' },
+  comIA: { nome: `Com ${NOME_IA}, a IA do app`, texto: 'Ela já sabe o que você respondeu neste tema e faz cada pergunta a partir disso e do que você escreve. Conta no limite de conversas.', semRespostas: 'Ela lê o que você escreve e faz a próxima pergunta a partir disso. Neste tema, não recebe as suas respostas. Conta no limite de conversas.' },
+  /** O que esta conversa tem que outra IA não tem. */
+  sabe: `${NOME_IA} já sabe o que você respondeu no tema e pergunta a partir disso, menos em Carinho e intimidade. As respostas do seu par, ela não recebe.`,
   semIA: { nome: 'Com 5 perguntas de marcar', texto: 'São perguntas novas sobre as suas respostas que mais travam o resultado. Nenhuma IA participa, e não há limite.' },
   igual: 'O resultado segue a mesma regra nos dois jeitos: quem escolhe a resposta final é você.',
-  previaEscolha: `Na prévia, a IA ainda não está ligada: no lugar dela, aparecem sempre as mesmas perguntas.`,
+  previaEscolha: `Na prévia, a IA ainda não está ligada: no lugar dela, aparecem perguntas prontas.`,
   marcar: {
     porque: 'Escolhemos estas perguntas pelas suas respostas que ficaram em branco ou no meio, ou que contrariam as outras. O app não usa as do seu par para isso, e ele ou ela não vê o que você marcar.',
     impar: 'São 5 para sempre haver um lado com mais respostas. O que você marcar aqui também entra na conta.',
@@ -385,6 +391,8 @@ export const CHAT = {
   tinha: (antes: string) => `Antes, você tinha marcado “${antes}”.`,
   escolheu: (cena: string) => `Marquei: “${cena}”`,
   outras: 'Se não for essa, escolha a sua:',
+  /** Só na prévia, no lugar da IA. */
+  tambem: (pergunta: string, cena: string) => `Neste tema, em “${pergunta}”, você marcou “${cena}”. Como isso aparece no que você contou agora?`,
   aTres: (a: string, b: string, ia: boolean) => `${a}, ${b} e ${ia ? `${NOME_IA}, a IA do Nós em Dia` : 'o app'}`,
 } as const;
 export const DENUNCIA = {

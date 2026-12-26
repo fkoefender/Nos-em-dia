@@ -362,7 +362,7 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
     if (saiu) novo.casal.recusado = { quem: 'A', em: relogio() };
   }
   /** Respostas voltam a existir só no aparelho de cada um até haver outro vínculo. */
-  const soDaPessoa = (p: Pessoa): Pessoa => ({ ...A.novaPessoa(), apelido: p.apelido, minuto: p.minuto, semanaExtra: p.semanaExtra, gratisAntes: p.gratisAntes, uniaoRespondida: p.uniaoRespondida, uso: p.uso, creditos: p.creditos, permissoes: { ...A.novaPessoa().permissoes, ia: p.permissoes.ia, percurso: p.permissoes.percurso } });
+  const soDaPessoa = (p: Pessoa): Pessoa => ({ ...A.novaPessoa(), apelido: p.apelido, minuto: p.minuto, semanaExtra: p.semanaExtra, gratisAntes: p.gratisAntes, uniaoRespondida: p.uniaoRespondida, uso: p.uso, creditos: p.creditos, iaVersao: p.iaVersao, permissoes: { ...A.novaPessoa().permissoes, ia: p.permissoes.ia, percurso: p.permissoes.percurso } });
 
   const contaDe = (d: Doc, codigo: string, quem: Quem) => (d.contas[quem] ? cofre.abrir<string>('ligacao', d.contas[quem], codigo) : null);
   const apagarConvite = async (c: Consulta, e: Estado) => {

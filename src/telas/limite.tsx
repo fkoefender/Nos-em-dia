@@ -24,7 +24,7 @@ export function AceiteIA({ marcado, mudar }: { marcado: boolean; mudar: (v: bool
 }
 
 /** Só aparece quando a pessoa tenta abrir outra conversa. Primeiro a hora que já é dela, depois o crédito. */
-export function EsperaConversa({ vez, usar, prontas }: { vez: Exclude<Vez, { pode: true }>; usar: () => void; /** Só em um tema a confirmar. */ prontas?: () => void }) {
+export function EsperaConversa({ vez, usar, sabe, prontas }: { vez: Exclude<Vez, { pode: true }>; usar: () => void; /** A IA recebe as respostas da pessoa nesta conversa. */ sabe?: boolean; /** Só em um tema a confirmar. */ prontas?: () => void }) {
   const nav = useNavigation();
   const { e, eu, p, agora, agir } = useLoja();
   const [recado, setRecado] = useState('');
@@ -34,6 +34,7 @@ export function EsperaConversa({ vez, usar, prontas }: { vez: Exclude<Vez, { pod
     return (
       <>
         <T tipo="titulo">{CONVERSA.acabouGratis}</T>
+        {sabe ? <T>{CONVERSA.sabe}</T> : null}
         {comCredito}
         {prontas ? <Botao jeito="contorno" texto="Responder às 5 perguntas" onPress={prontas} /> : null}
         <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />

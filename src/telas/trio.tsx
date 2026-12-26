@@ -74,7 +74,7 @@ export function TelaTrio() {
       <Tela voltar={casa} titulo="Conversa a três">
         <T tipo="titulo">{minha ? `Convite enviado para ${nomes[par]}` : `${nomes[par]} quer conversar sobre ${tema}`}</T>
         <T>Uma vez de cada, por texto. Quem ouve conta o que entendeu antes de responder. Qualquer um pode parar sem explicar.</T>
-        <T>O que cada um falou só com {NOME_IA} não entra aqui.</T>
+        <T>O que cada um respondeu nos temas ou falou só com {NOME_IA} não entra aqui.</T>
         <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
         <T tipo="pequeno">{IA_DOS_DOIS}</T>
         {minha ? (

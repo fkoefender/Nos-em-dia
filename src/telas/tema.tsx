@@ -8,6 +8,7 @@ import { CHAT, CONVERSA, ESPERA, FALTA_CONFIRMAR, DUANIMA, MAIS_PRECISO, NOME_IA
 import * as A from '../core/acoes';
 import { atualizacaoPara, cincoNovas, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, recusouTudo, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
+import { respostasParaIA } from '../core/paraIA';
 import { conversaAberta, falasQueRestam, podeConversar } from '../core/conversas';
 import { acessoAo, faltaDoPar, podeResponder } from '../core/gratis';
 import { aoAcaso } from '../core/niveis';
@@ -95,7 +96,7 @@ export function Tema() {
             <T tipo="sub">{DUANIMA.conversar}</T>
             <T tipo="forte">{DUANIMA.dois}</T>
           </View>
-          <T>{DUANIMA.explica}</T>
+          <T>{G.opcional ? DUANIMA.semRespostas : DUANIMA.explica}</T>
           <Botao texto={DUANIMA.comecar} leitura={`${DUANIMA.conversar} sobre ${G.nome}`} onPress={() => nav.navigate('Separada', { g, ia: true })} />
         </Bloco>
       ) : null}
@@ -512,7 +513,7 @@ export function Separada() {
     return (
       <Tela voltar titulo={G.nome}>
         {tentou && !limite.pode ? (
-          <EsperaConversa vez={limite} usar={() => void comecar(true)} prontas={temProntas ? () => usarProntas() : undefined} />
+          <EsperaConversa vez={limite} sabe={!G.opcional} usar={() => void comecar(true)} prontas={temProntas ? () => usarProntas() : undefined} />
         ) : (
           <>
             <T tipo="titulo">{(ia || !temProntas) && !volta ? 'Antes de começar' : `Como você quer ${volta ? 'continuar' : 'conversar'}?`}</T>
@@ -528,7 +529,7 @@ export function Separada() {
             )}
             <Bloco fundo={cor.ceuClaro}>
               <T tipo="sub">{CONVERSA.comIA.nome}</T>
-              <T>{CONVERSA.comIA.texto}</T>
+              <T>{G.opcional ? CONVERSA.comIA.semRespostas : CONVERSA.comIA.texto}</T>
               <T>{limite.pode && limite.aberta ? CONVERSA.restam(falasQueRestam(limite.aberta)) : CONVERSA.cabe(config.conversas.falasMaximo)}</T>
               <T tipo="pequeno">{CONVERSA.sobre}</T>
               <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
@@ -648,6 +649,7 @@ export function Separada() {
           passo={passo}
           inicio={rev.texto}
           antes={antes ?? null}
+          respostas={respostasParaIA(p, g, cenas)}
           conversa={conversa}
           dica={CHAT.escreva}
           seguro={(t) => { const ok = seguro(t); if (ok) anotar(t); return ok; }}
@@ -698,6 +700,7 @@ export function Separada() {
           mudou={mudar}
           inicio="Depois de olhar de novo, o que você conclui?"
           antes={null}
+          respostas={respostasParaIA(p, g, cenas)}
           conversa={conversa}
           dica={CHAT.escreva}
           seguro={seguro}

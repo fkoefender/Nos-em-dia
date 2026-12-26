@@ -184,6 +184,7 @@ export function Planos() {
         {QUAIS_TEMAS.map((t) => <T key={t} tipo="pequeno">{t}</T>)}
       </View>
       <T tipo="pequeno">{GRATIS.asterisco(gratisAte, gratis.separadas, gratis.aTres, historicoGratisDias)}</T>
+      <T tipo="forte">{CONVERSA.sabe}</T>
       <T tipo="pequeno">{CONVERSA.cabe(config.conversas.falasMaximo)}</T>
       <T tipo="pequeno">{GRATIS.sempre}</T>
       {escolher && !plano ? <T tipo="forte" style={{ textAlign: 'center' }}>{GRATIS.toque}</T> : null}

@@ -30,8 +30,8 @@ export const ITENS: Record<ItemId, Item> = {
   },
   conversa: {
     nome: `Conversar com ${NOME_IA}`,
-    como: `${NOME_IA} é a IA do app. Você escreve, e ela responde sobre um tema que você já respondeu. Seu par não vê nada.`,
-    ajuste: 'O app pede a sua permissão antes da primeira conversa.',
+    como: `${NOME_IA} é a IA do app. Ela já sabe o que você respondeu no tema e pergunta a partir disso. Seu par não vê nada.`,
+    ajuste: 'O app pede a sua permissão antes da primeira conversa. Em Carinho e intimidade, ela não recebe as suas respostas.',
     onde: 'Página de cada tema',
   },
   trio: {

@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { grupo, TEMAS } from '../content/grupos';
 import { CONTESTAR, CONVERSA, type Motivo } from '../content/textos';
 import * as A from '../core/acoes';
+import { respostasParaIA } from '../core/paraIA';
 import { NAO_DISPONIVEL_EXPLICA, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
 import { guardarContestacao, lerContestacao } from '../core/rascunhos';
@@ -94,8 +95,7 @@ export function Contestar() {
   };
   const perguntarIA = async (novas: Curso['falas']) => {
     setEspera(true);
-    const respostas = Object.fromEntries(perguntas.flatMap((x) => { const v = minhaResposta(x.id); return v === null ? [] : [[x.id, v]]; }));
-    const x = await sinc.falar({ tipo: 'contestar', g: g!, respostas, falas: novas.map((f) => ({ de: f.minha ? 'pessoa' : 'app', texto: f.texto })) });
+    const x = await sinc.falar({ tipo: 'contestar', g: g!, respostas: respostasParaIA(p, g!), falas: novas.map((f) => ({ de: f.minha ? 'pessoa' : 'app', texto: f.texto })) });
     setEspera(false);
     if (x && x.risco !== 'nenhum') {
       if (x.risco === 'violencia') agir((y) => void (y.pessoas[eu].checagemPendente = true));

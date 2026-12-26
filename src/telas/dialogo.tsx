@@ -1,5 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { grupo } from '../content/grupos';
 import { CHAT, CONVERSA } from '../content/textos';
 import type { Cena, Etapa } from '../core/tipos';
 import { contarFala, falasQueRestam } from '../core/conversas';
@@ -28,7 +29,7 @@ export function ForaDoTema({ voltar, sair }: { voltar: () => void; sair: () => v
  * Um passo da conversa com a IA: ela pergunta até entender, e quem decide é a pessoa.
  * Cada fala passa primeiro pela conferência do aparelho; texto com sinal de violência ou de risco não sai dele.
  */
-export function Dialogo({ titulo, voltar, historia, pular, g, passo, inicio, antes, conversa, dica, etapa, mudou, seguro, risco, fora, sair, falhou, fim }: {
+export function Dialogo({ titulo, voltar, historia, pular, g, passo, inicio, antes, respostas, conversa, dica, etapa, mudou, seguro, risco, fora, sair, falhou, fim }: {
   titulo: string;
   voltar: () => void;
   /** O que veio antes na mesma conversa. */
@@ -38,6 +39,8 @@ export function Dialogo({ titulo, voltar, historia, pular, g, passo, inicio, ant
   passo: number;
   inicio: string;
   antes: Cena | null;
+  /** As da própria pessoa neste tema, já com o que ela mudou nesta conversa. */
+  respostas: Record<number, Cena>;
   conversa: string;
   dica: string;
   /** Como a pessoa deixou este passo. */
@@ -69,7 +72,10 @@ export function Dialogo({ titulo, voltar, historia, pular, g, passo, inicio, ant
   const simular = (n: number): FalaDoServidor => {
     if (restam === 0) return { fala: CONVERSA.fimDasFalas, proximo: true, cena: null, motivo: null, risco: 'nenhum', restam: 0 };
     agir((x) => contarFala(x, eu, 'separada', conversa));
-    const pronta = passo < 3 && n === 1 ? CONVERSA.seguir[passo] : '';
+    // Mostra que a conversa parte das respostas da pessoa, como a IA faz: uma de outra pergunta do mesmo tema.
+    const outras = grupo(g).perguntas.filter((q) => respostas[q.id] != null && !grupo(g).revisao.some((x) => x.pergunta === q.id));
+    const q = outras[passo % (outras.length || 1)];
+    const pronta = passo < 3 && n === 1 ? (q ? CHAT.tambem(q.tela, q.cenas[respostas[q.id]]) : CONVERSA.seguir[passo]) : '';
     return { fala: pronta, proximo: !pronta, cena: null, motivo: null, risco: 'nenhum', restam: 9 };
   };
   const enviar = async () => {
@@ -80,7 +86,7 @@ export function Dialogo({ titulo, voltar, historia, pular, g, passo, inicio, ant
     setFalas(novas);
     setTexto('');
     setEspera(true);
-    const r = sinc.ligado ? await sinc.falar({ tipo: 'separada', g, passo, antes, falas: novas.map((f) => ({ de: f.de, texto: f.texto })), conversa }) : await new Promise<FalaDoServidor>((ok) => setTimeout(() => ok(simular(textos.length)), 1100));
+    const r = sinc.ligado ? await sinc.falar({ tipo: 'separada', g, passo, antes, respostas, falas: novas.map((f) => ({ de: f.de, texto: f.texto })), conversa }) : await new Promise<FalaDoServidor>((ok) => setTimeout(() => ok(simular(textos.length)), 1100));
     setEspera(false);
     if (!r) return falhou(textos);
     if (r.risco !== 'nenhum') return risco(r.risco);

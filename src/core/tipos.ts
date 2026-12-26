@@ -85,6 +85,8 @@ export type Pessoa = {
   saiu?: number;
   entrou: boolean;
   permissoes: Permissoes;
+  /** A versão do aceite da IA que a pessoa leu. */
+  iaVersao?: string;
   logada: boolean;
   grupos: Record<number, GrupoPessoa>;
   checagens: Checagem[];
