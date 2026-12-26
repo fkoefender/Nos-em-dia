@@ -5,9 +5,12 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { ATIVAR, SOL_E_NUVEM } from '../content/textos';
 import * as A from '../core/acoes';
 import { quadroDoAno } from '../core/ano';
+import { escritos, type Escrito } from '../core/escritos';
+import { grupo } from '../content/grupos';
 import { inicioDaSemana, mapaDaSemana } from '../core/momentos';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { DIA } from '../core/seguranca';
+import { agendar } from '../nativo/avisos';
 import { Bloco, Botao, Campo, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Calendario, Seta } from '../ui/calendario';
 import { useLoja } from '../ui/loja';
@@ -15,7 +18,7 @@ import { Entra, useMovimento } from '../ui/prazer';
 import { QuandoAparecem } from '../ui/quando';
 import { useRascunho } from '../ui/rascunho';
 import type { ParteDoSol, Rotas } from '../ui/rotas';
-import { dataCurta, diaDaSemana, diaMes, horaDoRelogio } from '../ui/tempo';
+import { dataCurta, diaDaSemana, diaMes, horaCurta, horaDoRelogio, mesDe } from '../ui/tempo';
 import { Regras } from '../ui/regras';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
@@ -208,14 +211,106 @@ function MeuCalendario() {
   );
 }
 
+const E = SOL_E_NUVEM.escrito;
+const FUNDO = { sol: cor.solClaro, nuvem: cor.ceuClaro, empate: cor.cinza } as const;
+
+/** Uma informação do dia, com o desenho dela na frente. */
+const Etiqueta = ({ arte, texto }: { arte?: ReactNode; texto: string }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 14, paddingHorizontal: 10, minHeight: 28, paddingVertical: 4, backgroundColor: cor.branco, borderWidth: 1, borderColor: cor.linha }}>
+    {arte}
+    <T tipo="pequeno" style={{ flexShrink: 1, color: cor.tinta, fontSize: 13, lineHeight: 17 }}>{texto}</T>
+  </View>
+);
+
+/** Um texto como página de diário: a folha do dia ao lado, a cor do que a pessoa mais marcou e o que ela respondeu naquele dia. */
+function Pagina({ g, liga }: { g: Escrito; /** Há outro texto embaixo, no mesmo mês. */ liga: boolean }) {
+  const { p, eu, agora, agir } = useLoja();
+  const d = new Date(g.em);
+  // Só o dia de hoje pode ser marcado daqui: o app não pede para adivinhar um dia que já passou.
+  const falta = p.quadroDoAno && !g.dia.valor && d.toDateString() === new Date(agora).toDateString();
+  const marcar = (v: 'sol' | 'nuvem') => {
+    const novo = agir((x, em) => { A.marcarMomento(x, eu, v, 'app', em); A.atualizarAgenda(x, eu, em); return x; });
+    agendar(novo, eu).catch(() => {});
+  };
+  const { valor, sol, nuvem, temas } = g.dia;
+  return (
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      <View style={{ width: 46, alignItems: 'center' }}>
+        <View accessible accessibilityLabel={diaDaSemana(g.em)} style={{ width: 46, borderRadius: 12, overflow: 'hidden', borderWidth: 1.5, borderColor: cor.tinta, backgroundColor: cor.branco, alignItems: 'center' }}>
+          <View style={{ alignSelf: 'stretch', alignItems: 'center', backgroundColor: cor.tinta }}><T tipo="pequeno" style={{ color: cor.branco, fontSize: 12, lineHeight: 18 }}>{diaDaSemana(g.em).slice(0, 3)}</T></View>
+          <T tipo="titulo" style={{ fontSize: 22, lineHeight: 32 }}>{d.getDate()}</T>
+        </View>
+        {liga ? <View style={{ flex: 1, width: 2, marginTop: 6, marginBottom: -8, backgroundColor: cor.linha }} /> : null}
+      </View>
+      <View style={{ flex: 1, borderRadius: 20, paddingLeft: 16, paddingRight: 8, paddingTop: 14, paddingBottom: 8, gap: 10, backgroundColor: valor ? FUNDO[valor] : cor.cinza }}>
+        <T style={{ fontSize: 18, lineHeight: 26, paddingRight: 8 }}>{g.texto}</T>
+        {falta ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 8 }}>
+            <T tipo="pequeno" style={{ flex: 1 }}>{E.marcar}</T>
+            {(['sol', 'nuvem'] as const).map((v) => (
+              <Toque key={v} accessibilityRole="button" accessibilityLabel={`${E.marcar} ${v === 'sol' ? 'Sol' : 'Nuvem'}`} onPress={() => marcar(v)} style={({ pressed }) => ({ width: 48, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: v === 'sol' ? cor.solClaro : cor.ceuClaro, opacity: pressed ? 0.6 : 1 })}>
+                {v === 'sol' ? <Sol t={26} /> : <Nuvem t={26} />}
+              </Toque>
+            ))}
+          </View>
+        ) : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingRight: 8 }}>
+          {sol ? <Etiqueta arte={<Sol t={16} />} texto={E.marcas(sol)} /> : null}
+          {nuvem ? <Etiqueta arte={<Nuvem t={16} />} texto={E.marcas(nuvem)} /> : null}
+          {/* Depois que a hora das marcas sai do app, fica só o resultado do dia. */}
+          {!sol && !nuvem && valor ? <Etiqueta arte={valor === 'nuvem' ? <Nuvem t={16} /> : <Sol t={16} />} texto={E.dia[valor]} /> : null}
+          {temas.length ? <Etiqueta texto={E.respondeu(temas)} /> : null}
+          {g.de === undefined ? null : <Etiqueta texto={g.de === 'bom' ? E.bom : E.conversa(grupo(g.de).nome)} />}
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+          <T tipo="pequeno">{horaCurta(d.getHours() + d.getMinutes() / 60)}</T>
+          <Apagar icone tipo="guardado" id={g.id} nome={g.texto} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** Os textos por mês, do mais novo ao mais antigo. O filtro só aparece quando há dias dos dois tipos. */
+function Diario({ lista }: { lista: Escrito[] }) {
+  const [filtro, setFiltro] = useState<'todos' | 'sol' | 'nuvem'>('todos');
+  const [tudo, setTudo] = useState(false);
+  const de = (f: typeof filtro) => (f === 'todos' ? lista : lista.filter((g) => g.dia.valor === f));
+  const vale = de('sol').length && de('nuvem').length ? filtro : 'todos';
+  const mostra = de(vale);
+  const vistos = mostra.slice(0, tudo ? undefined : 5);
+  const mes = (g: Escrito) => `${new Date(g.em).getFullYear()}-${new Date(g.em).getMonth()}`;
+  return (
+    <>
+      {lista.some((g) => g.dia.valor || g.dia.temas.length) ? <T tipo="pequeno">{E.como}</T> : null}
+      {de('sol').length && de('nuvem').length ? (
+        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {(['todos', 'sol', 'nuvem'] as const).map((f) => (
+            <Toque key={f} sigiloso accessibilityRole="radio" aria-checked={vale === f} accessibilityLabel={`${E.filtro[f]}, ${de(f).length}`} onPress={() => { setFiltro(f); setTudo(false); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: vale === f ? cor.tinta : cor.linha, backgroundColor: vale === f ? cor.solClaro : cor.branco }}>
+              {f === 'sol' ? <Sol t={18} /> : f === 'nuvem' ? <Nuvem t={18} /> : null}
+              <T tipo="forte" style={{ fontSize: 14, lineHeight: 18 }}>{f === 'todos' ? E.filtro.todos : ''} {de(f).length}</T>
+            </Toque>
+          ))}
+        </View>
+      ) : null}
+      {vistos.map((g, i) => (
+        <View key={g.id} style={{ gap: 12 }}>
+          {!i || mes(vistos[i - 1]) !== mes(g) ? <T tipo="sub" style={{ marginTop: i ? 10 : 0 }}>{E.mes(mesDe(g.em), new Date(g.em).getFullYear(), mostra.filter((x) => mes(x) === mes(g)).length)}</T> : null}
+          <Pagina g={g} liga={!!vistos[i + 1] && mes(vistos[i + 1]) === mes(g)} />
+        </View>
+      ))}
+      {mostra.length > 5 && !tudo ? <Botao jeito="texto" texto={`Ver os ${mostra.length}`} onPress={() => setTudo(true)} /> : null}
+    </>
+  );
+}
+
 /** O que a pessoa escreve para si e os trechos que guardou das conversas, no mesmo lugar. */
 function Escritos() {
   const nav = useNavigation();
-  const { eu, p, agir } = useLoja();
+  const { eu, p, agora, agir } = useLoja();
   const [texto, setTexto] = useState(() => lerRascunho<string>(p, 'escrito') ?? '');
-  const [tudo, setTudo] = useState(false);
   useRascunho<string>(texto.trim() ? texto : null, (v) => agir((x, em) => guardarRascunho(x, eu, 'escrito', v, em)));
-  const lista = [...p.guardados].sort((a, b) => b.em - a.em);
+  const lista = escritos(p, agora);
   return (
     <>
       <Campo rotulo="Escrever só para mim" valor={texto} mudar={setTexto} dica="O que aconteceu entre vocês hoje?" linhas={3} />
@@ -228,15 +323,7 @@ function Escritos() {
         setTexto('');
         if (s.vida || s.violencia) nav.navigate('Contatos');
       }} />
-      {lista.length ? null : <T>{SOL_E_NUVEM.nenhumEscrito}</T>}
-      {lista.slice(0, tudo ? undefined : 3).map((g) => (
-        <Bloco key={g.id}>
-          <T>“{g.texto}”</T>
-          <T tipo="pequeno">{dataCurta(g.em)}</T>
-          <Apagar tipo="guardado" id={g.id} nome={g.texto} />
-        </Bloco>
-      ))}
-      {lista.length > 3 && !tudo ? <Botao jeito="texto" texto={`Ver os ${lista.length}`} onPress={() => setTudo(true)} /> : null}
+      {lista.length ? <Diario lista={lista} /> : <T>{SOL_E_NUVEM.nenhumEscrito}</T>}
     </>
   );
 }

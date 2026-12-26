@@ -61,7 +61,7 @@ export function Bom() {
   const guardar = () => {
     const s = agir((x, em) => {
       const lido = A.conferirTexto(x, eu, texto);
-      x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, texto), em });
+      x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, texto), em, de: 'bom' });
       if (levar && !lido.violencia && !lido.vida) A.podeLevar(x, eu, texto, 1, em);
       marcarEtapa(x, eu, 'bom');
       return lido;

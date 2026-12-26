@@ -42,7 +42,7 @@ export type Permissoes = { resultado: boolean; estatisticas: boolean; percurso: 
 /** Só o estado e a data. As respostas da checagem são usadas na hora e descartadas. */
 export type Checagem = { em: number; risco: boolean };
 export type Desejo = { id: string; texto: string; em: number; situacao: 'aberto' | 'caminho' | 'realizado' | 'mudou' | 'passou'; doCasal: boolean; /** Quando a pessoa mudou a situação pela última vez. */ mudouEm?: number };
-export type Guardado = { id: string; texto: string; em: number; escondido?: boolean };
+export type Guardado = { id: string; texto: string; em: number; escondido?: boolean; /** De onde veio: a conversa sobre um tema, ou a pergunta de algo bom da semana. Sem isto, foi escrito na própria página. */ de?: number | 'bom' };
 export type Momento = { em: number; valor: 'sol' | 'nuvem' | 'pulou' | 'sem_resposta'; origem: 'notificacao' | 'widget' | 'app'; enviadoEm?: number; porque?: 'sorteio' | 'ia'; /** Momento da rotina em que o app perguntou. */ momento?: string; /** A pessoa pediu para perguntar de novo em 30 minutos. */ adiada?: boolean };
 export type RespostaAviso = 'sol' | 'nuvem' | 'pulou' | 'adiar';
 /** Um momento da rotina, com o nome e o horário que a pessoa deu. `hora` aceita meia hora: 7.5 = 7h30. */

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommonActions, type NavigationContainerRefWithCurrent } from '@react-navigation/native';
 import { GRUPOS } from '../content/grupos';
 import * as A from '../core/acoes';
+import { quadroDoAno } from '../core/ano';
 import { inicioDoGratis, recalcular, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { pontos, sentirPraticar } from '../core/niveis';
 import { config } from '../core/config';
@@ -30,6 +31,23 @@ const sonhosDoTeo = (x: Estado, em: number) => {
   x.pessoas.B.desejos.push(
     { id: 'teo-1', texto: 'Aprender a velejar', em: em - 40 * DIA, situacao: 'realizado', mudouEm: em - 5 * DIA, doCasal: true },
     { id: 'teo-2', texto: 'Morar perto do mar', em: em - 12 * DIA, situacao: 'aberto', doCasal: true },
+  );
+};
+
+const COM_ESCRITOS = 'previa-escritos-da-lua';
+/** A simulação não guardou textos. Estes são inventados, para mostrar a página com mais de um. */
+const escritosDaLua = (x: Estado, em: number) => {
+  if (x.pessoas.A.apelido !== 'Lua' || x.pessoas.B.apelido !== 'Teo' || x.pessoas.A.guardados.length > 1) return;
+  const p = x.pessoas.A;
+  /** O dia mais recente do tipo pedido, a partir de `ha` dias atrás, na hora dada. */
+  const dia = (tipo: 'sol' | 'nuvem', ha: number, h: number, min: number) => {
+    const d = new Date(quadroDoAno(p, em).findLast((y) => y.valor === tipo && y.em < em - ha * DIA)?.em ?? em - ha * DIA);
+    return d.setHours(h, min, 0, 0);
+  };
+  p.guardados.push(
+    { id: 'lua-1', texto: 'Rimos muito fazendo o jantar. Queria mais noites assim.', em: dia('sol', 2, 22, 10), de: 'bom' },
+    { id: 'lua-2', texto: 'Cheguei cansada e quase não conversamos. Senti falta de um abraço.', em: dia('nuvem', 7, 23, 5) },
+    { id: 'lua-3', texto: 'Quando a gente se escuta até o fim, eu me acalmo.', em: dia('sol', 30, 20, 30), de: 3 },
   );
 };
 
@@ -71,7 +89,9 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
     novo.relogio = passou >= 0 && passou < 7 * DIA ? 0 : -passou;
     juntosDeExemplo(novo, Date.now() + novo.relogio);
     sonhosDoTeo(novo, Date.now() + novo.relogio);
+    escritosDaLua(novo, Date.now() + novo.relogio);
     void gravar(COM_SONHOS, 'sim');
+    void gravar(COM_ESCRITOS, 'sim');
     for (const q of ['A', 'B'] as Quem[]) novo.pessoas[q].quadroDoAno = novo.pessoas[q].permissoes.momentos;
     trocarTudo(novo);
     setAberto(false);
@@ -109,6 +129,11 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
       if (ja) return;
       void gravar(COM_SONHOS, 'sim');
       agir((x, em) => sonhosDoTeo(x, em));
+    });
+    void ler(COM_ESCRITOS).then((ja) => {
+      if (ja) return;
+      void gravar(COM_ESCRITOS, 'sim');
+      agir((x, em) => escritosDaLua(x, em));
     });
   }, []);
   const proxima = proximaPergunta(e.pessoas[eu], agora);

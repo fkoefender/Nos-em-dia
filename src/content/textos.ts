@@ -594,6 +594,19 @@ export const SOL_E_NUVEM = {
   comoLer: 'Cada dia mostra o que você marcou mais e a parte dele no dia. Toque para ver as marcas.',
   semHora: 'As horas deste dia já foram apagadas. Ficou só o resultado.',
   nenhumEscrito: 'O que você escrever aqui, ou guardar nas conversas, aparece embaixo.',
+  escrito: {
+    /** O que a própria pessoa marcou e respondeu no dia. Fica no aparelho e não diz que uma coisa causou a outra. */
+    como: 'Ao lado de cada texto, o que você marcou e respondeu no mesmo dia. Só você vê.',
+    marcas: (n: number) => `${n} no dia`,
+    marcar: 'Como foi entre vocês hoje?',
+    dia: { sol: 'Dia de sol', nuvem: 'Dia de nuvem', empate: 'Sol e nuvem' },
+    respondeu: (temas: string[]) => `Respondeu ${temas.length > 2 ? `${temas.length} temas` : temas.join(' e ')}`,
+    conversa: (tema: string) => `Da conversa sobre ${tema}`,
+    bom: 'Algo bom da semana',
+    filtro: { todos: 'Todos', sol: 'Dias de sol', nuvem: 'Dias de nuvem' },
+    mes: (mes: string, ano: number, n: number) => `${mes[0].toUpperCase()}${mes.slice(1)} de ${ano}, ${n} ${n === 1 ? 'texto' : 'textos'}`,
+    vazio: { sol: 'Nenhum texto em dia de sol.', nuvem: 'Nenhum texto em dia de nuvem.' },
+  },
   ajustar: 'Mudar a pergunta e os horários',
 } as const;
 

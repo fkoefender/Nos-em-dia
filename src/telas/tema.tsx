@@ -664,7 +664,7 @@ export function Separada() {
         {historia}
         <Mensagens falas={etapas[passo]?.falas ?? [{ de: 'app', texto: rev.texto }, { de: 'pessoa', texto: relato }]} />
         {guardado ? <Descoberta o="guardada" fundo={cor.ceuClaro} /> : <Botao jeito="texto" style={{ alignSelf: 'flex-end', minHeight: 36, paddingVertical: 4, paddingHorizontal: 0 }} texto="Guardar este trecho" onPress={() => {
-          agir((x, em) => void x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, relato), em }));
+          agir((x, em) => void x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, relato), em, de: g }));
           setGuardado(true);
         }} />}
         {recado ? <Balao minha={false}>{recado}</Balao> : null}
@@ -680,7 +680,7 @@ export function Separada() {
 
   if (passo === total) {
     const guardarConclusao = (t: string) => {
-      agir((x, em) => void x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, t), em }));
+      agir((x, em) => void x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, t), em, de: g }));
       setEscreveu(true);
     };
     const concluir = () => { encerrar('completa'); avancar(); };
