@@ -55,10 +55,10 @@ export function ParaQuem({ o, soDesenho }: { o: 'presente' | 'parte'; /** Sem os
 }
 
 /** As três formas de pagar o plano escolhido. Nenhuma vem marcada. */
-export function FormasDePagar({ plano, ciclo, soPresente, inicial, feito }: { plano: PlanoId; ciclo: Ciclo; /** O casal já tem um plano com data para acabar. */ soPresente?: boolean; /** A forma escolhida no convite. */ inicial?: Forma; feito: () => void }) {
+export function FormasDePagar({ plano, ciclo, soPresente, inicial, renovar, feito }: { plano: PlanoId; ciclo: Ciclo; /** O casal já tem um plano com data para acabar. */ soPresente?: boolean; /** A forma escolhida no convite. */ inicial?: Forma; /** Mais um ano do mesmo plano: quem assinou paga, e o texto diz de quando até quando ele vai. */ renovar?: string; feito: () => void }) {
   const nav = useNavigation();
   const { e, eu, agora, agir } = useLoja();
-  const [forma, setForma] = useState<Forma | null>(soPresente ? 'presente' : inicial ?? null);
+  const [forma, setForma] = useState<Forma | null>(renovar ? 'tudo' : soPresente ? 'presente' : inicial ?? null);
   const total = S.precoDe(plano, ciclo);
   const parte = por(P.parteDe(plano, ciclo), ciclo);
   const valor = S.reais(S.planos().find((x) => x.id === plano)![ciclo]);
@@ -88,9 +88,9 @@ export function FormasDePagar({ plano, ciclo, soPresente, inicial, feito }: { pl
   };
   return (
     <Bloco>
-      <T tipo="sub">{soPresente ? PAGAR.presente.nome : PAGAR.pergunta}</T>
-      <T>{PAGAR.sobre(S.nomePlano(plano), total)}</T>
-      {soPresente ? null : (
+      <T tipo="sub">{renovar ? PAGAR.renovar.titulo(S.nomePlano(plano)) : soPresente ? PAGAR.presente.nome : PAGAR.pergunta}</T>
+      <T>{renovar ?? PAGAR.sobre(S.nomePlano(plano), total)}</T>
+      {soPresente || renovar ? null : (
         <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
           {(['tudo', 'parte', 'presente'] as const).map((f) => <Escolha key={f} marcado={forma === f} texto={PAGAR[f].nome} onPress={() => setForma(f)} />)}
         </View>
@@ -163,6 +163,7 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
   const nome = e.pessoas[par].apelido || 'seu par';
   const chegada = P.chegadaDoPar(e, eu, agora);
   const { fechou, fechar } = useFechados();
+  const [recusando, setRecusando] = useState(false);
   const visto = (k: string) => !emPlanos && fechou(k);
   const comX = (k: string) => (emPlanos ? undefined : () => fechar(k));
   const kd = (o: string) => `d${d!.em}${o}`;
@@ -237,10 +238,17 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
           <T tipo="sub">{PRESENTE.chegou(nome[0].toUpperCase() + nome.slice(1))}</T>
           <T>{PRESENTE.oQue(S.nomePlano(x.plano), PAGAR.presente.tempo[x.ciclo])}</T>
           <T>{PRESENTE.livre(dataCurta(P.prazoDoPresente(x.em)))}</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {recusando ? (
+            <>
+              <T tipo="forte">{PRESENTE.certeza}</T>
+              <T>{PRESENTE.jaPagou(nome[0].toUpperCase() + nome.slice(1))}</T>
+              <Botao texto={PRESENTE.voltar} onPress={() => setRecusando(false)} />
+              <Botao jeito="contorno" texto={PRESENTE.simRecusar} onPress={() => { fazer('responderPresente', { valor: false }); setRecusando(false); }} />
+            </>
+          ) : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             <Botao jeito="contorno" style={{ flexGrow: 1 }} texto={PRESENTE.aceitar} onPress={() => fazer('responderPresente', { valor: true })} />
-            <Botao jeito="contorno" style={{ flexGrow: 1 }} texto={PRESENTE.recusar} onPress={() => fazer('responderPresente', { valor: false })} />
-          </View>
+            <Botao jeito="contorno" style={{ flexGrow: 1 }} texto={PRESENTE.recusar} onPress={() => setRecusando(true)} />
+          </View>}
         </Bloco>
       ) : null) : null}
       {x && sx === 'nao_ativado' && x.de === eu && !visto(kx('n')) ? (

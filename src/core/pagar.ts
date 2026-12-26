@@ -132,6 +132,14 @@ export function cancelarPresente(e: Estado, q: Quem, agora: number) {
   if (e.casal.presente?.de === q && situacaoPresente(e, agora) === 'enviado') delete e.casal.presente;
 }
 
+/** O que quem convidou já pagou. Quem recebeu o convite lê isto antes de recusar; a mensagem do convite já dizia o mesmo. */
+export function pagoNoConvite(e: Estado, agora: number): 'presente' | 'parte' | null {
+  const de = e.casal.convite?.de;
+  if (!de) return null;
+  if (e.casal.presente?.de === de && situacaoPresente(e, agora) === 'enviado') return 'presente';
+  return e.casal.dividido?.pagou[de] && situacaoDividido(e, agora) === 'espera' ? 'parte' : null;
+}
+
 /** Em que ponto está a chegada do par, para quem já pagou. O par é quem entrou pelo convite e teve o sim de quem convidou. */
 export function chegadaDoPar(e: Estado, q: Quem, agora: number): 'conectados' | 'conexao' | 'confirmar' | 'convidado' | 'convidar' {
   const c = e.casal;

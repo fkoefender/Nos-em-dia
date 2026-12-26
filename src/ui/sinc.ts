@@ -2,6 +2,7 @@ import * as A from '../core/acoes';
 import { suspenso } from '../core/casal';
 import { COMANDOS, ehComando, rodar } from '../core/comandos';
 import { aplicarConfig, config, structuredCloneSimples } from '../core/config';
+import { pagoNoConvite } from '../core/pagar';
 import type { Cena, Estado, Quem } from '../core/tipos';
 import { apagarSuspensos, foraDoAr, temPercurso, tirarPercurso } from '../core/toques';
 import { outra } from '../core/tipos';
@@ -14,6 +15,7 @@ type Bruto = Record<string, unknown>;
 const ESPECIAIS = {
   conectar: (e: Estado, q: Quem, a: Bruto, em: number) => (A.conectar(e, q, String(a.codigo), em) ? 'ok' : 'nao_vale'),
   chegar: (e: Estado, q: Quem, _a: Bruto, em: number) => A.chegarNaPergunta(e, q, em),
+  pagoNoConvite: (e: Estado, _q: Quem, a: Bruto, em: number) => (A.conviteValido(e, String(a.codigo), em) ? pagoNoConvite(e, em) : null),
   desfazer: (e: Estado) => A.desfazerVinculo(e),
   manterUso: (e: Estado, q: Quem, _a: Bruto, em: number) => A.decidirUso(e, q, true, em),
   retirarUso: (e: Estado, q: Quem, _a: Bruto, em: number) => A.decidirUso(e, q, false, em),

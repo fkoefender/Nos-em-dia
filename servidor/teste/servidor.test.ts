@@ -2,8 +2,9 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import * as A from '../../src/core/acoes';
-import { visaoDoGrupo, suspenso } from '../../src/core/casal';
+import { inicioDoGratis, nosDiasGratis, suspenso, visaoDoGrupo } from '../../src/core/casal';
 import { saldo } from '../../src/core/conversas';
+import { darPresente } from '../../src/core/pagar';
 import { DIA } from '../../src/core/seguranca';
 import type { Cena, Estado } from '../../src/core/tipos';
 import { aplicarVisao, minhasParaEnviar } from '../../src/core/visao';
@@ -268,6 +269,60 @@ describe('convite entre dois celulares', () => {
     expect(b.par.apelido).toBe('');
     expect(b.e.casal.desfeito).toBe(false);
     expect(await casais()).toHaveLength(2);
+  });
+  it('quem foi recusado sabe só que a conexão não foi feita, e o que foi pago fica com quem pagou', async () => {
+    const [a, b] = [await Celular.novo(), await Celular.novo()];
+    await a.fazer('convidar', { codigo: 'AAAAAA' });
+    const codigo = a.e.casal.convite!.codigo;
+    expect(await b.fazer('pagoNoConvite', { codigo })).toBeNull();
+    // O presente ainda não passa pelo servidor: entra direto nos dados de quem convidou.
+    for (const x of await casais()) {
+      const d = cofre.abrir<{ e: Estado }>('respostas', x.dados, x.codigo);
+      if (!d.e.casal.convite) continue;
+      darPresente(d.e, d.e.casal.convite.de, 'juntos', 'mes', agora);
+      await pg.query('update casais set dados = $1 where codigo = $2', [cofre.fechar('respostas', d, x.codigo), x.codigo]);
+    }
+    expect(await b.fazer('pagoNoConvite', { codigo })).toBe('presente');
+    expect(await b.fazer('pagoNoConvite', { codigo: 'ZZZZZZ' })).toBeNull();
+    await b.fazer('conectar', { codigo });
+    await a.ver();
+    await a.fazer('cancelarConvite');
+    await b.ver();
+    expect(a.e.casal.presente).toMatchObject({ de: 'A', plano: 'juntos' });
+    expect(a.e.casal.recusado).toBeUndefined();
+    expect(b.e.casal.presente).toBeUndefined();
+    expect(b.e.casal.recusado).toMatchObject({ quem: 'A' });
+    expect([a.e.casal.cancelou, b.e.casal.cancelou]).toEqual([undefined, undefined]);
+  });
+  it('os dias grátis valem uma vez por casal, e outra pessoa é outro casal', async () => {
+    const [a, b] = await casal();
+    for (const x of [a, b]) { x.responderTema(1, [3]); await x.minhas(); }
+    await a.ver();
+    const comecou = inicioDoGratis(a.e);
+    expect(comecou).toBe(agora);
+    const conectar = async (de: Celular, para: Celular) => {
+      await de.fazer('convidar', { codigo: 'AAAAAA' });
+      expect(await para.fazer('conectar', { codigo: de.e.casal.convite!.codigo })).toBe('ok');
+      await de.ver();
+      await de.fazer('confirmarConexao');
+      for (const x of [para, de]) await x.fazer('permitirNiveis');
+      await para.ver();
+    };
+    await a.fazer('desfazer');
+    await b.ver();
+    expect(JSON.stringify([a.e, b.e])).not.toContain('comecouAntes');
+    expect([a.eu.gratisAntes, b.eu.gratisAntes]).toEqual([true, true]);
+    agora += 20 * DIA;
+    // Desta vez quem convida é o outro: a marca é a mesma nos dois sentidos.
+    await conectar(b, a);
+    expect([inicioDoGratis(a.e), inicioDoGratis(b.e)]).toEqual([comecou, comecou]);
+    expect(nosDiasGratis(a.e, agora)).toBe(false);
+    await b.fazer('desfazer');
+    const c = await Celular.novo();
+    await c.fazer('apelido', { texto: 'Bia' });
+    await a.ver();
+    await conectar(a, c);
+    expect(inicioDoGratis(a.e)).toBeNull();
   });
   it('o minuto é medido no servidor e dá a semana aos dois', async () => {
     const [a, b] = [await Celular.novo(), await Celular.novo()];

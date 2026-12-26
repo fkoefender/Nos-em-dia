@@ -659,6 +659,33 @@ describe('plano do período grátis', () => {
     AMBOS.forEach((q) => responderTudo(e, q, 2, dez(3)));
     expect(inicioDoGratis(e)).toBe(AGORA);
   });
+  it('valem uma vez por casal: desfazer e conectar de novo não recomeça', () => {
+    const e = casal();
+    AMBOS.forEach((q) => { e.pessoas[q].semanaExtra = { dias: 7 }; responderTudo(e, q, 1, dez(3)); });
+    A.desfazerVinculo(e);
+    expect(inicioDoGratis(e)).toBeNull();
+    expect(A.ofereceSemana(e, 'A')).toBe(false);
+    const volta = AGORA + 30 * DIA;
+    S.assinar(e, 'B', 'juntos', 'mes', volta);
+    expect(A.conectar(e, 'B', A.criarConvite(e, 'A', volta), volta)).toBe(true);
+    AMBOS.forEach((q) => A.confirmarVinculo(e, q, volta));
+    expect(inicioDoGratis(e)).toBe(AGORA);
+    expect(nosDiasGratis(e, volta)).toBe(false);
+    // O que foi pago à espera dos dias grátis começa agora, e não numa data que já passou.
+    expect(S.planoDoCasal(e, volta)).toMatchObject({ plano: 'juntos', em: volta });
+  });
+  it('quem desfaz antes do primeiro tema dos dois não gastou nada, e quem apaga tudo recomeça', () => {
+    const e = casal();
+    A.desfazerVinculo(e);
+    expect(e.casal.comecouAntes).toBeUndefined();
+    const f = casal();
+    AMBOS.forEach((q) => responderTudo(f, q, 1, dez(3)));
+    S.assinar(f, 'A', 'juntos', 'mes', AGORA + 30 * DIA);
+    A.apagarTudo(f, 'A');
+    expect(f.casal).toMatchObject({ desfeito: true, cancelou: true });
+    expect(f.casal.comecouAntes).toBeUndefined();
+    expect([f.pessoas.A.gratisAntes, f.pessoas.B.gratisAntes]).toEqual([undefined, true]);
+  });
   it('não começa enquanto falta a checagem de um dos dois, para a data não contar isso ao par', () => {
     const e = casal();
     e.pessoas.B.checagens = [];
@@ -1030,7 +1057,11 @@ describe('semana extra pelo convite', () => {
   });
   it('quem recebe o link errado é tirado sem ver nada do casal', () => {
     const e = caminho(AGORA + 50_000);
-    A.cancelarConvite(e);
+    A.cancelarConvite(e, AGORA + 55_000);
+    expect(e.casal.conectou).toEqual({ A: false, B: false });
+    // Só quem entrou vê a saída, e um convite novo a encerra.
+    expect(e.casal.recusado).toEqual({ quem: 'B', em: AGORA + 55_000 });
+    A.juntarNaPrevia(e, AGORA + 56_000);
     expect(e.casal.conectou).toEqual({ A: false, B: false });
     expect(A.conferirUso(e, 'A', AGORA + DIA)).toBe(false);
   });
@@ -1071,6 +1102,13 @@ describe('planos', () => {
     const outro = structuredClone(e);
     S.assinar(outro, 'A', 'essencial', 'ano', fim - 7 * DIA);
     expect(S.planoDoCasal(outro, fim + 364 * DIA)).not.toBeNull();
+    // "Quero mais um ano" não paga nada: o aviso continua até o pagamento, que soma um ano ao fim do atual.
+    const quer = structuredClone(e);
+    S.responderAnual(quer, 'A', 'mais_um_ano');
+    expect(S.avisoDoAnual(quer, 'A', fim - 5 * DIA)?.qual).toBe(7);
+    S.assinar(quer, 'A', 'essencial', 'ano', fim - 5 * DIA);
+    expect(S.avisoDoAnual(quer, 'A', fim - 4 * DIA)).toBeNull();
+    expect(S.planoDoCasal(quer, fim)?.fim).toBe(fim + 365 * DIA);
     S.responderAnual(e, 'A', 'nao');
     expect(S.avisoDoAnual(e, 'A', fim - DIA)).toBeNull();
     expect(S.planoDoCasal(e, fim)).toBeNull();

@@ -97,14 +97,17 @@ export function Planos() {
   const { presente, forma } = useRoute<RouteProp<Rotas, 'Planos'>>().params ?? {};
   const { e, eu, agora, agir, fazer } = useLoja();
   // Mensal aberto e nenhum plano marcado: a escolha é sempre da pessoa.
-  const [ciclo, setCiclo] = useState<Ciclo>('mes');
+  // A exceção é quem tocou em "Quero mais um ano": a página já abre no anual do mesmo plano, com o botão de pagar.
+  const oferta = S.precisaAssinar(e, agora);
+  const atual = S.planoDoCasal(e, agora);
+  const renovar = atual?.de === eu && atual.ciclo === 'ano' && atual.resposta === 'mais_um_ano';
+  // Um ano a mais a partir do fim do atual, com a mesma conta de quem assina.
+  const novoFim = atual?.fim ? S.fimDoPlano({ plano: atual.plano, ciclo: 'ano', em: atual.fim })! : 0;
+  const [ciclo, setCiclo] = useState<Ciclo>(renovar ? 'ano' : 'mes');
   const [plano, setPlano] = useState<PlanoId | null>(null);
   const rolagem = useRef<ScrollViewInstance>(null);
   const [regras, setRegras] = useState(false);
   useEffect(() => agir((x, em) => umaVez(x, eu, 'plano', 'visto', em)), [agir, eu]);
-  const oferta = S.precisaAssinar(e, agora);
-  const atual = S.planoDoCasal(e, agora);
-  const renovar = atual?.de === eu && atual.resposta === 'mais_um_ano';
   const dividindo = situacaoDividido(e, agora) === 'espera';
   const sp = situacaoPresente(e, agora);
   const comPresente = sp === 'enviado' || sp === 'vai_comecar';
@@ -118,7 +121,7 @@ export function Planos() {
   const marcada = minha ? S.vigente(e.pessoas[eu].assinatura, agora)?.depois : undefined;
   // Pago e à espera do fim dos dias grátis: não há o que comprar de novo.
   const pagoAntes = !atual && !dividindo && !comPresente && S.temPlanoPago(e, agora);
-  const escolher = !pagoAntes && !dividindo && !comPresente && (!atual || renovar || (soPresente && presentear));
+  const escolher = !pagoAntes && !dividindo && !comPresente && (!atual || (soPresente && presentear));
   const inicio = inicioDoGratis(e);
   const dias = inicio === null ? 0 : Math.round((agora - inicio) / DIA);
   const ate = planoGratis(e, eu, agora)?.ate;
@@ -155,9 +158,18 @@ export function Planos() {
         <>
           <T tipo="grande">Comecem grátis, sem cartão</T>
           <T>{COMECO.oferta(config.assinatura.diasGratis)} {ate ? `Vocês têm ${diasGratis(e)} dias, até ${dataCurta(ate)}.` : `Os dias começam quando os dois terminarem o primeiro tema.${diasGratis(e) > config.assinatura.diasGratis ? ` Vocês têm ${diasGratis(e)}.` : ''}`}</T>
+          <T tipo="pequeno">{PAGAR.umaVez}</T>
         </>
       )}
       <AvisosDoPlano emPlanos />
+      {renovar && atual.fim !== null ? (
+        <>
+          <FormasDePagar plano={atual.plano} ciclo="ano" renovar={PAGAR.renovar.quando(comAno(atual.fim), comAno(novoFim))} feito={() => { setTrocou(PAGAR.renovar.pronto(comAno(novoFim))); rolagem.current?.scrollTo({ y: 0, animated: false }); }} />
+          <T tipo="forte">{PAGAR.desistirCurto}</T>
+          <Botao jeito="contorno" texto="Agora não" onPress={() => nav.goBack()} />
+          <Botao jeito="texto" texto={PAGAR.renovar.outro} onPress={() => agir((x) => S.responderAnual(x, eu))} />
+        </>
+      ) : null}
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {([['mes', 'Mensal'], ['ano', 'Anual, 20% menos']] as const).map(([c, t]) => (
@@ -209,11 +221,12 @@ export function CartaoAnual() {
   const { e, eu, agora, agir } = useLoja();
   const aviso = S.avisoDoAnual(e, eu, agora);
   if (!aviso) return null;
-  const { plano } = e.pessoas[eu].assinatura!;
+  const { plano, resposta } = e.pessoas[eu].assinatura!;
+  const valor = S.reais(S.planos().find((x) => x.id === plano)!.ano);
   return (
     <Aviso fundo={cor.ceuClaro} titulo={`Seu plano anual vai até ${comAno(aviso.fim)}`} fechar={() => agir((x) => void (x.pessoas[eu].assinatura!.avisoVisto = aviso.qual))}>
-      <T>Quer mais um ano do {S.nomePlano(plano)} por {S.reais(S.planos().find((x) => x.id === plano)!.ano)}? Sem resposta, o plano termina e nada é cobrado.</T>
-      <Botao jeito="contorno" texto="Quero mais um ano" onPress={() => { agir((x) => S.responderAnual(x, eu, 'mais_um_ano')); nav.navigate('Planos'); }} />
+      <T>{resposta ? PAGAR.renovar.falta(S.nomePlano(plano), valor) : `Quer mais um ano do ${S.nomePlano(plano)} por ${valor}? Sem resposta, o plano termina e nada é cobrado.`}</T>
+      <Botao jeito="contorno" texto={resposta ? PAGAR.renovar.seguir : 'Quero mais um ano'} onPress={() => { agir((x) => S.responderAnual(x, eu, 'mais_um_ano')); nav.navigate('Planos'); }} />
       <Botao jeito="contorno" texto="Não quero" onPress={() => agir((x) => S.responderAnual(x, eu, 'nao'))} />
     </Aviso>
   );

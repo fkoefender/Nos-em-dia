@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { CONECTAR, CONVERSA, ESPERA, LOGIN, PERMISSAO_CASAL, SEMANA_CONVITE, SO_ANDROID } from '../content/textos';
-import { ESPERANDO } from '../content/chegada';
+import { ESPERANDO, RECUSA } from '../content/chegada';
 import { DIVIDIDO, PARA_QUEM, PRESENTE } from '../content/pagar';
 import * as A from '../core/acoes';
 import * as S from '../core/assinatura';
@@ -22,6 +22,7 @@ import { Passos } from '../ui/passos';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta, porExtenso } from '../ui/tempo';
 import { cor } from '../ui/tema';
+import { useFechados } from '../ui/aviso';
 import { useProximo } from './escolher';
 import { AvisosDoPlano, ParaQuem, PlanoNoConvite } from './pagar';
 
@@ -76,12 +77,14 @@ function Contagem() {
     return () => clearInterval(t);
   }, [correndo]);
   if (resta === null) return null;
-  if (!resta) return <T>{SEMANA_CONVITE.acabou(diasGratis(e))}</T>;
   const s = Math.ceil(resta / 1000);
+  const dois = (n: number) => String(n).padStart(2, '0');
+  // No fim, o relógio fica em 00:00 e a frase conta o que acontece.
   return (
-    <Bloco fundo={cor.sol} style={{ alignItems: 'center' }}>
-      <T tipo="forte">O tempo começou</T>
-      <T tipo="grande">{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</T>
+    <Bloco fundo={resta ? cor.sol : cor.solClaro} style={{ alignItems: 'center' }}>
+      <T tipo="forte">{resta ? 'O tempo começou' : SEMANA_CONVITE.fim}</T>
+      <T tipo="grande">{dois(Math.floor(s / 60))}:{dois(s % 60)}</T>
+      {resta ? null : <T style={{ textAlign: 'center' }}>{SEMANA_CONVITE.acabou(diasGratis(e))}</T>}
     </Bloco>
   );
 }
@@ -115,6 +118,10 @@ export function Convite() {
   const [mensagem, setMensagem] = useState(SEMANA_CONVITE.mensagem);
   const [enviado, setEnviado] = useState('');
   const [mudando, setMudando] = useState(false);
+  const [certeza, setCerteza] = useState(false);
+  /** Depois de "Não é meu par": o apelido de quem ficou de fora. */
+  const [saiu, setSaiu] = useState('');
+  const { fechou, fechar } = useFechados();
   const { casal } = e;
   const conv = casal.convite;
   const meu = conv?.de === eu ? conv : undefined;
@@ -150,7 +157,45 @@ export function Convite() {
     );
   }
 
+  // Quem entrou e não foi confirmado sai daqui sabendo só que a conexão não foi feita.
+  const fora = casal.recusado?.quem === eu ? casal.recusado : undefined;
+  if (fora && !fechou(`recusa${fora.em}`)) {
+    return (
+      <Tela voltar={sair} titulo="Convite">
+        <View style={{ alignItems: 'center' }}><Circulos visao={{ situacao: 'comecar' }} largura={200} /></View>
+        <T tipo="titulo">{RECUSA.saida}</T>
+        <T>{RECUSA.saidaComo}</T>
+        <T>{RECUSA.saidaEngano}</T>
+        <Botao texto={RECUSA.soParaMim} onPress={() => { fechar(`recusa${fora.em}`); sair(); }} />
+        <Botao jeito="contorno" texto={RECUSA.tenhoOutro} onPress={() => nav.navigate('Conectar')} />
+      </Tela>
+    );
+  }
+  if (saiu) {
+    return (
+      <Tela voltar={sair} titulo="Convite">
+        <View style={{ alignItems: 'center' }}><Circulos visao={{ situacao: 'comecar' }} largura={200} /></View>
+        <T tipo="titulo">{RECUSA.feita(saiu)}</T>
+        <T>{RECUSA.feitaComo}{pago ? ` ${RECUSA.continua[pago]}` : ''}</T>
+        <Botao texto={RECUSA.outro} onPress={() => setSaiu('')} />
+        <Botao jeito="contorno" texto={inicio ? 'Continuar' : RECUSA.inicio} onPress={sair} />
+      </Tela>
+    );
+  }
+
   // O par já tocou em Conectar: quem convidou confirma o apelido antes de qualquer dado do casal.
+  if (casal.conectou[par] && !casal.conectou[eu] && certeza) {
+    return (
+      <Tela voltar={() => setCerteza(false)} titulo="Convite">
+        <T tipo="titulo">{RECUSA.certeza(nomePar)}</T>
+        <T>{RECUSA.muda(nomePar)}</T>
+        {e.pessoas[par].assinatura ? <T tipo="forte">{RECUSA.dele(nomePar)}</T> : null}
+        {pago ? <T>{RECUSA.continua[pago]}</T> : null}
+        <Botao texto={RECUSA.voltar} onPress={() => setCerteza(false)} />
+        <Botao jeito="contorno" texto={RECUSA.sim} onPress={() => { fazer('cancelarConvite'); setCerteza(false); setEnviado(''); setSaiu(nomePar); }} />
+      </Tela>
+    );
+  }
   if (casal.conectou[par] && !casal.conectou[eu]) {
     return (
       <Tela voltar={sair} titulo="Convite">
@@ -159,7 +204,7 @@ export function Convite() {
         {pago ? <T>{PARA_QUEM.seFor[pago](nomePar)}</T> : null}
         <T>O app só mostra algo do casal depois da sua confirmação.</T>
         <Botao texto="Sim, é meu par" onPress={() => fazer('confirmarConexao')} />
-        <Botao jeito="contorno" texto="Não é meu par" onPress={() => fazer('cancelarConvite')} />
+        <Botao jeito="contorno" texto={RECUSA.sim} onPress={() => setCerteza(true)} />
       </Tela>
     );
   }
@@ -169,7 +214,7 @@ export function Convite() {
         <View style={{ alignItems: 'center' }}><Circulos visao={{ situacao: 'a_confirmar' }} largura={220} /></View>
         <T tipo="grande">{ESPERANDO.titulo2(nomePar)}</T>
         <T>{ESPERANDO.textoConectado}</T>
-        <Passos feitos={3} lista={ESPERANDO.passos} />
+        <Passos feitos={3} lista={casal.convite?.de === par ? ESPERANDO.passosDeQuemEntrou : ESPERANDO.passos} />
         <EnquantoIsso inicio={inicio} sair={sair} />
       </Tela>
     );
@@ -237,7 +282,8 @@ export function Convite() {
   );
   if (meu && !vencido) {
     return (
-      <Tela voltar={sair} titulo="Seu convite">
+      // Outra chave: a tela abre no alto, com o relógio inteiro, e não onde a pessoa tocou em Copiar link.
+      <Tela key="esperando" voltar={sair} titulo="Seu convite">
         {pago ? <ParaQuem o={pago} soDesenho /> : <View style={{ alignItems: 'center' }}><Circulos visao={{ situacao: 'a_confirmar' }} largura={200} /></View>}
         <T tipo="grande">{pago ? PARA_QUEM.foi[pago] : ESPERANDO.titulo}</T>
         <Contagem />
@@ -295,7 +341,6 @@ function EnquantoIsso({ inicio, sair }: { inicio?: boolean; sair: () => void }) 
     <Bloco fundo={cor.solClaro}>
       <T tipo="sub">{ESPERANDO.enquanto}</T>
       {proximo ? <Botao texto={proximo.g ? ESPERANDO.responder : ESPERANDO.escolher} onPress={proximo.ir} /> : null}
-      <Botao jeito="contorno" texto={ESPERANDO.escrever} onPress={() => nav.navigate('SolNuvem', { parte: 'escritos' })} />
       <Botao jeito="texto" texto={ESPERANDO.inicio} onPress={() => nav.navigate('Casa')} />
     </Bloco>
   );
@@ -313,6 +358,8 @@ export function Conectar() {
   const [digitado, setDigitado] = useState('');
   const [nome, setNome] = useState(p.apelido);
   const [erro, setErro] = useState('');
+  const { fechar } = useFechados();
+  const [recusando, setRecusando] = useState<{ pago: 'presente' | 'parte' | null; feito?: boolean }>();
   const conferir = (t: string) => {
     const c = extrairCodigo(t);
     // Com servidor, só ele sabe se o código vale. Aqui dá para conferir o formato.
@@ -329,6 +376,32 @@ export function Conectar() {
         <Campo rotulo="Código do convite" valor={digitado} mudar={(t) => { setDigitado(t.toUpperCase()); setErro(''); }} dica="As 6 letras" linhas={1} maximo={config.convite.letras} />
         <Botao jeito="contorno" texto="Continuar" desligado={digitado.length < config.convite.letras} onPress={() => conferir(digitado)} />
         {erro ? <T tipo="forte">{erro}</T> : null}
+      </Tela>
+    );
+  }
+  const quem = e.pessoas[par].apelido || RECUSA.quem;
+  // Sem internet, a pergunta aparece do mesmo jeito, só sem o aviso do que foi pago.
+  const recusar = async () => {
+    const pago = await perguntar('pagoNoConvite', { codigo });
+    setRecusando({ pago: pago === 'presente' || pago === 'parte' ? pago : null });
+  };
+  if (recusando?.feito) {
+    return (
+      <Tela titulo={RECUSA.recusado}>
+        <T tipo="titulo">{RECUSA.recusado}</T>
+        <T>{RECUSA.recusar} {RECUSA.semAviso}</T>
+        <Botao texto={p.entrou ? RECUSA.inicio : RECUSA.soParaMim} onPress={() => nav.navigate(p.entrou ? 'Casa' : 'Entrada')} />
+      </Tela>
+    );
+  }
+  if (recusando) {
+    return (
+      <Tela voltar={() => setRecusando(undefined)} titulo="Convite">
+        <T tipo="titulo">{RECUSA.pergunta}</T>
+        {recusando.pago ? <T tipo="forte">{RECUSA.pago[recusando.pago](quem)}</T> : null}
+        <T>{RECUSA.recusar} {RECUSA.semAviso}</T>
+        <Botao texto={RECUSA.voltar} onPress={() => setRecusando(undefined)} />
+        <Botao jeito="contorno" texto={RECUSA.botao} onPress={() => { fechar(`convite${codigo}`); setRecusando({ ...recusando, feito: true }); }} />
       </Tela>
     );
   }
@@ -353,6 +426,7 @@ export function Conectar() {
       {p.entrou ? <Campo rotulo="Seu nome ou apelido" valor={nome} mudar={setNome} dica="Seu nome ou apelido" linhas={1} maximo={20} /> : null}
       <Botao texto="Conectar" desligado={p.entrou && !nome.trim()} onPress={() => void sim()} />
       <Botao jeito="contorno" texto="Agora não" onPress={voltar} />
+      <Botao jeito="texto" texto={RECUSA.botao} onPress={() => void recusar()} />
     </Tela>
   );
 }

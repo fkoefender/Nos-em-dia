@@ -49,10 +49,7 @@ export function Entrada() {
         {ACEITE.itens.map((t) => (
           <T key={t}>{t}</T>
         ))}
-        <T>
-          <T tipo="forte">Bom saber: </T>
-          {ACEITE.bomSaber}
-        </T>
+        <T>{ACEITE.bomSaber}</T>
         <Escolha quadrado marcado={idade} texto="Tenho 18 anos ou mais" onPress={() => setIdade(!idade)} />
         {config.previa ? <T tipo="pequeno">{IDADE_NA_LOJA}</T> : null}
       </Tela>
@@ -91,10 +88,7 @@ export function Entrada() {
       {ACEITE.itens.map((t) => (
         <T key={t}>{t}</T>
       ))}
-      <T>
-        <T tipo="forte">Bom saber: </T>
-        {ACEITE.bomSaber}
-      </T>
+      <T>{ACEITE.bomSaber}</T>
       <Escolha quadrado marcado={idade} texto="Tenho 18 anos ou mais" onPress={() => setIdade(!idade)} />
       {config.previa ? <T tipo="pequeno">{IDADE_NA_LOJA}</T> : null}
     </Tela>

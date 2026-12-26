@@ -144,6 +144,8 @@ export type Pessoa = {
   minuto?: { em: number; cumprido?: boolean };
   /** Dias grátis ganhos pelo convite, uma vez por pessoa. Nunca são retirados. */
   semanaExtra?: { dias: number; vista?: boolean };
+  /** Já usou os dias grátis em um vínculo que acabou: a semana do convite não é oferecida nem anunciada de novo. */
+  gratisAntes?: true;
   /** Quem aceitou com o minuto correndo confirma depois desta hora se mantém o uso das respostas. */
   conferirUso?: number;
   /** Falso quando a pessoa desliga movimento e vibração. */
@@ -250,6 +252,8 @@ export type Casal = {
   /** Dia em que os dois permitiram os níveis. */
   desde?: number;
   desfeito: boolean;
+  /** Quem entrou por um convite e não foi confirmado. Só essa pessoa vê, e o motivo não é dito. */
+  recusado?: { quem: Quem; em: number };
   /** O vínculo acabou com um plano pago. */
   cancelou?: boolean;
   /**
@@ -270,6 +274,8 @@ export type Casal = {
   relatorios: number[];
   /** Quando os dois terminaram o primeiro tema. É daqui que contam os dias grátis, e apagar respostas não muda isto. */
   comecou?: number;
+  /** Quando estes dois já tinham começado os dias grátis, antes de desfazer o vínculo. Eles valem uma vez por casal. */
+  comecouAntes?: number;
   /** O dia em que os dois começaram, como AAAA-MM-DD. Só existe com o sim dos dois. */
   inicioJuntos?: Dia;
   inicioProposto?: { dia: Dia; de: Quem; em: number };

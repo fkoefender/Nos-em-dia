@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { AceiteCurto } from '../ui/aceite';
 import { ACEITE_CURTO, CONVERSA, CREDITOS, permissaoIA, USO } from '../content/textos';
+import { FECHADO } from '../content/gratis';
 import * as A from '../core/acoes';
 import { nomePlano, planoDoCasal, planos, reais } from '../core/assinatura';
 import { config } from '../core/config';
@@ -81,7 +82,8 @@ const DESENHO: Record<QualUso, string> = {
 function BarraDeUso({ u }: { u: Uso }) {
   const [nome, deQuem] = USO.nomes[u.qual];
   const cada = USO.cada[u.cada];
-  const estado = !u.acabou ? '' : u.cada === 'sempre' ? USO.completo : u.volta ? USO.volta(dataCurta(u.volta)) : USO.semVolta;
+  // Sem nada no grátis, não há o que contar: a linha diz só como abre.
+  const estado = !u.total ? FECHADO.curto : !u.acabou ? '' : u.cada === 'sempre' ? USO.completo : u.volta ? USO.volta(dataCurta(u.volta)) : USO.semVolta;
   return (
     <View accessible style={{ backgroundColor: u.acabou ? cor.solClaro : cor.branco, borderWidth: 1, borderColor: cor.linha, borderRadius: 20, padding: 16, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -92,12 +94,14 @@ function BarraDeUso({ u }: { u: Uso }) {
           <T tipo="forte">{nome}</T>
           <T tipo="pequeno">{deQuem}</T>
         </View>
-        <T tipo="titulo">{USO.de(u.usou, u.total)}</T>
+        {u.total ? <T tipo="titulo">{USO.de(u.usou, u.total)}</T> : null}
       </View>
-      <View style={{ flexDirection: 'row', gap: 4 }}>
-        {Array.from({ length: Math.max(1, u.total) }, (_, i) => <View key={i} style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: i < u.usou || !u.total ? (u.acabou ? cor.coral : cor.ceu) : cor.linha }} />)}
-      </View>
-      {estado || cada ? <T tipo="pequeno">{[cada && cada[0].toUpperCase() + cada.slice(1), estado].filter(Boolean).join('. ')}</T> : null}
+      {u.total ? (
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+          {Array.from({ length: u.total }, (_, i) => <View key={i} style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: i < u.usou ? (u.acabou ? cor.coral : cor.ceu) : cor.linha }} />)}
+        </View>
+      ) : null}
+      {estado || cada ? <T tipo="pequeno">{[u.total > 0 && cada && cada[0].toUpperCase() + cada.slice(1), estado].filter(Boolean).join('. ')}</T> : null}
     </View>
   );
 }
