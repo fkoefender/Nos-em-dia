@@ -1110,6 +1110,16 @@ describe('planos', () => {
     S.assinar(quer, 'A', 'essencial', 'ano', fim - 5 * DIA);
     expect(S.avisoDoAnual(quer, 'A', fim - 4 * DIA)).toBeNull();
     expect(S.planoDoCasal(quer, fim)?.fim).toBe(fim + 365 * DIA);
+    // Pago antes de vencer, o novo ano sai com 5% a menos. Outro plano, ou o mesmo depois de vencer, custa o preço cheio.
+    expect(S.planos().map((p) => S.precoDeRenovar(p.id))).toEqual([181.35, 318.15, 637.35]);
+    expect(S.menosNoAno()).toBe(20);
+    expect(quer.pessoas.A.assinatura!.paga).toBe(181.35);
+    const tarde = structuredClone(e);
+    S.assinar(tarde, 'A', 'essencial', 'ano', fim + DIA);
+    expect(tarde.pessoas.A.assinatura!.paga).toBeUndefined();
+    // Na troca, os dias pagos com desconto valem o que custaram.
+    const meio = fim + 165 * DIA;
+    expect(S.trocaPara(quer, 'A', 'completo', 'ano', meio)).toMatchObject({ como: 'inteiro', mais: Math.ceil((181.35 * 200) / 365 / 670.9 * 365) });
     S.responderAnual(e, 'A', 'nao');
     expect(S.avisoDoAnual(e, 'A', fim - DIA)).toBeNull();
     expect(S.planoDoCasal(e, fim)).toBeNull();

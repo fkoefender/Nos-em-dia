@@ -255,7 +255,7 @@ describe('as formas de pagar', () => {
     expect(trocarPlano(anual, 'A', 'essencial', 'ano', T0)).toBe(false);
   });
   it('os textos não cruzam a linha, não dizem metade do preço e não expõem o par', () => {
-    const t = (x: unknown): string[] => (typeof x === 'string' ? [x] : typeof x === 'function' ? [x('Juntos', 'um mês') as string] : Object.values(x as object).flatMap(t));
+    const t = (x: unknown): string[] => (typeof x === 'string' ? [x] : typeof x === 'function' ? [x('Juntos', 'um mês', 'R$ 10,00') as string] : Object.values(x as object).flatMap(t));
     const todos = t([PAGAR, TROCA, DIVIDIDO, PRESENTE, PARA_QUEM, FIM]);
     expect(todos.filter((x) => !conferirLinha(x).ok)).toEqual([]);
     expect(todos.filter((x) => /metade|50%|por apenas|só hoje|não pagou|recusou|falta pagar/i.test(x))).toEqual([]);

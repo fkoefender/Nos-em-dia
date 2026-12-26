@@ -13,6 +13,11 @@ export const reais = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
 /** O valor cobrado de uma vez é sempre o número da tela. No anual, nunca mostrar só a parcela. */
 export const precoDe = (id: PlanoId, ciclo: Ciclo) => `${reais(planos().find((x) => x.id === id)![ciclo])} por ${ciclo === 'mes' ? 'mês' : 'ano'}`;
 
+/** Mais um ano do mesmo plano, pago antes de o atual vencer. Os centavos quebrados caem a favor de quem paga. */
+export const precoDeRenovar = (id: PlanoId) => Math.floor(valor(id, 'ano') * (100 - config.assinatura.descontoRenovar) + 1e-6) / 100;
+/** Quanto o anual custa a menos que 12 meses no mensal, em %. Vale para todos os planos: fica o menor, sem arredondar para cima. */
+export const menosNoAno = () => Math.min(...planos().map((p) => Math.floor((1 - p.ano / (12 * p.mes)) * 100)));
+
 /** O anual não renova sozinho: sem um novo sim, termina e nada é cobrado. O mensal vai até cancelar. */
 export const fimDoPlano = (a: Assinatura) => (a.ciclo === 'ano' ? contaDe(a) + ANO * DIA : null);
 /** De onde contam os meses ou o ano pago, já com os dias a mais. */
@@ -71,7 +76,7 @@ export function assinar(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agora:
   // Quem renova antes do fim não perde os dias que já pagou.
   const antes = e.pessoas[q].assinatura;
   const fim = antes && ciclo === 'ano' ? fimDoPlano(antes) : null;
-  e.pessoas[q].assinatura = nosDiasGratis(e, agora) ? { plano, ciclo, em: fimDoGratis(e) ?? agora, espera: true } : { plano, ciclo, em: Math.max(agora, fim ?? 0), ...(fim && fim > agora ? { desde: antes!.desde ?? antes!.em } : {}) };
+  e.pessoas[q].assinatura = nosDiasGratis(e, agora) ? { plano, ciclo, em: fimDoGratis(e) ?? agora, espera: true } : { plano, ciclo, em: Math.max(agora, fim ?? 0), ...(fim && fim > agora ? { desde: antes!.desde ?? antes!.em, ...(antes!.plano === plano ? { paga: precoDeRenovar(plano) } : {}) } : {}) };
   // Uma divisão que ainda não abriu sai do caminho, e o que foi pago nela volta.
   if (e.casal.dividido?.abriu === undefined) delete e.casal.dividido;
   delete e.casal.ofertaAdiada;
@@ -98,7 +103,9 @@ export function trocaPara(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agor
   // O mês pago começa no dia da assinatura: em meses curtos, voltar um mês a partir do fim daria outro dia.
   const mes = pago - inicioDoMesPago(contaDe(a), agora);
   if (ciclo === 'mes') return { como: 'proporcional', paga: Math.round((valor(plano, 'mes') - valor(a.plano, 'mes')) * Math.min(1, (pago - agora) / mes) * 100) / 100, fim: pago };
-  const sobra = valor(a.plano, a.ciclo) * ((pago - agora) / (a.ciclo === 'ano' ? ANO * DIA : mes));
+  // Num ano renovado com desconto, cada dia dele vale o que foi pago, e os que ainda restam do ano anterior valem o preço cheio.
+  const comDesconto = a.paga === undefined ? 0 : pago - Math.max(agora, contaDe(a));
+  const sobra = (valor(a.plano, a.ciclo) * (pago - agora - comDesconto) + (a.paga ?? 0) * comDesconto) / (a.ciclo === 'ano' ? ANO * DIA : mes);
   const mais = Math.ceil((sobra / valor(plano, 'ano')) * ANO - 1e-6);
   return { como: 'inteiro', paga: valor(plano, 'ano'), mais, fim: agora + (ANO + mais) * DIA };
 }

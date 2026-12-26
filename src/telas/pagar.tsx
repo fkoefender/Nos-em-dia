@@ -55,11 +55,19 @@ export function ParaQuem({ o, soDesenho }: { o: 'presente' | 'parte'; /** Sem os
 }
 
 /** As três formas de pagar o plano escolhido. Nenhuma vem marcada. */
+/** Mais um ano: quanto cai para quem paga antes de vencer e quanto o anual já custa a menos. */
+export const DescontoDoAno = ({ plano, fim }: { plano: PlanoId; fim: number }) => (
+  <>
+    <T tipo="forte">{PAGAR.renovar.desconto(dataCurta(fim), S.reais(P.valor(plano, 'ano')), S.reais(S.precoDeRenovar(plano)))}</T>
+    <T>{PAGAR.renovar.noAno(S.menosNoAno())}</T>
+  </>
+);
+
 export function FormasDePagar({ plano, ciclo, soPresente, inicial, renovar, feito }: { plano: PlanoId; ciclo: Ciclo; /** O casal já tem um plano com data para acabar. */ soPresente?: boolean; /** A forma escolhida no convite. */ inicial?: Forma; /** Mais um ano do mesmo plano: quem assinou paga, e o texto diz de quando até quando ele vai. */ renovar?: string; feito: () => void }) {
   const nav = useNavigation();
   const { e, eu, agora, agir } = useLoja();
   const [forma, setForma] = useState<Forma | null>(renovar ? 'tudo' : soPresente ? 'presente' : inicial ?? null);
-  const total = S.precoDe(plano, ciclo);
+  const total = renovar ? S.reais(S.precoDeRenovar(plano)) : S.precoDe(plano, ciclo);
   const parte = por(P.parteDe(plano, ciclo), ciclo);
   const valor = S.reais(S.planos().find((x) => x.id === plano)![ciclo]);
   const atual = S.planoDoCasal(e, agora);
@@ -90,6 +98,7 @@ export function FormasDePagar({ plano, ciclo, soPresente, inicial, renovar, feit
     <Bloco>
       <T tipo="sub">{renovar ? PAGAR.renovar.titulo(S.nomePlano(plano)) : soPresente ? PAGAR.presente.nome : PAGAR.pergunta}</T>
       <T>{renovar ?? PAGAR.sobre(S.nomePlano(plano), total)}</T>
+      {renovar && atual?.fim ? <DescontoDoAno plano={plano} fim={atual.fim} /> : null}
       {soPresente || renovar ? null : (
         <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
           {(['tudo', 'parte', 'presente'] as const).map((f) => <Escolha key={f} marcado={forma === f} texto={PAGAR[f].nome} onPress={() => setForma(f)} />)}
@@ -100,7 +109,7 @@ export function FormasDePagar({ plano, ciclo, soPresente, inicial, renovar, feit
       {datas.length ? <View style={{ backgroundColor: cor.solClaro, borderRadius: 14, padding: 14, gap: 6 }}>{datas.map((t, i) => <T key={t} tipo={i ? undefined : 'forte'}>{t}</T>)}</View> : null}
       {forma ? (
         <>
-          <Botao texto={F.botao(forma === 'tudo' ? total : forma === 'parte' ? parte : valor)} desligado={!config.previa} onPress={pagar} />
+          <Botao texto={renovar ? PAGAR.renovar.botao(total) : F.botao(forma === 'tudo' ? total : forma === 'parte' ? parte : valor)} desligado={!config.previa} onPress={pagar} />
           {config.previa ? <T tipo="pequeno">{PAGAR.previa}</T> : null}
         </>
       ) : null}

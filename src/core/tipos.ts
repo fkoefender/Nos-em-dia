@@ -66,7 +66,7 @@ export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };
 export type PlanoId = 'essencial' | 'juntos' | 'completo';
 export type Ciclo = 'mes' | 'ano';
 /** `depois`: o plano menor que começa quando o mês já pago terminar. */
-export type Assinatura = { plano: PlanoId; ciclo: Ciclo; em: number; /** O primeiro dia de plano, quando houve troca ou renovação sem parar: é dele que contam as rodadas novas do jogo. */ desde?: number; /** Paga nos dias grátis: começa quando eles terminam. */ espera?: true; depois?: { plano: PlanoId; em: number }; resposta?: 'mais_um_ano' | 'nao'; avisoVisto?: number; /** Dias a mais: o que sobrou do plano anterior, na troca para o anual, e o tempo em que o resultado ficou fora do ar. */ mais?: number };
+export type Assinatura = { plano: PlanoId; ciclo: Ciclo; em: number; /** O que foi pago pelo ano que começa em `em`, quando houve desconto. Sem isto, vale o preço cheio. */ paga?: number; /** O primeiro dia de plano, quando houve troca ou renovação sem parar: é dele que contam as rodadas novas do jogo. */ desde?: number; /** Paga nos dias grátis: começa quando eles terminam. */ espera?: true; depois?: { plano: PlanoId; em: number }; resposta?: 'mais_um_ano' | 'nao'; avisoVisto?: number; /** Dias a mais: o que sobrou do plano anterior, na troca para o anual, e o tempo em que o resultado ficou fora do ar. */ mais?: number };
 
 /** Conta das conversas com IA. Sem tema, sem texto e sem motivo do fim: `app` cobre falha e segurança. */
 export type Conversa = { id: string; em: number; falas: number; fim?: number; por?: 'app' | 'pessoa' | 'completa'; /** Quem usou um crédito para abrir. */ credito?: Quem };
