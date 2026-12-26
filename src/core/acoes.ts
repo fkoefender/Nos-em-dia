@@ -758,8 +758,8 @@ export function limparVencidos(e: Estado, agora: number) {
     if (p.contestando && agora - p.contestando.em > config.retencao.rascunhoDias * DIA) delete p.contestando;
     // A senha do arquivo não fica no celular para sempre.
     if (p.copia && !copiaVale(p.copia, agora)) delete p.copia;
-    // O texto e a resposta somem juntos. Sem resposta, o pedido espera mais este tempo depois do prazo.
-    p.conferencias = p.conferencias?.filter((x) => agora - (x.resposta?.em ?? x.ate) <= config.retencao.contestacaoDias * DIA);
+    // O texto e a resposta somem juntos. Sem resposta, o pedido continua aberto, aqui e no servidor.
+    p.conferencias = p.conferencias?.filter((x) => !x.resposta || agora - x.resposta.em <= config.retencao.contestacaoDias * DIA);
     resumirDias(p, agora);
     if (p.rascunhos) for (const k of Object.keys(p.rascunhos)) if (agora - p.rascunhos[k].em > config.retencao.rascunhoDias * DIA) delete p.rascunhos[k];
   }

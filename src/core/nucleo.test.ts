@@ -594,11 +594,11 @@ describe('contestação', () => {
     expect(JSON.stringify(e.pessoas.B)).not.toContain('costume');
     // Um aceite por envio.
     expect(e.aceites.filter((a) => a.texto === 'contestacao' && a.aceito)).toHaveLength(2);
-    // Com resposta, o texto some 30 dias depois dela. Sem resposta, espera mais 30 dias depois do prazo.
+    // Com resposta, o texto some 30 dias depois dela. Sem resposta, o pedido continua aberto até a pessoa apagar.
     e.pessoas.A.conferencias![0].resposta = { texto: 'Conferi', em: AGORA + DIA };
-    A.limparVencidos(e, AGORA + 32 * DIA);
+    A.limparVencidos(e, AGORA + 200 * DIA);
     expect(e.pessoas.A.conferencias!.map((x) => x.id)).toEqual(['dois']);
-    A.limparVencidos(e, AGORA + 36 * DIA);
+    A.apagarConferencia(e, 'A', 'dois');
     expect(e.pessoas.A.conferencias).toEqual([]);
     expect(e.pessoas.A.visoes?.[2]).toBeDefined();
   });

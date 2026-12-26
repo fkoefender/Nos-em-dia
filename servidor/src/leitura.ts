@@ -65,7 +65,7 @@ const TROCAS: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;',
 export const seguro = (t: string) => t.replace(/[&<>"']/g, (x) => TROCAS[x]);
 
 const nome = (tema: number) => (tema ? grupo(tema).nome : CONTESTAR.semUmTema);
-const conta = (x: PedidoLido) => (x.conta === 'igual' ? 'O app refez a conta, e ela deu o mesmo.' : x.conta === 'mudou' ? 'O app refez a conta, achou um erro e já corrigiu.' : 'O pedido não é sobre a conta de um nível.');
+const conta = (x: PedidoLido) => (x.conta === 'igual' ? 'O app refez a conta, e ela deu o mesmo.' : x.conta === 'mudou' ? 'O app refez a conta, achou um erro e já corrigiu.' : 'Sem informação sobre a conta deste pedido.');
 const sair = (prova: string) => `<form method="post" action="/ler/sair"><input type="hidden" name="prova" value="${prova}"><button class="leve">Sair</button></form>`;
 
 export const paginaDeEntrar = (recado = '') =>
@@ -104,7 +104,7 @@ export function paginaDoPedido(x: PedidoLido, prova: string, agora: number, reca
 ${
   x.resposta === undefined
     ? `<h2>Sua resposta</h2>
-<p>Ela aparece no app, só para quem enviou, até ${dataCurta(x.ate)} (${prazo(x.ate, agora)}). Diga o que você conferiu e o que muda. Você não tem as respostas do par, e nada aqui deve sugerir o que ele respondeu.</p>
+<p>Ela aparece no app, só para quem enviou, até ${dataCurta(x.ate)} (${prazo(x.ate, agora)}). Diga o que você conferiu e o que muda. Fale do resultado e do app. Não dê conselho nem opinião sobre a relação. Você não tem as respostas do par, e nada aqui deve sugerir o que ele respondeu.</p>
 <p class="aviso">Se o texto falar de medo, ameaça ou violência, responda que há contatos em Ajuda, no app, e que em perigo o número é 190.</p>
 ${recado ? `<p class="aviso" role="alert">${recado}</p>` : ''}
 <form method="post" action="/ler/${x.codigo}">

@@ -740,13 +740,17 @@ describe('"Algo não parece certo?": o pedido que uma pessoa lê', () => {
     expect(lista).toHaveLength(1);
     await s.lerPedido(lista[0].codigo, 'leitor');
     await s.responderConferencia(lista[0].codigo, 'Certo.');
+    const espera = await nova();
+    await s.pedirConferencia(espera, pedido());
     agora += 29 * DIA;
     await s.limpar();
-    expect(await linhas('conferencias')).toHaveLength(1);
+    expect(await linhas('conferencias')).toHaveLength(2);
     agora += 2 * DIA;
     await s.limpar();
-    expect(await linhas('conferencias')).toEqual([]);
-    expect(await linhas('conferencias_feitas')).toHaveLength(3);
+    // Sem resposta, o pedido continua aberto.
+    expect(await s.verConferencias(espera)).toHaveLength(1);
+    expect(await linhas('conferencias')).toHaveLength(1);
+    expect(await linhas('conferencias_feitas')).toHaveLength(4);
     expect(await linhas('leituras')).toHaveLength(1);
     agora += 183 * DIA;
     await s.limpar();
