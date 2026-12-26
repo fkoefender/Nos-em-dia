@@ -397,7 +397,7 @@ export const DENUNCIA = {
 export const GRATIS = {
   nome: 'Grátis',
   acabou: (dias: number) => `Os ${dias} dias grátis já terminaram.`,
-  asterisco: (dias: number, separadas: number, aTres: number, grafico: number) => `* Nos ${dias} primeiros dias, sem cartão: por semana, ${separadas} conversas para cada um e ${aTres} a três. Os retratos são livres, e o gráfico mostra ${grafico} dias. Depois, essa parte pede um plano, e os ${config.gratis.temas} temas continuam.`,
+  asterisco: (dias: number, separadas: number, aTres: number, grafico: number) => `* Nos ${dias} primeiros dias, sem cartão: por semana, ${separadas} conversas para cada um e ${aTres} a três. Vocês pedem o retrato quantas vezes quiserem, e o gráfico mostra ${grafico} dias. Depois, essa parte pede um plano, e os ${config.gratis.temas} temas continuam.`,
   sempre: 'Em todos, também no Grátis: as 5 perguntas para confirmar um nível, lembretes, widget e a História de vocês.',
   toque: 'Toque em um plano para ver como pagar',
 } as const;
