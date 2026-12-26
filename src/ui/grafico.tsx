@@ -313,6 +313,8 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher 
   const [colunaDeAntes, setColunaDeAntes] = useState(coluna);
   if (coluna !== colunaDeAntes) { setColunaDeAntes(coluna); setPasseio(Infinity); }
   const k0 = passeando ? mudancas[passeio].k : coluna;
+  /** A data do nível escrito em cada tema. Sem ela, “Alinhados” em cima de “Hoje: …” não dizia quando foi. */
+  const naData = mudancas.find((x) => x.k === k0);
   const legenda = passeando ? periodoDe(mudancas[passeio].em) : periodo;
   const [subir] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -374,7 +376,7 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher 
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingVertical: 7, opacity: pressed ? 0.6 : 1 })}>
             <View style={{ flex: 2 }}>
               <T tipo="forte" style={{ fontSize: 14, lineHeight: 17 }}>{t.nome}</T>
-              <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 17, color: mudou ? cor.tinta : cor.texto2 }}>{naquela ? NOME_NIVEL[naquela] : 'Sem retrato'}</T>
+              <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 17, color: mudou ? cor.tinta : cor.texto2 }}>{tocar && hoje && naData ? `${diaMes(naData.em)}: ` : ''}{naquela ? NOME_NIVEL[naquela] : 'Sem retrato'}</T>
               {/* O espaço fica guardado, para as linhas não pularem quando a data muda. */}
               {tocar && hoje ? <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 17 }}>{mudou ? `Hoje: ${NOME_NIVEL[hoje]}` : ' '}</T> : null}
             </View>

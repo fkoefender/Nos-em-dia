@@ -124,6 +124,20 @@ export function responderPresente(e: Estado, q: Quem, aceita: boolean, agora: nu
   else x.voltou = true;
 }
 
+/** Antes do aceite, quem deu pode desistir e recebe tudo de volta. */
+export function cancelarPresente(e: Estado, q: Quem, agora: number) {
+  if (e.casal.presente?.de === q && situacaoPresente(e, agora) === 'enviado') delete e.casal.presente;
+}
+
+/** Em que ponto está a chegada do par, para quem já pagou. O par é quem entrou pelo convite e teve o sim de quem convidou. */
+export function chegadaDoPar(e: Estado, q: Quem, agora: number): 'conectados' | 'conexao' | 'confirmar' | 'convidado' | 'convidar' {
+  const c = e.casal;
+  if (c.ativo) return 'conectados';
+  if (c.conectou[outra(q)]) return c.conectou[q] ? 'conexao' : 'confirmar';
+  const x = c.convite;
+  return c.conectou[q] ? 'conexao' : x && !x.usado && agora - x.em <= config.convite.dias * DIA ? 'convidado' : 'convidar';
+}
+
 /** O plano que vale por uma destas duas formas. */
 export function pagoJunto(e: Estado, agora: number): Valendo | null {
   const { dividido: d, presente: x } = e.casal;

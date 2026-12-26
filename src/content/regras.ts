@@ -1,5 +1,4 @@
 import { config } from '../core/config';
-import { FAIXAS_DO_CORACAO } from '../core/coracoes';
 import { COMBINADOS, OLHAR } from './juntos';
 import { NOME_IA, SENTIR_FAZER_NOME } from './textos';
 
@@ -10,7 +9,6 @@ import { NOME_IA, SENTIR_FAZER_NOME } from './textos';
  */
 const c = config.cortes;
 const a = config.analise;
-const coracao = FAIXAS_DO_CORACAO;
 const pc = (x: number) => `${Math.round(x * 100)}%`;
 const arredonda = 'Os percentuais são arredondados, e a soma pode dar 99% ou 101%.';
 const [sente, meio, faz] = [SENTIR_FAZER_NOME.sente_mais[0], SENTIR_FAZER_NOME.perto[0], SENTIR_FAZER_NOME.pratica_mais[0]];
@@ -60,7 +58,7 @@ export const REGRAS = {
   sol: [
     'O percentual é a quantidade de marcas de sol, ou de nuvem, dividida por todas as marcas do período.',
     'Pulou e sem resposta não contam.',
-    `O coração acompanha a parte do sol. Com ${pc(coracao.pulsa)} ou mais, ele pulsa, com fogo dentro. De ${pc(coracao.fogo)} até aí, só o fogo se mexe. Abaixo de ${pc(coracao.fogo)}, o fogo apaga, e abaixo de ${pc(coracao.roxo)} ele fica roxo.`,
+    'O coração acompanha a parte do sol.',
   ],
   solSemana: ['Cada linha é um horário do seu dia. Se houver mais de uma marca no mesmo horário, aparece a última.'],
   solMes: ['Cada dia mostra o que teve mais marcas, sol ou nuvem. O percentual é a parte desse lado nas marcas do dia. Se der empate, aparecem os dois.'],

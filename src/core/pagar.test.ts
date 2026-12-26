@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DIVIDIDO, PAGAR, PRESENTE } from '../content/pagar';
+import { DIVIDIDO, PAGAR, PARA_QUEM, PRESENTE } from '../content/pagar';
 import * as A from './acoes';
 import { assinar, diasDeHistorico, manterPlano, planoDoCasal, precisaAssinar, trocaPara, trocarPlano } from './assinatura';
 import { config } from './config';
 import { acessoAo } from './gratis';
 import { conferirLinha } from './linha';
-import { comecoDoPresente, darPresente, desistirDaParte, fimDoPresente, maisMeses, parteDe, pagarParte, pararDividido, responderPresente, situacaoDividido, situacaoPresente } from './pagar';
+import { cancelarPresente, chegadaDoPar, comecoDoPresente, darPresente, desistirDaParte, fimDoPresente, maisMeses, parteDe, pagarParte, pararDividido, responderPresente, situacaoDividido, situacaoPresente } from './pagar';
 import { DIA } from './seguranca';
 import { visaoPara } from './visao';
 
@@ -80,6 +80,31 @@ describe('as formas de pagar', () => {
     expect(comecoDoPresente(e)).toBe(T0 + 2 * DIA);
     expect(planoDoCasal(e, T0 + 2 * DIA)).toMatchObject({ plano: 'essencial', fim: fimDoPresente(e) });
     expect(planoDoCasal(e, fimDoPresente(e)!)).toBeNull();
+  });
+  it('quem deu pode desistir antes do aceite, e só ele', () => {
+    const e = casal();
+    darPresente(e, 'A', 'essencial', 'mes', T0);
+    cancelarPresente(e, 'B', T0);
+    expect(situacaoPresente(e, T0)).toBe('enviado');
+    cancelarPresente(e, 'A', T0);
+    expect(e.casal.presente).toBeUndefined();
+    darPresente(e, 'A', 'essencial', 'mes', T0);
+    responderPresente(e, 'B', true, T0);
+    cancelarPresente(e, 'A', T0);
+    expect(e.casal.presente).toBeDefined();
+  });
+  it('o par é quem entrou pelo convite e teve o sim de quem convidou', () => {
+    const e = casal();
+    expect(chegadaDoPar(e, 'A', T0)).toBe('conectados');
+    A.desfazerVinculo(e);
+    A.cancelarConvite(e);
+    expect(chegadaDoPar(e, 'A', T0)).toBe('convidar');
+    const codigo = A.criarConvite(e, 'A', T0);
+    expect(chegadaDoPar(e, 'A', T0)).toBe('convidado');
+    A.conectar(e, 'B', codigo, T0);
+    expect(chegadaDoPar(e, 'A', T0)).toBe('confirmar');
+    A.confirmarConexao(e, 'A');
+    expect(chegadaDoPar(e, 'A', T0)).toBe('conexao');
   });
   it('recusado e sem resposta ficam iguais para quem deu', () => {
     const recusou = casal();
@@ -163,7 +188,7 @@ describe('as formas de pagar', () => {
   });
   it('os textos não cruzam a linha, não dizem metade do preço e não expõem o par', () => {
     const t = (x: unknown): string[] => (typeof x === 'string' ? [x] : typeof x === 'function' ? [x('Juntos', 'um mês') as string] : Object.values(x as object).flatMap(t));
-    const todos = t([PAGAR, DIVIDIDO, PRESENTE]);
+    const todos = t([PAGAR, DIVIDIDO, PRESENTE, PARA_QUEM]);
     expect(todos.filter((x) => !conferirLinha(x).ok)).toEqual([]);
     expect(todos.filter((x) => /metade|50%|por apenas|só hoje|não pagou|recusou|falta pagar/i.test(x))).toEqual([]);
   });

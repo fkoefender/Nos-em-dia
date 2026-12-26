@@ -84,8 +84,8 @@ export const TROCA = {
 /** O que cada um vê do plano dividido. O texto é o mesmo para os dois; só muda o que a própria pessoa já pagou. */
 export const DIVIDIDO = {
   espera: (parte: string) => `Falta a sua parte: ${parte}`,
-  esperaPar: (parte: string) => `Falta a parte do seu par: ${parte}`,
-  outraPaga: 'A parte do seu par já está paga. Você escolhe se quer dividir.',
+  esperaPar: (nome: string, parte: string) => `Falta a parte de ${nome}: ${parte}`,
+  outraPaga: (nome: string) => `A parte de ${nome} já está paga. Você escolhe se quer dividir.`,
   noConvite: 'O convite já diz que a sua parte está paga e quanto falta.',
   abriu: (plano: string) => `O plano ${plano} está aberto para vocês dois`,
   abriuComo: 'As duas partes estão pagas.',
@@ -107,13 +107,23 @@ export const DIVIDIDO = {
 } as const;
 
 export const PRESENTE = {
-  chegou: 'Você recebeu uma assinatura de presente',
+  chegou: (nome: string) => `${nome} deu a vocês uma assinatura de presente`,
   oQue: (plano: string, tempo: string) => `Plano ${plano} por ${tempo}, para vocês dois. Você não paga nada nem informa cartão, e nada renova sozinho.`,
   livre: (data: string) => `Você decide, com calma, até ${data}. Aceitar não muda nenhuma permissão sua.`,
   aceitar: 'Aceitar o presente',
   recusar: 'Não quero',
-  enviado: 'Seu presente foi enviado',
-  espera: (data: string) => `Seu par pode aceitar até ${data}. Se o presente não for ativado, devolvemos o valor.`,
+  /** O app nunca adivinha quem é o par: é quem entra pelo convite e recebe o sim de quem convidou. */
+  comConectado: (nome: string) => `Seu presente está com ${nome}`,
+  esperaConectado: (nome: string, data: string) => `${nome} pode aceitar até ${data}. Se o presente não for ativado, devolvemos o valor.`,
+  semPar: 'Presente pago. Falta convidar seu par',
+  semParConvidou: 'Presente pago. Falta seu par entrar',
+  semParConfirmar: (nome: string) => `${nome} entrou. Falta você confirmar`,
+  semParConexao: (nome: string) => `Presente pago. Falta terminar a conexão com ${nome}`,
+  esperaSemPar: (data: string) => `Se o presente não for ativado até ${data}, devolvemos o valor.`,
+  verConvite: 'Ver o convite',
+  confirmar: 'Ver quem entrou',
+  conexao: 'Ver a conexão',
+  cancelar: 'Desistir e receber de volta',
   convidar: 'Convidar seu par',
   naoAtivado: 'O presente não foi ativado. Devolvemos o valor.',
   vai: (plano: string, tempo: string) => `Vocês têm o plano ${plano} de presente, por ${tempo}`,
@@ -126,6 +136,29 @@ export const PRESENTE = {
   /** Frase fixa que vai no convite quando já existe um presente. */
   noConvite: 'Com o convite vai uma assinatura de presente. Você escolhe se aceita e não paga nada.',
   chamada: 'Convidar com uma assinatura de presente',
+} as const;
+
+/** Para quem vai o presente ou a outra parte, dito antes de pagar e enquanto se espera. */
+export const PARA_QUEM = {
+  titulo: { presente: 'Para quem vai o presente', parte: 'Quem paga a outra parte' },
+  voce: 'Você',
+  falta: 'Seu par',
+  conectado: (nome: string) => `Você e ${nome} já estão conectados no app. Só ${nome} recebe.`,
+  conectadoParte: (nome: string) => `Você e ${nome} já estão conectados no app. Só ${nome} pode pagar a outra parte.`,
+  passos: {
+    presente: [
+      ['Você manda o convite', 'O link vai pela conversa que você escolher, só para o seu par.'],
+      ['Seu par entra por ele', 'Cada convite serve para uma pessoa.'],
+      ['Você confirma quem entrou', 'O app mostra o apelido e pergunta: “É seu par?”'],
+      ['Só então o presente chega', 'Seu par escolhe se aceita.'],
+    ],
+    parte: [
+      ['Você manda o convite', 'O link vai pela conversa que você escolher, só para o seu par.'],
+      ['Seu par entra por ele', 'Cada convite serve para uma pessoa.'],
+      ['Você confirma quem entrou', 'O app mostra o apelido e pergunta: “É seu par?”'],
+      ['Só então a outra parte aparece', 'Seu par escolhe se quer dividir.'],
+    ],
+  },
 } as const;
 
 /** O cartão de quem convida. É opcional: sem plano, os dois começam no grátis. Quem chega pelo convite não vê. */
