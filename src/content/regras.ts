@@ -79,7 +79,7 @@ export const REGRAS = {
   ],
   /** O que o app faz com as palavras já está escrito em COMBINADOS.grafico.como e em OLHAR.grafico.como, que entram aqui. */
   combinam: ['A barra é a quantidade de combinados com aquele assunto dividida pelo total de combinados.', COMBINADOS.grafico.como],
-  momentos: ['A barra é a quantidade de textos em que o assunto aparece dividida pelo total de textos daquele tipo. Bons e ruins são contados separados.', OLHAR.grafico.como],
+  momentos: ['A barra é a quantidade de textos em que o assunto aparece dividida pelo total de textos daquele tipo. Bons e ruins são contados separados.', `“${OLHAR.grafico.outros}” junta os textos em que o app não achou nenhum assunto que conhece.`, OLHAR.grafico.como],
   uso: [
     `A barra tem um pedaço para cada unidade do plano, e cada uma usada pinta um pedaço.`,
   ],

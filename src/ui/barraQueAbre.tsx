@@ -27,7 +27,7 @@ export function Barra(x: { nome: string; conta: string; parte: number; tom: stri
 }
 
 /** Uma barra por coisa que aparece nos textos. Ao tocar, abre de onde ela saiu, e a pessoa pode tirar o que o app leu errado. */
-export function BarraQueAbre({ nome, n, total, tom, vezes, errado }: { nome: string; n: number; total: number; tom: string; vezes: { id: string; em: number; textos: string[] }[]; errado: (id: string) => void }) {
+export function BarraQueAbre({ nome, n, total, tom, vezes, errado }: { nome: string; n: number; total: number; tom: string; vezes: { id: string; em: number; textos: string[] }[]; /** Sem ele, não há o que tirar. */ errado?: (id: string) => void }) {
   const [aberta, setAberta] = useState(false);
   const conta = OLHAR.grafico.conta(n, total, total >= config.analise.minimoTemas);
   return (
@@ -39,7 +39,7 @@ export function BarraQueAbre({ nome, n, total, tom, vezes, errado }: { nome: str
         <View key={v.id} style={{ paddingLeft: 12, borderLeftWidth: 3, borderLeftColor: cor.linha, marginVertical: 8 }}>
           <T tipo="pequeno">{dataCurta(v.em)}</T>
           {v.textos.map((f, i) => <T key={i}>“{f}”</T>)}
-          <Botao jeito="texto" sigiloso style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={OLHAR.grafico.errado} leitura={`${OLHAR.grafico.errado}: tirar ${nome} de ${dataCurta(v.em)}`} onPress={() => errado(v.id)} />
+          {errado ? <Botao jeito="texto" sigiloso style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={OLHAR.grafico.errado} leitura={`${OLHAR.grafico.errado}: tirar ${nome} de ${dataCurta(v.em)}`} onPress={() => errado(v.id)} /> : null}
         </View>
       )) : null}
     </View>

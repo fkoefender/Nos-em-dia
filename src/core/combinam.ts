@@ -32,7 +32,7 @@ export function oQueCombinam(e: Estado, p: Pessoa): { total: number; itens: Comb
     const vezes = l.filter((x) => !p.foraDosCombinados?.includes(chave(x.id, a.id)) && apareceEm(x.texto, a)).sort((x, y) => y.em - x.em);
     return { id: a.id, nome: a.nome, n: vezes.length, vezes };
   }).filter((x) => x.n).sort((x, y) => y.n - x.n || y.vezes[0].em - x.vezes[0].em);
-  const itens = todos.slice(0, config.momentosRevistos.itens);
+  const itens = todos.slice(0, config.combinam.itens);
   return { total: l.length, itens, outros: l.filter((x) => !itens.some((i) => i.vezes.some((v) => v.id === x.id))).length };
 }
 

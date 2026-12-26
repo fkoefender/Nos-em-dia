@@ -1,3 +1,5 @@
+import type { TipoDeMomento } from '../core/olhar';
+
 export type ParteDoSol = 'semana' | 'horarios' | 'ano' | 'escritos';
 export type Rotas = {
   Entrada: undefined;
@@ -44,7 +46,8 @@ export type Rotas = {
   Bodas: undefined;
   Retrospectiva: undefined;
   RelatorioEmTelas: { lado: 'nosso' | 'meu' };
-  Olhar: undefined;
+  /** `tipo`: já abre na primeira pergunta. */
+  Olhar: { tipo?: TipoDeMomento } | undefined;
   Sonhos: undefined;
   Ajustes: { parte: 'permissoes' | 'casal' | 'resultado' | 'dados' | 'pdf' | 'sobre' | 'sair' };
 };

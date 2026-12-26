@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { OLHAR } from '../content/juntos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
@@ -12,6 +12,7 @@ import { useLoja } from '../ui/loja';
 import { useRascunho } from '../ui/rascunho';
 import { dataCurta } from '../ui/tempo';
 import { Regras } from '../ui/regras';
+import type { Rotas } from '../ui/rotas';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
 import { Apagar } from '../ui/apagar';
@@ -20,7 +21,9 @@ import { BarraQueAbre } from '../ui/barraQueAbre';
 type Curso = { passo: number; textos: string[]; tipo?: TipoDeMomento };
 const NOVO: Curso = { passo: 0, textos: ['', '', ''] };
 const CHAVE = 'olhar';
-const TOM = { ruim: cor.coral, bom: cor.ceu };
+/** Amarelo e coral: rosa e coral, um embaixo do outro, quase não se separam. */
+const TOM = { bom: cor.sol, ruim: cor.coral };
+const LADOS = ['bom', 'ruim'] as const;
 
 const Bola = ({ tipo }: { tipo: TipoDeMomento }) => <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: TOM[tipo] }} />;
 
@@ -53,30 +56,35 @@ function Barra({ x, total, tipo }: { x: Aparece; total: number; tipo: TipoDeMome
   );
 }
 
-/** Lê as palavras no próprio aparelho. Difíceis e bons ficam separados, para um não virar a conta do outro. */
-export function OQueAparece({ l }: { l: MomentoRevisto[] }) {
-  const partes = (['ruim', 'bom'] as const).map((tipo) => ({ tipo, ...oQueAparece(l, tipo) })).filter((x) => x.itens.length);
-  if (!partes.length) return null;
+/** Lê as palavras no próprio aparelho. Bons e ruins aparecem sempre os dois, e separados, para um não virar a conta do outro. `contar`: onde não há outro botão para escrever. */
+export function OQueAparece({ l, contar }: { l: MomentoRevisto[]; contar?: (t: TipoDeMomento) => void }) {
+  const G = OLHAR.grafico;
+  if (!l.length) return null;
+  const partes = LADOS.map((tipo) => ({ tipo, ...oQueAparece(l, tipo) }));
   return (
     <Bloco style={{ gap: 12 }}>
-      <T tipo="sub">{OLHAR.grafico.titulo}</T>
-      {partes.map((x) => (
-        <View key={x.tipo} style={{ gap: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Bola tipo={x.tipo} /><T tipo="forte" style={{ flex: 1 }}>{OLHAR.grafico.em[x.tipo](x.total)}</T></View>
-          {x.itens.map((i) => <Barra key={i.id} x={i} total={x.total} tipo={x.tipo} />)}
+      <T tipo="sub">{G.titulo}</T>
+      {partes.map(({ tipo, total, itens, outros }, i) => (
+        <View key={tipo} style={[{ gap: 8 }, i > 0 && { borderTopWidth: 1, borderTopColor: cor.linha, paddingTop: 14, marginTop: 4 }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Bola tipo={tipo} /><T tipo="forte" style={{ flex: 1 }}>{total ? G.em[tipo](total) : G.nenhum[tipo]}</T></View>
+          {itens.map((x) => <Barra key={x.id} x={x} total={total} tipo={tipo} />)}
+          {outros.length ? <BarraQueAbre nome={G.outros} n={outros.length} total={total} tom={cor.neutro} vezes={outros.map((v) => ({ id: v.id, em: v.em, textos: v.frases }))} /> : null}
+          {total ? null : <T>{G.nenhum.texto}</T>}
+          {total || !contar ? null : <Botao jeito="contorno" sigiloso texto={G.contar[tipo]} onPress={() => contar(tipo)} />}
         </View>
       ))}
-      {partes.some((x) => x.total < config.analise.minimoTemas) ? <T tipo="pequeno">{OLHAR.grafico.poucos(config.analise.minimoTemas)}</T> : null}
-      <Regras o="momentos" de={OLHAR.grafico.titulo} />
+      {partes.some((x) => x.total && x.total < config.analise.minimoTemas) ? <T tipo="pequeno">{G.poucos(config.analise.minimoTemas)}</T> : null}
+      <Regras o="momentos" de={G.titulo} />
     </Bloco>
   );
 }
 
-/** Escrita curta, só da pessoa. Sem relógio, nenhuma IA lê, e nada sai do aparelho. */
+/** Escrita curta, só da pessoa. Sem relógio, e nada sai do aparelho. */
 export function Olhar() {
   const nav = useNavigation();
   const { e, eu, p, agora, agir } = useLoja();
-  const [c, setC] = useState<Curso>(() => lerRascunho<Curso>(p, CHAVE) ?? NOVO);
+  const pedido = useRoute<RouteProp<Rotas, 'Olhar'>>().params?.tipo;
+  const [c, setC] = useState<Curso>(() => lerRascunho<Curso>(p, CHAVE) ?? (pedido ? { ...NOVO, passo: 1, tipo: pedido } : NOVO));
   const [guardou, setGuardou] = useState(false);
   const [exemplo, setExemplo] = useState(false);
   const { passo, textos } = c;
@@ -108,7 +116,7 @@ export function Olhar() {
         {salvo ? <Guardado o={salvo} /> : <T>{OLHAR.porque}</T>}
         {salvo ? <T tipo="sub" style={{ marginTop: 6 }}>{OLHAR.outro}</T> : null}
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {(['bom', 'ruim'] as const).map((t) => (
+          {LADOS.map((t) => (
             <Toque key={t} sigiloso accessibilityRole="button" onPress={() => comecar(t)} style={({ pressed }) => [{ flex: 1, minHeight: 64, borderRadius: 18, padding: 12, gap: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: TOM[t], backgroundColor: cor.branco }, pressed && { opacity: 0.75 }]}>
               <Bola tipo={t} />
               <T tipo="forte" style={{ textAlign: 'center' }}>{OLHAR.tipos[t].nome}</T>

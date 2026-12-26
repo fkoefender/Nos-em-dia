@@ -247,7 +247,7 @@ export function Historia() {
           <MudouEmMim />
           <IdeiaLeve />
           <SolPorMes />
-          {pedeCuidado(e, eu, agora) ? null : <OQueAparece l={p.olhares ?? []} />}
+          {pedeCuidado(e, eu, agora) ? null : <OQueAparece l={p.olhares ?? []} contar={(tipo) => nav.navigate('Olhar', { tipo })} />}
           <MeusDias />
           <DaParaContinuar />
           <Lembranca />

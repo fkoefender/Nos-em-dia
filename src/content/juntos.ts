@@ -601,6 +601,10 @@ export const OLHAR = {
       ruim: (n: number) => (n === 1 ? 'No momento ruim que você contou' : `Nos ${n} momentos ruins`),
       bom: (n: number) => (n === 1 ? 'No momento bom que você contou' : `Nos ${n} momentos bons`),
     },
+    /** O lado em que ainda não há nada escrito aparece também, com o mesmo peso. */
+    nenhum: { bom: 'Momentos bons', ruim: 'Momentos ruins', texto: 'Você ainda não contou nenhum.' },
+    contar: { bom: 'Contar um momento bom', ruim: 'Contar um momento ruim' },
+    outros: 'Outros assuntos',
     conta: (n: number, total: number, comPercentual: boolean) => (comPercentual ? `${Math.round((n / total) * 100)}%, ${n} de ${total}` : `${n} de ${total}`),
     poucos: (minimo: number) => `A partir de ${minimo} momentos do mesmo tipo, aparece também o percentual.`,
     como: 'O app procura palavras no seu texto, aqui no aparelho, e pode errar. Toque numa barra para ver a frase ou tirar.',

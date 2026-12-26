@@ -55,8 +55,9 @@ export const CONFIG_PADRAO = {
   graficoDoTempoMs: 1600,
   /** Quanto tempo o passeio automático fica em cada bolinha do gráfico da História. */
   passeioMs: 1400,
-  /** Quantas linhas cabem no gráfico do que mais aparece em "Reveja momentos". */
-  momentosRevistos: { itens: 6 },
+  /** Quantas linhas cabem em cada lado, bons e ruins, de "O que mais aparece", e no gráfico dos combinados. */
+  momentosRevistos: { porLado: 4 },
+  combinam: { itens: 6 },
   /** Pergunta para abrir juntos e brincadeira da semana (o cartão). `semanasEmAberto`: até quando dá para completar o que só um fez. */
   juntos: {
     letras: 300, semanasEmAberto: 1, contagemMaxima: 40,
