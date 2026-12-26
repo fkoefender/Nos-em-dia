@@ -62,7 +62,7 @@ export function Fogo({ v, forca, k }: { v: Animated.Value; forca: number; k: num
         </Defs>
         <G clipPath={`url(#c${id})`}>
           <Rect x={0} y={nivel - 7 * alto} width={40} height={7 * alto + 2} fill={`url(#b${id})`} />
-          <Path d={`M0 ${nivel} Q10 ${nivel + 1.6} 20 ${nivel + 0.8} T40 ${nivel} V40 H0 Z`} fill={AMARELO} />
+          <Path d={`M0 ${nivel} H40 V40 H0 Z`} fill={AMARELO} />
         </G>
       </Svg>
       {forca > 0.12 ? SOLTAS.map(([x, desvio, atraso, lado]) => (
@@ -95,7 +95,7 @@ export function Fogo({ v, forca, k }: { v: Animated.Value; forca: number; k: num
         <Animated.View
           key={x}
           style={{
-            ...parte(20 + (x - 20) * abre, nivel + 1.4, l, a * alto),
+            ...parte(20 + (x - 20) * abre, nivel + 0.5, l, a * alto),
             transform: [
               { rotate: suave(v, (z) => `${(6 * onda(z, ritmo, atraso + 0.2)).toFixed(2)}deg`) },
               { scaleX: lado },
@@ -116,4 +116,44 @@ export function Fogo({ v, forca, k }: { v: Animated.Value; forca: number; k: num
       ))}
     </View>
   );
+}
+
+/** As chamas que saem por cima do coração acima de 90% de sol: desenho, centro, base, largura, altura, atraso e lado. A do meio flutua sobre a curva, para ele continuar com cara de coração. */
+const DE_FORA = [[CURVA, 10, 12.6, 11, 9, 9.6, 0.1, 1], [CURVA, 10, 27.4, 11, 9, 8.8, 0.6, -1], [SOLTA, 6, 20.2, 7.6, 4.8, 9, 0.35, 1]] as const;
+/** Uma camada das chamas de fora. Com `borda`, só o contorno, que fica atrás do coração; sem ela, só a cor, na frente. As duas se mexem juntas. */
+export function ChamasDeFora({ v, k, borda }: { v: Animated.Value; k: number; borda?: string }) {
+  const id = useId().replace(/\W/g, '');
+  // O contorno passa do desenho: a folga evita que ele seja cortado.
+  const [fl, fa] = [3, 3];
+  return DE_FORA.map(([d, largo, x, base, l, a, atraso, lado], i) => (
+    <Animated.View
+      key={x}
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: (x - l / 2 - fl - QUADRO.x) * k,
+        top: (base - a - fa - QUADRO.y) * k,
+        width: (l + 2 * fl) * k,
+        height: (a + 2 * fa) * k,
+        transformOrigin: `50% ${Math.round((100 * (a + fa)) / (a + 2 * fa))}%`,
+        transform: [
+          { rotate: suave(v, (z) => `${(4 * onda(z, SUBIDAS, atraso + 0.2)).toFixed(2)}deg`) },
+          { scaleX: lado },
+          { scaleY: suave(v, (z) => 0.92 + 0.12 * onda(z, SUBIDAS, atraso) + 0.05 * onda(z, 2, atraso)) },
+        ],
+      }}
+    >
+      <Svg width={(l + 2 * fl) * k} height={(a + 2 * fa) * k} viewBox={`${-fl} ${-fa} ${l + 2 * fl} ${a + 2 * fa}`}>
+        <Defs>
+          <LinearGradient id={`f${id}${i}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFF0A6" />
+            <Stop offset="0.6" stopColor="#FFD652" />
+            {/* As dos lados somem dentro do coração, sem emenda. */}
+            <Stop offset="1" stopColor="#FFC94C" stopOpacity={d === CURVA ? 0 : 1} />
+          </LinearGradient>
+        </Defs>
+        <Path d={d} transform={`scale(${l / largo} ${a / 16})`} fill={borda ?? `url(#f${id}${i})`} stroke={borda} strokeWidth={borda ? 4.2 : 0} strokeLinejoin="round" />
+      </Svg>
+    </Animated.View>
+  ));
 }

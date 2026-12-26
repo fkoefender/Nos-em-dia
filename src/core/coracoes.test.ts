@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { coracaoEmPalavras, estadoDoCoracao } from './coracoes';
 
 describe('o coração da barra', () => {
-  it('pulsa a partir de 75%, tem fogo a partir de 50% e fica roxo abaixo de 25%', () => {
-    expect(estadoDoCoracao(1)).toEqual({ pulsa: true, fogo: 1, frio: 0, racha: 0, aberto: 0 });
-    expect(estadoDoCoracao(0)).toEqual({ pulsa: false, fogo: 0, frio: 1, racha: 1, aberto: 1 });
+  it('pega fogo inteiro acima de 90%, pulsa a partir de 75%, tem fogo a partir de 50% e fica roxo abaixo de 25%', () => {
+    expect(estadoDoCoracao(1)).toEqual({ todo: true, pulsa: true, fogo: 1, frio: 0, racha: 0, aberto: 0 });
+    expect(estadoDoCoracao(0)).toEqual({ todo: false, pulsa: false, fogo: 0, frio: 1, racha: 1, aberto: 1 });
+    expect([0.91, 0.9, 0.75].map((x) => estadoDoCoracao(x).todo)).toEqual([true, false, false]);
+    expect(coracaoEmPalavras(0.95)).toBe('Coração inteiro em chamas, pulsando');
     const l = [0.75, 0.74, 0.5, 0.49, 0.25, 0.24].map(estadoDoCoracao);
     expect(l.map((x) => x.pulsa)).toEqual([true, false, false, false, false, false]);
     expect(l.map((x) => x.fogo > 0)).toEqual([true, true, true, false, false, false]);

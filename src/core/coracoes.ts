@@ -8,15 +8,16 @@ export const CORACAO = {
   racha: 'M20 11.5 L16.8 17.6 L22 23.2 L17.4 28.6 L20 35.2',
 };
 const entre = (x: number) => Math.max(0, Math.min(1, x));
-/** As faixas da parte de sol, pedidas assim: com `pulsa` ou mais, bate e queima; com `fogo` ou mais, só o fogo se mexe; abaixo, ele fica parado e sem fogo; abaixo de `roxo`, muda de cor. */
-export const FAIXAS_DO_CORACAO = { pulsa: 0.75, fogo: 0.5, roxo: 0.25 };
+/** As faixas da parte de sol, pedidas assim: acima de `todo`, pega fogo inteiro, com chamas para fora; com `pulsa` ou mais, bate e queima; com `fogo` ou mais, só o fogo se mexe; abaixo, ele fica parado e sem fogo; abaixo de `roxo`, muda de cor. */
+export const FAIXAS_DO_CORACAO = { todo: 0.9, pulsa: 0.75, fogo: 0.5, roxo: 0.25 };
 /**
  * Como o coração está, conforme a parte de sol, de 0 a 1. O fogo nasce baixo, mas já visível, e cresce com o sol.
  * Abaixo do meio, ele racha aos poucos e, com quase só nuvem, se parte.
  */
 export const estadoDoCoracao = (sol: number) => {
-  const { pulsa, fogo, roxo } = FAIXAS_DO_CORACAO;
+  const { todo, pulsa, fogo, roxo } = FAIXAS_DO_CORACAO;
   return {
+    todo: sol > todo,
     pulsa: sol >= pulsa,
     fogo: sol >= fogo ? 0.35 + 0.65 * entre((sol - fogo) / (1 - fogo)) : 0,
     frio: sol < roxo ? 0.6 + 0.4 * entre((roxo - sol) / roxo) : 0,
@@ -26,6 +27,6 @@ export const estadoDoCoracao = (sol: number) => {
 };
 /** Em poucas palavras, para quem ouve a tela. */
 export function coracaoEmPalavras(sol: number): string {
-  const { pulsa, fogo, roxo } = FAIXAS_DO_CORACAO;
-  return sol >= pulsa ? 'Coração em chamas, pulsando' : sol >= fogo ? 'Coração parado, com fogo dentro' : sol >= roxo ? 'Coração parado e sem fogo' : 'Coração roxo, partido e sem fogo';
+  const { todo, pulsa, fogo, roxo } = FAIXAS_DO_CORACAO;
+  return sol > todo ? 'Coração inteiro em chamas, pulsando' : sol >= pulsa ? 'Coração em chamas, pulsando' : sol >= fogo ? 'Coração parado, com fogo dentro' : sol >= roxo ? 'Coração parado e sem fogo' : 'Coração roxo, partido e sem fogo';
 }
