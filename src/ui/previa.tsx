@@ -300,7 +300,7 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
             <Botao jeito="contorno" texto="7 dias depois, ver um tema que desceu" onPress={descer} />
             <T tipo="forte">Passar o tempo:</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {[['20 minutos', 20 / 1440], ['7 dias', 7], ['31 dias', 31]].map(([t, d]) => (
+              {[['20 minutos', 20 / 1440], ['1 dia', 1], ['7 dias', 7], ['31 dias', 31]].map(([t, d]) => (
                 <Botao key={t} jeito="contorno" texto={t as string} onPress={() => { agir((x) => { x.relogio += (d as number) * DIA; A.limparVencidos(x, Date.now() + x.relogio); }); setAberto(false); }} />
               ))}
             </View>

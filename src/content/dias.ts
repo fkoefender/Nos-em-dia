@@ -29,8 +29,6 @@ export const DIAS = {
   faltam: (n: number) => (n > 1 ? `faltam ${n} dias` : n ? 'é amanhã' : 'é hoje'),
   /** Para o leitor de tela: o que a barra do Início mostra. */
   proxima: (faltam: number, alvo: number) => (faltam > 1 ? `Faltam ${faltam} dias para ${milhar(alvo)}` : `Falta 1 dia para ${milhar(alvo)}`),
-  /** Na ponta da barra, enquanto ela completa uma conta que já passou. */
-  completou: 'Mais uma semana',
   hoje: (x: DataEspecial) => `Hoje: ${DIAS.data(x)}`,
   resumo: (n: number) => (n > 1 ? `${milhar(n)} dias juntos` : n ? '1 dia juntos' : 'Hoje é o primeiro dia'),
   resumoConfirmar: 'Falta você confirmar a data',

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DIAS } from '../content/dias';
 import * as A from './acoes';
 import { rodar } from './comandos';
-import { caminhoDaBarra, cancelarInicio, comBarras, confirmarInicio, diasJuntos, lerDia, proporInicio, proximaConta, proximasDatas, tirarInicio } from './inicioJuntos';
+import { cancelarInicio, comBarras, confirmarInicio, diasJuntos, lerDia, proporInicio, proximaConta, proximasDatas, tirarInicio } from './inicioJuntos';
 import { conferirLinha } from './linha';
 import { visaoPara } from './visao';
 
@@ -36,23 +36,13 @@ describe('dias juntos', () => {
     expect(proximasDatas('2020-02-29', new Date(2023, 5, 1).getTime()).find((x) => x.tipo === 'anos')!.dia).toBe('2024-02-29');
     expect(proximasDatas('2025-12-31', HOJE).find((x) => x.tipo === 'anos')!.dia).toBe('2026-12-31');
   });
-  it('a barra se completa a cada sete dias', () => {
-    // No dia em que uma conta fecha, a ponta já mostra a seguinte, e nunca o número de hoje.
-    expect(proximaConta(1442)).toEqual({ alvo: 1449, parte: 0, faltam: 7 });
-    expect(proximaConta(1443)).toEqual({ alvo: 1449, parte: 1 / 7, faltam: 6 });
-    expect(proximaConta(0)).toEqual({ alvo: 7, parte: 0, faltam: 7 });
-  });
-  it('a barra anda do último dia em que a pessoa abriu até hoje', () => {
-    expect(caminhoDaBarra(1443, 1446)).toEqual([{ alvo: 1449, de: 1 / 7, ate: 4 / 7 }]);
-    // Já abriu hoje, nunca abriu ou a data mudou: sai de ontem.
-    for (const antes of [1446, undefined, 5000]) expect(caminhoDaBarra(antes, 1446)).toEqual([{ alvo: 1449, de: 3 / 7, ate: 4 / 7 }]);
-    // Uma conta fechou no caminho: completa essa e começa a nova. As mais antigas não voltam.
-    expect(caminhoDaBarra(1440, 1444)).toEqual([{ alvo: 1442, de: 5 / 7, ate: 1 }, { alvo: 1449, de: 0, ate: 2 / 7 }]);
-    expect(caminhoDaBarra(900, 1444)).toEqual([{ alvo: 1442, de: 0, ate: 1 }, { alvo: 1449, de: 0, ate: 2 / 7 }]);
-    expect(caminhoDaBarra(1442, 1443)).toEqual([{ alvo: 1449, de: 0, ate: 1 / 7 }]);
-    expect(caminhoDaBarra(1441, 1442)).toEqual([{ alvo: 1442, de: 6 / 7, ate: 1 }, { alvo: 1449, de: 0, ate: 0 }]);
-    for (let n = 0; n < 30; n++) expect(caminhoDaBarra(undefined, n).at(-1)!.alvo).toBeGreaterThan(n);
-    expect(caminhoDaBarra(undefined, 0)).toEqual([{ alvo: 7, de: 0, ate: 0 }]);
+  it('a barra recomeça a cada sete dias, e a ponta mostra sempre o próximo número', () => {
+    // O dia em que uma conta fecha é o primeiro da seguinte: a barra fica no começo.
+    expect(proximaConta(1442)).toEqual({ alvo: 1449, andou: 0, faltam: 7 });
+    expect(proximaConta(1444)).toEqual({ alvo: 1449, andou: 2, faltam: 5 });
+    expect(proximaConta(1448)).toEqual({ alvo: 1449, andou: 6, faltam: 1 });
+    expect(proximaConta(0)).toEqual({ alvo: 7, andou: 0, faltam: 7 });
+    for (let n = 0; n < 30; n++) expect(proximaConta(n).alvo).toBeGreaterThan(n);
   });
   it('um marca, e só vale com o sim do outro', () => {
     const e = casal();

@@ -35,8 +35,7 @@ export const comBarras = (texto: string) => {
 };
 export const paraTela = (dia: Dia) => dia.split('-').reverse().join('/');
 
-export const diasAte = (dia: Dia, ate: string) => Math.max(0, numero(ate) - numero(dia));
-export const diasJuntos = (dia: Dia, agora: number) => diasAte(dia, diaDe(agora));
+export const diasJuntos = (dia: Dia, agora: number) => Math.max(0, numero(diaDe(agora)) - numero(dia));
 
 const MESES_DO_ANO = 12;
 /** O mesmo dia, `anos` anos depois. 29 de fevereiro vira 28 nos anos sem ele. */
@@ -53,25 +52,11 @@ export function somarMeses(dia: Dia, n: number, d = Number(dia.slice(8))): Dia {
   return doNumero(Date.UTC(ano, mes, Math.min(d, new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate())) / UM_DIA);
 }
 
-/** A próxima conta de sete em sete dias e quanto dela já passou, de 0 a 1. O alvo está sempre à frente: no dia em que uma conta fecha, já vale a seguinte. */
-export function proximaConta(n: number): { alvo: number; parte: number; faltam: number } {
+/** A próxima conta de sete em sete dias e quantos dias dela já passaram. O alvo está sempre à frente: no dia em que uma conta fecha, já vale a seguinte, do zero. */
+export function proximaConta(n: number): { alvo: number; andou: number; faltam: number } {
   const { passo } = config.diasJuntos;
   const alvo = (Math.floor(n / passo) + 1) * passo;
-  return { alvo, parte: (n % passo) / passo, faltam: alvo - n };
-}
-
-export type Trecho = { alvo: number; de: number; ate: number };
-/**
- * O que a barra anda quando a pessoa abre o app: do último dia em que ela abriu até hoje. Quem já abriu hoje, ou nunca abriu, sai de ontem.
- * Se uma conta fechou nesse meio-tempo, a barra completa essa e começa a nova. De contas mais antigas, nada: seriam voltas demais.
- */
-export function caminhoDaBarra(antes: number | undefined, n: number): Trecho[] {
-  const { passo } = config.diasJuntos;
-  const hoje = proximaConta(n);
-  const saida = proximaConta(Math.max(0, Math.min(antes ?? n, n - 1)));
-  if (saida.alvo === hoje.alvo) return [{ alvo: hoje.alvo, de: saida.parte, ate: hoje.parte }];
-  const anterior = hoje.alvo - passo;
-  return [{ alvo: anterior, de: saida.alvo === anterior ? saida.parte : 0, ate: 1 }, { alvo: hoje.alvo, de: 0, ate: hoje.parte }];
+  return { alvo, andou: n % passo, faltam: alvo - n };
 }
 
 export type DataEspecial = { tipo: 'anos' | 'dias'; n: number; dia: Dia; faltam: number };
