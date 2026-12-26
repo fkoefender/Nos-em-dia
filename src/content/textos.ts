@@ -520,7 +520,12 @@ export const SONHOS = {
   /** Cada um vira o começo da frase no campo. */
   ideias: ['Conhecer', 'Aprender', 'Morar', 'Fazer juntos'],
   hoje: 'Como está hoje?',
-  dividir: (nome: string) => `Mostrar na história do casal, para ${nome} ver`,
+  dividir: (nome: string) => `Mostrar para ${nome}, aqui e na história do casal`,
+  seus: 'Seus sonhos',
+  doPar: (nome: string) => (nome ? `Sonhos de ${nome}` : 'Sonhos do seu par'),
+  /** A mesma frase sempre, exista ou não um sonho que o par guardou só para si. */
+  semDoPar: (nome: string) => `Os sonhos que ${nome || 'seu par'} escolher dividir aparecem aqui.`,
+  dividido: 'Dividido com você',
   soVoce: 'só você vê',
   osDois: 'os dois veem',
 } as const;

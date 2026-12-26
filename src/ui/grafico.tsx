@@ -282,10 +282,15 @@ export function colunasDoTempo(temas: { medicoes: { em: number; passo: Passo }[]
   return { inicio, fins, mudancas };
 }
 
+export const periodoDe = (em: number) => `De ${diaMes(em)} até agora`;
+
 type TemaNoTempo = { grupo: number; nome: string; medicoes: { em: number; passo: Passo }[] };
 /**
  * Os 15 temas ao longo do tempo, em um gráfico só: uma linha por tema, da medição mais antiga que o plano mostra até hoje.
- * Antes da primeira medição a linha fica vazia. As barras crescem da esquerda para a direita quando o gráfico entra na tela. `escolher` liga as datas de baixo: a pessoa toca numa coluna, e as barras de antes dela ficam apagadas. */
+ * Antes da primeira medição a linha fica vazia. As barras crescem da esquerda para a direita quando o gráfico entra na tela.
+ * `escolher` liga as bolinhas: cada uma é um dia em que algum tema mudou, e o nível escrito em cada tema passa a ser o daquela coluna.
+ * Quando o gráfico aparece, ele passa sozinho por todas, uma vez, e volta para `coluna`, porque é fácil não perceber que dá para tocar. Escolher uma data para o passeio; rolar a página não para.
+ */
 export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher }: { temas: TemaNoTempo[]; agora: number; abrir: (g: number) => void; coluna?: number; /** O período escolhido, escrito no lugar do convite. */ periodo?: string; escolher?: (k: number) => void }) {
   const { e } = useLoja();
   const { caixa, vista, largura, setLargura } = useNaTela();
@@ -293,6 +298,22 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher 
   const { inicio, fins, mudancas } = colunasDoTempo(temas, agora, diasDeHistorico(e, agora));
   const { lista, faltam } = useFaltam(temas, (t) => !!t.medicoes.length);
   const n = fins.length;
+  const naFrente = useIsFocused();
+  /** Em qual mudança o passeio está. Depois da última, acabou. */
+  const [passeio, setPasseio] = useState(0);
+  const [apareceu, setApareceu] = useState(false);
+  if (vista && !apareceu) setApareceu(true);
+  const passeando = !!escolher && mover && apareceu && mudancas.length > 1 && passeio < mudancas.length;
+  useEffect(() => {
+    if (!passeando) return;
+    if (!naFrente) return setPasseio(Infinity);
+    const t = setTimeout(() => setPasseio(passeio + 1), config.passeioMs + (passeio ? 0 : config.graficoDoTempoMs));
+    return () => clearTimeout(t);
+  }, [passeando, passeio, naFrente]);
+  const [colunaDeAntes, setColunaDeAntes] = useState(coluna);
+  if (coluna !== colunaDeAntes) { setColunaDeAntes(coluna); setPasseio(Infinity); }
+  const k0 = passeando ? mudancas[passeio].k : coluna;
+  const legenda = passeando ? periodoDe(mudancas[passeio].em) : periodo;
   const [subir] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (!mover) return subir.setValue(1);
@@ -313,14 +334,14 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher 
   /** A mesma linha de datas fica antes do primeiro tema e depois do último, porque o gráfico é mais alto que a tela. */
   const tocar = escolher && mudancas.length ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <T tipo="pequeno" style={{ flex: 2, color: cor.tinta }}>{periodo ?? 'Toque onde mudou'}</T>
+      <T tipo="pequeno" style={{ flex: 2, color: cor.tinta }}>{legenda}</T>
       <View accessibilityRole="radiogroup" style={{ flex: 3, flexDirection: 'row', gap: 2 }}>
         {fins.map((_, k) => {
           const mudou = mudancas.find((x) => x.k === k);
           // Só dá para tocar onde algum tema mudou.
           return !mudou ? <View key={k} style={{ flex: 1 }} /> : (
-            <Toque key={k} accessibilityRole="radio" aria-checked={k === coluna} accessibilityLabel={`Ver o que mudou de ${dataCurta(mudou.em)} até agora`} hitSlop={{ left: 8, right: 8 }} onPress={() => escolher(k)} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: cor.tinta, backgroundColor: k === coluna ? cor.sol : cor.branco }} />
+            <Toque key={k} accessibilityRole="radio" aria-checked={k === k0} accessibilityLabel={`Ver o que mudou de ${dataCurta(mudou.em)} até agora`} hitSlop={{ left: 8, right: 8 }} onPress={() => { setPasseio(Infinity); escolher(k); }} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: cor.tinta, backgroundColor: k === k0 ? cor.sol : cor.branco }} />
             </Toque>
           );
         })}
@@ -338,24 +359,30 @@ export function GraficoDoTempo({ temas, agora, abrir, coluna, periodo, escolher 
         ))}
       </View>
       {temas.some((t) => t.medicoes.length) ? <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 2 }} /><View style={{ flex: 3 }}>{datas}</View></View> : null}
+      {tocar ? <T tipo="pequeno">Toque em uma bolinha para ver o nível de cada tema naquela data.</T> : null}
       {tocar}
       {lista.map((t) => {
         const passos = fins.map((fim) => t.medicoes.findLast((m) => m.em <= fim)?.passo);
         const mediu = fins.map((fim, k) => t.medicoes.some((m) => m.em <= fim && (k ? m.em > fins[k - 1] : m.em >= inicio)));
         const hoje = passos.at(-1);
         const antes = passos.findLast((x) => x && x !== hoje);
+        const naquela = k0 === undefined ? hoje : passos[k0];
+        const mudou = !!hoje && naquela !== hoje;
         return (
           <Toque key={t.grupo} tipo="link" accessibilityRole="button" onPress={() => abrir(t.grupo)}
-            accessibilityLabel={`${t.nome}: ${hoje ? `${NOME_NIVEL[hoje]}${antes ? `, antes ${NOME_NIVEL[antes]}` : ''}` : 'ainda sem retrato'}. Abrir o tema`}
+            accessibilityLabel={`${t.nome}: ${hoje ? `${NOME_NIVEL[hoje]}${mudou && coluna !== undefined && !passeando ? `. ${periodo}: ${naquela ? NOME_NIVEL[naquela] : 'sem retrato'}` : antes ? `, antes ${NOME_NIVEL[antes]}` : ''}` : 'ainda sem retrato'}. Abrir o tema`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingVertical: 7, opacity: pressed ? 0.6 : 1 })}>
             <View style={{ flex: 2 }}>
               <T tipo="forte" style={{ fontSize: 14, lineHeight: 17 }}>{t.nome}</T>
-              <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 17 }}>{hoje ? NOME_NIVEL[hoje] : 'Sem retrato'}</T>
+              <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 17, color: mudou ? cor.tinta : cor.texto2 }}>{naquela ? NOME_NIVEL[naquela] : 'Sem retrato'}</T>
+              {/* O espaço fica guardado, para as linhas não pularem quando a data muda. */}
+              {tocar && hoje ? <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 17 }}>{mudou ? `Hoje: ${NOME_NIVEL[hoje]}` : ' '}</T> : null}
             </View>
             <View style={{ flex: 3, height: ALTURA, flexDirection: 'row', alignItems: 'flex-end', gap: 2, borderBottomWidth: 1, borderBottomColor: cor.neutro }}>
               {passos.map((p, k) => (
-                <View key={k} style={{ flex: 1, height: '100%', justifyContent: 'flex-end', opacity: coluna !== undefined && k < coluna ? 0.4 : 1 }}>
+                <View key={k} style={{ flex: 1, height: '100%', justifyContent: 'flex-end', opacity: k0 !== undefined && k < k0 ? 0.4 : 1 }}>
                   {p ? <Animated.View style={{ height: ALTURA * BARRA[p].alto - 1, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: mediu[k] ? BARRA[p].tom : BARRA[p].claro, transformOrigin: 'bottom', transform: [{ scaleY: crescer[k] }] }} /> : null}
+                  {k === k0 ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: cor.tinta }} /> : null}
                 </View>
               ))}
             </View>

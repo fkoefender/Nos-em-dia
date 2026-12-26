@@ -22,7 +22,7 @@ import { MudouNaHistoria } from '../ui/analise';
 import { BarraQueAbre } from '../ui/barraQueAbre';
 import { Calendario, Seta } from '../ui/calendario';
 import { Cadeado } from '../ui/fechado';
-import { BARRA, Barrinha, colunasDoTempo, GraficoDoTempo } from '../ui/grafico';
+import { BARRA, Barrinha, colunasDoTempo, GraficoDoTempo, periodoDe } from '../ui/grafico';
 import { useLevar } from '../ui/levar';
 import { useLoja } from '../ui/loja';
 import { UmTempo } from './juntos';
@@ -99,14 +99,15 @@ function Caminhos({ medicao }: { medicao: ReturnType<typeof medirCasal> }) {
   const { fins, mudancas } = colunasDoTempo(temas, agora, diasDeHistorico(e, agora));
   // O Essencial compara só com o último relatório, e isso já está em "O que mudou", no Relatório.
   const livre = !!datasParaComparar(e, agora).length && (nosDiasGratis(e, agora) || planoDoCasal(e, agora)?.plano !== 'essencial');
-  const i = mudancas.findIndex((x) => x.k === tocada);
+  // Sem toque, fica na data mais distante, que mostra o caminho inteiro.
+  const i = Math.max(0, mudancas.findIndex((x) => x.k === tocada));
   const toque = livre ? mudancas[i] : undefined;
   // A mudança do dia tocado também entra: compara com a coluna de antes.
   const lista = toque ? compararCom(e, fins[toque.k - 1], agora).filter((x) => x.hoje) : [];
   const mudaram = lista.filter((x) => x.antes && x.antes !== x.hoje);
   const iguais = lista.filter((x) => x.antes === x.hoje).length;
   const depois = lista.filter((x) => !x.antes).length;
-  const periodo = toque && `De ${diaMes(toque.em)} até agora`;
+  const periodo = toque && periodoDe(toque.em);
   return (
     <>
       <GraficoDoTempo temas={temas} agora={agora} abrir={(g) => nav.navigate('Grupo', { g })} coluna={toque?.k} periodo={periodo} escolher={livre ? setTocada : undefined} />

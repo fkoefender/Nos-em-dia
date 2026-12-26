@@ -40,7 +40,7 @@ function useResumo(tipo: ComData) {
   if (x.partes[eu]) return tipo === 'pergunta' ? 'Sua resposta está guardada' : 'A sua semana está fechada';
   if (x.partes[par]) return `${nome} já ${tipo === 'pergunta' ? 'respondeu' : 'fechou a semana'}`;
   const n = tipo === 'cartao' ? (e.pessoas[eu].contagens?.[x.vez] ?? 0) : 0;
-  if (n) return horaDeFechar(x, agora) ? JUNTOS.cartao.domingo : JUNTOS.cartao.noInicio(JUNTOS.cartao.quantas(n, oQueMarcar(x)));
+  if (n) return horaDeFechar(x, agora) ? JUNTOS.cartao.domingo : JUNTOS.cartao.noInicio(textoDo(x), n);
   return JUNTOS[tipo].agora(textoDo(x));
 }
 
@@ -333,7 +333,8 @@ export function Cartao() {
   const antigos = abertos(e, eu, 'cartao').filter((x) => x.id !== lista[0]?.id);
   return (
     <Tela voltar ajuda titulo={JUNTOS.cartao.nome}>
-      <T>{JUNTOS.cartao.serve}</T>
+      <T>{JUNTOS.cartao.explica}</T>
+      <T tipo="pequeno">{JUNTOS.cartao.exemplo} {JUNTOS.cartao.porque}</T>
       {lista.map((x) => <UmCartao key={x.id} x={x} />)}
       <T tipo="pequeno">{JUNTOS.cartao.aviso}</T>
       <AvisosDeJuntos tipo="cartao" />

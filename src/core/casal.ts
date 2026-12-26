@@ -3,7 +3,7 @@ import { config } from './config';
 import { diasDesde, haDias, tomDosDias, type Tom } from './dias';
 import { alinhamento, aoAcaso, calcular, confianca, emComum, juntas, ladoDoMeio, lerRevisao, nota, pontos, destravar } from './niveis';
 import { DIA, emRisco } from './seguranca';
-import type { Estado, GrupoPessoa, Nivel, Passo, Pessoa, Publicado, Quem, Rodada } from './tipos';
+import type { Desejo, Estado, GrupoPessoa, Nivel, Passo, Pessoa, Publicado, Quem, Rodada } from './tipos';
 
 /** Enquanto a pessoa ainda está conhecendo as perguntas. */
 export const nasPrimeirasSemanas = (p: Pessoa, agora: number) => agora - (p.desde ?? agora) < config.exemploDias * DIA;
@@ -109,6 +109,12 @@ export function recalcular(e: Estado, g: number, agora: number): void {
 
 export function suspenso(e: Estado): boolean {
   return !!e.casal.indisponivel || e.casal.pausas.length > 0 || QUEM.some((q) => emRisco(e.pessoas[q]) || e.pessoas[q].checagemPendente);
+}
+
+/** Os sonhos que o par escolheu dividir, do mais novo ao mais antigo. `null` enquanto o que é do casal não está disponível. */
+export function sonhosDoPar(e: Estado, q: Quem): Desejo[] | null {
+  if (!e.casal.ativo || suspenso(e)) return null;
+  return e.pessoas[q === 'A' ? 'B' : 'A'].desejos.filter((d) => d.doCasal).sort((a, b) => b.em - a.em);
 }
 
 /**

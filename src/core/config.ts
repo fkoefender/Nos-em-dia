@@ -53,6 +53,8 @@ export const CONFIG_PADRAO = {
   /** Percentuais do relatório: abaixo destes mínimos, aparece só a contagem. */
   analise: { minimoTemas: 3, minimoRespostas: 10 },
   graficoDoTempoMs: 1600,
+  /** Quanto tempo o passeio automático fica em cada bolinha do gráfico da História. */
+  passeioMs: 1400,
   /** Quantas linhas cabem no gráfico do que mais aparece em "Reveja momentos". */
   momentosRevistos: { itens: 6 },
   /** Pergunta para abrir juntos e brincadeira da semana (o cartão). `semanasEmAberto`: até quando dá para completar o que só um fez. */

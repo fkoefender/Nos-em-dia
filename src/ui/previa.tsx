@@ -23,6 +23,15 @@ import { cor, LARGURA } from './tema';
 const base = globalThis as unknown as { casal13?: { em: number; estado: Estado; abrir: boolean } };
 const JA_ABRIU = 'previa-13-semanas';
 const ANTES = 'previa-antes-das-13';
+const COM_SONHOS = 'previa-sonhos-do-teo';
+/** A simulação não guardou sonhos do Teo. Estes são inventados, para a página mostrar os dos dois. */
+const sonhosDoTeo = (x: Estado, em: number) => {
+  if (x.pessoas.A.apelido !== 'Lua' || x.pessoas.B.apelido !== 'Teo' || x.pessoas.B.desejos.length) return;
+  x.pessoas.B.desejos.push(
+    { id: 'teo-1', texto: 'Aprender a velejar', em: em - 40 * DIA, situacao: 'realizado', mudouEm: em - 5 * DIA, doCasal: true },
+    { id: 'teo-2', texto: 'Morar perto do mar', em: em - 12 * DIA, situacao: 'aberto', doCasal: true },
+  );
+};
 
 /** Barra que só existe na prévia: troca de pessoa, passa o tempo e preenche respostas inventadas. */
 export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Rotas> }) {
@@ -61,6 +70,8 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
     const passou = Date.now() - base.casal13.em;
     novo.relogio = passou >= 0 && passou < 7 * DIA ? 0 : -passou;
     juntosDeExemplo(novo, Date.now() + novo.relogio);
+    sonhosDoTeo(novo, Date.now() + novo.relogio);
+    void gravar(COM_SONHOS, 'sim');
     for (const q of ['A', 'B'] as Quem[]) novo.pessoas[q].quadroDoAno = novo.pessoas[q].permissoes.momentos;
     trocarTudo(novo);
     setAberto(false);
@@ -92,6 +103,14 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
     setAbrirJa(false);
     abrir13();
   });
+  // Quem já tinha a prévia aberta antes recebe os sonhos do Teo uma vez só. Se apagar, eles não voltam.
+  useEffect(() => {
+    void ler(COM_SONHOS).then((ja) => {
+      if (ja) return;
+      void gravar(COM_SONHOS, 'sim');
+      agir((x, em) => sonhosDoTeo(x, em));
+    });
+  }, []);
   const proxima = proximaPergunta(e.pessoas[eu], agora);
   const trocar = () => {
     agir((x, em) => {

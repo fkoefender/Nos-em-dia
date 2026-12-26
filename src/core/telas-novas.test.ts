@@ -10,7 +10,7 @@ import { aplicarConfig, config } from './config';
 import { abertos, abrirJunto, completo, conviteDe, emAberto, juntoDa, marcarNaSemana, prontos, vezDe } from './juntos';
 import { conferirLinha } from './linha';
 import { medirCasal, medirPessoa } from './medicao';
-import { suspenso } from './casal';
+import { sonhosDoPar, suspenso } from './casal';
 import { fraseDiscreta, inicioDoDia } from './momentos';
 import { guardarRascunho, lerRascunho } from './rascunhos';
 import { montarRelatorio } from './relatorio';
@@ -260,6 +260,16 @@ describe('relatório em cartões e retrospectiva', () => {
     m.temas = [{ ...m.temas[0], antes: 'sente_mais', hoje: 'perto' }];
     expect(destaquesMeus(p, m, QUARTA).andou?.nome).toBe(m.temas[0].nome);
     expect(destaquesMeus({ ...p, checagemPendente: true }, m, QUARTA)).toEqual({});
+  });
+  it('do par, só aparecem os sonhos que ele dividiu, e nenhum enquanto o casal está fora do ar', () => {
+    const e = exemplo();
+    e.pessoas.B.desejos = [{ id: '1', texto: 'x', em: 1, situacao: 'aberto', doCasal: true }, { id: '2', texto: 'y', em: 2, situacao: 'aberto', doCasal: false }, { id: '3', texto: 'z', em: 3, situacao: 'realizado', doCasal: true }];
+    expect(sonhosDoPar(e, 'A')!.map((d) => d.id)).toEqual(['3', '1']);
+    e.casal.pausas = ['A'];
+    expect([sonhosDoPar(e, 'A'), sonhosDoPar(e, 'B')]).toEqual([null, null]);
+    e.casal.pausas = [];
+    e.casal.ativo = false;
+    expect(sonhosDoPar(e, 'A')).toBeNull();
   });
   it('a retrospectiva pede 90 dias e o plano, e não leva nome, tema nem sonho privado', () => {
     const e = exemplo();

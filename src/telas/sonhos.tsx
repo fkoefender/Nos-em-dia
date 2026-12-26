@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { SONHOS } from '../content/textos';
 import * as A from '../core/acoes';
+import { NAO_DISPONIVEL, sonhosDoPar } from '../core/casal';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import type { Desejo, Pessoa } from '../core/tipos';
 import { Apagar } from '../ui/apagar';
@@ -28,7 +29,7 @@ export const resumoDosSonhos = (p: Pessoa) => (lerRascunho<string>(p, 'sonho')?.
 
 /** Os sonhos da pessoa, em uma página. Um botão só, que abre o espaço para escrever ali mesmo. */
 export function Sonhos() {
-  const { eu, p, agir } = useLoja();
+  const { e, eu, p, agir } = useLoja();
   const [texto, setTexto] = useState(() => lerRascunho<string>(p, 'sonho') ?? '');
   const [escrevendo, setEscrevendo] = useState(false);
   useRascunho<string>(texto.trim() ? texto : null, (v) => agir((x, em) => guardarRascunho(x, eu, 'sonho', v, em)));
@@ -60,28 +61,56 @@ export function Sonhos() {
           <Botao jeito="texto" texto="Agora não" onPress={() => setEscrevendo(false)} />
         </Bloco>
       )}
-      {lista.length ? <View>{lista.map((d) => <Sonho key={d.id} d={d} />)}</View> : null}
+      {lista.length ? (
+        <View>
+          {e.casal.ativo ? <T tipo="sub">{SONHOS.seus}</T> : null}
+          {lista.map((d) => <Sonho key={d.id} d={d} />)}
+        </View>
+      ) : null}
+      {e.casal.ativo ? <DoPar /> : null}
     </Tela>
   );
 }
 
+/** Só o que o par escolheu dividir, para ler. Da situação, aparece apenas "Realizado", como na história do casal. */
+function DoPar() {
+  const { e, eu, par } = useLoja();
+  const nome = e.pessoas[par].apelido;
+  const lista = sonhosDoPar(e, eu);
+  return (
+    <View>
+      <T tipo="sub">{SONHOS.doPar(nome)}</T>
+      {lista?.length ? lista.map((d) => (
+        <View key={d.id} accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 4, minHeight: 60, borderBottomWidth: 1, borderBottomColor: cor.linha }}>
+          <Estrela situacao={d.situacao === 'realizado' ? 'realizado' : 'aberto'} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T tipo="forte">{d.texto}</T>
+            <T tipo="pequeno">{d.situacao === 'realizado' ? SITUACAO.realizado : SONHOS.dividido}</T>
+          </View>
+        </View>
+      )) : <T style={{ paddingVertical: 10 }}>{lista ? SONHOS.semDoPar(nome) : NAO_DISPONIVEL}</T>}
+    </View>
+  );
+}
+
 const TOM_DO_SONHO: Record<Desejo['situacao'], string> = { aberto: cor.ceuClaro, caminho: cor.ceu, realizado: cor.sol, mudou: cor.cinza, passou: cor.cinza };
+
+const Estrela = ({ situacao }: { situacao: Desejo['situacao'] }) => (
+  <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: TOM_DO_SONHO[situacao], alignItems: 'center', justifyContent: 'center' }}>
+    <Svg width={24} height={24} viewBox="0 0 24 24">
+      <Path d="M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.7-5 2.7 1.1-5.5L4 9.7 9.6 9z" fill={situacao === 'realizado' ? cor.tinta : 'none'} stroke={cor.tinta} strokeWidth={2} strokeLinejoin="round" />
+    </Svg>
+  </View>
+);
 
 /** Uma linha por sonho. O que dá para mudar só aparece no toque. */
 function Sonho({ d }: { d: Desejo }) {
   const { e, eu, par, agir } = useLoja();
   const [aberto, setAberto] = useState(false);
   const mudar = (f: (y: Desejo, em: number) => void) => agir((x, em) => f(x.pessoas[eu].desejos.find((y) => y.id === d.id)!, em));
-  const estrela = (
-    <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: TOM_DO_SONHO[d.situacao], alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={24} height={24} viewBox="0 0 24 24">
-        <Path d="M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.7-5 2.7 1.1-5.5L4 9.7 9.6 9z" fill={d.situacao === 'realizado' ? cor.tinta : 'none'} stroke={cor.tinta} strokeWidth={2} strokeLinejoin="round" />
-      </Svg>
-    </View>
-  );
   return (
     <View>
-      <Linha esquerda={estrela} titulo={d.texto} detalhe={`${SITUACAO[d.situacao]}, ${d.doCasal && e.casal.ativo ? SONHOS.osDois : SONHOS.soVoce}`} aberta={aberto} onPress={() => setAberto(!aberto)} />
+      <Linha esquerda={<Estrela situacao={d.situacao} />} titulo={d.texto} detalhe={`${SITUACAO[d.situacao]}, ${d.doCasal && e.casal.ativo ? SONHOS.osDois : SONHOS.soVoce}`} aberta={aberto} onPress={() => setAberto(!aberto)} />
       {aberto ? (
         <View style={{ gap: 12, paddingVertical: 14 }}>
           <T tipo="forte">{SONHOS.hoje}</T>
