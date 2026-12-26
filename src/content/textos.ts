@@ -3,7 +3,7 @@ import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
 /** O nome da IA. Não diz sozinho que é uma IA: por isso "a IA do app" vem junto onde ele aparece pela primeira vez. Fica só aqui. */
 export const NOME_IA = 'Duanima';
-export const VERSAO_ACEITE = '2026-12-26.2';
+export const VERSAO_ACEITE = '2026-12-26.3';
 /** Onde há frase curta, a prova do aceite guarda as duas versões: a do texto inteiro e a dela. */
 export const VERSAO_CURTA = `${VERSAO_ACEITE}+c1`;
 
@@ -20,7 +20,7 @@ export const ACEITE = {
 };
 
 export const PERMISSOES = {
-  resultado: 'Aceito que o app guarde e use minhas respostas sobre a relação, inclusive sentimentos, para gerar meu resultado e minha história.',
+  resultado: 'Aceito que o app guarde e use minhas respostas sobre a relação, inclusive sentimentos, para gerar meu resultado e minha história. Elas ficam salvas enquanto eu quiser, e posso apagar tudo a qualquer hora.',
   estatisticas: 'Aceito que minhas respostas entrem, sem identificação, em estatísticas que podem ser publicadas ou vendidas.',
   percurso: 'Aceito que a equipe autorizada e a IA do app vejam meus toques na tela, a última tela que abri, as etapas que fiz e quantos grupos pedem revisão. Isso aparece por um código, sem meu nome e sem minhas respostas, e serve para corrigir o que não funciona. Cada toque some em 30 dias, e o percurso, 30 dias depois do meu último uso. As telas do casal só são gravadas quando os dois aceitam. Se faltar um aceite, o toque é descartado ao chegar. Não contamos a ninguém o que cada um escolheu. Posso retirar esta permissão no menu quando quiser.',
 };
