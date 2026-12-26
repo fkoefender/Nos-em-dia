@@ -7,7 +7,7 @@ export const VERSAO_ACEITE = '2026-12-26.4';
 /** Onde há frase curta, a prova do aceite guarda as duas versões: a do texto inteiro e a dela. */
 export const VERSAO_CURTA = `${VERSAO_ACEITE}+c1`;
 /** O aceite da IA tem versão própria: quando muda o que ela recebe, o app pede só este de novo. */
-export const VERSAO_IA = '2026-12-26.5+c1';
+export const VERSAO_IA = '2026-12-26.6+c1';
 
 export const ACEITE = {
   titulo: 'O retrato é de vocês. A última palavra também.',
@@ -30,7 +30,7 @@ export const PERMISSOES = {
 /** Ao lado da caixa, com o texto inteiro a um toque (texto da revisão jurídica, 25/12/2026). Dado, empresa ou prazo novo muda as duas e pede o aceite de novo. */
 export const ACEITE_CURTO = {
   percurso: 'Aceito que a equipe autorizada e a IA do app vejam meus toques e as etapas que fiz, por um código, sem meu nome nem minhas respostas, para corrigir o que não funciona. Cada toque some em 30 dias.',
-  ia: (x: { empresa: string; pais: string; guardaDias: number }) => `Aceito que o que eu escrever nas conversas com ${NOME_IA}, a IA do app, e as minhas respostas no tema da conversa vão para a ${x.empresa}, dos ${x.pais}, para ela me responder. As de segurança e as de Carinho e intimidade não vão. Ela guarda o que recebe, em geral, por até ${x.guardaDias} dias.`,
+  ia: (x: { empresa: string; pais: string; guardaDias: number; suspeitaAnos: number }) => `Aceito que o que eu escrever para ${NOME_IA}, a IA do app, e as minhas respostas no tema da conversa sejam enviados à ${x.empresa}, empresa dos ${x.pais}, para ela me responder. Minhas respostas de segurança e de Carinho e intimidade não vão, mas o que eu escrever numa conversa sobre esse tema vai. Ela guarda o que recebe por até ${x.guardaDias} dias, ou por até ${x.suspeitaAnos} anos se suspeitar de uso proibido.`,
   opcional: 'É opcional. Você pode mudar quando quiser.',
   ler: 'Ler tudo',
   fechar: 'Fechar',
@@ -59,11 +59,11 @@ export const CHECAGEM_PROTEGE = {
 export const AJUDA_LIMITE = 'Ninguém acompanha as conversas em tempo real, e o app não chama a polícia nem o socorro. Em perigo, ligue 190.';
 export const PERMISSAO_INTIMIDADE = 'Aceito responder sobre a minha vida íntima. Aceito também que meu par responda sobre a nossa relação, inclusive a vida íntima, e que o app use essas respostas para mostrar os níveis do casal. Posso retirar isso quando quiser.';
 /** Exigência da Apple (5.1.2) e da LGPD: dizer quem recebe, para quê e por quanto tempo. */
-export const permissaoIA = (x: { empresa: string; pais: string; guardaDias: number }) => `Aceito que o que eu escrever nas conversas com ${NOME_IA}, a IA do app, e as respostas que dei no tema da conversa sejam enviados à ${x.empresa}, empresa dos ${x.pais} que fornece a IA, para ela me fazer perguntas. Minhas respostas de segurança, as de Carinho e intimidade e as respostas do meu par não vão. Meu apelido não vai junto. A ${x.empresa} guarda o que recebe por até ${x.guardaDias} dias, ou por mais tempo se suspeitar de uso proibido, e não o usa para treinar a IA. Posso retirar isso quando quiser.`;
+export const permissaoIA = (x: { empresa: string; pais: string; guardaDias: number; suspeitaAnos: number }) => `Aceito que o que eu escrever nas conversas com ${NOME_IA}, a IA do app, e as respostas que dei no tema da conversa sejam enviados à ${x.empresa}, empresa dos ${x.pais} que fornece a IA, para ela me fazer perguntas. Isso vale também em “Algo não parece certo?”. Minhas respostas de segurança, as de Carinho e intimidade e as respostas do meu par não vão, mas o que eu escrever numa conversa sobre Carinho e intimidade vai. Meu apelido não vai junto. A ${x.empresa} guarda o que recebe por até ${x.guardaDias} dias e não o usa para treinar a IA. Se suspeitar de uso proibido, ela pode guardar por até ${x.suspeitaAnos} anos, e uma equipe autorizada dela pode ler. Posso retirar isso quando quiser.`;
 export const SOBRE_O_PAR = 'Fale do que você sente e vive. Não conte doenças, religião ou segredos do seu par.';
 
 export const CONVITE = {
-  oQueE: ['Um retrato do casal feito com o que cada um responde. As conclusões são de vocês.', 'São 10 perguntas para começar. Dá para parar e continuar depois.', 'Ninguém lê suas respostas, nem seu par. Vocês dois veem só o nível de cada tema.', 'Você decide se quer participar. O app não avisa se você não quiser.'],
+  oQueE: ['Um retrato do casal feito com o que cada um responde. As conclusões são de vocês.', 'São 10 perguntas para começar. Dá para parar e continuar depois.', 'Seu par não vê suas respostas. Vocês dois veem só o nível de cada tema.', 'Você decide se quer participar. O app não avisa se você não quiser.'],
 };
 
 /** Regras em "Semana grátis pelo convite", no documento das perguntas. A semana extra não vai a anúncio nem à página da loja. */
@@ -112,6 +112,7 @@ export const LOGIN = {
     linhas: [
       'Nenhum e-mail fica gravado. Suas respostas ficam neste celular.',
       'Depois que você e seu par se conectarem, o que forma os níveis de vocês vai também para o servidor, com um código no lugar do nome.',
+      `Se você conversar com ${NOME_IA}, as respostas daquele tema também saem do celular.`,
       'Se você perder ou trocar de celular, ou apagar o app, perde tudo. Ninguém consegue recuperar, nem a nossa equipe.',
       'Se você tiver um plano, a cobrança continua na sua conta do Google até você cancelar.',
     ],
@@ -123,7 +124,7 @@ export const PROTECAO = [
   ['Seu login fica de um lado, suas respostas do outro.', 'Entre os dois existe só um código aleatório, guardado com chave própria.'],
   ['Seu par não vê suas respostas.', 'Ele ou ela vê os níveis do casal e o que você decidir dividir.'],
   ['Suas conversas somem em 30 dias, menos o que você guardar.', 'E você pode apagar tudo o que escreveu quando quiser. Por lei, só a data, a hora e o endereço de internet de cada acesso ficam guardados por 6 meses, longe das respostas. A prova do seu aceite e dos pagamentos fica por 5 anos.'],
-  ['A IA só entra com o seu sim.', 'A conversa fica neste aparelho. Com a sua permissão, o texto passa pela empresa que fornece a IA, sem seu apelido, para ela fazer a próxima pergunta. Sem permissão, as perguntas prontas fazem o mesmo caminho.'],
+  ['A IA só entra com o seu sim.', 'A conversa fica neste aparelho. Com a sua permissão, o texto e as suas respostas naquele tema passam pelo nosso servidor e vão para a empresa que fornece a IA, sem seu apelido, para ela fazer a próxima pergunta. Sem permissão, as perguntas prontas fazem o mesmo caminho.'],
   ['Usamos números, nunca histórias.', 'Somamos as respostas de muitos casais para criar estatísticas, que podem aparecer em apresentações e relatórios vendidos. Testamos cada número para que ninguém seja identificado.'],
   ['Só entregamos dados se a lei ou um juiz obrigar.', 'Quanto menos o app guarda, menos existe para entregar.'],
 ];

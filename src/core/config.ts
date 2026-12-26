@@ -172,7 +172,7 @@ export const CONFIG_PADRAO = {
   /** Endereços públicos, pedidos pelo Google Play. Vazios até as páginas estarem no ar. */
   links: { privacidade: '', apagar: '' },
   /** Quem fornece a IA. O nome aparece no pedido de permissão. */
-  ia: { empresa: 'Anthropic', pais: 'Estados Unidos', guardaDias: 30 },
+  ia: { empresa: 'Anthropic', pais: 'Estados Unidos', guardaDias: 30, suspeitaAnos: 2 },
   creditos: {
     pacotes: [{ quantidade: 1, preco: 4.9 }, { quantidade: 5, preco: 19.9 }],
     /** Uso em 24 horas, em 7 dias e em 30 dias; compra em 30 dias. */

@@ -16,6 +16,8 @@ describe('o que a IA recebe das respostas', () => {
       if (G.opcional || !rodadaPronta(lua.grupos[G.id])) { expect(r).toEqual({}); continue; }
       comSeguranca += G.perguntas.filter((q) => q.seguranca).length;
       for (const q of G.perguntas.filter((x) => x.seguranca)) expect(r).not.toHaveProperty(String(q.id));
+      expect(r).not.toHaveProperty('62');
+      expect(r).not.toHaveProperty('68');
       for (const id of Object.keys(r)) expect(G.perguntas.some((q) => q.id === +id)).toBe(true);
     }
     expect(comSeguranca).toBeGreaterThan(0);

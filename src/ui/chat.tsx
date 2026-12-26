@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Platform, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -89,19 +89,30 @@ export function Digitando() {
 /** Campo de mensagem com o botão redondo de enviar. Cresce com o texto até um limite. */
 export function Compositor({ rotulo, valor, mudar, dica, maximo, enviar, leitura = 'Enviar' }: { rotulo: string; valor: string; mudar: (t: string) => void; dica: string; maximo: number; enviar: () => void; /** O nome do botão para leitor de tela. */ leitura?: string }) {
   const [altura, setAltura] = useState(0);
+  const campo = useRef<ComponentRef<typeof TextInput> | null>(null);
+  // No navegador, o campo é medido solto, uma vez por mudança do texto. Medir já com a altura aplicada fazia
+  // cada medida pedir outra, um pouco maior, quando a tela estava com zoom, e o app parava.
+  useLayoutEffect(() => {
+    const el = Platform.OS === 'web' ? (campo.current as unknown as HTMLTextAreaElement | null) : null;
+    if (!el) return;
+    const antes = el.style.height;
+    el.style.height = 'auto';
+    setAltura(el.scrollHeight);
+    el.style.height = antes;
+  }, [valor]);
   const pode = !!valor.trim();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
       <TextInput
+        ref={campo}
         accessibilityLabel={rotulo}
         value={valor}
-        onChangeText={(t) => { if (!t) setAltura(0); mudar(t); }}
+        onChangeText={mudar}
         placeholder={dica}
         placeholderTextColor={cor.texto2}
         multiline
         numberOfLines={1}
         maxLength={maximo}
-        onContentSizeChange={(x) => setAltura(x.nativeEvent.contentSize.height)}
         // No teclado do computador, Enter envia e Shift com Enter pula a linha.
         onKeyPress={(x) => {
           const k = x.nativeEvent as unknown as KeyboardEvent;

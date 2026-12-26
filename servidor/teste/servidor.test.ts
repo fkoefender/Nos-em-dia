@@ -11,6 +11,7 @@ import { aplicarVisao, minhasParaEnviar } from '../../src/core/visao';
 import { inicioDaSemana } from '../../src/core/momentos';
 import { COPIA_TELAS_DO_CASAL } from '../../src/content/textos';
 import { GRUPOS, grupo } from '../../src/content/grupos';
+import { podeIrParaIA } from '../../src/core/paraIA';
 import type { Banco } from '../src/banco';
 import { criarCofre } from '../src/cofre';
 import { criarHttp } from '../src/http';
@@ -639,7 +640,7 @@ describe('IA', () => {
     const comSeguranca = GRUPOS.find((x) => !x.opcional && x.perguntas.some((q) => q.seguranca))!;
     await mandar(comSeguranca.id);
     const dados = recebido.at(-1)!;
-    for (const q of comSeguranca.perguntas) expect(dados.includes(`- ${q.tela} Resposta: ${q.cenas[1]}`)).toBe(!q.seguranca);
+    for (const q of comSeguranca.perguntas) expect(dados.includes(`- ${q.tela} Resposta: ${q.cenas[1]}`)).toBe(podeIrParaIA(comSeguranca.id, q));
     const intimo = GRUPOS.find((x) => x.opcional)!;
     await mandar(intimo.id);
     expect(recebido.at(-1)).toContain('(nenhuma)');

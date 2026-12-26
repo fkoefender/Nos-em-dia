@@ -9,18 +9,18 @@ const Botao = ({ texto, cheio, onPress }: { texto: string; cheio?: boolean; onPr
 );
 
 /** Aparece no lugar do app quando o aparelho não conseguiu ler o que está guardado, ou quando uma tela deu erro. Não usa a loja, que ainda não existe. */
-export function NaoAbriu({ tentar, recomecar, detalhe }: { tentar: () => void; recomecar: () => void; /** O texto do erro. Só na prévia. */ detalhe?: string }) {
+export function NaoAbriu({ tentar, recomecar, detalhe, naTela }: { tentar: () => void; recomecar: () => void; /** O erro foi em uma página, e é a primeira vez: voltar ao Início costuma bastar. */ naTela?: boolean; /** O texto do erro. Só na prévia. */ detalhe?: string }) {
   const [certeza, setCerteza] = useState(false);
   return (
     <ScrollView style={{ backgroundColor: cor.branco }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, gap: 16 }}>
-      <Text accessibilityRole="header" style={{ color: cor.tinta, fontSize: 28, fontWeight: '600' }}>{certeza ? 'Apagar o que está neste celular?' : 'Não deu para abrir o que você guardou'}</Text>
+      <Text accessibilityRole="header" style={{ color: cor.tinta, fontSize: 28, fontWeight: '600' }}>{certeza ? 'Apagar o que está neste celular?' : naTela ? 'Esta página parou de funcionar' : 'Não deu para abrir o que você guardou'}</Text>
       <Text style={{ color: cor.tinta, fontSize: 17, lineHeight: 25 }}>
-        {certeza ? 'As respostas, os sonhos e o sol e nuvem guardados só neste celular serão apagados. Não dá para desfazer.' : 'Nada foi apagado. Tente de novo. Se continuar assim, feche o app e reinicie o celular.'}
+        {certeza ? 'As respostas, os sonhos e o sol e nuvem guardados só neste celular serão apagados. Não dá para desfazer.' : naTela ? 'O erro foi do app. O que você já guardou continua aqui.' : 'Nada foi apagado. Tente de novo. Se continuar assim, feche o app e reinicie o celular.'}
       </Text>
       {detalhe ? <Text selectable style={{ color: cor.tinta, fontSize: 13, lineHeight: 18 }}>Detalhe do erro: {detalhe}</Text> : null}
       <View style={{ gap: 10, marginTop: 8 }}>
-        <Botao cheio texto={certeza ? 'Não, voltar' : 'Tentar de novo'} onPress={certeza ? () => setCerteza(false) : tentar} />
-        <Botao texto={certeza ? 'Sim, apagar e começar do zero' : 'Começar do zero'} onPress={certeza ? recomecar : () => setCerteza(true)} />
+        <Botao cheio texto={certeza ? 'Não, voltar' : naTela ? 'Voltar ao Início' : 'Tentar de novo'} onPress={certeza ? () => setCerteza(false) : tentar} />
+        {naTela ? null : <Botao texto={certeza ? 'Sim, apagar e começar do zero' : 'Começar do zero'} onPress={certeza ? recomecar : () => setCerteza(true)} />}
       </View>
     </ScrollView>
   );

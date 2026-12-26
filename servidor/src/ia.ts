@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { config } from '../../src/core/config';
 import { conferirLinha } from '../../src/core/linha';
+import { podeIrParaIA } from '../../src/core/paraIA';
 import { lerSinais } from '../../src/core/seguranca';
 import type { Cena, Quem, Trio } from '../../src/core/tipos';
 import { GRUPOS, grupo, pergunta } from '../../src/content/grupos';
@@ -183,7 +184,7 @@ export async function conversar(ia: IA, p: PedidoIA, restam: number): Promise<Re
   const ditas = p.falas.filter((f) => f.de === 'app').length;
 
   // O app já não manda as de segurança nem as de Carinho e intimidade. Aqui elas são barradas de novo.
-  const marcadas = G.opcional ? [] : G.perguntas.filter((q) => !q.seguranca && p.respostas[q.id] != null).map((q) => `- ${q.tela} Resposta: ${q.cenas[p.respostas[q.id]]}`);
+  const marcadas = G.perguntas.filter((q) => podeIrParaIA(p.g, q) && p.respostas[q.id] != null).map((q) => `- ${q.tela} Resposta: ${q.cenas[p.respostas[q.id]]}`);
   const respostas = `Respostas da pessoa neste tema:\n${marcadas.join('\n') || '(nenhuma)'}\n`;
 
   if (p.tipo === 'contestar') {
@@ -202,7 +203,7 @@ export async function conversar(ia: IA, p: PedidoIA, restam: number): Promise<Re
   if (p.passo < 3) {
     const rev = G.revisao[p.passo];
     const q = pergunta(rev.pergunta);
-    contexto += `Passo: revisão ${p.passo + 1} de 3\nPergunta de revisão, já feita à pessoa: ${rev.texto}\nPergunta original do tema: ${q.tela}\nCenas, da mais distante à mais próxima:\n${q.cenas.map((c, i) => `${i}: ${c}`).join('\n')}\nCena que a pessoa tinha escolhido: ${(G.opcional ? null : p.antes) ?? 'nenhuma'}`;
+    contexto += `Passo: revisão ${p.passo + 1} de 3\nPergunta de revisão, já feita à pessoa: ${rev.texto}\nPergunta original do tema: ${q.tela}\nCenas, da mais distante à mais próxima:\n${q.cenas.map((c, i) => `${i}: ${c}`).join('\n')}\nCena que a pessoa tinha escolhido: ${(podeIrParaIA(p.g, q) ? p.antes : null) ?? 'nenhuma'}`;
   } else contexto += 'Passo: conclusão. As três revisões já terminaram.';
   const lista = p.passo < 3 ? PRONTAS.revisao : PRONTAS.conclusao;
   const pronta = lista[nestePasso - 1];

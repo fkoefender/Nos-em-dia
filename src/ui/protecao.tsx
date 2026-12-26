@@ -21,7 +21,7 @@ export class Protecao extends Component<{ children: ReactNode }, { erro: string 
   render() {
     const { erro, vez } = this.state;
     if (erro === null) return <Dentro key={vez}>{this.props.children}</Dentro>;
-    return <NaoAbriu detalhe={config.previa ? erro : undefined} tentar={this.deNovo} recomecar={() => void recomecar().then(this.deNovo, this.deNovo)} />;
+    return <NaoAbriu naTela={vez === 0} detalhe={config.previa ? erro : undefined} tentar={this.deNovo} recomecar={() => void recomecar().then(this.deNovo, this.deNovo)} />;
   }
 }
 /** Com outra chave, o app é montado do começo, e lê de novo o que está guardado. */
