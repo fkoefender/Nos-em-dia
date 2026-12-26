@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { FECHADO } from '../content/gratis';
+import { MINHA_HISTORIA } from '../content/minhaHistoria';
 import { COMBINADOS } from '../content/juntos';
 import { CALENDARIO_DOS_TEMAS, LADOS, PAUSA } from '../content/textos';
 import { temasNoDia } from '../core/calendario';
@@ -9,10 +10,10 @@ import { useNavigation } from '@react-navigation/native';
 import { TEMAS } from '../content/grupos';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, nosDiasGratis, suspenso } from '../core/casal';
 import { lembrancas } from '../core/descobertas';
-import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
+import { nossaLinha, type Marco } from '../core/historia';
 import { medirCasal, type TemaMedido } from '../core/medicao';
 import { inicioDoDia } from '../core/momentos';
-import { antesEHoje, compararCom, daSemana, datasParaComparar, type Mudanca } from '../core/relatorio';
+import { antesEHoje, compararCom, datasParaComparar, type Mudanca } from '../core/relatorio';
 import { diasDeHistorico, limitesJuntos, planoDoCasal, planos } from '../core/assinatura';
 import { DIA } from '../core/seguranca';
 import type { Passo } from '../core/tipos';
@@ -27,10 +28,12 @@ import { useLevar } from '../ui/levar';
 import { useLoja } from '../ui/loja';
 import { UmTempo } from './juntos';
 import { ConviteRetrospectiva } from './retrospectiva';
-import { Descoberta } from '../ui/prazer';
+import { Xis } from '../ui/aviso';
 import { dataCurta, diaDaSemana, diaMes, mesDe } from '../ui/tempo';
 import { Regras } from '../ui/regras';
 import { cor } from '../ui/tema';
+import { EmNumerosMeus, MeusDias, MudouEmMim, SolPorMes } from '../ui/minhaHistoria';
+import { OQueAparece } from './olhar';
 
 function Lembranca() {
   const { eu, p, agora, agir } = useLoja();
@@ -40,17 +43,16 @@ function Lembranca() {
   });
   const [fechou, setFechou] = useState(false);
   if (!g || fechou) return null;
-  const dias = Math.floor((agora - g.em) / 86_400_000);
-  const tempo = dias < 60 ? `${dias} dias` : `${Math.floor(dias / 30)} meses`;
+  const L = MINHA_HISTORIA.lembranca;
   return (
-    <Descoberta o="lembranca" dados={{ data: dataCurta(g.em), mes: mesDe(g.em), tempo, frase: g.texto }}>
-      <T>“{g.texto}” ({dataCurta(g.em)})</T>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Botao style={{ flex: 1 }} jeito="contorno" texto="Manter" onPress={() => setFechou(true)} />
-        <Botao style={{ flex: 1 }} jeito="contorno" texto="Esconder" onPress={() => { agir((x) => void (x.pessoas[eu].guardados.find((y) => y.id === g.id)!.escondido = true)); setFechou(true); }} />
+    <Bloco fundo={cor.solClaro} style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+        <T tipo="pequeno" style={{ flex: 1, color: cor.tinta }}>{L.titulo(dataCurta(g.em))}</T>
+        <View style={{ marginTop: -12, marginRight: -12, marginBottom: -12 }}><Xis de={L.titulo(dataCurta(g.em))} fechar={() => setFechou(true)} /></View>
       </View>
-      <T tipo="pequeno">Ao esconder, ela não volta mais por conta própria. O texto continua em Meus escritos, que abre pelo Retrato.</T>
-    </Descoberta>
+      <T tipo="sub">“{g.texto}”</T>
+      <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={L.esconder} onPress={() => { agir((x) => void (x.pessoas[eu].guardados.find((y) => y.id === g.id)!.escondido = true)); setFechou(true); }} />
+    </Bloco>
   );
 }
 
@@ -265,9 +267,8 @@ export function Historia() {
   const nav = useNavigation();
   const [lado, setLado] = useState<'minha' | 'nossa'>(e.casal.ativo && !suspenso(e) ? 'nossa' : 'minha');
   const fora = !e.casal.ativo || suspenso(e);
-  const linha = lado === 'minha' ? minhaLinha(e, eu) : nossaLinha(e, eu, agora);
+  const linha = nossaLinha(e, eu, agora);
   const medicao = medirCasal(e, agora);
-  const mudancas = antesEHoje(p);
   // Com a história do casal aberta, as frases ficam lá, com o botão de apagar.
   const frases = fora ? e.casal.frases.filter((f) => f.de === eu) : [];
   const { rolagem, topo, alvo, ir } = useLevar();
@@ -276,6 +277,11 @@ export function Historia() {
       <View ref={topo} collapsable={false}><DoisLados titulo="História" frase={LADOS.historia[lado]} lados={[['minha', 'Só meu'], ['nossa', 'Do casal']]} lado={lado} mudar={setLado} /></View>
       {lado === 'minha' ? (
         <>
+          <EmNumerosMeus />
+          <MudouEmMim />
+          <SolPorMes />
+          <OQueAparece l={p.olhares ?? []} />
+          <MeusDias />
           <Lembranca />
           {frases.length ? <T tipo="sub" style={{ marginTop: 10 }}>Frases que você levou para o casal</T> : null}
           {frases.map((f) => (
@@ -284,11 +290,6 @@ export function Historia() {
               <Apagar tipo="frase" id={f.id} nome={f.texto} />
             </Bloco>
           ))}
-          <T tipo="sub" style={{ marginTop: 10 }}>Suas respostas, antes e hoje</T>
-          {mudancas.length ? null : <T>Quando você responder um tema de novo, a diferença aparece aqui.</T>}
-          {daSemana(mudancas, 3, agora).map((m) => <AntesHoje key={m.pergunta} m={m} />)}
-          {mudancas.length > 3 ? <Botao jeito="texto" texto={`Ver as ${mudancas.length}`} onPress={() => nav.navigate('MinhasMudancas')} /> : null}
-          <LinhaDoTempo key="minha" marcos={linha} />
         </>
       ) : fora ? (
         <>

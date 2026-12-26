@@ -18,7 +18,7 @@ import { cor } from './tema';
 import { diaMes } from './tempo';
 
 const NIVEIS = PASSOS.map((p) => ({ nome: NOME_NIVEL[p], tom: BARRA[p].tom }));
-const RUMO = [BARRA.alinhados.tom, cor.neutro, BARRA.desalinhando.tom];
+export const RUMO = [BARRA.alinhados.tom, cor.neutro, BARRA.desalinhando.tom];
 const TOM_SENTIR_FAZER = { sente_mais: cor.sol, perto: cor.ceu, pratica_mais: cor.coral };
 const EQUILIBRIO = (['perto', 'sente_mais', 'pratica_mais'] as const).map((id) => ({ nome: SENTIR_FAZER_NOME[id][0], tom: TOM_SENTIR_FAZER[id] }));
 /** Com poucos casos, só a contagem: um percentual de 2 parece mais do que é. */

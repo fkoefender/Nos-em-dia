@@ -52,7 +52,7 @@ export function SolContraNuvem({ sol, nuvem, f = 1 }: { sol: number; nuvem: numb
 }
 
 /** O olho de esconder e mostrar, como o do saldo no aplicativo do banco. Riscado quando está escondido. */
-function Olho({ oculto, trocar }: { oculto: boolean; trocar: () => void }) {
+export function Olho({ oculto, trocar }: { oculto: boolean; trocar: () => void }) {
   return (
     <Toque sigiloso accessibilityRole="button" accessibilityLabel={oculto ? SOL_E_NUVEM.mostrar : SOL_E_NUVEM.ocultar} onPress={trocar} style={({ pressed }) => ({ width: 48, height: 48, marginTop: -10, marginRight: -12, borderRadius: 24, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
       <Svg width={28} height={28} viewBox="0 0 28 28">
