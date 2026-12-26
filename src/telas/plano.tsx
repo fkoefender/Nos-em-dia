@@ -7,6 +7,7 @@ import { inicioDoDia } from '../core/momentos';
 import { marcarEtapa, planoGratis, type EtapaPlano } from '../core/plano';
 import { GRUPOS } from '../content/grupos';
 import { agendar } from '../nativo/avisos';
+import { Aviso, useFechados } from '../ui/aviso';
 import { Bloco, Botao, Campo, Escolha, T, Tela } from '../ui/base';
 import { Celebracao, Desenho, Entra } from '../ui/prazer';
 import { combinados, contar } from '../core/descobertas';
@@ -29,7 +30,10 @@ export function CartaoPlano() {
   const nav = useNavigation();
   const p = planoGratis(e, eu, agora);
   const proximo = useProximo();
-  if (!p) return null;
+  const { fechou, fechar } = useFechados();
+  // Fechado, volta no dia seguinte: a data final não some até o fim.
+  const chave = p && `g${p.ate}-${p.dia}`;
+  if (!p || fechou(chave!)) return null;
   const m = p.atual && MOTIVO[p.atual];
   const abrir = () => {
     if (p.atual === 'relatorio') nav.navigate('Casa', { aba: 'relatorio' });
@@ -38,16 +42,14 @@ export function CartaoPlano() {
     else proximo?.ir();
   };
   return (
-    <Bloco fundo={cor.solClaro}>
-      <T tipo="pequeno">Dia {p.dia} de {p.total} grátis. Vai até {dataCurta(p.ate)}, sem cartão e sem cobrança automática.</T>
+    <Aviso quando={`Dia ${p.dia} de ${p.total} grátis. Vai até ${dataCurta(p.ate)}, sem cartão e sem cobrança automática.`} titulo={m?.[0]} fechar={() => fechar(chave!)}>
       {m ? (
         <>
-          <T tipo="sub">{m[0]}</T>
           <T>{m[1]}</T>
           <Botao texto={m[2]} onPress={abrir} />
         </>
       ) : null}
-    </Bloco>
+    </Aviso>
   );
 }
 

@@ -13,6 +13,7 @@ import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import type { ItemId, MomentoRotina, Pessoa } from '../core/tipos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { fixarWidget, podeFixar } from '../nativo/widget';
+import { Aviso } from '../ui/aviso';
 import { Bloco, Botao, Caixa, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Icone } from '../ui/icones';
 import { useLoja } from '../ui/loja';
@@ -260,11 +261,9 @@ export function CartaoConfigurar() {
   const { p, eu, agir } = useLoja();
   if (!faltaConfigurar(p)) return null;
   return (
-    <Bloco fundo={cor.solClaro}>
-      <T tipo="sub">{CONFIGURAR.titulo}</T>
+    <Aviso titulo={CONFIGURAR.titulo} fechar={() => agir((x, em) => void (x.pessoas[eu].configurou = em))}>
       <T>{CONFIGURAR.chamada}</T>
       <Botao texto="Configurar" onPress={() => nav.navigate('Configurar')} />
-      <Botao jeito="texto" texto="Agora não" onPress={() => agir((x, em) => void (x.pessoas[eu].configurou = em))} />
-    </Bloco>
+    </Aviso>
   );
 }

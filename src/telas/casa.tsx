@@ -108,7 +108,7 @@ function CartaoMomento() {
   const { fechou, fechar } = useFechados();
   const aberta = perguntaAberta(p, agora);
   const de = aberta?.enviadoEm ?? aberta?.perto;
-  if (!recente && (!de || fechou(`s${de}`))) return null;
+  if (recente ? fechou(`a${ultimo.em}`) : !de || fechou(`s${de}`)) return null;
   const marcar = (v: 'sol' | 'nuvem') => {
     const enviadoEm = aberta?.enviadoEm;
     const novo = agir((x, em) => {
@@ -121,11 +121,10 @@ function CartaoMomento() {
   };
   if (recente) {
     return (
-      <Bloco>
-        <T tipo="sub">Anotado</T>
+      <Aviso fundo={cor.branco} titulo="Anotado" fechar={() => fechar(`a${ultimo.em}`)}>
         <T>{ultimo.valor === 'sol' ? 'O que aconteceu entre vocês que ajudou?' : 'Aconteceu alguma coisa entre vocês, ou foi só o momento?'}</T>
         <Botao jeito="contorno" texto="Escrever só para mim" onPress={() => nav.navigate('SolNuvem', { parte: 'escritos' })} />
-      </Bloco>
+      </Aviso>
     );
   }
   return (
@@ -408,7 +407,10 @@ function Chamariz({ x }: { x: NonNullable<ReturnType<typeof temaParaRefazer>> })
 function SobreAvisos() {
   const { p, eu, agora, agir } = useLoja();
   const caso = conversaSobreAvisos(p, agora);
-  if (!caso) return null;
+  const { fechou, fechar } = useFechados();
+  // O X não muda nada: a pausa continua, e a quantidade por dia também.
+  const pausa = `pa${p.avisos.conferido ?? 0}`;
+  if (!caso || (caso === 'continuar' && fechou(pausa))) return null;
   const menos = config.avisos.minimoPorDia;
   const responder = (campo: Partial<typeof p.avisos>) => {
     const novo = agir((x, em) => {
@@ -419,12 +421,11 @@ function SobreAvisos() {
     agendar(novo, eu).catch(() => {});
   };
   return (
-    <Bloco fundo={cor.ceuClaro}>
-      <T tipo="sub">{caso === 'menos' ? 'Quer receber menos notificações?' : 'As notificações estão em pausa. Quer continuar?'}</T>
+    <Aviso fundo={cor.ceuClaro} titulo={caso === 'menos' ? 'Quer receber menos notificações?' : 'As notificações estão em pausa. Quer continuar?'} fechar={() => (caso === 'menos' ? responder({}) : fechar(pausa))}>
       <T>{caso === 'menos' ? `Hoje são até ${p.avisos.porDia} por dia.` : 'Paramos de enviar porque as últimas ficaram sem resposta, e tudo bem.'}</T>
       <Botao jeito="contorno" texto={caso === 'menos' ? `Receber ${menos} por dia` : `Continuar com ${p.avisos.porDia} por dia`} onPress={() => responder(caso === 'menos' ? { porDia: menos } : {})} />
       <Botao jeito="contorno" texto={caso === 'menos' ? `Manter ${p.avisos.porDia}` : 'Desligar as notificações'} onPress={() => responder(caso === 'menos' ? {} : { ligados: false })} />
-    </Bloco>
+    </Aviso>
   );
 }
 
