@@ -1,7 +1,7 @@
 import { config } from '../core/config';
 import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
-export const VERSAO_ACEITE = '2026-12-26.4';
+export const VERSAO_ACEITE = '2026-12-26.5';
 /** Onde há frase curta, a prova do aceite guarda as duas versões: a do texto inteiro e a dela. */
 export const VERSAO_CURTA = `${VERSAO_ACEITE}+c1`;
 
@@ -13,7 +13,7 @@ export const ACEITE = {
     'Não concorda com o resultado? Conteste em Ajuda. A gente revê junto com você e usa isso para melhorar.',
   ],
   bomSaber:
-    'O app usa inteligência artificial, que pode errar. Ele não foi revisado por psicólogos, não é serviço de saúde e não faz terapia nem diagnóstico. Nós respondemos pelo serviço, e seus direitos de consumidor continuam valendo.',
+    'O resultado sai de uma regra automática, que pode errar. O app não foi revisado por psicólogos, não é serviço de saúde e não faz terapia nem diagnóstico. Nós respondemos pelo serviço, e seus direitos de consumidor continuam valendo.',
   botao: 'Entendi, vamos começar',
 };
 
@@ -21,11 +21,11 @@ const mesesParada = (r: { semUsoDias: number; semRespostaDias: number }) => Math
 export const PERMISSOES = {
   resultado: `Aceito que o app guarde e use minhas respostas sobre a relação, inclusive sentimentos, para gerar meu resultado e minha história. Elas ficam salvas enquanto eu quiser, e posso apagar tudo a qualquer hora. Se eu ficar ${mesesParada(config.retencao)} meses sem abrir o app, a parte que está no servidor é apagada.`,
   estatisticas: 'Aceito que minhas respostas entrem, sem identificação, em estatísticas que podem ser publicadas ou vendidas.',
-  percurso: 'Aceito que a equipe autorizada e a IA do app vejam meus toques na tela, a última tela que abri, as etapas que fiz e quantos grupos pedem revisão. Isso aparece por um código, sem meu nome e sem minhas respostas, e serve para corrigir o que não funciona. Cada toque some em 30 dias, e o percurso, 30 dias depois do meu último uso. As telas do casal só são gravadas quando os dois aceitam. Se faltar um aceite, o toque é descartado ao chegar. Não contamos a ninguém o que cada um escolheu. Posso retirar esta permissão no menu quando quiser.',
+  percurso: 'Aceito que a equipe autorizada veja meus toques na tela, a última tela que abri, as etapas que fiz e quantos grupos pedem revisão. Isso aparece por um código, sem meu nome e sem minhas respostas, e serve para corrigir o que não funciona. Cada toque some em 30 dias, e o percurso, 30 dias depois do meu último uso. As telas do casal só são gravadas quando os dois aceitam. Se faltar um aceite, o toque é descartado ao chegar. Não contamos a ninguém o que cada um escolheu. Posso retirar esta permissão no menu quando quiser.',
 };
 /** Ao lado da caixa, com o texto inteiro a um toque (texto da revisão jurídica, 25/12/2026). Dado, empresa ou prazo novo muda as duas e pede o aceite de novo. */
 export const ACEITE_CURTO = {
-  percurso: 'Aceito que a equipe autorizada e a IA do app vejam meus toques e as etapas que fiz, por um código, sem meu nome nem minhas respostas, para corrigir o que não funciona. Cada toque some em 30 dias.',
+  percurso: 'Aceito que a equipe autorizada veja meus toques e as etapas que fiz, por um código, sem meu nome nem minhas respostas, para corrigir o que não funciona. Cada toque some em 30 dias.',
   opcional: 'É opcional. Você pode mudar quando quiser.',
   ler: 'Ler tudo',
   fechar: 'Fechar',
@@ -115,7 +115,7 @@ export const LOGIN = {
 export const PROTECAO = [
   ['Seu login fica de um lado, suas respostas do outro.', 'Entre os dois existe só um código aleatório, guardado com chave própria.'],
   ['Seu par não vê suas respostas.', 'Ele ou ela vê os níveis do casal e o que você decidir dividir.'],
-  ['Você pode apagar tudo quando quiser.', 'Um texto deixado pela metade some sozinho em 30 dias. Por lei, só a data, a hora e o endereço de internet de cada acesso ficam guardados por 6 meses, longe das respostas. A prova do seu aceite e dos pagamentos fica por 5 anos.'],
+  ['Você pode apagar tudo quando quiser.', 'Um texto deixado pela metade some sozinho em 30 dias. Só a data, a hora e o endereço de internet de cada acesso ficam guardados por 6 meses, longe das respostas. A prova do seu aceite e dos pagamentos fica por 5 anos.'],
   ['Usamos números, nunca histórias.', 'Somamos as respostas de muitos casais para criar estatísticas, que podem aparecer em apresentações e relatórios vendidos. Testamos cada número para que ninguém seja identificado.'],
   ['Só entregamos dados se a lei ou um juiz obrigar.', 'Quanto menos o app guarda, menos existe para entregar.'],
 ];
@@ -329,7 +329,7 @@ export const CONTESTAR = {
   outraCoisa: 'É outra coisa: quero escrever',
   regra: 'A regra é a mesma para todos: o nível junta como cada um está no tema e quanto as respostas dos dois se distanciam. Ele continua igual até os dois terem respostas novas ou revistas. As respostas de cada um são privadas.',
   fim: 'Que bom. Se algo mais não parecer certo, volte aqui quando quiser.',
-  aberta: (dias: number) => `Sua conversa fica aberta. O agente confere de novo e responde em até ${dias} dias.`,
+  aberta: (dias: number) => `Seu pedido fica aberto. O agente confere de novo e responde em até ${dias} dias.`,
 };
 
 /** As 5 perguntas de marcar de um tema que falta confirmar. */
