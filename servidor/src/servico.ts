@@ -8,14 +8,15 @@ import { temPlanoPago } from '../../src/core/assinatura';
 import { planoDoCasal } from '../../src/core/assinatura';
 import { textoDo } from '../../src/core/juntos';
 import { pagoNoConvite as pagoEm } from '../../src/core/pagar';
-import { DIA } from '../../src/core/seguranca';
+import { DIA, lerSinais } from '../../src/core/seguranca';
 import { diaQueExiste } from '../../src/core/datas';
 import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso, receberPercurso, temPercurso } from '../../src/core/toques';
 import { DADOS } from '../../src/content/dados';
 import { COPIA_TELAS_DO_CASAL } from '../../src/content/textos';
-import { outra, type Estado, type GrupoPessoa, type Percurso, type Pessoa, type Quem } from '../../src/core/tipos';
+import { outra, type Conferencia, type Estado, type GrupoPessoa, type Percurso, type Pessoa, type Quem } from '../../src/core/tipos';
 import { visaoPara, type Minhas, type Visao } from '../../src/core/visao';
 import { GRUPOS } from '../../src/content/grupos';
+import type { PedidoAberto, PedidoLido } from './leitura';
 import { TABELAS, diaDe, somar, type Banco, type Consulta } from './banco';
 import { acasoSeguro, codigoDeSeis, novaChave, novoCodigo, resumo, type Cofre } from './cofre';
 
@@ -342,6 +343,7 @@ export function criarServico({ banco, cofre, correio = null, relogio = Date.now 
       }
       await c.query('delete from casais where codigo = $1', [l.casal]);
       if (apagar) await c.query('delete from copias where conta = $1', [conta.id]);
+      if (apagar) await c.query('delete from conferencias where dono = $1', [donoDe(conta)]);
       if (apagar) await c.query('delete from contas where id = $1', [conta.id]);
     });
   }
@@ -417,6 +419,7 @@ export function criarServico({ banco, cofre, correio = null, relogio = Date.now 
       const v = visaoPara(e, l.quem, relogio());
       const { rows: aceites } = await c.query('select texto, aceito, versao, em from aceites where prova = $1 order by em', [conta.prova]);
       const { rows: acessos } = await c.query('select em, ip, porta from acessos where conta = $1 order by em', [conta.id]);
+      const { rows: conferencias } = await c.query('select pedida, respondida from conferencias_feitas where prova = $1 order by pedida', [conta.prova]);
       const p = e.pessoas[l.quem];
       const uso = d.usos?.[l.quem];
       const { rows: usos } = uso ? await c.query<{ dados: Percurso }>('select dados from percursos where codigo = $1', [uso]) : { rows: [] };
@@ -440,6 +443,8 @@ export function criarServico({ banco, cofre, correio = null, relogio = Date.now 
         telasDoCasal: COPIA_TELAS_DO_CASAL,
         aceites,
         acessos,
+        /** Só as datas. O texto e a resposta, enquanto existem, estão no aparelho. */
+        pedidosDeConferencia: conferencias,
       };
     });
 
@@ -534,6 +539,63 @@ export function criarServico({ banco, cofre, correio = null, relogio = Date.now 
     return { situacao: rows[0] ? (rows[0].enviada ? 'enviada' : 'falhou') : null };
   }
 
+  // ---------- "Algo não parece certo?": o pedido que uma pessoa lê ----------
+
+  type LinhaConferencia = { codigo: string; dono: string; pedido: string; dados: string; em: number; ate: number; respondida: number | null };
+  type Guardado = { tema: number; texto: string; versao: string; conta?: 'igual' | 'mudou'; resposta?: string };
+  /** Quem lê o banco não junta o pedido à conta: aqui fica só uma marca feita com a chave da ligação. */
+  const donoDe = (conta: Conta) => cofre.marca(`conferencia:${conta.id}`);
+  const abrirPedido = (x: LinhaConferencia) => cofre.abrir<Guardado>('respostas', x.dados, x.codigo);
+
+  /** O aceite vale só para este envio e é gravado junto com ele: sem um, não há o outro. */
+  const pedirConferencia = (conta: Conta, x: { id: string; tema: number; texto: string; versao: string; conta?: 'igual' | 'mudou'; aceite: string }) => {
+    // O app já parou antes. Se um texto assim chegar mesmo assim, ele não é guardado.
+    const sinais = lerSinais(x.texto);
+    if (sinais.violencia || sinais.vida) throw new Recusado(422, 'ajuda');
+    return banco.transacao(async (c) => {
+      const dono = donoDe(conta);
+      const { rows } = await c.query<{ em: number; ate: number }>('select em, ate from conferencias where dono = $1 and pedido = $2', [dono, x.id]);
+      if (rows[0]) return { em: Number(rows[0].em), ate: Number(rows[0].ate) };
+      const em = relogio();
+      const ate = em + config.conferencia.dias * DIA;
+      const codigo = novoCodigo();
+      const guardado: Guardado = { tema: x.tema, texto: x.texto, versao: x.versao, conta: x.conta };
+      await c.query('insert into conferencias (codigo, dono, pedido, dados, em, ate) values ($1, $2, $3, $4, $5, $6)', [codigo, dono, x.id, cofre.fechar('respostas', guardado, codigo), em, ate]);
+      await c.query('insert into conferencias_feitas (codigo, prova, pedida) values ($1, $2, $3)', [codigo, conta.prova, em]);
+      await gravarAceite(c, conta.prova, { texto: 'contestacao', aceito: true, versao: x.aceite, em });
+      return { em, ate };
+    });
+  };
+  async function verConferencias(conta: Conta): Promise<Conferencia[]> {
+    const { rows } = await banco.query<LinhaConferencia>('select * from conferencias where dono = $1 order by em', [donoDe(conta)]);
+    return rows.map((x) => {
+      const { tema, texto, resposta } = abrirPedido(x);
+      return { id: x.pedido, grupo: tema, texto, em: Number(x.em), ate: Number(x.ate), ...(resposta === undefined ? {} : { resposta: { texto: resposta, em: Number(x.respondida) } }) };
+    });
+  }
+  const apagarConferencia = async (conta: Conta, id: string) => void (await banco.query('delete from conferencias where dono = $1 and pedido = $2', [donoDe(conta), id]));
+
+  const semTexto = (x: LinhaConferencia): PedidoAberto => ({ codigo: x.codigo, tema: abrirPedido(x).tema, em: Number(x.em), ate: Number(x.ate), respondida: x.respondida === null ? null : Number(x.respondida) });
+  /** Para quem lê: primeiro o que vence antes. A lista não traz os textos. */
+  const pedidosParaLer = async () => (await banco.query<LinhaConferencia>('select * from conferencias order by respondida is not null, ate')).rows.map(semTexto);
+  /** Cada leitura fica registrada antes de o texto aparecer. */
+  async function lerPedido(codigo: string, quem: string): Promise<PedidoLido | null> {
+    const { rows } = await banco.query<LinhaConferencia>('select * from conferencias where codigo = $1', [codigo]);
+    if (!rows[0]) return null;
+    await banco.query('insert into leituras (codigo, quem, em) values ($1, $2, $3)', [codigo, quem, relogio()]);
+    return { ...abrirPedido(rows[0]), ...semTexto(rows[0]) };
+  }
+  /** Uma resposta por pedido. `false`: o pedido foi apagado ou já tinha resposta. */
+  const responderConferencia = (codigo: string, resposta: string): Promise<boolean> =>
+    banco.transacao(async (c) => {
+      const { rows } = await c.query<LinhaConferencia>('select * from conferencias where codigo = $1 and respondida is null for update', [codigo]);
+      if (!rows[0]) return false;
+      const agora = relogio();
+      await c.query('update conferencias set dados = $2, respondida = $3 where codigo = $1', [codigo, cofre.fechar('respostas', { ...abrirPedido(rows[0]), resposta }, codigo), agora]);
+      await c.query('update conferencias_feitas set respondida = $2 where codigo = $1', [codigo, agora]);
+      return true;
+    });
+
   // ---------- Rotina ----------
 
   /** Roda todo dia. O que venceu sai mesmo que ninguém abra o app. */
@@ -549,6 +611,10 @@ export function criarServico({ banco, cofre, correio = null, relogio = Date.now 
       else await banco.query('delete from copias where conta = $1', [x.conta]);
     }
     await banco.query('delete from copias_codigos where em < $1', [agora - DIA]);
+    // O texto e a resposta somem juntos. As datas ficam como prova, e o registro de quem leu, o tempo dos acessos.
+    await banco.query('delete from conferencias where respondida < $1', [agora - r.contestacaoDias * DIA]);
+    await banco.query('delete from conferencias_feitas where pedida < $1', [agora - r.aceiteAnos * 365.25 * DIA]);
+    await banco.query('delete from leituras where em < $1', [agora - r.acessoDias * DIA]);
     await banco.query('delete from copias_feitas where pedida < $1', [agora - config.copia.guardaAnos * 365.25 * DIA]);
     await banco.query('delete from convites where ate < $1', [agora]);
     await banco.query('delete from quedas where ate < $1', [agora - DIA]);
@@ -622,7 +688,7 @@ export function criarServico({ banco, cofre, correio = null, relogio = Date.now 
 
   return {
     preparar: async () => void (await banco.transacao(async (c) => { for (const t of TABELAS.split(';\n')) if (t.trim()) await c.query(t); })),
-    entrar, reconhecer, renovar, pedirCopia, confirmarCopia, receberCopia, enviarCopias, verCopia, registrarAcesso, ver, fazer, baixar, limpar, pulsar, conviteVale,
+    entrar, reconhecer, renovar, pedirCopia, confirmarCopia, receberCopia, enviarCopias, verCopia, pedirConferencia, verConferencias, apagarConferencia, pedidosParaLer, lerPedido, responderConferencia, registrarAcesso, ver, fazer, baixar, limpar, pulsar, conviteVale,
     apagar: (conta: Conta) => desfazer(conta, true),
     somar: (nome: string) => somar(banco, relogio(), nome),
   };

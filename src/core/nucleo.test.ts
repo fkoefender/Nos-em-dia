@@ -5,7 +5,7 @@ import * as T from '../content/textos';
 import { MINHA_HISTORIA } from '../content/minhaHistoria';
 import { REGRAS } from '../content/regras';
 import { COMEMORATIVAS, DATAS } from '../content/datas';
-import { GRUPOS, RETOMADA } from '../content/grupos';
+import { GRUPOS, grupo, RETOMADA } from '../content/grupos';
 import { ANO, AVISOS_JUNTOS, COMBINADOS, EM_TELAS, JUNTOS, MIMO, O_QUE_MARCAR, OLHAR, PARECE, PERGUNTAS_JUNTOS, PASSINHO, RECOMPENSA, RETRO, TEMAS_DO_CARTAO } from '../content/juntos';
 import { minhasParaEnviar } from './visao';
 import { DESCOBERTAS } from '../content/descobertas';
@@ -13,7 +13,7 @@ import PERGUNTAS_RETRATO from '../content/perguntasRetrato.json';
 import * as A from './acoes';
 import { agradecer, esquecerRelato, lembrancas, marcarVisto, semFesta, sortear } from './descobertas';
 import { anuncioAtual } from './anuncio';
-import { diasGratis, inicioDoGratis, NAO_DISPONIVEL, nosDiasGratis, recalcular, rotuloPara, visaoDoGrupo } from './casal';
+import { diasGratis, inicioDoGratis, NAO_DISPONIVEL, nosDiasGratis, recalcular, rotuloPara, visaoDoGrupo, refazerConta } from './casal';
 import { CONFIG_PADRAO, aplicarConfig, config } from './config';
 import { conferirLinha } from './linha';
 import { inicioDaSemana, conversaSobreAvisos, inicioDoDia, mapaDaSemana, padroes, perguntaDoAviso, planejarDia, rotinaComRespostas, rotinaPadrao } from './momentos';
@@ -64,7 +64,7 @@ describe('conteúdo', () => {
   });
   it('nenhum texto cruza a linha do diagnóstico', () => {
     const { bomSaber: _limites, ...aceite } = T.ACEITE;
-    const textos = JSON.stringify([MINHA_HISTORIA, MINHA_HISTORIA.numeros.respostas(2), MINHA_HISTORIA.mudou.resumo(1, 2), MINHA_HISTORIA.mudou.resumo(0, 2), MINHA_HISTORIA.lembranca.titulo('7 de dezembro'), DATAS, DATAS.avisoDiscreto('x'), DATAS.dividir('Teo'), DATAS.origem.dele('Teo'), COMEMORATIVAS, REGRAS, RODADAS, QUEM, QUEM.espera('Teo'), QUEM.jaJogou('Teo'), [0, 2, 4, 5].map((n) => QUEM.frase(n, 5)), MIMO, GRUPOS.map((g) => MIMO.vale(g.nome)), T.GRATIS, T.MAIS_PRECISO, T.AJUDA_NO_FIM, T.PEDIDO, T.PEDIDO.passos('Teo'), T.PEDIDO.escrever('Teo'), T.PEDIDO.depois('Teo'), T.LEMBRAR, T.FALTA_CONFIRMAR, GRUPOS, RETOMADA, T.CINCO, T.CINCO.perto(3, 5), T.CINCO.longe(3, 5), aceite, T.PERMISSOES, T.PROTECAO, PERGUNTAS_RETRATO, T.PARA_PENSAR, T.ACEITE_CURTO, T.CONTA_PARADA.texto(config.retencao), T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.FALTA_CONFIRMAR, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.SENTIR_FAZER_LEGENDA, T.SENTIR_FAZER_COMO, T.SENTIR_FAZER_ANTES, T.WIDGET, T.SONHOS, T.SONHOS.dividir('Teo'), T.SOL_E_NUVEM, T.DIAS_DO_CASAL, T.DIAS_DO_CASAL.frase('Teo'), T.DIAS_DO_CASAL.sonho('Teo'), T.DIAS_DO_CASAL.realizado('Teo'), T.DIAS_DO_CASAL.resumo(2, 9), T.QUANDO, T.PRAZO, T.PORQUE, T.REGRA_DO_NIVEL, T.REGRA_DO_NIVEL.linhas(config.cortes), T.MESMA_RESPOSTA, T.CRUZAMENTO.perto.texto(1), T.PORQUE.falta(65, 30, 15), PASSINHO, T.CHAMARIZ, T.CHAMARIZ.titulo('Dinheiro'), T.CHAMARIZ.texto(19, true), T.PRAZO.vale, T.PRAZO.recentes(1, 15, 7), T.CHAMARIZ.emDia('Dinheiro', '3 de janeiro'), T.PRIMEIRA_MEDICAO, T.ANALISE, T.ANALISE.area.vazios(['Alinhados', 'Alinhando']), T.ANALISE.refez.sobre(2, 15), T.ANALISE.refez.nenhum(['Igual']), T.ANALISE.emDia.sobre(2, 15, 7), T.CONFIGURAR, T.CONFIGURAR.avisosComSol(3), T.LEMBRAR, T.LEMBRAR.discreta(T.TITULO_LEMBRETE), PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO, JUNTOS, JUNTOS.pergunta.combinar.explica('Teo'), JUNTOS.pergunta.aviso('Teo'), JUNTOS.pergunta.jaRespondeu('Teo'), JUNTOS.pergunta.espera('Teo'), JUNTOS.pergunta.guardadas(2), JUNTOS.pergunta.numeros.leitura(2, ['1 sobre cada um']), AVISOS_JUNTOS, O_QUE_MARCAR, COMBINADOS, COMBINADOS.como('Teo'), COMBINADOS.valendo(2), COMBINADOS.novo('x'), OLHAR, OLHAR.grafico.em.ruim(1), OLHAR.grafico.em.ruim(3), OLHAR.grafico.em.bom(1), OLHAR.grafico.em.bom(3), OLHAR.grafico.poucos(3), PARECE, RECOMPENSA, RECOMPENSA.conta(2, '7 de dezembro'), ANO, RETRO, RETRO.semanasDe(13, 14), RETRO.tema('Dinheiro', 'Desalinhando', 'Alinhados'), RETRO.assistir(6), EM_TELAS, EM_TELAS.nosso.mesmos(14), EM_TELAS.nosso.combinado(3), EM_TELAS.meu.comparadas(49)]).match(/"[^"]+"/g)!;
+    const textos = JSON.stringify([MINHA_HISTORIA, MINHA_HISTORIA.numeros.respostas(2), MINHA_HISTORIA.mudou.resumo(1, 2), MINHA_HISTORIA.mudou.resumo(0, 2), MINHA_HISTORIA.lembranca.titulo('7 de dezembro'), DATAS, DATAS.avisoDiscreto('x'), DATAS.dividir('Teo'), DATAS.origem.dele('Teo'), COMEMORATIVAS, REGRAS, RODADAS, QUEM, QUEM.espera('Teo'), QUEM.jaJogou('Teo'), [0, 2, 4, 5].map((n) => QUEM.frase(n, 5)), MIMO, GRUPOS.map((g) => MIMO.vale(g.nome)), T.GRATIS, T.MAIS_PRECISO, T.AJUDA_NO_FIM, T.PEDIDO, T.PEDIDO.passos('Teo'), T.PEDIDO.escrever('Teo'), T.PEDIDO.depois('Teo'), T.LEMBRAR, T.FALTA_CONFIRMAR, GRUPOS, RETOMADA, T.CINCO, T.CINCO.perto(3, 5), T.CINCO.longe(3, 5), aceite, T.PERMISSOES, T.PROTECAO, PERGUNTAS_RETRATO, T.PARA_PENSAR, T.ACEITE_CURTO, T.CONTA_PARADA.texto(config.retencao), T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.conta.igual('Alinhando'), T.CONTESTAR.conta.mudou('Carinho', 'Alinhando'), T.CONTESTAR.enviar.como(5), T.CONTESTAR.enviar.junto('Carinho', true), T.CONTESTAR.pedido.enviado('1 de janeiro'), T.CONTESTAR.pedido.ate('1 de janeiro'), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.FALTA_CONFIRMAR, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.SENTIR_FAZER_LEGENDA, T.SENTIR_FAZER_COMO, T.SENTIR_FAZER_ANTES, T.WIDGET, T.SONHOS, T.SONHOS.dividir('Teo'), T.SOL_E_NUVEM, T.DIAS_DO_CASAL, T.DIAS_DO_CASAL.frase('Teo'), T.DIAS_DO_CASAL.sonho('Teo'), T.DIAS_DO_CASAL.realizado('Teo'), T.DIAS_DO_CASAL.resumo(2, 9), T.QUANDO, T.PRAZO, T.PORQUE, T.REGRA_DO_NIVEL, T.REGRA_DO_NIVEL.linhas(config.cortes), T.MESMA_RESPOSTA, T.CRUZAMENTO.perto.texto(1), T.PORQUE.falta(65, 30, 15), PASSINHO, T.CHAMARIZ, T.CHAMARIZ.titulo('Dinheiro'), T.CHAMARIZ.texto(19, true), T.PRAZO.vale, T.PRAZO.recentes(1, 15, 7), T.CHAMARIZ.emDia('Dinheiro', '3 de janeiro'), T.PRIMEIRA_MEDICAO, T.ANALISE, T.ANALISE.area.vazios(['Alinhados', 'Alinhando']), T.ANALISE.refez.sobre(2, 15), T.ANALISE.refez.nenhum(['Igual']), T.ANALISE.emDia.sobre(2, 15, 7), T.CONFIGURAR, T.CONFIGURAR.avisosComSol(3), T.LEMBRAR, T.LEMBRAR.discreta(T.TITULO_LEMBRETE), PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO, JUNTOS, JUNTOS.pergunta.combinar.explica('Teo'), JUNTOS.pergunta.aviso('Teo'), JUNTOS.pergunta.jaRespondeu('Teo'), JUNTOS.pergunta.espera('Teo'), JUNTOS.pergunta.guardadas(2), JUNTOS.pergunta.numeros.leitura(2, ['1 sobre cada um']), AVISOS_JUNTOS, O_QUE_MARCAR, COMBINADOS, COMBINADOS.como('Teo'), COMBINADOS.valendo(2), COMBINADOS.novo('x'), OLHAR, OLHAR.grafico.em.ruim(1), OLHAR.grafico.em.ruim(3), OLHAR.grafico.em.bom(1), OLHAR.grafico.em.bom(3), OLHAR.grafico.poucos(3), PARECE, RECOMPENSA, RECOMPENSA.conta(2, '7 de dezembro'), ANO, RETRO, RETRO.semanasDe(13, 14), RETRO.tema('Dinheiro', 'Desalinhando', 'Alinhados'), RETRO.assistir(6), EM_TELAS, EM_TELAS.nosso.mesmos(14), EM_TELAS.nosso.combinado(3), EM_TELAS.meu.comparadas(49)]).match(/"[^"]+"/g)!;
     expect(textos.filter((t) => !conferirLinha(t).ok)).toEqual([]);
     // Medir a relação soa como avaliação psicológica: na tela, é "vez" ou "retrato".
     expect(textos.filter((t) => /mediç/i.test(t))).toEqual([]);
@@ -582,17 +582,76 @@ describe('espera pelo resultado', () => {
 });
 
 describe('contestação', () => {
+  const pedido = (id: string, texto: string) => ({ id, grupo: 2, texto, em: AGORA, ate: AGORA + 5 * DIA });
   it('a visão e o pedido ficam só com a pessoa e não mudam o nível nem o relatório', () => {
     const e = A.casalDeExemplo(AGORA);
     const antes = JSON.stringify([e.casal, montarRelatorio(e, AGORA)]);
     A.guardarVisao(e, 'A', 2, 'Teo trabalha à noite este mês', AGORA);
-    A.pedirConferencia(e, 'A', 2, 'Isso não é o costume', AGORA);
+    A.guardarConferencia(e, 'A', pedido('um', 'Isso não é o costume'), AGORA);
+    A.guardarConferencia(e, 'A', pedido('dois', 'Outro'), AGORA);
     expect(e.pessoas.A.visoes?.[2].texto).toBe('meu par trabalha à noite este mês');
     expect(JSON.stringify([e.casal, montarRelatorio(e, AGORA)])).toBe(antes);
     expect(JSON.stringify(e.pessoas.B)).not.toContain('costume');
-    A.limparVencidos(e, AGORA + 31 * DIA);
+    // Um aceite por envio.
+    expect(e.aceites.filter((a) => a.texto === 'contestacao' && a.aceito)).toHaveLength(2);
+    // Com resposta, o texto some 30 dias depois dela. Sem resposta, espera mais 30 dias depois do prazo.
+    e.pessoas.A.conferencias![0].resposta = { texto: 'Conferi', em: AGORA + DIA };
+    A.limparVencidos(e, AGORA + 32 * DIA);
+    expect(e.pessoas.A.conferencias!.map((x) => x.id)).toEqual(['dois']);
+    A.limparVencidos(e, AGORA + 36 * DIA);
     expect(e.pessoas.A.conferencias).toEqual([]);
     expect(e.pessoas.A.visoes?.[2]).toBeDefined();
+  });
+  it('o texto que segue não leva apelido nem contato', () => {
+    const e = A.casalDeExemplo(AGORA);
+    expect(A.limparParaEnviar(e, 'A', `Eu, ${e.pessoas.A.apelido}, e Teo: fale em 11 91234-5678 ou a@b.com`)).toBe('Eu, [meu apelido], e meu par: fale em [contato] ou [contato]');
+    const limpo = A.limparParaEnviar(e, 'A', `${e.pessoas.A.apelido} e Teo`);
+    expect(A.limparParaEnviar(e, 'A', limpo)).toBe(limpo);
+  });
+  describe('a conta refeita', () => {
+    const doExemplo = () => A.casalDeExemplo(AGORA);
+    const comNivel = (e: Estado) => Object.keys(e.casal.niveis).map(Number).filter((g) => e.casal.niveis[g].nivel);
+    it('dá o mesmo e não mexe em nada', () => {
+      const e = doExemplo();
+      const antes = JSON.stringify(e);
+      for (const g of comNivel(e)) expect(refazerConta(e, g)).toEqual({ r: 'igual' });
+      expect(refazerConta(e, null)).toEqual({ r: 'igual' });
+      expect(refazerConta(e, 15).r).toBe(e.casal.niveis[15] ? 'igual' : 'sem_resultado');
+      expect(JSON.stringify(e)).toBe(antes);
+    });
+    it('corrige um nível errado para os dois, também no gráfico', () => {
+      const e = doExemplo();
+      const g = comNivel(e)[0];
+      const certo = e.casal.niveis[g].nivel;
+      const errado = certo === 'alinhados' ? 'desalinhados' : 'alinhados';
+      e.casal.niveis[g].nivel = errado;
+      e.casal.historico.findLast((h) => h.grupo === g)!.nivel = errado;
+      expect(refazerConta(e, null)).toEqual({ r: 'mudou', temas: [g] });
+      expect(e.casal.niveis[g].nivel).toBe(certo);
+      expect(e.casal.historico.findLast((h) => h.grupo === g)!.nivel).toBe(certo);
+      expect(refazerConta(e, g)).toEqual({ r: 'igual' });
+    });
+    it('não deixa perceber que o par mudou uma resposta', () => {
+      const e = doExemplo();
+      const g = comNivel(e)[0];
+      const id = grupo(g).perguntas.find((x) => !x.seguranca)!.id;
+      for (const cena of [0, 3, null] as const) {
+        A.corrigirResposta(e, 'B', g, id, cena, AGORA);
+        expect(refazerConta(e, g)).toEqual({ r: 'igual' });
+      }
+      // Mesmo depois disso, um erro ainda é achado pelos números do dia do resultado.
+      const certo = e.casal.niveis[g].nivel;
+      e.casal.niveis[g].conta!.bruto = certo === 'alinhados' ? 'desalinhados' : 'alinhados';
+      expect(refazerConta(e, g).r).toBe('igual');
+      e.casal.niveis[g].nivel = e.casal.niveis[g].conta!.bruto;
+      expect(refazerConta(e, g).r).toBe('mudou');
+      expect(e.casal.niveis[g].nivel).toBe(certo);
+    });
+    it('com o resultado fora do ar, não diz mais nada', () => {
+      const e = doExemplo();
+      e.casal.pausas = ['B'];
+      expect(refazerConta(e, comNivel(e)[0])).toEqual({ r: 'fora' });
+    });
   });
   it('uma resposta deixada em branco sai da conta, e o nível espera os dois', () => {
     const e = A.casalDeExemplo(AGORA);

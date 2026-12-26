@@ -58,7 +58,10 @@ export type Gesto = 'perguntar' | 'ouvir' | 'junto' | 'agradecer';
 /** As 5 perguntas de um tema, como a pessoa as deixou. `rodada`: fim da rodada de respostas a que elas se somam. `textos`: o que ela escreveu em cada passo depois delas. */
 export type CursoCinco = { rodada: number; passo: number; /** As do tema, na ordem em que entram. */ fila: number[]; /** Tempo e posição de cada uma. Somem quando as perguntas terminam. */ ritmo?: Record<number, Ritmo>; cenas: Record<number, Cena>; textos: Record<number, string>; escreveu: boolean };
 /** O que a pessoa já escolheu em "Algo não parece certo?". Há um só por pessoa. `detalhe` e `quando` são a posição da opção; -1 é "outra coisa". */
-export type CursoContestar = { em: number; passo: string; motivo?: string; g?: number; q?: number; detalhe?: number; quando?: number; texto: string; relato: string };
+export type CursoContestar = { em: number; passo: string; motivo?: string; g?: number; q?: number; detalhe?: number; quando?: number; texto: string; relato: string; /** O que a conta refeita deu, e o texto que a pessoa vai enviar. */ conta?: ContaRefeita; errados?: number[]; enviar?: string };
+export type ContaRefeita = 'igual' | 'mudou' | 'sem_resultado' | 'fora' | 'sem_como' | 'sem_rede';
+/** Um pedido enviado para uma pessoa ler. `ate`: o prazo da resposta. `grupo` zero: não é sobre um tema só. */
+export type Conferencia = { id: string; grupo: number; texto: string; em: number; ate: number; resposta?: { texto: string; em: number } };
 
 export type PlanoId = 'essencial' | 'juntos' | 'completo';
 export type Ciclo = 'mes' | 'ano';
@@ -161,7 +164,7 @@ export type Pessoa = {
   primeiroRelatorio?: number;
   selos?: string[];
   /** Contestações em aberto e a visão da pessoa ao lado do resultado. Só ela vê. */
-  conferencias?: { grupo: number; texto: string; em: number }[];
+  conferencias?: Conferencia[];
   visoes?: Record<number, { texto: string; em: number }>;
   /** As 5 perguntas deixadas pela metade, por tema. */
   cinco: Record<number, CursoCinco & { em: number }>;
@@ -185,7 +188,11 @@ export type Publicado = {
   alinhamento?: number;
   /** Uso interno do cálculo. Nunca sai para a tela; veja `visaoDoCasal`. */
   notas: Record<Quem, number>;
+  /** Com o que a conta foi feita, para refazê-la depois. Uso interno, como as notas: nunca sai do servidor. */
+  conta?: Conta;
 };
+/** `bruto`: o nível só pela régua, antes das perguntas de confirmar e da queda grande (`caiu`). */
+export type Conta = { comum: number; faltou: boolean; dist: number; bruto: Nivel | null; caiu?: boolean };
 
 export type Pedido = {
   id: string;

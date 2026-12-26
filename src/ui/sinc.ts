@@ -3,7 +3,7 @@ import { suspenso } from '../core/casal';
 import { COMANDOS, ehComando, rodar } from '../core/comandos';
 import { aplicarConfig, config, structuredCloneSimples } from '../core/config';
 import { pagoNoConvite } from '../core/pagar';
-import type { Estado, Quem } from '../core/tipos';
+import type { Conferencia, Estado, Quem } from '../core/tipos';
 import { apagarSuspensos, foraDoAr, temPercurso, tirarPercurso } from '../core/toques';
 import { outra } from '../core/tipos';
 import { aplicarVisao, minhasParaEnviar, type Visao } from '../core/visao';
@@ -115,6 +115,17 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
     fila.envios.push({ op: A.novaOp(), nome: 'minhas', args: meus as unknown as Bruto });
   }
 
+  let criando: Promise<void> | null = null;
+  /** Uma conta só, mesmo que dois envios peçam ao mesmo tempo. */
+  const criarConta = () =>
+    (criando ??= chamar<{ chave: string }>('POST', '/v1/entrar')
+      .then(async ({ chave }) => {
+        conta = chave;
+        fila.aceites = 0;
+        await gravarConta(chave);
+      })
+      .finally(() => { criando = null; }));
+
   async function enviarTudo(): Promise<void> {
     if (fila.apagar) {
       if (conta) await chamar('POST', '/v1/apagar').catch((x) => { if (!(x instanceof Erro && x.estado === 401)) throw x; });
@@ -126,9 +137,7 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
       // Quem aceitou o percurso já pode ter toques para mandar, mesmo antes de convidar o par.
       const e = estado();
       if (!fila.envios.length && !(e?.pessoas[e.ativa].permissoes.percurso && temPercurso(e.percurso[e.ativa]))) return;
-      conta = (await chamar<{ chave: string }>('POST', '/v1/entrar')).chave;
-      await gravarConta(conta);
-      fila.aceites = 0;
+      await criarConta();
     }
     juntarMeus();
     juntarPercurso();
@@ -254,6 +263,22 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
       cancelar() {
         if (ligado && conta) chamar('POST', '/v1/copia', { contato: null }).catch(() => {});
       },
+    },
+    /** Pedidos para uma pessoa ler. Fora da fila: só valem depois que o servidor confirma, porque a tela promete uma resposta. */
+    conferencia: {
+      /** `ajuda`: o texto fala de violência ou de risco e não segue. */
+      async enviar(x: { id: string; tema: number; texto: string; versao: string; conta?: 'igual' | 'mudou'; aceite: string }): Promise<{ em: number; ate: number } | 'ajuda' | null> {
+        if (!ligado) return null;
+        try {
+          if (!conta) await criarConta();
+          return await chamar<{ em: number; ate: number }>('POST', '/v1/conferencia', x);
+        } catch (y) {
+          return y instanceof Erro && y.motivo === 'ajuda' ? 'ajuda' : null;
+        }
+      },
+      /** `null`: não deu para perguntar. */
+      ver: (): Promise<Conferencia[] | null> => (ligado && conta ? chamar<{ pedidos: Conferencia[] }>('GET', '/v1/conferencia').then((x) => x.pedidos, () => null) : Promise.resolve(null)),
+      apagar: (id: string): Promise<boolean> => (ligado && conta ? chamar('POST', '/v1/conferencia/apagar', { id }).then(() => true, () => false) : Promise.resolve(true)),
     },
     falhou(x: { tela: string; tipo: string; versao: string }) {
       if (ligado) chamar('POST', '/v1/falha', x).catch(() => {});

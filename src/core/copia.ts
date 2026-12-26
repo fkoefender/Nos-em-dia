@@ -1,6 +1,6 @@
 import { DADOS } from '../content/dados';
 import { grupo, GRUPOS } from '../content/grupos';
-import { COPIA_TELAS_DO_CASAL } from '../content/textos';
+import { CONTESTAR, COPIA_TELAS_DO_CASAL } from '../content/textos';
 import { planoDoCasal } from './assinatura';
 import { config, structuredCloneSimples } from './config';
 import { dataNoArquivo, meusDados, primeiroDia, type Dados } from './meusDados';
@@ -89,7 +89,7 @@ export function copiaCompleta(e: Estado, q: Quem, agora: number, opcoes: { reser
   secoes.push(...dados.secoes);
   if (reservados) secao(C.seguranca.titulo, p.checagens.map((c) => ({ alto: dataNoArquivo(c.em), texto: c.risco ? C.seguranca.sinal : C.seguranca.nada })));
   const contestou = (p.conferencias ?? []).filter((x) => reservados || x.grupo !== INTIMO);
-  secao(C.contestou, contestou.map((x) => ({ alto: `${grupo(x.grupo).nome}, ${dataNoArquivo(x.em)}`, texto: x.texto })));
+  secao(C.contestou, contestou.map((x) => ({ alto: `${x.grupo ? grupo(x.grupo).nome : CONTESTAR.semUmTema}, ${dataNoArquivo(x.em)}`, texto: x.texto, ...(x.resposta ? { baixo: `${C.respondeu} ${x.resposta.texto}` } : {}) })));
   secao(C.aceites.titulo, [...r.aceites].sort((a, b) => b.em - a.em).map((a) => ({ alto: dataNoArquivo(a.em), texto: C.aceites.nomes[a.texto] ?? a.texto, baixo: a.aceito ? C.aceites.sim : C.aceites.nao })));
   const porTela = new Map<string, number>();
   for (const t of r.uso.toques) porTela.set(t.tela, (porTela.get(t.tela) ?? 0) + 1);

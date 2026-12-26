@@ -1,9 +1,9 @@
 import { GRUPOS, grupo } from '../content/grupos';
 import { config } from './config';
 import { diasDesde, haDias, tomDosDias, type Tom } from './dias';
-import { alinhamento, aoAcaso, calcular, confianca, emComum, juntas, ladoDoMeio, lerRevisao, nota, pontos, destravar } from './niveis';
+import { alinhamento, aoAcaso, calcular, classificar, confianca, distancia, emComum, juntas, ladoDoMeio, lerRevisao, nota, pontos, destravar, type Pontos } from './niveis';
 import { DIA, emRisco } from './seguranca';
-import type { Desejo, Estado, GrupoPessoa, Nivel, Passo, Pessoa, Publicado, Quem, Rodada } from './tipos';
+import type { Conta, Desejo, Estado, GrupoPessoa, Nivel, Passo, Pessoa, Publicado, Quem, Rodada } from './tipos';
 
 /** Enquanto a pessoa ainda está conhecendo as perguntas. */
 export const nasPrimeirasSemanas = (p: Pessoa, agora: number) => agora - (p.desde ?? agora) < config.exemploDias * DIA;
@@ -79,32 +79,87 @@ export function recalcular(e: Estado, g: number, agora: number): void {
 
   const comum = { base: { A: ga.versao, B: gb.versao }, rodadas: { A: ga.rodadas.filter((r) => r.fim).length, B: gb.rodadas.filter((r) => r.fim).length }, em: agora, alinhamento: anterior?.alinhamento };
   const marco = anterior?.marco ?? (anterior?.estado === 'nivel' || anterior?.estado === 'pode_mudar' ? anterior.rodadas : undefined);
-  const [pa, pb] = [pontos(ra), pontos(rb)];
-  const conf = [confianca(g, ra), confianca(g, rb)];
-  if (ra.pulada || rb.pulada || emComum(pa, pb).length < config.minimoEmComum || conf.includes('insuficiente')) {
-    e.casal.niveis[g] = { ...comum, marco, nivel: null, estado: 'sem_nivel', palpavel: false, notas: { A: nota(pa), B: nota(pb) } };
+  const x = contar(g, ra, rb);
+  if (!x.nivel) {
+    e.casal.niveis[g] = { ...comum, marco, nivel: null, estado: 'sem_nivel', palpavel: false, notas: x.notas, conta: x.conta };
     return;
   }
-  const c = calcular(juntas(ra), juntas(rb));
-  // Depois das perguntas novas dos dois, o tema sai com um nível. O selo é o mesmo quando os lados diferem, para não contar o que o par marcou.
-  // Se as primeiras foram ao acaso, 5 respostas não bastam para decidir pela maioria: sem clareza, o nível sai com "Ainda pode mudar".
-  const decidido = revistos && !!ra.lado && !!rb.lado && !aoAcaso(ra) && !aoAcaso(rb);
-  let nivel = decidido ? destravar(c, ra.lado, rb.lado) : c.nivel;
-  if (anterior && nivel === 'alinhados' && caiuDesdeAnterior(e, g, anterior, c.notas)) nivel = 'afastando';
-  const confirmar = !revistos && (!c.claro || conf.includes('rever'));
+  const { pa, pb, notas } = x;
+  const caiu = !!anterior && x.nivel === 'alinhados' && caiuDesdeAnterior(e, g, anterior, notas);
+  const nivel = caiu ? 'afastando' : x.nivel;
+  const confirmar = x.estado === 'a_confirmar';
   const forca = alinhamento(pa, pb);
   const mudou = anterior?.alinhamento === undefined ? 0 : forca - anterior.alinhamento;
   const publicado: Publicado = {
     ...comum,
     marco: confirmar ? marco : comum.rodadas,
     nivel,
-    estado: confirmar ? 'a_confirmar' : c.claro || decidido ? 'nivel' : 'pode_mudar',
+    estado: x.estado,
     palpavel: revistos && nivel === 'alinhados' && lerRevisao(ra) === 'firme' && lerRevisao(rb) === 'firme',
-    notas: c.notas,
+    notas,
     alinhamento: confirmar ? anterior?.alinhamento : forca,
+    conta: caiu ? { ...x.conta, caiu } : x.conta,
   };
   e.casal.niveis[g] = publicado;
-  if (!confirmar) e.casal.historico.push({ grupo: g, nivel, em: agora, versao: grupo(g).perguntas.reduce((s, q) => s + q.versao, 0), ...(marco && QUEM.some((q) => comum.rodadas[q] <= marco[q]) ? { revisao: true } : {}), ...(Math.abs(mudou) >= config.rumoPontos ? { rumo: mudou > 0 ? 1 : -1 } : {}), ...(nivel === 'afastando' ? { lado: ladoDoMeio(pa, pb) } : {}) });
+  if (!confirmar) e.casal.historico.push({ grupo: g, nivel, em: agora, versao: grupo(g).perguntas.reduce((s, q) => s + q.versao, 0), ...(marco && QUEM.some((q) => comum.rodadas[q] <= marco[q]) ? { revisao: true } : {}), ...(Math.abs(mudou) >= config.rumoPontos ? { rumo: mudou > 0 ? 1 : -1 } : {}), ...(nivel === 'afastando' ? { lado: ladoDoMeio(notas, x.conta.dist) } : {}) });
+}
+
+/** A conta de um tema, sem guardar nada. Sem nível quando faltam respostas para dizer um. */
+function contar(g: number, ra: Rodada, rb: Rodada): { pa: Pontos; pb: Pontos; notas: Publicado['notas']; conta: Conta; nivel: Nivel | null; estado: Publicado['estado'] } {
+  const [pa, pb] = [pontos(ra), pontos(rb)];
+  const conf = [confianca(g, ra), confianca(g, rb)];
+  const notas = { A: nota(pa), B: nota(pb) };
+  const conta = { comum: emComum(pa, pb).length, faltou: !!ra.pulada || !!rb.pulada || conf.includes('insuficiente'), dist: distancia(pa, pb) };
+  if (conta.faltou || conta.comum < config.minimoEmComum) return { pa, pb, notas, conta: { ...conta, bruto: null }, nivel: null, estado: 'sem_nivel' };
+  const c = calcular(juntas(ra), juntas(rb));
+  // Depois das perguntas novas dos dois, o tema sai com um nível. O selo é o mesmo quando os lados diferem, para não contar o que o par marcou.
+  // Se as primeiras foram ao acaso, 5 respostas não bastam para decidir pela maioria: sem clareza, o nível sai com "Ainda pode mudar".
+  const revistos = !!ra.revisadoEm && !!rb.revisadoEm;
+  const decidido = revistos && !!ra.lado && !!rb.lado && !aoAcaso(ra) && !aoAcaso(rb);
+  const confirmar = !revistos && (!c.claro || conf.includes('rever'));
+  return { pa, pb, notas, conta: { ...conta, bruto: c.nivel }, nivel: decidido ? destravar(c, ra.lado, rb.lado) : c.nivel, estado: confirmar ? 'a_confirmar' : c.claro || decidido ? 'nivel' : 'pode_mudar' };
+}
+
+export type Refeita = { r: 'igual' | 'mudou' | 'sem_resultado' | 'fora' | 'sem_como'; /** Os temas que estavam errados e foram corrigidos. */ temas?: number[] };
+
+/**
+ * Refaz a conta de um tema, ou de todos, e corrige o que não bater com a regra. É a mesma resposta para os dois.
+ * Se alguém mudou uma resposta depois do resultado, a conta é refeita com os números guardados no dia dele: dizer que não dá mostraria que o par mexeu.
+ */
+export function refazerConta(e: Estado, g: number | null): Refeita {
+  if (!e.casal.ativo) return { r: 'sem_resultado' };
+  if (suspenso(e)) return { r: 'fora' };
+  const lista = checagensFeitas(e) ? Object.keys(e.casal.niveis).map(Number).filter((x) => g === null || x === g) : [];
+  const saidas = lista.map((x) => [x, refazerTema(e, x)] as const);
+  const temas = saidas.filter(([, r]) => r === 'mudou').map(([x]) => x);
+  if (temas.length) return { r: 'mudou', temas };
+  return { r: !saidas.length ? 'sem_resultado' : saidas.some(([, r]) => r === 'sem_como') ? 'sem_como' : 'igual' };
+}
+
+function refazerTema(e: Estado, g: number): 'igual' | 'mudou' | 'sem_como' {
+  const p = e.casal.niveis[g];
+  const [ga, gb] = QUEM.map((q) => e.pessoas[q].grupos[g]);
+  const [ra, rb] = [rodadaPronta(ga), rodadaPronta(gb)];
+  const mesmas = ra && rb && ga.versao === p.base.A && gb.versao === p.base.B ? contar(g, ra, rb) : undefined;
+  if (!mesmas && !p.conta) return 'sem_como';
+  let nivel: Nivel | null;
+  if (mesmas) nivel = mesmas.nivel;
+  else {
+    const { comum, faltou, dist, bruto } = p.conta!;
+    const novo = faltou || comum < config.minimoEmComum ? null : classificar(p.notas.A, p.notas.B, dist);
+    nivel = novo === bruto ? p.nivel : novo;
+  }
+  // Um tema que saiu de Alinhados por uma queda grande continua fora dele: isso também é a regra.
+  if (nivel === 'alinhados' && p.nivel === 'afastando' && p.conta?.caiu) nivel = 'afastando';
+  if (nivel === p.nivel) return 'igual';
+  const notas = mesmas?.notas ?? p.notas;
+  const conta = mesmas?.conta ?? { ...p.conta!, bruto: nivel };
+  Object.assign(p, { nivel, notas, conta, palpavel: false, estado: mesmas?.estado ?? (nivel ? 'pode_mudar' : 'sem_nivel') });
+  // O gráfico também mostrava o nível errado.
+  const i = e.casal.historico.findLastIndex((h) => h.grupo === g && h.em === p.em);
+  if (i >= 0 && !nivel) e.casal.historico.splice(i, 1);
+  else if (i >= 0) e.casal.historico[i] = { ...e.casal.historico[i], nivel: nivel!, lado: nivel === 'afastando' ? ladoDoMeio(notas, conta.dist) : undefined };
+  return 'mudou';
 }
 
 export function suspenso(e: Estado): boolean {

@@ -1,6 +1,6 @@
 import { config } from './config';
 import { semente, sorteador } from './acaso';
-import type { Cena, Nivel, Resposta, Ritmo, Rodada } from './tipos';
+import type { Cena, Nivel, Quem, Resposta, Ritmo, Rodada } from './tipos';
 import { grupo, GRUPOS, quemRecebe } from '../content/grupos';
 
 export type Pontos = Record<number, number>;
@@ -55,10 +55,10 @@ export function distancia(a: Pontos, b: Pontos): number {
 export const alinhamento = (a: Pontos, b: Pontos): number => Math.min(nota(a), nota(b)) - distancia(a, b);
 
 /** Dentro do nível do meio, de que lado o tema está mais perto: 1 é o de Alinhados. Vale a pior parte entre a nota e a distância. */
-export function ladoDoMeio(a: Pontos, b: Pontos): 1 | -1 {
+export function ladoDoMeio({ A, B }: Record<Quem, number>, dist: number): 1 | -1 {
   const c = config.cortes;
-  const notas = (Math.min(nota(a), nota(b)) - c.baixo) / (c.alto - c.baixo);
-  const perto = (c.distanciaDesalinhados - distancia(a, b)) / (c.distanciaDesalinhados - c.distanciaAlinhados);
+  const notas = (Math.min(A, B) - c.baixo) / (c.alto - c.baixo);
+  const perto = (c.distanciaDesalinhados - dist) / (c.distanciaDesalinhados - c.distanciaAlinhados);
   return Math.min(notas, perto) >= 0.5 ? 1 : -1;
 }
 

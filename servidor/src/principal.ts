@@ -4,6 +4,7 @@ import { aplicarConfig } from '../../src/core/config';
 import type { Banco } from './banco';
 import { criarCofre } from './cofre';
 import { criarHttp } from './http';
+import { criarEntrada } from './leitura';
 import { criarServico } from './servico';
 
 // Semana e domingo contam no horário de Brasília, como nos celulares.
@@ -59,6 +60,8 @@ const http = criarHttp(servico, {
   lojas: { android: process.env.LOJA_ANDROID ?? 'https://play.google.com/store/apps/details?id=br.com.nosemdia.app', iphone: process.env.LOJA_IPHONE ?? 'https://apps.apple.com/br/' },
   origem: process.env.ORIGEM_DEMONSTRACAO,
   contato: process.env.CONTATO,
+  // Quem lê os pedidos de "Algo não parece certo?". O valor sai de `npm run leitor -- nome`.
+  entrada: criarEntrada(process.env.LEITURA ?? ''),
   proxies: Number(process.env.PROXIES ?? 0),
 });
 const porta = Number(process.env.PORT ?? 8787);

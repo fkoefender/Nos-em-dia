@@ -20,7 +20,7 @@ function casal() {
   const p = e.pessoas.A;
   p.checagens = [{ em: AGORA, risco: true }];
   p.cinco[intimo.id] = { em: AGORA, rodada: AGORA, passo: 5, fila: [], cenas: {}, textos: { 5: 'CONCLUSAOINTIMA' }, escreveu: false };
-  p.conferencias = [{ grupo: comum.id, texto: 'CONTESTEI', em: AGORA }, { grupo: intimo.id, texto: 'CONTESTEIINTIMO', em: AGORA }];
+  p.conferencias = [{ id: 'CONTESTEI', grupo: comum.id, texto: 'CONTESTEI', em: AGORA, ate: AGORA }, { id: 'CONTESTEIINTIMO', grupo: intimo.id, texto: 'CONTESTEIINTIMO', em: AGORA, ate: AGORA }];
   p.guardados = [{ id: 'g', texto: 'MEUTEXTO', em: AGORA, de: intimo.id }];
   p.lembretes.push({ id: 'l', texto: 'LEMBRETEDOPAR', quando: AGORA, origem: 'par' });
   p.copia = { em: AGORA, contato: 'eu@exemplo.com', situacao: 'enviando', senha: 'SENHADOARQUIVO' };

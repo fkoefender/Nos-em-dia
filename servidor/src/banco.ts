@@ -66,6 +66,27 @@ create table if not exists copias_feitas (
   pedida bigint not null,
   enviada bigint
 );
+create table if not exists conferencias (
+  codigo text primary key,
+  dono text not null,
+  pedido text not null,
+  dados text not null,
+  em bigint not null,
+  ate bigint not null,
+  respondida bigint,
+  unique (dono, pedido)
+);
+create table if not exists conferencias_feitas (
+  codigo text primary key,
+  prova text not null,
+  pedida bigint not null,
+  respondida bigint
+);
+create table if not exists leituras (
+  codigo text not null,
+  quem text not null,
+  em bigint not null
+);
 create table if not exists marcas_apagadas (
   marca text primary key,
   em bigint not null

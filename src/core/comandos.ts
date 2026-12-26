@@ -1,6 +1,6 @@
 import * as A from './acoes';
 import { adiarOferta } from './assinatura';
-import { suspenso } from './casal';
+import { refazerConta, suspenso } from './casal';
 import { podeRelatorio } from './limites';
 import { agradecer } from './descobertas';
 import { conectados, diaEMesValido, dizerCasamento, tirarCasamento } from './casamento';
@@ -87,6 +87,8 @@ export const COMANDOS = {
   tirarInicio: ({ e }) => tirarInicio(e),
   dizerCasamento: ({ e, q, a, agora }) => (conectados(e.casal) && !suspenso(e) ? dizerCasamento(e, q, diaEMesValido(a.dia) ? a.dia : falhar('dia'), agora) : undefined),
   tirarCasamento: ({ e, q }) => tirarCasamento(e, q),
+  /** `g` zero: todos os temas. */
+  refazerConta: ({ e, a }) => refazerConta(e, a.g === 0 ? null : tema(a)),
   adiarOferta: ({ e }) => adiarOferta(e),
   // Basta estar conectado: aceitar o presente não pode depender de permitir os níveis.
   responderPresente: ({ e, q, a, agora }) => (conectados(e.casal) ? responderPresente(e, q, sim(a, 'valor'), agora) : undefined),

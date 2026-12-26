@@ -26,13 +26,13 @@ export function paginaDeApagar(contato: string): string {
   return moldura(`<h1>Apagar sua conta e seus dados do ${NOME_APP}</h1>
 <h2>Pelo app</h2>
 <p>Abra o ${NOME_APP}, toque em <b>Você</b>, depois em <b>Apagar tudo</b> e confirme. Acontece na hora.</p>
-${contato ? `<h2>Sem o app</h2>\n<p>Escreva para <a href="mailto:${contato}">${contato}</a> com o assunto “Apagar minha conta”. Respondemos em até ${config.conferenciaDias} dias.</p>\n` : ''}<h2>O que é apagado</h2>
+${contato ? `<h2>Sem o app</h2>\n<p>Escreva para <a href="mailto:${contato}">${contato}</a> com o assunto “Apagar minha conta”. Respondemos em até ${config.conferencia.dias} dias.</p>\n` : ''}<h2>O que é apagado</h2>
 <p>Respostas, frases, pedidos, o registro dos seus toques e a ligação com seu par. Seu par fica só com o que é dele.</p>
 <h2>O que fica, por lei</h2>
 <p>A data, a hora e o endereço de internet de cada acesso ficam por 6 meses. A prova dos seus aceites fica por ${config.retencao.aceiteAnos} anos, sem respostas.</p>`);
 }
 
-function moldura(meio: string): string {
+export function moldura(meio: string): string {
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -49,6 +49,15 @@ a{color:inherit}
 .aviso{background:#FFF0D2;border-radius:1rem;padding:1rem}
 .botao{display:block;background:#521436;color:#fff;text-align:center;text-decoration:none;font-weight:700;border-radius:2rem;padding:1rem;margin:1.5rem 0}
 .botao:focus-visible{outline:3px solid #FF8A7A;outline-offset:3px}
+button.botao{width:100%;border:0;font:inherit;font-weight:700;cursor:pointer}
+.leve{background:none;border:0;color:inherit;font:inherit;text-decoration:underline;padding:.8rem 0;margin-top:2rem;cursor:pointer}
+label{display:block;font-weight:700;margin-top:1rem}
+input,textarea{display:block;box-sizing:border-box;width:100%;margin-top:.3rem;padding:.8rem;border:2px solid #521436;border-radius:1rem;background:#fff;color:inherit;font:inherit}
+blockquote{margin:1rem 0;padding:1rem;border-radius:1rem;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere}
+ul{list-style:none;padding:0}
+li a{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1rem;margin:.6rem 0;padding:1rem;border-radius:1rem;background:#fff;text-decoration:none}
+li b{flex-basis:100%}
+.ja{font-weight:700}
 .codigo{font-size:2rem;font-weight:700;letter-spacing:.3em}
 </style>
 </head>

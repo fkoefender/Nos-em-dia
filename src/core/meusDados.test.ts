@@ -27,7 +27,7 @@ function comMarcas() {
   e.casal.pedidos.push({ id: 'pend', de: 'B', texto: 'PEDIDOABERTO', em: QUARTA, situacao: 'enviado', tipo: 'tarefa' }, { id: 'acei', de: 'B', texto: 'PEDIDOACEITO', em: QUARTA, situacao: 'aceito', tipo: 'tarefa' });
   a.lembretes.push({ id: 'lpar', texto: 'LEMBRETEDOPAR', quando: QUARTA, origem: 'par' }, { id: 'lmeu', texto: 'LEMBRETEMEU', quando: QUARTA, origem: 'proprio' });
   a.visoes = { 1: { texto: 'MINHAVISAO', em: QUARTA } };
-  a.conferencias = [{ grupo: 1, texto: 'CONTESTEI', em: QUARTA }];
+  a.conferencias = [{ id: 'CONTESTEI', grupo: 1, texto: 'CONTESTEI', em: QUARTA, ate: QUARTA }];
   return e;
 }
 

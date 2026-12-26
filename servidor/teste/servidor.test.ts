@@ -8,11 +8,12 @@ import { DIA } from '../../src/core/seguranca';
 import type { Cena, Estado } from '../../src/core/tipos';
 import { aplicarVisao, minhasParaEnviar } from '../../src/core/visao';
 import { inicioDaSemana } from '../../src/core/momentos';
-import { COPIA_TELAS_DO_CASAL } from '../../src/content/textos';
+import { COPIA_TELAS_DO_CASAL, VERSAO_ACEITE } from '../../src/content/textos';
 import { GRUPOS, grupo } from '../../src/content/grupos';
 import type { Banco } from '../src/banco';
 import { criarCofre } from '../src/cofre';
 import { criarHttp } from '../src/http';
+import { criarEntrada, novaEntrada } from '../src/leitura';
 import { criarServico, type Correio, type Conta, type Servico } from '../src/servico';
 
 let pg: PGlite;
@@ -31,7 +32,7 @@ beforeAll(async () => {
   await s.preparar();
 });
 beforeEach(async () => {
-  for (const t of ['contas', 'casais', 'percursos', 'convites', 'aceites', 'acessos', 'totais', 'servidor', 'quedas', 'copias', 'copias_codigos', 'copias_feitas']) await pg.query(`delete from ${t}`);
+  for (const t of ['contas', 'casais', 'percursos', 'convites', 'aceites', 'acessos', 'totais', 'servidor', 'quedas', 'copias', 'copias_codigos', 'copias_feitas', 'conferencias', 'conferencias_feitas', 'leituras']) await pg.query(`delete from ${t}`);
   agora = Date.UTC(2027, 0, 10, 15);
   cartas = [];
   correioCaiu = false;
@@ -680,5 +681,159 @@ describe('acesso e cópia dos dados', () => {
     expect(await linhas('copias')).toHaveLength(5);
     const semCorreio = criarServico({ banco, cofre, relogio: () => agora });
     await expect(semCorreio.pedirCopia(await nova(), 'um@exemplo.com')).rejects.toThrow('sem_envio');
+  });
+});
+
+describe('"Algo não parece certo?": o pedido que uma pessoa lê', () => {
+  const linhas = async (t: string) => (await pg.query<Record<string, unknown>>(`select * from ${t}`)).rows;
+  const pedido = (x: Partial<Parameters<Servico['pedirConferencia']>[1]> = {}) => ({ id: 'pedido-um', tema: 3, texto: 'O nível não combina com o que eu respondi.', versao: '0.1.0', conta: 'igual' as const, aceite: VERSAO_ACEITE, ...x });
+  const nova = async () => s.reconhecer((await s.entrar()).chave);
+
+  it('guarda fechado, com um aceite por envio, e repetir o envio não repete o pedido', async () => {
+    const conta = await nova();
+    const r = await s.pedirConferencia(conta, pedido());
+    expect(r).toEqual({ em: agora, ate: agora + 5 * DIA });
+    agora += 1000;
+    expect(await s.pedirConferencia(conta, pedido())).toEqual(r);
+    await s.pedirConferencia(conta, pedido({ id: 'pedido-dois', tema: 0 }));
+    expect((await linhas('aceites')).filter((x) => x.texto === 'contestacao')).toHaveLength(2);
+    const cru = JSON.stringify(await linhas('conferencias'));
+    expect(cru).not.toMatch(/combina|0\.1\.0/);
+    expect(cru).not.toContain(conta.id);
+    expect(cru).not.toContain(conta.prova);
+    expect(await s.verConferencias(conta)).toMatchObject([{ id: 'pedido-um', grupo: 3, texto: pedido().texto }, { id: 'pedido-dois', grupo: 0 }]);
+    // Outra pessoa não vê nem apaga.
+    const outra = await nova();
+    expect(await s.verConferencias(outra)).toEqual([]);
+    await s.apagarConferencia(outra, 'pedido-um');
+    expect(await linhas('conferencias')).toHaveLength(2);
+  });
+  it('texto com sinal de violência ou de risco não é guardado', async () => {
+    const conta = await nova();
+    expect(() => s.pedirConferencia(conta, pedido({ texto: 'Ele me bate quando bebe' }))).toThrow('ajuda');
+    expect(await linhas('conferencias')).toEqual([]);
+    expect(await linhas('aceites')).toEqual([]);
+  });
+  it('quem lê vê o texto e um código, cada leitura fica registrada, e a resposta chega uma vez', async () => {
+    const [a, b] = await casal();
+    await s.pedirConferencia(a.conta, pedido());
+    const [x] = await s.pedidosParaLer();
+    expect(Object.keys(x).sort()).toEqual(['ate', 'codigo', 'em', 'respondida', 'tema']);
+    expect(await linhas('leituras')).toEqual([]);
+    const lido = (await s.lerPedido(x.codigo, 'leitor'))!;
+    expect(Object.keys(lido).sort()).toEqual(['ate', 'codigo', 'conta', 'em', 'respondida', 'tema', 'texto', 'versao']);
+    expect(await linhas('leituras')).toMatchObject([{ codigo: x.codigo, quem: 'leitor' }]);
+    agora += DIA;
+    expect(await s.responderConferencia(x.codigo, 'Conferi, e a conta segue a regra.')).toBe(true);
+    expect(await s.responderConferencia(x.codigo, 'Outra')).toBe(false);
+    expect((await s.verConferencias(a.conta))[0].resposta).toEqual({ texto: 'Conferi, e a conta segue a regra.', em: agora });
+    // O par não recebe nada disso.
+    expect(JSON.stringify([await s.ver(b.conta), await s.baixar(b.conta), await s.verConferencias(b.conta)])).not.toMatch(/combina|segue a regra|contestacao/);
+    expect((await s.baixar(a.conta)).pedidosDeConferencia).toHaveLength(1);
+  });
+  it('o texto some 30 dias depois da resposta, ou com o pedido ou a conta, e as datas ficam', async () => {
+    const [um, dois, tres] = [await nova(), await nova(), await nova()];
+    for (const c of [um, dois, tres]) await s.pedirConferencia(c, pedido());
+    await s.apagarConferencia(dois, 'pedido-um');
+    await s.apagar(tres);
+    const lista = await s.pedidosParaLer();
+    expect(lista).toHaveLength(1);
+    await s.lerPedido(lista[0].codigo, 'leitor');
+    await s.responderConferencia(lista[0].codigo, 'Certo.');
+    agora += 29 * DIA;
+    await s.limpar();
+    expect(await linhas('conferencias')).toHaveLength(1);
+    agora += 2 * DIA;
+    await s.limpar();
+    expect(await linhas('conferencias')).toEqual([]);
+    expect(await linhas('conferencias_feitas')).toHaveLength(3);
+    expect(await linhas('leituras')).toHaveLength(1);
+    agora += 183 * DIA;
+    await s.limpar();
+    expect(await linhas('leituras')).toEqual([]);
+    agora += 6 * 365 * DIA;
+    await s.limpar();
+    expect(await linhas('conferencias_feitas')).toEqual([]);
+  });
+  it('a conta refeita no servidor é a mesma para os dois e não sai com os números dela', async () => {
+    const [a, b] = await casal();
+    for (const c of [a, b]) { c.responderTema(1, [3, 2]); await c.minhas(); }
+    expect(await a.fazer('refazerConta', { g: 1 })).toEqual({ r: 'igual' });
+    expect(await b.fazer('refazerConta', { g: 0 })).toEqual({ r: 'igual' });
+    expect(await a.fazer('refazerConta', { g: 2 })).toEqual({ r: 'sem_resultado' });
+    expect(await a.fazer('refazerConta', { g: 99 })).toHaveProperty('invalido');
+    await a.ver();
+    expect(a.e.casal.niveis[1].conta).toBeUndefined();
+    expect(a.e.casal.niveis[1].notas).toBeUndefined();
+  });
+
+  describe('a página de quem lê', () => {
+    const subir = async (leitura: string) => {
+      const http = criarHttp(s, { lojas: { android: 'https://a.example/', iphone: 'https://i.example/' }, entrada: criarEntrada(leitura) });
+      await new Promise<void>((ok) => http.listen(0, '127.0.0.1', ok));
+      const base = `http://127.0.0.1:${(http.address() as { port: number }).port}`;
+      const pagina = (rota: string, { campos, biscoito }: { campos?: Record<string, string>; biscoito?: string } = {}) =>
+        fetch(base + rota, { redirect: 'manual', headers: biscoito ? { cookie: biscoito } : {}, ...(campos ? { method: 'POST', body: new URLSearchParams(campos) } : {}) });
+      return { base, pagina, fim: () => http.close() };
+    };
+    it('sem uma pessoa para ler, a página não existe e o app não pode enviar', async () => {
+      const { base, pagina, fim } = await subir('');
+      expect((await pagina('/ler')).status).toBe(404);
+      const { chave } = await s.entrar();
+      const r = await fetch(`${base}/v1/conferencia`, { method: 'POST', headers: { authorization: `Bearer ${chave}` }, body: JSON.stringify(pedido()) });
+      expect([r.status, await r.json()]).toEqual([503, { erro: 'sem_leitura' }]);
+      fim();
+    });
+    it('pede nome e senha, mostra o texto sem deixar que ele vire código e aceita só o formulário dela', async () => {
+      const { senha, valor } = await novaEntrada('leitor');
+      expect(valor).not.toContain(senha);
+      const { base, pagina, fim } = await subir(valor);
+      const { chave } = await s.entrar();
+      const manda = (x: object) => fetch(`${base}/v1/conferencia`, { method: 'POST', headers: { authorization: `Bearer ${chave}` }, body: JSON.stringify(x) });
+      expect((await manda(pedido({ texto: '<script>alert(1)</script> & "mudou"' }))).status).toBe(201);
+      for (const errado of [{ tema: 99 }, { texto: ' ' }, { texto: 'a'.repeat(1201) }, { conta: 'fora' as never }, { aceite: undefined }, { versao: '<b>' }]) expect((await manda(pedido({ id: 'outro-id', ...errado }))).status).toBe(400);
+
+      expect(await (await pagina('/ler')).text()).toContain('name="senha"');
+      expect((await pagina('/ler/entrar', { campos: { nome: 'leitor', senha: 'errada' } })).status).toBe(401);
+      expect((await pagina('/ler/entrar', { campos: { nome: 'ninguem', senha } })).status).toBe(401);
+      const entrou = await pagina('/ler/entrar', { campos: { nome: 'leitor', senha } });
+      const cookie = entrou.headers.get('set-cookie')!;
+      expect(cookie).toMatch(/^__Host-ler=[\w-]+; Path=\/; Secure; HttpOnly; SameSite=Strict$/);
+      const biscoito = cookie.split(';')[0];
+      const lista = await (await pagina('/ler', { biscoito })).text();
+      expect(lista).toContain('Esperando resposta: 1');
+      expect(lista).not.toContain('alert');
+      const rota = /href="(\/ler\/[0-9a-f]{32})"/.exec(lista)![1];
+      // Sem entrar, o endereço do pedido leva para a entrada.
+      expect((await pagina(rota)).headers.get('location')).toBe('/ler');
+      const aberto = await pagina(rota, { biscoito });
+      expect(aberto.headers.get('content-security-policy')).toContain("form-action 'self'");
+      const html = await aberto.text();
+      expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;mudou&quot;');
+      expect(html).not.toContain('<script');
+      const prova = /name="prova" value="([\w-]+)"/.exec(html)![1];
+      expect((await pagina(rota, { biscoito, campos: { texto: 'Oi', prova: 'x' } })).status).toBe(403);
+      expect((await pagina(rota, { biscoito, campos: { texto: 'Conferi.\r\nSegue a regra.', prova } })).headers.get('location')).toBe(rota);
+      const visto = await (await fetch(`${base}/v1/conferencia`, { headers: { authorization: `Bearer ${chave}` } })).json();
+      expect(visto.pedidos[0].resposta.texto).toBe('Conferi.\nSegue a regra.');
+      await pagina('/ler/sair', { biscoito, campos: { prova } });
+      expect((await pagina(rota, { biscoito })).headers.get('location')).toBe('/ler');
+      // Quem erra cinco vezes espera.
+      for (let i = 0; i < 2; i++) await pagina('/ler/entrar', { campos: { nome: 'leitor', senha: 'errada' } });
+      expect((await pagina('/ler/entrar', { campos: { nome: 'leitor', senha } })).status).toBe(429);
+      fim();
+    });
+    it('a entrada fecha parada por 30 minutos ou depois de 8 horas', async () => {
+      const { senha, valor } = await novaEntrada('leitor');
+      let hora = 0;
+      const x = criarEntrada(valor, () => hora);
+      const c = (await x.entrar('leitor', senha))!;
+      for (; hora < 8 * 3_600_000; hora += 20 * 60_000) expect(x.ver(c)).not.toBeNull();
+      hora += 60_000;
+      expect(x.ver(c)).toBeNull();
+      const d = (await x.entrar('leitor', senha))!;
+      hora += 31 * 60_000;
+      expect(x.ver(d)).toBeNull();
+    });
   });
 });

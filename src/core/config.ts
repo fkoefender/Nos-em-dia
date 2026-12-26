@@ -41,8 +41,8 @@ export const CONFIG_PADRAO = {
      */
     semana: { ligada: true, segundos: 60, dias: 7 },
   },
-  /** Prazo da resposta do agente a quem contesta o resultado. */
-  conferenciaDias: 5,
+  /** Quem não se convence com a conta refeita pode pedir para uma pessoa ler. `dias`: o prazo da resposta. */
+  conferencia: { dias: 5, letras: 1200 },
   pedidoDias: 7,
   /** Por quantos dias um combinado aceito aparece no relatório. */
   combinadoDias: 14,

@@ -1,7 +1,7 @@
 import { config } from '../core/config';
 import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
-export const VERSAO_ACEITE = '2026-12-26.5';
+export const VERSAO_ACEITE = '2026-12-26.6';
 /** Onde há frase curta, a prova do aceite guarda as duas versões: a do texto inteiro e a dela. */
 export const VERSAO_CURTA = `${VERSAO_ACEITE}+c1`;
 
@@ -299,7 +299,7 @@ export const CONTESTAR = {
       nome: 'Não concordo com o resultado de um tema',
       detalhe: 'Como você vê este tema hoje?',
       opcoes: ['Estamos melhor do que o app mostra.', 'Estamos mais distantes do que o app mostra.', 'Depende do dia.'],
-      resposta: 'As duas coisas podem ficar lado a lado. O resultado não mudou, porque as respostas são as mesmas. A sua visão também conta, com as suas palavras.',
+      resposta: 'As duas coisas podem ficar lado a lado. A sua visão também conta, com as suas palavras.',
     },
     pergunta: {
       nome: 'Uma pergunta não cabe na minha vida, ou entendi de outro jeito',
@@ -317,7 +317,7 @@ export const CONTESTAR = {
       nome: 'Acho que o app errou',
       detalhe: 'O que parece errado?',
       opcoes: ['O nível não combina com o que eu respondi.', 'Uma resposta minha aparece trocada.', 'Uma data ou um gráfico está errado.'],
-      resposta: 'Pode ter havido um erro, e isso precisa ser conferido. Seu pedido já está registrado. Se o app errou, ele vai dizer isso, corrigir e contar o que mudou.',
+      resposta: 'Se ainda não fizer sentido, uma pessoa pode ler e responder a você.',
     },
     outro: {
       nome: 'É sobre meus dados, cobrança ou cancelamento',
@@ -329,7 +329,51 @@ export const CONTESTAR = {
   outraCoisa: 'É outra coisa: quero escrever',
   regra: 'A regra é a mesma para todos: o nível junta como cada um está no tema e quanto as respostas dos dois se distanciam. Ele continua igual até os dois terem respostas novas ou revistas. As respostas de cada um são privadas.',
   fim: 'Que bom. Se algo mais não parecer certo, volte aqui quando quiser.',
-  aberta: (dias: number) => `Seu pedido fica aberto. O agente confere de novo e responde em até ${dias} dias.`,
+  /** O que a conta refeita deu. O par recebe a mesma correção, sem saber quem pediu. */
+  conta: {
+    fazendo: 'O app está refazendo a conta.',
+    igual: (nivel: string) => `O app refez a conta agora e deu o mesmo: ${nivel}.`,
+    todosIguais: 'O app refez agora a conta de todos os temas, e todos deram o mesmo.',
+    mudou: (tema: string, nivel: string) => `O app errou. Refeita agora, a conta de ${tema} deu ${nivel}. Já está corrigido para vocês dois.`,
+    sem_resultado: 'Ainda não há resultado do casal aqui, então não há conta para refazer.',
+    sem_como: 'Não deu para refazer esta conta.',
+    deNovo: 'Tentar de novo',
+    respostas: 'Ver minhas respostas',
+  },
+  /** O pedido que segue para uma pessoa, depois de o app já ter respondido. Texto da parte jurídica: não encurtar sem ela. */
+  enviar: {
+    titulo: 'Enviar para uma pessoa?',
+    como: (dias: number) => `A pessoa responsável pelo app lê, confere e responde aqui em até ${dias} dias. Ela vê um código, não seu apelido, seu login nem suas outras respostas. Seu par não é avisado.`,
+    cuidado: 'Não escreva nomes, doenças nem segredos de outra pessoa. Ninguém lê na hora: em perigo, ligue 190.',
+    texto: 'O texto que vai',
+    junto: (tema: string, conta: boolean) => `Vão junto: o tema (${tema}), a data, a versão do app${conta ? ', se a conta deu igual' : ''} e um código.`,
+    aceite: 'Aceito que essa pessoa leia este pedido, inclusive o que ele disser sobre sentimentos e intimidade, para me responder e melhorar o app.',
+    sim: 'Enviar',
+    nao: 'Não enviar',
+    limpou: 'Tiramos apelidos e contatos do texto. Leia como ficou e toque em Enviar de novo.',
+    falhou: 'Não deu para enviar agora. Seu texto continua aqui.',
+    previa: 'Na prévia, nada é enviado.',
+  },
+  /** Os pedidos já enviados e as respostas. */
+  pedido: {
+    titulo: 'Seus pedidos',
+    enviado: (dia: string) => `Pedido enviado. A resposta chega aqui até ${dia}.`,
+    ate: (dia: string) => `A resposta chega aqui até ${dia}.`,
+    passou: 'O prazo passou, e a resposta ainda não chegou. O pedido continua aberto.',
+    resposta: 'A resposta',
+    ver: 'Ver o que enviei',
+    fechar: 'Fechar',
+    apagar: 'Apagar pedido',
+    certeza: 'O pedido e a resposta somem daqui e do servidor. Não dá para desfazer.',
+    agora: 'Apagar agora',
+    voltar: 'Voltar',
+    falhou: 'Não deu para apagar agora. Tente de novo com internet.',
+    /** No Início: o par pode ver a tela, então o aviso não diz do que se trata. */
+    aviso: 'Chegou uma resposta para você',
+    abrir: 'Ver',
+    exemplo: 'Ver uma resposta de exemplo',
+    exemploTexto: 'Obrigado por contar. Conferi a conta, e ela segue a regra. Mas você tem razão sobre a pergunta: ela não serve para quem mora em cidades diferentes. Vamos mudar o texto dela.',
+  },
 };
 
 /** As 5 perguntas de marcar de um tema que falta confirmar. */

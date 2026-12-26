@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "montar": "esbuild src/principal.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/principal.js",
+    "leitor": "esbuild src/leitor.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/leitor.js --log-level=warning && node dist/leitor.js",
     "iniciar": "node dist/principal.js",
     "teste": "vitest run"
   },

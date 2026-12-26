@@ -8,7 +8,7 @@ import { DIA, emRisco, enxugarChecagens, lerSinais, temRisco } from './seguranca
 import { ajustarRotina, inicioDaSemana, inicioDoDia, planejarDia, rotinaPadrao, seguidasSemResposta } from './momentos';
 import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso } from './toques';
 import { abrirRetrato, anotarRelato, combinados, esquecerRelato, marcarVisto } from './descobertas';
-import { apagarRitmo, esquecerRitmo, ladoDoMeio, lerRitmo, pontos } from './niveis';
+import { apagarRitmo, classificar, distancia, esquecerRitmo, ladoDoMeio, lerRitmo, nota, pontos } from './niveis';
 import { guardarRelatorio, planoGratis } from './plano';
 import { previsaoDoDia, uniaoDoDia } from './previsao';
 import { avisoDoDia, limparJuntos, retirarParte } from './juntos';
@@ -19,7 +19,7 @@ import { copiaVale } from './copia';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
 import { VERSAO_ACEITE, VERSAO_CURTA } from '../content/textos';
 import { sortearOrdem } from './perguntasRetrato';
-import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Ritmo, Rodada, RespostaAviso, ToqueDoWidget, Gesto, Lembrar, Lembrete } from './tipos';
+import type { Cena, Conferencia, Estado, Momento, Pessoa, Quem, Resposta, Ritmo, Rodada, RespostaAviso, ToqueDoWidget, Gesto, Lembrar, Lembrete } from './tipos';
 import { outra } from './tipos';
 
 export const novaOp = () => `${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}`.padEnd(8, '0');
@@ -194,11 +194,20 @@ export function contestar(e: Estado, perguntaId: number, motivo: string) {
   if (!pergunta(perguntaId).seguranca) e.qualidade.push({ pergunta: perguntaId, motivo });
 }
 
-/** Contestação em aberto: um agente de IA confere a decisão e responde no prazo. O relato some depois do prazo de `config.retencao`. */
-export function pedirConferencia(e: Estado, q: Quem, g: number, relato: string, agora: number) {
+/** Um pedido enviado para uma pessoa ler. O aceite vale só para este envio. */
+export function guardarConferencia(e: Estado, q: Quem, x: Conferencia, agora: number) {
+  registrarAceite(e, q, 'contestacao', true, VERSAO_ACEITE, agora);
   const p = e.pessoas[q];
-  p.conferencias = [...(p.conferencias ?? []).filter((x) => x.grupo !== g), { grupo: g, texto: limparTexto(e, q, relato), em: agora }];
+  p.conferencias = [...(p.conferencias ?? []), x];
 }
+
+export function apagarConferencia(e: Estado, q: Quem, id: string) {
+  const p = e.pessoas[q];
+  p.conferencias = p.conferencias?.filter((x) => x.id !== id);
+}
+
+/** O que segue para fora do aparelho: além dos contatos e do apelido do par, sai o da própria pessoa. */
+export const limparParaEnviar = (e: Estado, q: Quem, texto: string) => trocarNome(limparTexto(e, q, texto), e.pessoas[q].apelido, '[meu apelido]').slice(0, config.conferencia.letras);
 
 /** A visão da pessoa fica ao lado do resultado, só para ela, e não muda o nível. */
 export function guardarVisao(e: Estado, q: Quem, g: number, texto: string, agora: number) {
@@ -211,16 +220,16 @@ export const temaLiberado = (e: Estado, g: number) =>
 
 /** Limpeza feita no aparelho antes de guardar texto livre: contatos e apelido do par. */
 export function limparTexto(e: Estado, q: Quem, texto: string): string {
-  const apelido = e.pessoas[outra(q)].apelido.trim();
-  let t = texto
+  const t = texto
     .trim()
     .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[contato]')
     .replace(/(\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b/g, '[contato]');
-  if (apelido.length > 1) {
-    const seguro = apelido.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    t = t.replace(new RegExp(`(?<![A-Za-zÀ-ÿ])${seguro}(?![A-Za-zÀ-ÿ])`, 'gi'), 'meu par');
-  }
-  return t;
+  return trocarNome(t, e.pessoas[outra(q)].apelido, 'meu par');
+}
+function trocarNome(texto: string, nome: string, por: string): string {
+  if (nome.trim().length < 2) return texto;
+  const seguro = nome.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return texto.replace(new RegExp(`(?<![A-Za-zÀ-ÿ])${seguro}(?![A-Za-zÀ-ÿ])`, 'gi'), por);
 }
 
 // ---------- Casal ----------
@@ -612,17 +621,27 @@ export function completar(e: Estado) {
     const p = e.pessoas[q];
     p.permissoes = { ...nova.permissoes, ...p.permissoes };
     p.ordemPerguntas ??= sortearOrdem();
+    // Os pedidos de antes nunca saíram do aparelho: ninguém ia responder.
+    p.conferencias = p.conferencias?.filter((x) => x.id);
     // O pedido antigo, de antes do código por e-mail, não tem como seguir.
     if (p.copia && !p.copia.situacao) delete p.copia;
     p.avisos = { ...nova.avisos, ...p.avisos };
     p.avisos.rotina = ajustarRotina(p.avisos.rotina, p.avisos.porDia);
     for (const m of p.momentos) if ((m.valor as string) === 'agora_nao') m.valor = 'pulou';
   }
+  // Níveis de antes de o app guardar com o que fez a conta: a distância sai das notas e do alinhamento.
+  for (const n of Object.values(e.casal.niveis)) {
+    if (n.conta || !n.notas) continue;
+    const menor = Math.min(n.notas.A, n.notas.B);
+    const dist = menor - (n.alinhamento ?? menor);
+    const bruto = n.nivel && classificar(n.notas.A, n.notas.B, dist);
+    n.conta = { comum: n.nivel ? config.minimoEmComum : 0, faltou: !n.nivel, dist, bruto, ...(n.nivel === 'afastando' && bruto === 'alinhados' ? { caiu: true } : {}) };
+  }
   // Medições de antes de existirem só quatro posições: o lado sai das respostas guardadas.
   for (const h of e.casal.historico) {
     if (h.nivel !== 'afastando' || h.lado) continue;
     const [a, b] = (['A', 'B'] as Quem[]).map((q) => e.pessoas[q].grupos[h.grupo]?.rodadas.filter((r) => r.fim && r.fim <= h.em).at(-1));
-    if (a && b) h.lado = ladoDoMeio(pontos(a), pontos(b));
+    if (a && b) h.lado = ladoDoMeio({ A: nota(pontos(a)), B: nota(pontos(b)) }, distancia(pontos(a), pontos(b)));
   }
 }
 
@@ -739,7 +758,8 @@ export function limparVencidos(e: Estado, agora: number) {
     if (p.contestando && agora - p.contestando.em > config.retencao.rascunhoDias * DIA) delete p.contestando;
     // A senha do arquivo não fica no celular para sempre.
     if (p.copia && !copiaVale(p.copia, agora)) delete p.copia;
-    p.conferencias = p.conferencias?.filter((x) => agora - x.em <= config.retencao.contestacaoDias * DIA);
+    // O texto e a resposta somem juntos. Sem resposta, o pedido espera mais este tempo depois do prazo.
+    p.conferencias = p.conferencias?.filter((x) => agora - (x.resposta?.em ?? x.ate) <= config.retencao.contestacaoDias * DIA);
     resumirDias(p, agora);
     if (p.rascunhos) for (const k of Object.keys(p.rascunhos)) if (agora - p.rascunhos[k].em > config.retencao.rascunhoDias * DIA) delete p.rascunhos[k];
   }

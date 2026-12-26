@@ -613,7 +613,7 @@ export const OLHAR = {
     seu: ['Do seu lado', '“Eu falei e ninguém me ouviu.”'],
     amigo: ['Um amigo contaria', '“Os dois chegaram cansados. Um queria conversar na hora, e o outro queria esperar. Ninguém disse isso.”'],
   },
-  privado: 'Só você lê. O texto fica neste aparelho, e nenhuma IA lê.',
+  privado: 'Só você lê. O texto fica neste aparelho.',
   cuidado: 'Se você tem medo do seu par, ou se gritos e ofensas se repetem, este exercício não é para agora. Em Ajuda há com quem conversar.',
   guardado: 'Guardado, só para você.',
   onde: (n: number, de: number) => `Pergunta ${n} de ${de}. Só você lê.`,

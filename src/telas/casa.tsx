@@ -44,6 +44,7 @@ import { UmTempo } from './juntos';
 import { Historia } from './historia';
 import { Relatorio } from './relatorio';
 import { Voce } from './voce';
+import { AvisoDaResposta } from '../ui/conferencias';
 import { AvisoDaCopia } from './copia';
 
 const ABAS = [
@@ -285,6 +286,7 @@ function Inicio() {
       ) : null}
       <CartaoAnual />
       <AvisoDaCopia />
+      <AvisoDaResposta />
       <AvisosDoPlano />
 
       <AvisoDeCombinado />

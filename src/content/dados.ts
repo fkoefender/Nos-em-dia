@@ -81,10 +81,10 @@ export const DADOS = {
     anexo: 'Os registros, um a um, estão no anexo registros.json, que abre em um computador.',
     conta: { titulo: 'Sua conta', apelido: 'Apelido', desde: 'No app desde', plano: 'Plano', gratis: 'Grátis', notificacoes: 'Notificações', ate: (n: number) => `Ligadas, até ${n} por dia`, desligadas: 'Desligadas' },
     seguranca: { titulo: 'Perguntas de segurança', sinal: 'O app guardou um sinal de que você pode precisar de ajuda.', nada: 'Nenhum sinal guardado.' },
-    contestou: 'O que você pediu para conferir',
+    contestou: 'O que você pediu para conferir', respondeu: 'Resposta:',
     aceites: {
       titulo: 'O que você aceitou ou recusou', sim: 'Aceito', nao: 'Não aceito ou retirado',
-      nomes: { entrada: 'Entrar no app', resultado: 'Usar suas respostas no resultado', estatisticas: 'Estatísticas sem identificação', percurso: 'Registro de toques, por um código', intimidade: 'Carinho e intimidade', momentos: 'Sol e nuvem', checagem: 'Perguntas de segurança', conexao: 'Conexão com seu par', niveis_do_casal: 'Mostrar os níveis do casal aos dois', marcar_para_o_outro: 'Lembretes marcados pelo par' } as Record<string, string>,
+      nomes: { entrada: 'Entrar no app', resultado: 'Usar suas respostas no resultado', estatisticas: 'Estatísticas sem identificação', percurso: 'Registro de toques, por um código', intimidade: 'Carinho e intimidade', momentos: 'Sol e nuvem', checagem: 'Perguntas de segurança', contestacao: 'Enviar um pedido para uma pessoa ler', conexao: 'Conexão com seu par', niveis_do_casal: 'Mostrar os níveis do casal aos dois', marcar_para_o_outro: 'Lembretes marcados pelo par' } as Record<string, string>,
     },
     toques: 'Toques por tela, nos últimos 30 dias',
     /** O e-mail não diz do que o app trata nem o que há no arquivo. */
