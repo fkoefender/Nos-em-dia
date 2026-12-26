@@ -284,7 +284,7 @@ export const PARA_PENSAR = { voce: 'Só para pensar. Não precisa responder.', c
 const COMO_COBRA = [
   ['Cancelar o plano mensal', 'Na Google Play, toque na sua foto, em Pagamentos e assinaturas e em Assinaturas. Escolha Nós em Dia e Cancelar. O plano vai até o fim do mês já pago.'],
   ['Plano anual e presente', `São pagos de uma vez e não renovam sozinhos. Se quiser parar o anual antes do fim, fale com a gente em Ajuda: depois dos ${config.assinatura.diasGratis} dias, devolvemos os meses inteiros que não foram usados.`],
-  ['Dias grátis', 'Valem uma vez por casal. Se vocês desfizerem o vínculo e se conectarem de novo, eles não recomeçam.'],
+  ['Dias grátis', 'Valem uma vez por casal. Se vocês desfizerem o vínculo e se conectarem de novo, a contagem continua da primeira data, e o tempo separados também conta. Com outra pessoa, os dias são novos.'],
   ['Pedir o dinheiro de volta', `Você pode desistir em até ${config.assinatura.diasGratis} dias e receber tudo de volta. Na Google Play, abra Pagamentos e assinaturas, Orçamento e histórico, escolha a compra e toque em Pedir reembolso. Se a loja não devolver, fale com a gente em Ajuda, e nós devolvemos.`],
 ] as const;
 export const COBRANCA = {

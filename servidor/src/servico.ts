@@ -318,6 +318,9 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
         for (const q of ['A', 'B'] as Quem[]) if (e.casal.ativo) apagarTelasDoCasal(e.percurso[q]);
         if (apagar) e.percurso[l.quem] = { codigo: '', eventos: [], toques: [] };
       });
+      // Quem apaga a conta leva junto as marcas dos dias grátis. As que ficaram com pares de antes saem na limpeza.
+      const apagadas = apagar ? (d.gratis?.[l.quem] ?? []).map((x) => x.casal) : [];
+      for (const marca of apagadas) await c.query('insert into marcas_apagadas (marca, em) values ($1, $2) on conflict (marca) do nothing', [marca, relogio()]);
       for (const [id, quem] of [[conta.id, l.quem], [contaDoPar, par]] as [string | null, Quem][]) {
         if (!id || (apagar && id === conta.id)) continue;
         const novo = docNovo();
@@ -327,7 +330,7 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
         // Desfazer cancela a assinatura (decisão do produto, 25/12/2026). O texto na tela é igual para os dois.
         if (!recusou && temPlanoPago(d.e, relogio())) novo.e.casal.cancelou = true;
         if (recusou) naoEraOPar(d.e, novo.e, quem, quem !== l.quem);
-        const usados = [...(d.gratis?.[quem] ?? [])];
+        const usados = (d.gratis?.[quem] ?? []).filter((x) => !apagadas.includes(x.casal));
         if (comecou !== null) {
           novo.e.pessoas.A.gratisAntes = true;
           // Quem apaga tudo não deixa marca: a conta dele deixou de existir.
@@ -524,6 +527,8 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
         conversas: p.uso ?? [],
         creditos: p.creditos ?? null,
         assinatura: p.assinatura ?? null,
+        // Só as datas: dizer com quem seria informar sobre outra pessoa.
+        diasGratis: (d.gratis?.[l.quem] ?? []).map((x) => ({ desde: x.em })),
         toques: percurso.toques,
         etapas: percurso.eventos,
         telasDoCasal: COPIA_TELAS_DO_CASAL,
@@ -644,6 +649,8 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
     await banco.query('delete from quedas where ate < $1', [agora - DIA]);
     const { rows: paradas } = await banco.query<Conta>('select id, prova from contas where uso < $1', [agora - (r.semUsoDias + r.semRespostaDias) * DIA]);
     for (const p of paradas) if (!(await adiarParada(p, agora))) await desfazer(p, true);
+    const { rows: marcas } = await banco.query<{ marca: string }>('select marca from marcas_apagadas');
+    const apagadas = new Set(marcas.map((x) => x.marca));
     const { rows } = await banco.query<{ codigo: string }>('select codigo from casais');
     for (const { codigo } of rows) {
       await banco.transacao(async (c) => {
@@ -651,10 +658,13 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
         if (!ainda.length) return;
         const d = await lerDoc(c, codigo);
         A.limparVencidos(d.e, agora);
+        for (const q of ['A', 'B'] as Quem[]) if (apagadas.size && d.gratis?.[q]) d.gratis[q] = d.gratis[q]!.filter((x) => !apagadas.has(x.casal));
         if (d.usos) await comPercurso(c, d, (e) => limparPercurso(e, agora));
         await gravarDoc(c, codigo, d);
       });
     }
+    // A anotação espera um dia: alcança também quem trocou de vínculo no meio desta limpeza.
+    await banco.query('delete from marcas_apagadas where em < $1', [agora - DIA]);
     await fecharMes(agora, rows.map((x) => x.codigo));
     await pulsar();
   }

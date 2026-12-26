@@ -324,6 +324,35 @@ describe('convite entre dois celulares', () => {
     await conectar(a, c);
     expect(inicioDoGratis(a.e)).toBeNull();
   });
+  it('quem apaga a conta não deixa a marca dos dias grátis com quem foi seu par', async () => {
+    const usar = async () => {
+      const [a, b] = await casal();
+      for (const x of [a, b]) { x.responderTema(1, [3]); await x.minhas(); }
+      await a.ver();
+      const comecou = inicioDoGratis(a.e);
+      await a.fazer('desfazer');
+      await b.ver();
+      return { a, b, comecou };
+    };
+    const datas = async (x: Celular) => (await s.baixar(x.conta)).diasGratis;
+    const { a, b, comecou } = await usar();
+    // A cópia dos dados traz só a data, sem a marca e sem dizer com quem.
+    expect([await datas(a), await datas(b)]).toEqual([[{ desde: comecou }], [{ desde: comecou }]]);
+    await s.apagar(a.conta);
+    await s.limpar();
+    expect(await datas(b)).toEqual([]);
+    agora += 2 * DIA;
+    await s.limpar();
+    expect((await banco.query('select marca from marcas_apagadas')).rows).toEqual([]);
+    // O casal que voltou a se conectar: a marca de antes sai na hora.
+    const outro = await usar();
+    await outro.a.fazer('convidar', { codigo: 'AAAAAA' });
+    await outro.b.fazer('conectar', { codigo: outro.a.e.casal.convite!.codigo });
+    await outro.a.ver();
+    await outro.a.fazer('confirmarConexao');
+    await s.apagar(outro.a.conta);
+    expect(await datas(outro.b)).toEqual([]);
+  });
   it('o minuto é medido no servidor e dá a semana aos dois', async () => {
     const [a, b] = [await Celular.novo(), await Celular.novo()];
     await a.fazer('convidar', { codigo: 'AAAAAA' });
