@@ -355,14 +355,14 @@ export const USO = {
   plano: (nome: string) => `Vocês têm o plano ${nome}`,
   gratis: 'Vocês estão no grátis',
   nomes: { retrato: ['Retratos do casal', 'De vocês dois'], jogo: ['Rodadas do jogo “Quem de nós dois?”', 'De vocês dois'], temas: ['Temas', 'De vocês dois'] },
-  cada: { mes: 'neste mês', sempre: '' },
+  cada: { semana: 'nesta semana', dia: 'hoje. É um por dia', sempre: '' },
   de: (n: number, total: number) => `${n} de ${total}`,
   acabou: 'Acabou por agora',
   completo: 'Vocês completaram',
   volta: (dia: string) => `Volta em ${dia}`,
   semVolta: 'Volta com um plano',
   sugestao: 'Para continuar agora',
-  noPlano: { retrato: (nome: string, n: number) => `No ${nome}, são mais ${n} por mês, além do retrato da semana.`, jogo: (nome: string, n: number, novas: number) => `No ${nome}, são ${n} rodadas e mais ${novas} ${novas === 1 ? 'nova' : 'novas'} por mês.`, temas: (nome: string, n: number) => `No ${nome}, são ${n} temas.` },
+  noPlano: { retrato: (nome: string, n: number) => (n >= 7 ? `No ${nome}, dá para tirar um por dia.` : `No ${nome}, são ${n} por semana.`), jogo: (nome: string, n: number, novas: number) => `No ${nome}, são ${n} rodadas e mais ${novas} ${novas === 1 ? 'nova' : 'novas'} por mês.`, temas: (nome: string, n: number) => `No ${nome}, são ${n} temas.` },
   verPlano: (nome: string) => `Ver o ${nome}`,
 } as const;
 /** Aviso aprovado (24/12/2026): aparece antes da primeira pergunta e durante a espera. */

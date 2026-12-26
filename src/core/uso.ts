@@ -1,6 +1,7 @@
 import { limitesJuntos, planoDoCasal, planos } from './assinatura';
 import { inicioDoGratis, suspenso } from './casal';
-import { mesDoPlano, podeRelatorio } from './limites';
+import { podeRelatorio, semanaDeRetratos, TODO_DIA } from './limites';
+import { inicioDoDia } from './momentos';
 import { oQueAbre, temasEscolhidos } from './gratis';
 import type { Estado, PlanoId, Quem } from './tipos';
 
@@ -11,7 +12,7 @@ export type Uso = {
   usou: number;
   total: number;
   /** O que o total cobre. */
-  cada: 'mes' | 'sempre';
+  cada: 'semana' | 'dia' | 'sempre';
   acabou: boolean;
   /** Quando volta, para o que volta sozinho. */
   volta?: number;
@@ -29,10 +30,14 @@ export function usoDe(e: Estado, q: Quem, agora: number): Uso[] {
   if (e.casal.ativo && !suspenso(e)) {
     if (atual && meu) {
       const vez = podeRelatorio(e, agora);
-      const { desde } = mesDoPlano(atual.em, agora);
-      const total = 1 + meu.relatoriosExtras;
-      const usou = e.casal.relatorios.filter((r) => r >= desde).length;
-      lista.push({ qual: 'retrato', usou: vez.pode ? Math.min(usou, total - 1) : total, total, cada: 'mes', acabou: !vez.pode, volta: !vez.pode && 'quando' in vez ? vez.quando : undefined, plano: maior(meu.relatoriosExtras, (x) => x.relatoriosExtras) });
+      const plano = maior(meu.retratosPorSemana, (x) => x.retratosPorSemana);
+      if (meu.retratosPorSemana >= TODO_DIA) {
+        const hoje = e.casal.relatorios.some((r) => r >= inicioDoDia(agora));
+        lista.push({ qual: 'retrato', usou: hoje ? 1 : 0, total: 1, cada: 'dia', acabou: false });
+      } else {
+        const total = meu.retratosPorSemana;
+        lista.push({ qual: 'retrato', usou: Math.min(total, semanaDeRetratos(e, agora).tirados), total, cada: 'semana', acabou: !vez.pode, volta: !vez.pode && 'quando' in vez ? vez.quando : undefined, plano });
+      }
     }
     const { jogo } = limitesJuntos(e, agora);
     const jogadas = Math.min(jogo, new Set(e.casal.juntos.filter((x) => x.tipo === 'jogo' && x.partes.A && x.partes.B).map((x) => x.tema)).size);

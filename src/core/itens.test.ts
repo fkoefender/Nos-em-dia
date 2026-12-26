@@ -71,9 +71,9 @@ describe('a configuração inicial e a grade dos planos', () => {
       expect(limitesJuntos(e, T0).combinam, `combinam ${c}`).toBe(v('combinam'));
       expect(diasDoPlano(e, T0), `historia ${c}`).toBe(v('historia') === 'Desde o começo' ? null : n('historia'));
       expect(GRUPOS.filter((g) => ['aberto', 'escolher'].includes(acessoAo(e, 'A', g.id, T0))), `temas ${c}`).toHaveLength(n('temas'));
-      // Os retratos: um da semana e os extras do mês, pedidos no mesmo dia.
+      // Os retratos de uma semana, um por dia: o primeiro abre a conta.
       let k = 0; e.casal.relatorios = c === 'gratis' ? [T0 - DIA] : [];
-      if (c !== 'gratis') { e.casal.relatorios = [T0 - 40 * DIA]; while (k < 40 && podeRelatorio(e, T0 + k * 60_000).pode) { e.casal.relatorios.push(T0 + k * 60_000); k++; } expect(k, `retrato ${c}`).toBe(1 + (config.assinatura.planos.find((p) => p.id === c)!.relatoriosExtras)); }
+      if (c !== 'gratis') { e.casal.relatorios = [T0 - 40 * DIA]; while (k < 7 && podeRelatorio(e, T0 + k * DIA).pode) { e.casal.relatorios.push(T0 + k * DIA); k++; } expect(k, `retrato ${c}`).toBe(v('retrato') === '1 por dia' ? 7 : n('retrato')); }
       else expect(podeRelatorio(e, T0).pode).toBe(true);
       // A retrospectiva, com 3 meses de casal.
       e.casal.desde = T0 - config.retrospectiva.diasMinimos * DIA;

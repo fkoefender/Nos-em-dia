@@ -65,7 +65,7 @@ export function TelaUso() {
           <T tipo="titulo">{USO.sugestao}</T>
           {acabaram.map((u) => {
             const x = planos().find((y) => y.id === u.plano)!;
-            const n = { retrato: x.relatoriosExtras, jogo: x.jogo, temas: x.temas }[u.qual];
+            const n = { retrato: x.retratosPorSemana, jogo: x.jogo, temas: x.temas }[u.qual];
             return (
               <View key={u.qual} style={{ gap: 2 }}>
                 <T tipo="forte">{USO.nomes[u.qual][0]}</T>

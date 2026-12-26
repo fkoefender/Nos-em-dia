@@ -132,15 +132,12 @@ describe('relatório de domingo', () => {
     guardarDeDomingo(e, domingo(3), domingo(4) + DIA);
     expect(e.casal.relatorios).toEqual(antes);
   });
-  it('vale como o semanal: 11 domingos não gastam nenhum extra', () => {
+  it('vale como o primeiro da semana: depois de cada domingo, o Juntos ainda tem mais um', () => {
     const e = comPlano();
     for (let n = 1; n <= 11; n++) guardarDeDomingo(e, domingo(n), domingo(n) + 60_000);
     expect(e.casal.relatorios).toHaveLength(12);
-    for (let i = 1; i <= 4; i++) {
-      const em = domingo(11) + i * DIA;
-      expect(podeRelatorio(e, em).pode).toBe(true);
-      e.casal.relatorios.push(em);
-    }
+    expect(podeRelatorio(e, domingo(11) + DIA).pode).toBe(true);
+    e.casal.relatorios.push(domingo(11) + DIA);
     expect(podeRelatorio(e, domingo(11) + 5 * DIA).pode).toBe(false);
   });
 });

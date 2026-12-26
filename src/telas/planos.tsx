@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, type ScrollViewInstance } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { COMECO, QUAIS_TEMAS } from '../content/gratis';
 import { DIVIDIDO, PAGAR, PRESENTE, TROCA } from '../content/pagar';
@@ -11,6 +10,7 @@ import { diasGratis } from '../core/casal';
 import { COBRANCA, GRATIS } from '../content/textos';
 import { config } from '../core/config';
 import { decidiuPlano } from '../core/contador';
+import { valorDoItem } from '../core/itens';
 import { planoGratis } from '../core/plano';
 import { parteDe, situacaoDividido, situacaoPresente } from '../core/pagar';
 import { umaVez } from '../core/toques';
@@ -20,8 +20,8 @@ import { Bloco, Botao, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
+import { Tabela } from '../ui/tabela';
 import { cor } from '../ui/tema';
-import { Toque } from '../ui/toque';
 import { AvisosDoPlano, DescontoDoAno, FormasDePagar, PararParte, Trocar } from './pagar';
 
 type Plano = (typeof config.assinatura.planos)[number];
@@ -30,58 +30,31 @@ const { historicoDepoisDias: graficoDepois, historicoGratisDias, semPlano } = co
 
 /** O Essencial compara só com o último retrato. */
 const datas = (p: Plano) => p.id !== 'essencial';
-const sim = (x: boolean) => (x ? 'sim' : 'não');
-/** Uma linha por item, com o Grátis e os três planos lado a lado. `ouvir` é a linha inteira para o leitor de tela. */
-const LINHAS: { nome: string; cada?: string; gratis: string; plano: (p: Plano) => string; estrela?: boolean }[] = [
-  { nome: 'Temas', cada: `com o nível de vocês em cada um. No Grátis e no Juntos, ${config.gratis.temas} são à escolha de vocês`, gratis: `${config.gratis.temas}`, plano: (p) => `${p.temas}` },
-  { nome: 'Retratos do casal', cada: 'um por semana, e estes a mais por mês', gratis: 'só nos dias grátis*', plano: (p) => `+${p.relatoriosExtras}` },
-  { nome: 'Dias no gráfico', gratis: `${graficoDepois}`, plano: (p) => (p.historicoDias ? `${p.historicoDias}` : 'todos') },
-  { nome: JUNTOS.pergunta.nome, cada: 'perguntas por semana', gratis: `${semPlano.perguntas}`, plano: (p) => `${p.perguntas}` },
-  { nome: `Jogo “${QUEM.nome}”`, cada: 'rodadas', gratis: `${semPlano.jogo}`, plano: (p) => `${p.jogo}` },
-  { nome: 'Rodadas novas do jogo', cada: 'por mês', gratis: '0', plano: (p) => `+${p.jogoPorMes}` },
-  { nome: 'Ver o que mudou desde uma data', gratis: 'não', plano: (p) => sim(datas(p)) },
-  { nome: `Gráfico “${COMBINADOS.grafico.titulo}”`, gratis: sim(semPlano.combinam), plano: (p) => sim(p.combinam) },
-  { nome: 'Retrospectiva', cada: 'depois de 3 meses', gratis: 'não', plano: (p) => sim(p.id === config.retrospectiva.plano) },
+/** Um item por linha. O que o número conta fica à esquerda, embaixo do nome. */
+const LINHAS: { nome: string; como?: string; gratis: boolean | string; plano: (p: Plano) => boolean | string }[] = [
+  { nome: 'Temas', como: 'com o nível de vocês em cada um', gratis: `${config.gratis.temas}`, plano: (p) => `${p.temas}` },
+  { nome: 'Retrato do casal', gratis: 'só nos dias grátis*', plano: (p) => valorDoItem('retrato', p.id, 0) },
+  { nome: 'Dias no gráfico', gratis: `${graficoDepois}*`, plano: (p) => (p.historicoDias ? `${p.historicoDias}` : 'todos') },
+  { nome: JUNTOS.pergunta.nome, como: 'perguntas por semana', gratis: `${semPlano.perguntas}`, plano: (p) => `${p.perguntas}` },
+  { nome: QUEM.nome, como: 'rodadas do jogo', gratis: `${semPlano.jogo}`, plano: (p) => `${p.jogo}` },
+  { nome: 'Rodadas novas', como: 'do jogo, por mês', gratis: '0', plano: (p) => `+${p.jogoPorMes}` },
+  { nome: 'O que mudou desde uma data', gratis: false, plano: datas },
+  { nome: COMBINADOS.grafico.titulo, como: 'em gráfico', gratis: semPlano.combinam, plano: (p) => p.combinam },
+  { nome: 'Retrospectiva', como: 'depois de 3 meses', gratis: false, plano: (p) => p.id === config.retrospectiva.plano },
 ];
-const COLUNA = 1;
-const Marca = ({ t, forte }: { t: string; forte?: boolean }) => (t === 'sim' || t === 'não' ? (
-  <Svg width={18} height={18} viewBox="0 0 16 16"><Path d={t === 'sim' ? 'M3 8.5l3.5 3.5L13 5' : 'M4 8h8'} stroke={t === 'sim' ? cor.tinta : cor.neutro} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-) : <T tipo="forte" cresce={1.15} style={{ fontSize: t.length > 5 ? 12 : t.length > 3 ? 14 : forte ? 20 : 18, lineHeight: t.length > 5 ? 16 : 24, textAlign: 'center' }}>{t}</T>);
 
 /** O Grátis e os três planos lado a lado. Tocar no nome escolhe a coluna. */
 function LadoALado({ ciclo, plano, atual, escolher }: { ciclo: Ciclo; plano: PlanoId | null; atual?: PlanoId; escolher?: (p: PlanoId) => void }) {
-  const naCor = (id: PlanoId | null) => (id && id === plano ? cor.sol : id === (atual ?? null) ? cor.ceuClaro : 'transparent');
-  const colunas = [{ id: null, nome: GRATIS.nome, valor: S.reais(0) }, ...S.planos().map((x) => ({ id: x.id, nome: x.nome, valor: S.reais(x[ciclo]) }))];
+  const cara = (id: PlanoId | null) => ({ fundo: id && id === plano ? cor.sol : id === (atual ?? null) ? cor.ceuClaro : undefined, selo: id === (atual ?? null) ? 'vocês têm' : undefined });
   return (
-    <View style={{ borderWidth: 1, borderColor: cor.linha, borderRadius: 24, padding: 8, gap: 2 }}>
-      <View accessibilityRole={escolher ? 'radiogroup' : undefined} style={{ flexDirection: 'row', gap: 4 }}>
-        {colunas.map((c) => {
-          const dentro = (
-            <>
-              <T tipo="forte" cresce={1.15} style={{ fontSize: 14, lineHeight: 18, textAlign: 'center' }}>{c.nome}</T>
-              <T tipo="forte" cresce={1.15} style={{ fontSize: 15, lineHeight: 20, textAlign: 'center' }}>{c.valor.replace(' ', '\u00a0')}</T>
-              {c.id === (atual ?? null) ? <T tipo="pequeno" cresce={1.15} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center' }}>vocês têm</T> : null}
-            </>
-          );
-          const cara = { flex: COLUNA, minHeight: 76, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingVertical: 8, paddingHorizontal: 2, gap: 2, justifyContent: 'center', alignItems: 'center', backgroundColor: naCor(c.id) } as const;
-          return c.id && escolher ? (
-            <Toque key={c.nome} accessibilityRole="radio" aria-checked={plano === c.id} accessibilityLabel={`${c.nome}, ${S.precoDe(c.id, ciclo)} para os dois`} onPress={() => escolher(c.id!)} style={({ pressed }) => [cara, { borderWidth: 1.5, borderColor: cor.tinta, opacity: pressed ? 0.7 : 1 }]}>{dentro}</Toque>
-          ) : <View key={c.nome} accessible style={cara}>{dentro}</View>;
-        })}
-      </View>
-      <T tipo="pequeno" style={{ textAlign: 'center', paddingVertical: 4 }}>{ciclo === 'mes' ? 'Por mês, para os dois' : 'Por ano, para os dois'}</T>
-      {LINHAS.map((l) => {
-        const valores = [l.gratis, ...S.planos().map(l.plano)];
-        return (
-          <View key={l.nome} accessible accessibilityLabel={`${l.nome}${l.cada ? `, ${l.cada}` : ''}. ${colunas.map((c, i) => `${c.nome}: ${valores[i].replace('*', '')}`).join('. ')}`} style={{ borderTopWidth: 1, borderColor: cor.linha, paddingTop: 8 }}>
-            <T tipo="pequeno" style={{ color: cor.tinta, textAlign: 'center' }}><T tipo="forte" style={{ fontSize: 14, lineHeight: 20 }}>{l.nome}</T>{l.cada ? `, ${l.cada}` : ''}</T>
-            <View style={{ flexDirection: 'row', gap: 4 }}>
-              {valores.map((v, i) => <View key={colunas[i].nome} style={{ flex: COLUNA, minHeight: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: naCor(colunas[i].id) }}><Marca t={v} forte={!!plano && colunas[i].id === plano} /></View>)}
-            </View>
-          </View>
-        );
-      })}
-    </View>
+    <Tabela
+      legenda={ciclo === 'mes' ? 'Por mês, para os dois' : 'Por ano, para os dois'}
+      colunas={[
+        { nome: GRATIS.nome, preco: S.reais(0), ...cara(null) },
+        ...S.planos().map((x) => ({ nome: x.nome, preco: S.reais(x[ciclo]), ...cara(x.id), escolher: escolher && { marcada: plano === x.id, leitura: `${x.nome}, ${S.precoDe(x.id, ciclo)} para os dois`, onPress: () => escolher(x.id) } })),
+      ]}
+      linhas={LINHAS.map((l) => ({ nome: l.nome, como: l.como, valores: [l.gratis, ...S.planos().map(l.plano)] }))}
+    />
   );
 }
 

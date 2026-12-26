@@ -1042,10 +1042,10 @@ describe('planos', () => {
     return e;
   };
   it('mostra o valor cobrado de uma vez, com as quantidades aprovadas', () => {
-    expect(S.planos().map((x) => [S.precoDe(x.id, 'mes'), S.precoDe(x.id, 'ano'), x.relatoriosExtras])).toEqual([
-      ['R$ 19,90 por mês', 'R$ 190,90 por ano', 0],
-      ['R$ 34,90 por mês', 'R$ 334,90 por ano', 4],
-      ['R$ 69,90 por mês', 'R$ 670,90 por ano', 8],
+    expect(S.planos().map((x) => [S.precoDe(x.id, 'mes'), S.precoDe(x.id, 'ano'), x.retratosPorSemana])).toEqual([
+      ['R$ 19,90 por mês', 'R$ 142,90 por ano', 1],
+      ['R$ 34,90 por mês', 'R$ 250,90 por ano', 2],
+      ['R$ 49,90 por mês', 'R$ 358,90 por ano', 7],
     ]);
   });
   it('um assina, os dois usam, e o mensal segue até cancelar', () => {
@@ -1078,16 +1078,16 @@ describe('planos', () => {
     expect(S.avisoDoAnual(quer, 'A', fim - 4 * DIA)).toBeNull();
     expect(S.planoDoCasal(quer, fim)?.fim).toBe(fim + 365 * DIA);
     // Pago antes de vencer, o novo ano sai com 5% a menos. Outro plano, ou o mesmo depois de vencer, custa o preço cheio.
-    expect(S.planos().map((p) => S.precoDeRenovar(p.id))).toEqual([181.35, 318.15, 637.35]);
-    expect(S.menosNoAno()).toBe(20);
-    expect(Object.values(S.contaDeRenovar('completo')).map(S.reais)).toEqual(['R$ 838,80', 'R$ 670,90', 'R$ 637,35', 'R$ 201,45', 'R$ 53,12']);
-    expect(quer.pessoas.A.assinatura!.paga).toBe(181.35);
+    expect(S.planos().map((p) => S.precoDeRenovar(p.id))).toEqual([135.75, 238.35, 340.95]);
+    expect(S.menosNoAno()).toBe(40);
+    expect(Object.values(S.contaDeRenovar('completo')).map(S.reais)).toEqual(['R$ 598,80', 'R$ 358,90', 'R$ 340,95', 'R$ 257,85', 'R$ 28,42']);
+    expect(quer.pessoas.A.assinatura!.paga).toBe(135.75);
     const tarde = structuredClone(e);
     S.assinar(tarde, 'A', 'essencial', 'ano', fim + DIA);
     expect(tarde.pessoas.A.assinatura!.paga).toBeUndefined();
     // Na troca, os dias pagos com desconto valem o que custaram.
     const meio = fim + 165 * DIA;
-    expect(S.trocaPara(quer, 'A', 'completo', 'ano', meio)).toMatchObject({ como: 'inteiro', mais: Math.ceil((181.35 * 200) / 365 / 670.9 * 365) });
+    expect(S.trocaPara(quer, 'A', 'completo', 'ano', meio)).toMatchObject({ como: 'inteiro', mais: Math.ceil((135.75 * 200) / 365 / 358.9 * 365) });
     S.responderAnual(e, 'A', 'nao');
     expect(S.avisoDoAnual(e, 'A', fim - DIA)).toBeNull();
     expect(S.planoDoCasal(e, fim)).toBeNull();

@@ -55,6 +55,7 @@ export const COMECO = {
 const emLista = (l: string[]) => `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`;
 /** Embaixo da grade dos planos: quem vai pagar vê quais temas leva, e não só quantos. */
 export const QUAIS_TEMAS = [
+  `Grátis: ${config.gratis.temas}, à escolha de vocês entre os ${config.gratis.livres.length} do Essencial.`,
   ...config.assinatura.planos.map((p) => {
     const { length } = config.gratis.livres;
     if (p.temas >= TOTAL) return `${p.nome}: os ${TOTAL}.`;

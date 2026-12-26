@@ -117,7 +117,8 @@ export const GRADE = {
     comeco: (dias: number, nomes?: string[]) => `Nos ${dias} primeiros dias do Grátis e ${nomes ? `nos planos ${nomes.join(' e ')}` : 'em todos os planos'}`,
     plano: (nomes: string[]) => (nomes.length === 1 ? `Só no plano ${nomes[0]}` : `Só nos planos ${nomes.join(' e ')}`),
   },
-  porMes: 'por mês',
+  porMes: 'Por mês, para os dois',
+  todosTem: 'Em todos',
   precos: 'Preço total para o casal: uma pessoa assina, e as duas usam. O plano mensal renova todo mês, até cancelar.',
   bomSaber: 'Bom saber',
   notas: [

@@ -135,12 +135,12 @@ export const CONFIG_PADRAO = {
     /** Na prévia a compra é simulada. Sem `previa`, assinar fica desligado até existirem os produtos nas lojas. */
     ligada: true,
     diasGratis: 7,
-    /** Valores e quantidades por casal. */
+    /** Valores e quantidades por casal. Preços e retratos: decisão do produto (26/12/2026), depois que as conversas com a IA saíram. O ano custa 40% menos do que 12 meses. */
     planos: [
-      { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 190.9, temas: 8, relatoriosExtras: 0, historicoDias: 15, jogo: 8, jogoPorMes: 1, perguntas: 2, combinam: false },
-      { id: 'juntos', nome: 'Juntos', mes: 34.9, ano: 334.9, temas: 12, relatoriosExtras: 4, historicoDias: 30, jogo: 10, jogoPorMes: 2, perguntas: 4, combinam: true },
-      { id: 'completo', nome: 'Completo', mes: 69.9, ano: 670.9, temas: 15, relatoriosExtras: 8, historicoDias: null, jogo: 12, jogoPorMes: 4, perguntas: 6, combinam: true },
-    ] as { id: PlanoId; nome: string; mes: number; ano: number; /** Além dos livres, os dois escolhem o que falta para este total. */ temas: number; relatoriosExtras: number; /** `null`: tudo, desde o começo. */ historicoDias: number | null; /** Rodadas de "Quem de nós dois?" que abrem na hora. */ jogo: number; /** E as novas de cada mês de plano (decisão do produto, 25/12/2026). */ jogoPorMes: number; /** "Para puxar conversa", por semana. */ perguntas: number; /** O gráfico "O que vocês mais combinam". */ combinam: boolean }[],
+      { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 142.9, temas: 8, retratosPorSemana: 1, historicoDias: 15, jogo: 8, jogoPorMes: 1, perguntas: 2, combinam: false },
+      { id: 'juntos', nome: 'Juntos', mes: 34.9, ano: 250.9, temas: 12, retratosPorSemana: 2, historicoDias: 30, jogo: 10, jogoPorMes: 2, perguntas: 4, combinam: true },
+      { id: 'completo', nome: 'Completo', mes: 49.9, ano: 358.9, temas: 15, retratosPorSemana: 7, historicoDias: null, jogo: 12, jogoPorMes: 4, perguntas: 6, combinam: true },
+    ] as { id: PlanoId; nome: string; mes: number; ano: number; /** Além dos livres, os dois escolhem o que falta para este total. */ temas: number; /** 7 é um por dia. */ retratosPorSemana: number; /** `null`: tudo, desde o começo. */ historicoDias: number | null; /** Rodadas de "Quem de nós dois?" que abrem na hora. */ jogo: number; /** E as novas de cada mês de plano (decisão do produto, 25/12/2026). */ jogoPorMes: number; /** "Para puxar conversa", por semana. */ perguntas: number; /** O gráfico "O que vocês mais combinam". */ combinam: boolean }[],
     /** Sem plano: o gráfico no período grátis e depois dele, as rodadas do jogo, as perguntas por semana e o gráfico dos combinados. */
     historicoGratisDias: 60,
     historicoDepoisDias: 10,

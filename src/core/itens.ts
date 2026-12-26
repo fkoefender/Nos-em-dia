@@ -4,6 +4,7 @@ import { planoDoCasal, precisaAssinar } from './assinatura';
 import { suspenso } from './casal';
 import { oQueCombinam } from './combinam';
 import { config } from './config';
+import { TODO_DIA } from './limites';
 import { medirCasal } from './medicao';
 import { datasParaComparar } from './relatorio';
 import { retrospectiva } from './retrospectiva';
@@ -30,7 +31,7 @@ export function valorDoItem(item: ItemId, coluna: Coluna, dias: number): boolean
       if (!p) return `${temas}, escolhidos entre ${livres.length}`;
       return p.temas >= TEMAS.length ? `Os ${p.temas}` : p.temas > livres.length ? `${p.temas}, com ${p.temas - livres.length} à escolha de vocês` : `${p.temas}`;
     }
-    case 'retrato': return !p ? `Quando quiserem, ${so}` : p.relatoriosExtras ? `1 por semana, mais ${porMes(p.relatoriosExtras)}` : '1 por semana';
+    case 'retrato': return !p ? `Quando quiserem, ${so}` : p.retratosPorSemana >= TODO_DIA ? '1 por dia' : porSemana(p.retratosPorSemana);
     case 'jogo': return p ? `${p.jogo} rodadas, mais ${porMes(p.jogoPorMes)}` : `${semPlano.jogo} rodadas`;
     case 'pergunta': return porSemana((p ?? semPlano).perguntas);
     case 'cartao': return '1 por semana';

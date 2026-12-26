@@ -184,15 +184,15 @@ describe('as formas de pagar', () => {
   it('ir para o anual cobra o preço inteiro, e o que sobrou vira dias a mais', () => {
     const e = casal();
     assinar(e, 'A', 'essencial', 'mes', T0);
-    // R$ 19,90 inteiros valem 39 dias do Essencial anual e 22 do Juntos.
-    expect(trocaPara(e, 'A', 'essencial', 'ano', T0)).toEqual({ como: 'inteiro', paga: 190.9, mais: 39, fim: T0 + (365 + 39) * DIA });
+    // R$ 19,90 inteiros valem 51 dias do Essencial anual e 29 do Juntos.
+    expect(trocaPara(e, 'A', 'essencial', 'ano', T0)).toEqual({ como: 'inteiro', paga: 142.9, mais: 51, fim: T0 + (365 + 51) * DIA });
     expect(trocarPlano(e, 'A', 'juntos', 'ano', T0)).toBe(true);
-    expect(planoDoCasal(e, T0)).toMatchObject({ plano: 'juntos', ciclo: 'ano', fim: T0 + (365 + 22) * DIA });
+    expect(planoDoCasal(e, T0)).toMatchObject({ plano: 'juntos', ciclo: 'ano', fim: T0 + (365 + 29) * DIA });
     // O par faz a mesma conta.
     expect(planoDoCasal(e, T0)!.fim).toBe(T0 + (365 + visaoPara(e, 'B', T0).par.assinatura!.mais!) * DIA);
     // Os dias a mais também valem na próxima troca: nada do que foi pago se perde.
-    expect(trocaPara(e, 'A', 'completo', 'ano', T0)).toMatchObject({ paga: 670.9, mais: Math.ceil((334.9 * 387) / 670.9) });
-    expect(trocaPara(e, 'A', 'completo', 'ano', T0 + 386 * DIA)).toMatchObject({ mais: 1 });
+    expect(trocaPara(e, 'A', 'completo', 'ano', T0)).toMatchObject({ paga: 358.9, mais: Math.ceil((250.9 * 394) / 358.9) });
+    expect(trocaPara(e, 'A', 'completo', 'ano', T0 + 393 * DIA)).toMatchObject({ mais: 1 });
   });
   it('resultado fora do ar por mais de 7 dias soma os dias ao plano, sem dizer desde quando nem por quê', () => {
     const parar = (e: Estado, de: number, dias: number) => {
