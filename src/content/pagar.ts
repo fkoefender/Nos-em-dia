@@ -59,7 +59,7 @@ export const PAGAR = {
     outro: 'Quero outro plano',
     pronto: (ate: string) => `Pronto. Vocês têm o plano até ${ate}.`,
   },
-  umaVez: 'Os dias grátis valem uma vez por casal. Se vocês desfizerem o vínculo e se conectarem de novo, eles não recomeçam.',
+  umaVez: 'Os dias grátis valem uma vez por casal. Se vocês desfizerem o vínculo e se conectarem de novo, a contagem continua da primeira data, e o tempo separados também conta. Com outra pessoa, os dias são novos.',
   regras: 'Cancelar, trocar e receber de volta',
   desistirCurto: `Você pode desistir em até ${desistir} dias e receber tudo de volta.`,
   previa: 'Na prévia, o pagamento é simulado e nada é cobrado.',

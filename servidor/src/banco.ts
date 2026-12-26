@@ -71,6 +71,10 @@ create table if not exists copias_feitas (
   pedida bigint not null,
   enviada bigint
 );
+create table if not exists marcas_apagadas (
+  marca text primary key,
+  em bigint not null
+);
 create table if not exists totais (
   dia date not null,
   nome text not null,
