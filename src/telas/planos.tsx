@@ -7,11 +7,10 @@ import { DIVIDIDO, PAGAR, PRESENTE, TROCA } from '../content/pagar';
 import { COMBINADOS, JUNTOS } from '../content/juntos';
 import { QUEM } from '../content/quem';
 import * as S from '../core/assinatura';
-import { diasGratis, inicioDoGratis } from '../core/casal';
-import { COBRANCA, CONVERSA, GRATIS, NOME_IA } from '../content/textos';
+import { diasGratis } from '../core/casal';
+import { COBRANCA, GRATIS } from '../content/textos';
 import { config } from '../core/config';
 import { decidiuPlano } from '../core/contador';
-import { DIA } from '../core/seguranca';
 import { planoGratis } from '../core/plano';
 import { parteDe, situacaoDividido, situacaoPresente } from '../core/pagar';
 import { umaVez } from '../core/toques';
@@ -26,10 +25,8 @@ import { Toque } from '../ui/toque';
 import { AvisosDoPlano, DescontoDoAno, FormasDePagar, PararParte, Trocar } from './pagar';
 
 type Plano = (typeof config.assinatura.planos)[number];
-const vezes = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 const { historicoDepoisDias: graficoDepois, historicoGratisDias, semPlano } = config.assinatura;
-const { gratis } = config.conversas;
 
 /** O Essencial compara só com o último retrato. */
 const datas = (p: Plano) => p.id !== 'essencial';
@@ -37,8 +34,6 @@ const sim = (x: boolean) => (x ? 'sim' : 'não');
 /** Uma linha por item, com o Grátis e os três planos lado a lado. `ouvir` é a linha inteira para o leitor de tela. */
 const LINHAS: { nome: string; cada?: string; gratis: string; plano: (p: Plano) => string; estrela?: boolean }[] = [
   { nome: 'Temas', cada: `com o nível de vocês em cada um. No Grátis e no Juntos, ${config.gratis.temas} são à escolha de vocês`, gratis: `${config.gratis.temas}`, plano: (p) => `${p.temas}` },
-  { nome: `Conversas com ${NOME_IA}, a IA do app`, cada: 'por mês, para cada um', gratis: `${gratis.separadas}*`, plano: (p) => `${p.separadas}` },
-  { nome: `Conversas a três com ${NOME_IA}`, cada: 'por mês', gratis: `${gratis.aTres}*`, plano: (p) => `${p.aTres}` },
   { nome: 'Retratos do casal', cada: 'um por semana, e estes a mais por mês', gratis: 'só nos dias grátis*', plano: (p) => `+${p.relatoriosExtras}` },
   { nome: 'Dias no gráfico', gratis: `${graficoDepois}`, plano: (p) => (p.historicoDias ? `${p.historicoDias}` : 'todos') },
   { nome: JUNTOS.pergunta.nome, cada: 'perguntas por semana', gratis: `${semPlano.perguntas}`, plano: (p) => `${p.perguntas}` },
@@ -122,10 +117,7 @@ export function Planos() {
   // Pago e à espera do fim dos dias grátis: não há o que comprar de novo.
   const pagoAntes = !atual && !dividindo && !comPresente && S.temPlanoPago(e, agora);
   const escolher = !pagoAntes && !dividindo && !comPresente && (!atual || (soPresente && presentear));
-  const inicio = inicioDoGratis(e);
-  const dias = inicio === null ? 0 : Math.round((agora - inicio) / DIA);
   const ate = planoGratis(e, eu, agora)?.ate;
-  const trios = e.casal.conversasATres ?? 0;
   const gratisAte = diasGratis(e);
   const atualDividido = situacaoDividido(e, agora) === 'valendo';
 
@@ -135,7 +127,7 @@ export function Planos() {
       {!atual && (dividindo || comPresente || pagoAntes) ? null : oferta ? (
         <>
           <T tipo="grande">Vocês já começaram uma história aqui.</T>
-          <T>{trios ? `${vezes(trios, 'conversa a três', 'conversas a três')} em ${dias} dias. ` : ''}Querem continuar?</T>
+          <T>Querem continuar?</T>
         </>
       ) : atual ? (
         <Bloco fundo={cor.solClaro}>
@@ -183,9 +175,7 @@ export function Planos() {
         <T tipo="forte">Quais temas</T>
         {QUAIS_TEMAS.map((t) => <T key={t} tipo="pequeno">{t}</T>)}
       </View>
-      <T tipo="pequeno">{GRATIS.asterisco(gratisAte, gratis.separadas, gratis.aTres, historicoGratisDias)}</T>
-      <T tipo="forte">{CONVERSA.sabe}</T>
-      <T tipo="pequeno">{CONVERSA.cabe(config.conversas.falasMaximo)}</T>
+      <T tipo="pequeno">{GRATIS.asterisco(gratisAte, historicoGratisDias, graficoDepois)}</T>
       <T tipo="pequeno">{GRATIS.sempre}</T>
       {escolher && !plano ? <T tipo="forte" style={{ textAlign: 'center' }}>{GRATIS.toque}</T> : null}
       {plano && (escolher || trocando) ? (
@@ -211,7 +201,6 @@ export function Planos() {
           {COBRANCA.itens.map(([a, b]) => <View key={a}><T tipo="forte">{a}</T><T>{b}</T></View>)}
           <T>{PAGAR.desistir}</T>
           <T>{TROCA.regra}</T>
-          <T>Nos dias grátis e em todos os planos, há um intervalo de {config.assinatura.intervaloHoras} horas entre conversas do mesmo tipo.</T>
           <T>No gráfico, o plano muda só o que aparece. Os registros de vocês continuam completos e grátis para ver.</T>
           <T>Sem assinar, tudo o que vocês já salvaram continua aqui, grátis, para ver, baixar e apagar. As perguntas de segurança, os contatos de ajuda e a contestação nunca dependem de plano.</T>
         </Bloco>

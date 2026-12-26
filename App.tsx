@@ -16,7 +16,7 @@ import { Entrada, Permissoes, Protecao } from './src/telas/entrada';
 import { Checagem, Contatos, Perguntas, Resumo } from './src/telas/perguntas';
 import { Escolher } from './src/telas/escolher';
 import { Contestar } from './src/telas/contestar';
-import { Respostas, Separada, Tema } from './src/telas/tema';
+import { Cinco, Respostas, Tema } from './src/telas/tema';
 import { Bom, Balanco } from './src/telas/plano';
 import { Ativar } from './src/telas/ativar';
 import { Configurar } from './src/telas/configurar';
@@ -32,8 +32,7 @@ import { Sonhos } from './src/telas/sonhos';
 import { RelatorioEmTelas } from './src/telas/emTelas';
 import { Retrospectiva } from './src/telas/retrospectiva';
 import { Guardado } from './src/telas/relatorio';
-import { Creditos } from './src/telas/limite';
-import { TelaTrio } from './src/telas/trio';
+import { TelaUso } from './src/telas/uso';
 import { Planos } from './src/telas/planos';
 import { Conectar, Convite, Login } from './src/telas/vinculo';
 import { SolNuvem } from './src/telas/solNuvem';
@@ -81,11 +80,10 @@ function Navegacao() {
           <Pilha.Screen name="Login" component={Login} />
           <Pilha.Screen name="Convite" component={Convite} />
           <Pilha.Screen name="Planos" component={Planos} />
-          <Pilha.Screen name="Creditos" component={Creditos} />
+          <Pilha.Screen name="Uso" component={TelaUso} />
           <Pilha.Screen name="Conectar" component={Conectar} />
           <Pilha.Screen name="Grupo" component={Tema} getId={porTema} />
-          <Pilha.Screen name="Separada" component={Separada} getId={porTema} />
-          <Pilha.Screen name="Trio" component={TelaTrio} />
+          <Pilha.Screen name="Cinco" component={Cinco} getId={porTema} />
           <Pilha.Screen name="Contestar" component={Contestar} />
           <Pilha.Screen name="Respostas" component={Respostas} getId={porTema} />
           <Pilha.Screen name="Guardado" component={Guardado} />

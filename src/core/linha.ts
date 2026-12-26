@@ -1,6 +1,5 @@
 /**
- * Filtro da linha do diagnóstico. Roda sobre os textos do app nos testes e
- * sobre cada resposta da IA antes de ela aparecer.
+ * Filtro da linha do diagnóstico. Roda sobre os textos do app nos testes.
  */
 const limpar = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 

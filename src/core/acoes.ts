@@ -15,11 +15,9 @@ import { avisoDoDia, limparJuntos, retirarParte } from './juntos';
 import { resumirDias } from './ano';
 import { apagarData } from './datas';
 import { juntosDeExemplo } from './exemplo';
-import { roteiro } from './trio';
-import { comecarConversa, encerrarConversa } from './conversas';
 import { copiaVale } from './copia';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
-import { VERSAO_ACEITE, VERSAO_CURTA, VERSAO_IA } from '../content/textos';
+import { VERSAO_ACEITE, VERSAO_CURTA } from '../content/textos';
 import { sortearOrdem } from './perguntasRetrato';
 import type { Cena, Estado, Momento, Pessoa, Quem, Resposta, Ritmo, Rodada, RespostaAviso, ToqueDoWidget, Gesto, Lembrar, Lembrete } from './tipos';
 import { outra } from './tipos';
@@ -30,7 +28,7 @@ export const novoId = () => Math.random().toString(36).slice(2, 10);
 export const novaPessoa = (): Pessoa => ({
   apelido: '',
   entrou: false,
-  permissoes: { resultado: false, estatisticas: false, percurso: false, ia: false, intimidade: false, momentos: false },
+  permissoes: { resultado: false, estatisticas: false, percurso: false, intimidade: false, momentos: false },
   logada: false,
   grupos: {},
   checagens: [],
@@ -41,7 +39,7 @@ export const novaPessoa = (): Pessoa => ({
   lembretes: [],
   agenda: [],
   avisos: { ligados: false, porDia: config.avisos.porDia, rotina: ajustarRotina([], config.avisos.porDia) },
-  conversas: {},
+  cinco: {},
 });
 
 const novoCodigoUso = () => `C-${1000 + Math.floor(Math.random() * 9000)}`;
@@ -92,12 +90,11 @@ function registrarAceite(e: Estado, q: Quem, texto: string, aceito: boolean, ver
   e.aceites.push({ codigo: e.percurso[q].codigo, texto, aceito, versao, em });
 }
 
-/** A IA e os toques têm frase curta ao lado da caixa. */
-const versaoDo = (chave: string) => (chave === 'ia' ? VERSAO_IA : chave === 'percurso' ? VERSAO_CURTA : VERSAO_ACEITE);
-export function mudarPermissao(e: Estado, q: Quem, chave: 'estatisticas' | 'percurso' | 'ia' | 'intimidade' | 'momentos', valor: boolean, agora: number) {
+/** Os toques têm frase curta ao lado da caixa. */
+const versaoDo = (chave: string) => (chave === 'percurso' ? VERSAO_CURTA : VERSAO_ACEITE);
+export function mudarPermissao(e: Estado, q: Quem, chave: 'estatisticas' | 'percurso' | 'intimidade' | 'momentos', valor: boolean, agora: number) {
   registrarAceite(e, q, chave, valor, versaoDo(chave), agora);
   e.pessoas[q].permissoes[chave] = valor;
-  if (chave === 'ia') e.pessoas[q].iaVersao = valor ? VERSAO_IA : undefined;
   if (chave === 'momentos') e.pessoas[q].horarios = e.pessoas[q].quadroDoAno = e.pessoas[q].diaNoEscrito = valor;
   if (chave !== 'percurso' || valor) return;
   e.percurso[q] = { codigo: novoCodigoUso(), eventos: [], toques: [] };
@@ -149,7 +146,7 @@ export function salvarChecagem(e: Estado, q: Quem, respostas: boolean[], agora: 
   comecarGratis(e, agora);
 }
 
-/** Texto livre da conversa separada. Um sinal de violência pede a checagem de novo, em Ajuda, e tira o resultado do ar. */
+/** Texto livre da pessoa. Um sinal de violência pede a checagem de novo, em Ajuda, e tira o resultado do ar. */
 export function conferirTexto(e: Estado, q: Quem, texto: string) {
   const s = lerSinais(texto);
   if (s.violencia) e.pessoas[q].checagemPendente = true;
@@ -175,11 +172,12 @@ export function corrigirResposta(e: Estado, q: Quem, g: number, id: number, cena
   recalcular(e, g, agora);
 }
 
-export function concluirRevisao(e: Estado, q: Quem, g: number, cenas: Record<number, Cena>, agora: number, deMarcar = false, ritmo: Ritmo[] = []) {
+/** As respostas das 5 perguntas somam-se às do tema. */
+export function concluirRevisao(e: Estado, q: Quem, g: number, cenas: Record<number, Cena>, agora: number, ritmo: Ritmo[] = []) {
   const r = rodadaPronta(e.pessoas[q].grupos[g]);
   if (!r) return;
   const ids = Object.keys(cenas).map(Number);
-  r.marcadas = [...(r.marcadas ?? []).filter((id) => !ids.includes(id)), ...(deMarcar ? ids : [])];
+  r.marcadas = [...(r.marcadas ?? []).filter((id) => !ids.includes(id)), ...ids];
   // A que ficou em branco também entra na conta, com a resposta nova.
   for (const id of ids) r.respostas[id] ??= { cena: null, tipo: 'nao_sei', versao: pergunta(id).versao };
   Object.assign(r.revistas, cenas);
@@ -188,7 +186,7 @@ export function concluirRevisao(e: Estado, q: Quem, g: number, cenas: Record<num
   // Só a contagem de sinais fica. Com menos de três respostas, ela não diz nada.
   r.ritmoNovas = ritmo.length >= 3 ? lerRitmo(ritmo) : undefined;
   e.pessoas[q].grupos[g].versao++;
-  registrarUso(e, q, 'conversa', 'perguntas_revistas', agora);
+  registrarUso(e, q, 'cinco', 'perguntas_revistas', agora);
   recalcular(e, g, agora);
 }
 
@@ -196,7 +194,7 @@ export function contestar(e: Estado, perguntaId: number, motivo: string) {
   if (!pergunta(perguntaId).seguranca) e.qualidade.push({ pergunta: perguntaId, motivo });
 }
 
-/** Contestação em aberto: um agente de IA confere a decisão e responde no prazo. O relato some com as conversas. */
+/** Contestação em aberto: um agente de IA confere a decisão e responde no prazo. O relato some depois do prazo de `config.retencao`. */
 export function pedirConferencia(e: Estado, q: Quem, g: number, relato: string, agora: number) {
   const p = e.pessoas[q];
   p.conferencias = [...(p.conferencias ?? []).filter((x) => x.grupo !== g), { grupo: g, texto: limparTexto(e, q, relato), em: agora }];
@@ -307,7 +305,7 @@ export function decidirUso(e: Estado, q: Quem, manter: boolean, agora: number) {
   delete p.conferirUso;
   registrarAceite(e, q, 'resultado', manter, VERSAO_ACEITE, agora);
   if (manter) return;
-  Object.assign(p, { entrou: false, grupos: {}, checagens: [], checagemPendente: false, conversas: {}, permissoes: { ...p.permissoes, resultado: false } });
+  Object.assign(p, { entrou: false, grupos: {}, checagens: [], checagemPendente: false, cinco: {}, permissoes: { ...p.permissoes, resultado: false } });
   e.casal.confirmou[q] = false;
 }
 
@@ -528,80 +526,6 @@ export const podeIrAoCalendario = (e: Estado, l: Lembrete) => !suspenso(e) && (l
 export const lembretesVisiveis = (e: Estado, q: Quem) =>
   e.pessoas[q].lembretes.filter((l) => l.origem === 'proprio' || l.origem === 'plano' || (!suspenso(e) && (l.origem !== 'tarefa' || combinadoAte(e, l.pedido) !== undefined)));
 
-// ---------- Conversa a três ----------
-
-export function convidarTrio(e: Estado, q: Quem, g: number, agora: number, credito = false) {
-  e.casal.trio = { grupo: g, convidou: q, em: agora, aceito: false, passo: 0, falas: [], credito: credito || undefined };
-}
-
-/** A conversa a três usa IA só com o aceite dos dois. Sem ele, valem as perguntas prontas, que não entram em conta nenhuma. */
-export function aceitarTrio(e: Estado, q: Quem, agora: number, id = novoId()): boolean {
-  const t = trioAtual(e, agora);
-  if (!t || t.aceito || t.convidou === q) return false;
-  if (e.pessoas.A.permissoes.ia && e.pessoas.B.permissoes.ia) {
-    // Sem conversa disponível, a dos dois acontece com as perguntas prontas.
-    if (comecarConversa(e, t.convidou, 'aTres', id, agora, t.credito) === 'ok') t.conversa = id;
-  }
-  t.aceito = true;
-  t.em = agora;
-  e.casal.conversasATres = (e.casal.conversasATres ?? 0) + 1;
-  return true;
-}
-
-/** Qualquer um encerra, sem explicar. */
-export function encerrarTrio(e: Estado, q: Quem, agora: number, por: 'pessoa' | 'completa' = 'pessoa') {
-  const t = e.casal.trio;
-  if (!t) return;
-  if (t.conversa) encerrarConversa(e, q, 'aTres', t.conversa, por, agora);
-  e.casal.trio = undefined;
-}
-
-/** Tela de contatos igual para os dois. A conta registra só que o app encerrou. */
-export function pararTrio(e: Estado, q: Quem, agora: number) {
-  const t = e.casal.trio;
-  if (!t?.aceito || t.fim) return;
-  Object.assign(t, { fim: agora, contatos: true, falas: [], pergunta: undefined });
-  if (t.conversa) encerrarConversa(e, q, 'aTres', t.conversa, 'app', agora);
-}
-
-export const passoDoTrio = (e: Estado, t: NonNullable<Estado['casal']['trio']>) => {
-  const passo = roteiro(t, { A: e.pessoas.A.apelido, B: e.pessoas.B.apelido }, grupo(t.grupo).nome)[t.passo];
-  return t.pergunta?.passo === t.passo ? { ...passo, pergunta: t.pergunta.texto } : passo;
-};
-
-export function trioAtual(e: Estado, agora: number) {
-  const t = e.casal.trio;
-  if (!t || (t.fim && !t.contatos) || (suspenso(e) && !t.contatos)) return undefined;
-  const limite = t.aceito ? config.trio.retomarDias * DIA : config.trio.conviteHoras * 3_600_000;
-  return agora - t.em > limite ? undefined : t;
-}
-
-export function falarNoTrio(e: Estado, q: Quem, texto: string, agora: number, id = novoId()): 'ok' | 'pausa' | 'contatos' | 'fora_da_vez' {
-  const t = e.casal.trio;
-  if (!t?.aceito || t.fim || (t.pausaAte && agora < t.pausaAte)) return 'fora_da_vez';
-  const passo = passoDoTrio(e, t);
-  if (passo.vez !== q && passo.tipo !== 'combinado') return 'fora_da_vez';
-  const s = lerSinais(texto);
-  if (s.violencia || s.vida) {
-    pararTrio(e, q, agora);
-    anotarRelato(q, agora);
-    if (s.violencia) e.pessoas[q].checagemPendente = true;
-    return 'contatos';
-  }
-  if (s.ofensa) {
-    t.pausaAte = agora + config.trio.pausaMinutos * 60_000;
-    return 'pausa';
-  }
-  t.pausaAte = undefined;
-  t.falas.push({ quem: 'app', texto: passo.pergunta, em: agora }, { quem: q, texto: texto.trim(), em: agora });
-  if (passo.tipo === 'combinado') {
-    pedir(e, q, texto, 'tarefa', agora, undefined, false, id);
-    t.fim = agora;
-    if (t.conversa) encerrarConversa(e, q, 'aTres', t.conversa, 'completa', agora);
-  } else t.passo++;
-  return 'ok';
-}
-
 // ---------- Momentos ----------
 
 /** Sol e nuvem só são guardados com a permissão própria. */
@@ -656,6 +580,22 @@ export function retirarMomentos(e: Estado, q: Quem, agora: number) {
   atualizarAgenda(e, q, agora);
 }
 
+/** As conversas com a IA e os créditos saíram do app em 26/12/2026. O que uma versão anterior guardou deles sai também; ficam só as 5 perguntas de marcar. */
+function tirarConversas(e: Estado) {
+  type Antigo = { conversas?: Record<number, { em: number; curso?: { rodada: number; modo?: string; passo: number; fila?: number[]; cenas: Record<number, Cena>; etapas?: Record<number, { texto: string }>; escreveu: boolean } }> };
+  const fora = (de: object, campos: string[]) => campos.forEach((k) => delete (de as Record<string, unknown>)[k]);
+  fora(e.casal, ['conversasATres', 'conversas', 'trio', 'relatoriosComCredito']);
+  for (const p of Object.values(e.pessoas)) {
+    for (const [g, { em, curso: c }] of Object.entries((p as Antigo).conversas ?? {})) {
+      if (c?.modo === 'prontas' && c.fila) p.cinco[+g] ??= { em, rodada: c.rodada, passo: c.passo, fila: c.fila, cenas: c.cenas, textos: Object.fromEntries(Object.entries(c.etapas ?? {}).map(([k, x]) => [k, x.texto])), escreveu: c.escreveu };
+    }
+    fora(p, ['conversas', 'uso', 'iaVersao', 'creditos']);
+    fora(p.permissoes ?? {}, ['ia']);
+    if (p.contestando && 'falas' in p.contestando) delete p.contestando;
+  }
+  e.aceites = e.aceites.filter((a) => a.texto !== 'ia');
+}
+
 /** Dados salvos por uma versão anterior recebem os campos novos. */
 export function completar(e: Estado) {
   e.casal.conectou ??= { ...e.casal.confirmou };
@@ -664,14 +604,13 @@ export function completar(e: Estado) {
   e.casal = { ...inicio.casal, ...e.casal };
   for (const q of ['A', 'B'] as Quem[]) e.pessoas[q] = { ...inicio.pessoas[q], ...e.pessoas[q] };
   e.casal.juntos ??= [];
+  tirarConversas(e);
   if (e.casal.convite) e.casal.convite.de ??= e.casal.confirmou.B && !e.casal.confirmou.A ? 'B' : 'A';
   if (e.casal.marcarParaOutro.length < 2) tirarMarcadosParaOutro(e);
   for (const q of ['A', 'B'] as Quem[]) {
     const nova = novaPessoa();
     const p = e.pessoas[q];
     p.permissoes = { ...nova.permissoes, ...p.permissoes };
-    // Quem aceitou quando a IA recebia menos precisa ler e aceitar de novo.
-    if (p.iaVersao !== VERSAO_IA) p.permissoes.ia = false;
     p.ordemPerguntas ??= sortearOrdem();
     // O pedido antigo, de antes do código por e-mail, não tem como seguir.
     if (p.copia && !p.copia.situacao) delete p.copia;
@@ -791,16 +730,16 @@ export function limparVencidos(e: Estado, agora: number) {
   limparPercurso(e, agora);
   for (const q of ['A', 'B'] as Quem[]) {
     const p = e.pessoas[q];
-    for (const g of Object.keys(p.conversas)) if (agora - p.conversas[+g].em > config.retencao.conversaDias * DIA) delete p.conversas[+g];
+    for (const g of Object.keys(p.cinco)) if (agora - p.cinco[+g].em > config.retencao.rascunhoDias * DIA) delete p.cinco[+g];
     for (const g of Object.keys(p.grupos)) for (const r of p.grupos[+g].rodadas) {
       esquecerRitmo(+g, r);
       if (!r.fim && agora - r.inicio > config.retencao.ritmoAbertoDias * DIA) apagarRitmo(r); // tema deixado pela metade
     }
     p.lembretes = p.lembretes.filter((l) => l.semanal || agora - l.quando <= config.retencao.lembreteDias * DIA);
-    if (p.contestando && agora - p.contestando.em > config.retencao.conversaDias * DIA) delete p.contestando;
+    if (p.contestando && agora - p.contestando.em > config.retencao.rascunhoDias * DIA) delete p.contestando;
     // A senha do arquivo não fica no celular para sempre.
     if (p.copia && !copiaVale(p.copia, agora)) delete p.copia;
-    p.conferencias = p.conferencias?.filter((x) => agora - x.em <= config.retencao.conversaDias * DIA);
+    p.conferencias = p.conferencias?.filter((x) => agora - x.em <= config.retencao.contestacaoDias * DIA);
     resumirDias(p, agora);
     if (p.rascunhos) for (const k of Object.keys(p.rascunhos)) if (agora - p.rascunhos[k].em > config.retencao.rascunhoDias * DIA) delete p.rascunhos[k];
   }
@@ -808,15 +747,6 @@ export function limparVencidos(e: Estado, agora: number) {
   limparCasamento(e, agora);
   // Combinado aceito faz parte da história do casal; o resto sai depois do prazo.
   e.casal.pedidos = e.casal.pedidos.filter((x) => (x.tipo === 'tarefa' && x.situacao === 'aceito') || agora - (x.quando ?? x.em) <= config.retencao.lembreteDias * DIA);
-  const recente = (c: { em: number }) => agora - c.em <= 62 * DIA; // o suficiente para o mês do plano
-  for (const q of ['A', 'B'] as Quem[]) {
-    const p = e.pessoas[q];
-    p.uso = p.uso?.filter(recente);
-    if (p.creditos) p.creditos.usos = p.creditos.usos.filter(recente);
-  }
-  e.casal.conversas = e.casal.conversas?.filter(recente);
-  const t = e.casal.trio;
-  if (t && agora - t.em > config.retencao.conversaDias * DIA) e.casal.trio = undefined;
 }
 
 // ---------- Exemplos da prévia ----------

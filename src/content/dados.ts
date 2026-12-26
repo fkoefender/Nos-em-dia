@@ -1,5 +1,3 @@
-import { NOME_IA } from './textos';
-
 /** "Gerar PDF dos seus dados", na aba Você. O nome e o lugar foram escolhidos por quem criou o app. */
 export const DADOS = {
   nome: 'Gerar PDF dos seus dados',
@@ -17,10 +15,10 @@ export const DADOS = {
   /** No alto do PDF, embaixo de cada número. */
   numeros: { temas: (n: number) => (n === 1 ? 'tema respondido' : 'temas respondidos'), escritos: (n: number) => (n === 1 ? 'texto seu' : 'textos seus'), marcas: (n: number) => (n === 1 ? 'marca de sol e nuvem' : 'marcas de sol e nuvem'), combinados: (n: number) => (n === 1 ? 'combinado' : 'combinados') },
   tituloFora: 'Fica fora do arquivo',
-  fora: `O que seu par respondeu ou escreveu para você, respostas de segurança e de Carinho e intimidade, conversas com ${NOME_IA} e contestações.`,
+  fora: `O que seu par respondeu ou escreveu para você, respostas de segurança e de Carinho e intimidade e contestações.`,
   pedir: 'A cópia completa dos seus dados, sem limite de dias, é grátis. Para pedir, abra Ajuda no app.',
   querCopia: 'Quero a cópia completa, grátis',
-  /** Em Meus dados, onde as conversas aparecem. */
+  /** Em Meus dados. */
   foraDaTela: 'Respostas de segurança e de Carinho e intimidade não aparecem aqui. Você pode pedir a cópia completa em Ajuda.',
   aviso: 'Depois de salvo, o arquivo sai da proteção do app. Quem abrir lê tudo. Se alguém mexe no seu celular ou nas suas contas, pense antes onde guardar.',
   gerar: 'Gerar PDF',
@@ -86,7 +84,7 @@ export const DADOS = {
     contestou: 'O que você pediu para conferir',
     aceites: {
       titulo: 'O que você aceitou ou recusou', sim: 'Aceito', nao: 'Não aceito ou retirado',
-      nomes: { entrada: 'Entrar no app', resultado: 'Usar suas respostas no resultado', estatisticas: 'Estatísticas sem identificação', percurso: 'Registro de toques, por um código', ia: `Conversas com ${NOME_IA}`, intimidade: 'Carinho e intimidade', momentos: 'Sol e nuvem', checagem: 'Perguntas de segurança', conexao: 'Conexão com seu par', niveis_do_casal: 'Mostrar os níveis do casal aos dois', marcar_para_o_outro: 'Lembretes marcados pelo par' } as Record<string, string>,
+      nomes: { entrada: 'Entrar no app', resultado: 'Usar suas respostas no resultado', estatisticas: 'Estatísticas sem identificação', percurso: 'Registro de toques, por um código', intimidade: 'Carinho e intimidade', momentos: 'Sol e nuvem', checagem: 'Perguntas de segurança', conexao: 'Conexão com seu par', niveis_do_casal: 'Mostrar os níveis do casal aos dois', marcar_para_o_outro: 'Lembretes marcados pelo par' } as Record<string, string>,
     },
     toques: 'Toques por tela, nos últimos 30 dias',
     /** O e-mail não diz do que o app trata nem o que há no arquivo. */

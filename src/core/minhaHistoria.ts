@@ -8,7 +8,7 @@ import type { Estado, Pessoa, Preenchido, Quem } from './tipos';
 
 /** O caminho da própria pessoa, juntado do que já está no aparelho dela. Só ela vê, e nada aqui conclui algo sobre ela. */
 
-export type TipoDoDia = 'temas' | 'frases' | 'sonhos' | 'conversa' | 'olhar' | 'pergunta' | 'cartao' | 'jogo';
+export type TipoDoDia = 'temas' | 'frases' | 'sonhos' | 'olhar' | 'pergunta' | 'cartao' | 'jogo';
 export type FeitoNoDia = { em: number; tipo: TipoDoDia; /** O tema. */ nome?: string; /** O que a pessoa escreveu. */ texto?: string; /** Cinco perguntas novas do tema, ou sonho realizado. */ depois?: true };
 
 /** Do mais novo ao mais antigo. Com o resultado fora do ar, o que foi feito com o par não aparece. */
@@ -25,7 +25,6 @@ export function meusDias(e: Estado, q: Quem): FeitoNoDia[] {
     l.push({ em: d.em, tipo: 'sonhos', texto: d.texto });
     if (d.situacao === 'realizado' && d.mudouEm) l.push({ em: d.mudouEm, tipo: 'sonhos', texto: d.texto, depois: true });
   }
-  for (const c of p.uso ?? []) l.push({ em: c.em, tipo: 'conversa' });
   for (const o of p.olhares ?? []) l.push({ em: o.em, tipo: 'olhar' });
   if (e.casal.ativo && !suspenso(e)) for (const x of e.casal.juntos) {
     const minha = x.partes[q];

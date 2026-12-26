@@ -4,7 +4,7 @@ import { grupo, RETOMADA, TEMAS } from '../content/grupos';
 import { ITENS, LISTA } from '../content/itens';
 import { OLHAR } from '../content/juntos';
 import { RODADAS } from '../content/quem';
-import { NOME_IA, SOL_E_NUVEM } from '../content/textos';
+import { SOL_E_NUVEM } from '../content/textos';
 import { contaDoSol, quadroDoAno } from './ano';
 import { naJanela } from './assinatura';
 import { medidasDe, NAO_DISPONIVEL, suspenso, visaoDoGrupo } from './casal';
@@ -48,7 +48,7 @@ export type Dados = { /** Uma seção por assunto, cada uma com os quadros dela.
 /**
  * O que é da própria pessoa, nos quadros do app. Nunca traz o que o par respondeu, escreveu ou fez sozinho.
  * Respostas de segurança e de Carinho e intimidade ficam fora, iguais para todos, para o arquivo não expor ninguém. Só a cópia completa pode trazer, se a pessoa pedir.
- * `desde`: só o que tem data daí em diante. O nível de hoje aparece sempre. `tudo` é a versão para ler dentro do app, com as conversas com a IA.
+ * `desde`: só o que tem data daí em diante. O nível de hoje aparece sempre. `tudo` é a versão para ler dentro do app.
  */
 export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo = false, reservados = false }: { desde?: number; tudo?: boolean; /** Só na cópia completa, quando a pessoa marca a opção. */ reservados?: boolean } = {}): Dados {
   const p = e.pessoas[q];
@@ -133,10 +133,6 @@ export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo =
 
   if (tudo) {
     secao(LISTA.titulo, [cartoes(p.quero?.length ? [{ texto: marcadosEm(p.quero).map((x) => ITENS[x].nome).join(', ') }] : [])]);
-    secao(`Suas conversas com ${NOME_IA}`, temas.flatMap((g): Bloco[] => {
-      const c = p.conversas[g.id];
-      return c?.falas.length ? [{ tipo: 'tema', nome: g.nome, data: data(c.em) }, cartoes(c.falas.map((f) => ({ alto: f.de === 'app' ? `${NOME_IA}, a IA do app` : 'Você', texto: f.texto, tom: f.de === 'app' ? 'ceu' : 'sol' })))] : [];
-    }));
     secao('Como você vê um resultado', [cartoes(temas.flatMap((g) => (p.visoes?.[g.id] ? [{ alto: `${g.nome}, ${data(p.visoes[g.id].em)}`, texto: p.visoes[g.id].texto }] : [])))]);
   }
   return { secoes, temas: prontas.filter((x) => x.l.length).length, escritos: sonhos.length + guardados.length + olhares.length + frases, marcas: sol + nuvem, combinados };

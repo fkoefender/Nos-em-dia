@@ -3,7 +3,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import type { ItemId } from '../core/tipos';
 import { cor } from './tema';
 
-const AMARELOS: ItemId[] = ['cartao', 'combinados', 'retrato', 'trio', 'lembretes', 'combinam', 'datas'];
+const AMARELOS: ItemId[] = ['cartao', 'combinados', 'retrato', 'lembretes', 'combinam', 'datas'];
 
 /** Um desenho por item, para reconhecer sem ler. */
 export function Icone({ qual, t = 52 }: { qual: ItemId; t?: number }) {
@@ -60,11 +60,6 @@ export function Icone({ qual, t = 52 }: { qual: ItemId; t?: number }) {
             <Path d="M7 5h22a2 2 0 0 1 2 2v22a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill={cor.branco} stroke={cor.tinta} strokeWidth={2.4} />
             <Circle cx={14.5} cy={18} r={5.5} fill={cor.coral} />
             <Circle cx={21.5} cy={18} r={5.5} fill={cor.sol} />
-          </>
-        ) : qual === 'conversa' || qual === 'trio' ? (
-          <>
-            <Path d="M8 6h20a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H17l-7 6v-6H8a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" fill={cor.branco} stroke={cor.tinta} strokeWidth={2.4} strokeLinejoin="round" />
-            {(qual === 'trio' ? [11.5, 18, 24.5] : [14.5, 21.5]).map((x, i) => <Circle key={x} cx={x} cy={15} r={2.4} fill={[cor.coral, cor.sol, cor.ceu][i]} />)}
           </>
         ) : qual === 'sol' ? (
           <>

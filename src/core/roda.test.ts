@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMBINADOS } from '../content/juntos';
-import { SEMANA_CONVITE, SOL_E_NUVEM, TRIO_AVISO } from '../content/textos';
+import { SEMANA_CONVITE, SOL_E_NUVEM } from '../content/textos';
 import { quandoFoi } from '../ui/tempo';
 import * as A from './acoes';
 import { conferirLinha } from './linha';
@@ -41,7 +41,7 @@ describe('dia, hora e minuto, e os avisos do Início', () => {
   it('os textos respeitam a linha e nunca cobram', () => {
     const N = COMBINADOS.aviso;
     const textos = [N.pediu('Lua', 'x'), N.propos('Lua', 'x'), N.chegou('hoje'), N.responder('8 jan'), N.aceitar('8 jan'), N.irResponder, N.novo('x'), N.vale('hoje', '8 jan'), N.marcar, N.irMarcar, N.agradeceu('Lua', 'x'),
-      TRIO_AVISO.convite('Lua', 'Dinheiro'), TRIO_AVISO.como('26 dez'), TRIO_AVISO.andamento('Dinheiro'), SEMANA_CONVITE.ate('8 jan'), SOL_E_NUVEM.nuvens(4), SOL_E_NUVEM.escrever, SOL_E_NUVEM.noInicio, SOL_E_NUVEM.perguntaDe('hoje')];
+      SEMANA_CONVITE.ate('8 jan'), SOL_E_NUVEM.nuvens(4), SOL_E_NUVEM.escrever, SOL_E_NUVEM.noInicio, SOL_E_NUVEM.perguntaDe('hoje')];
     for (const t of textos) {
       expect(conferirLinha(t), t).toEqual({ ok: true });
       expect(t).not.toMatch(/esquec|atrasad|pendente/i);

@@ -53,7 +53,7 @@ export function registros(e: Estado, q: Quem, { reservados = false, servidor }: 
   if (!reservados) {
     const limpos = (x: Record<number, GrupoPessoa>) => Object.fromEntries(Object.entries(semIntimo(x)!).map(([g, y]) => [g, semSeguranca(y)]));
     p.grupos = limpos(p.grupos);
-    p.conversas = semIntimo(p.conversas)!;
+    p.cinco = semIntimo(p.cinco)!;
     for (const k of ['parece', 'surpresas', 'passinhos', 'visoes', 'abertos'] as const) if (p[k]) (p as Record<string, unknown>)[k] = semIntimo(p[k] as Record<number, unknown>);
     p.conferencias = p.conferencias?.filter((x) => x.grupo !== INTIMO);
     p.guardados = p.guardados.map(({ de, ...x }) => (de === INTIMO ? x : { ...x, de }));

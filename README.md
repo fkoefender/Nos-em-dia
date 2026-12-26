@@ -18,9 +18,8 @@ App para casais, iPhone e Android, feito com Expo (React Native) e TypeScript.
 ## O que esta versão ainda não tem
 
 - Servidor no ar: o código está pronto em `servidor/` e só foi testado em máquina de desenvolvimento, com dados inventados
-- IA de verdade: os pedidos foram testados com uma API de mentira. Falta medir a qualidade e o custo das respostas reais antes de abrir
 - Lembrete único do convite, no 5º dia sem o par: está no documento e ainda não existe no app
-- Compra de créditos e assinatura: a conta é do servidor (`creditar`), mas falta o recibo das lojas
+- Assinatura de verdade: na prévia ela é simulada, e falta o recibo das lojas
 - Cópia de segurança cifrada com chave só da pessoa
 - Aviso no celular quando o par responde (push). Hoje o app pergunta ao servidor enquanto está aberto
 - Botão para baixar os dados em arquivo (a rota `/v1/baixar` existe; na tela aparecem só os do aparelho) e a pergunta depois de 12 meses sem uso
@@ -39,8 +38,7 @@ Pasta `servidor/`, em Node 22 e Postgres. Roda os mesmos comandos do app (`src/c
 - `npm install`, `npm run teste`, `npm run montar` e `npm run iniciar`, dentro de `servidor/`
 - Os dados de cada casal ficam em um documento cifrado. Conta e respostas usam chaves diferentes. Respostas só chegam depois de os dois permitirem os níveis, e um aparelho nunca recebe as respostas do outro (`src/core/visao.ts`)
 - Registro de uso (`src/core/toques.ts`, tabela `percursos`): só de quem aceitou, por um código próprio. O aparelho manda o que é da pessoa e apaga; telas do casal só são gravadas com os dois aceites e, sem eles, são descartadas ao chegar, com a mesma resposta. Nenhum aparelho recebe a escolha do outro. Os registros técnicos da hospedagem não devem guardar o corpo nem o tamanho desses envios
-- O servidor não guarda o texto das conversas separadas. Texto com sinal de violência ou de risco não sai do aparelho
-- Toda fala da IA passa por `conferirLinha` e pelo formato; se não passar, entra uma pergunta pronta
+- Os textos do app passam por `conferirLinha` nos testes: nada de diagnóstico ou tratamento
 
 Variáveis, sempre fora do repositório:
 
@@ -48,7 +46,6 @@ Variáveis, sempre fora do repositório:
 | --- | --- |
 | `DATABASE_URL` | Postgres |
 | `CHAVE_RESPOSTAS`, `CHAVE_LIGACAO` | duas chaves diferentes de 32 bytes em base64 (`openssl rand -base64 32`). Perder uma delas é perder os dados |
-| `IA_MODELO`, `ANTHROPIC_API_KEY` | sem elas, só perguntas prontas |
 | `AJUSTES` | arquivo JSON com números de `config.ts` a trocar |
 | `LOJA_ANDROID`, `LOJA_IPHONE` | endereços da página do convite |
 | `CONTATO` | e-mail público na página `/apagar`, para quem não tem mais o app. O Google Play exige esse caminho |
@@ -60,7 +57,7 @@ No app: `EXPO_PUBLIC_SERVIDOR` (endereço) e `EXPO_PUBLIC_PREVIA=nao`. Sem as du
 ## Google Play
 
 - Primeiro lançamento só no Android. O código do iPhone fica como está, para depois
-- Pronto: apagar conta e dados no app (Você, Apagar tudo) e a página `/apagar`; botão para denunciar uma fala da IA; preço, período e renovação na tela de planos; aceites só por toque
+- Pronto: apagar conta e dados no app (Você, Apagar tudo) e a página `/apagar`; preço, período e renovação na tela de planos; aceites só por toque
 - Falta: publicar a Política de privacidade e preencher `config.links`, `CONTATO`, a assinatura do app para a loja e o formulário de segurança dos dados
 - As respostas da checagem de segurança nunca saem do aparelho. Elas aparecem na criação e, depois, só em Ajuda. Ao servidor vai só se o resultado do casal deve ficar suspenso, sem data; isso precisa ser declarado
 
@@ -74,7 +71,7 @@ No app: `EXPO_PUBLIC_SERVIDOR` (endereço) e `EXPO_PUBLIC_PREVIA=nao`. Sem as du
 ## Planos
 
 - Preços e quantidades em `config.assinatura.planos`; regras em `src/core/assinatura.ts`. Na prévia, assinar é simulado
-- O limite de conversas, as 5 horas e os créditos ficam em `src/core/conversas.ts`; o servidor tem a última palavra. Falta criar os produtos nas lojas
+- O que cada plano ainda deixa fazer no mês fica em `src/core/limites.ts`; o servidor tem a última palavra. Falta criar os produtos nas lojas
 
 ## Descobertas e celebrações
 

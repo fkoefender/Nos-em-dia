@@ -260,7 +260,7 @@ function Pagina({ g, liga }: { g: Escrito; /** Há outro texto embaixo, no mesmo
           {/* Depois que a hora das marcas sai do app, fica só o resultado do dia. */}
           {!sol && !nuvem && valor ? <Etiqueta arte={valor === 'nuvem' ? <Nuvem t={16} /> : <Sol t={16} />} texto={E.dia[valor]} /> : null}
           {temas.length ? <Etiqueta texto={E.respondeu(temas)} /> : null}
-          {g.de === undefined ? null : <Etiqueta texto={g.de === 'bom' ? E.bom : E.conversa(grupo(g.de).opcional ? undefined : grupo(g.de).nome)} />}
+          {g.de === undefined ? null : <Etiqueta texto={g.de === 'bom' ? E.bom : E.tema(grupo(g.de).opcional ? undefined : grupo(g.de).nome)} />}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
           <T tipo="pequeno">{horaCurta(d.getHours() + d.getMinutes() / 60)}</T>
@@ -304,7 +304,7 @@ function Diario({ lista }: { lista: Escrito[] }) {
   );
 }
 
-/** O que a pessoa escreve para si e os trechos que guardou das conversas, no mesmo lugar. */
+/** O que a pessoa escreve para si e o que concluiu nas 5 perguntas, no mesmo lugar. */
 function Escritos() {
   const nav = useNavigation();
   const { eu, p, agora, agir } = useLoja();

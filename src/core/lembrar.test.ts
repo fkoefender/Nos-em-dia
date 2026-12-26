@@ -86,12 +86,6 @@ describe('horário de um combinado', () => {
     aplicarVisao(e, v);
     expect(meus(e)).toHaveLength(1);
   });
-  it('o pedido da conversa a três leva o número que o aparelho criou', () => {
-    const e = comPedido();
-    e.casal.trio = { grupo: 1, convidou: 'A', em: T0, aceito: true, passo: 8, falas: [] };
-    expect(rodar(e, 'A', 'trioFalar', { id: 'do-aparelho', texto: 'Andar no parque' }, T0)).toBe('ok');
-    expect(e.casal.pedidos.at(-1)).toMatchObject({ id: 'do-aparelho', texto: 'Andar no parque' });
-  });
 });
 
 describe('quando o sol e a nuvem aparecem no Início', () => {

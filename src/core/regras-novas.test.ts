@@ -6,7 +6,6 @@ import { ACEITE_CURTO, VERSAO_ACEITE, VERSAO_CURTA } from '../content/textos';
 import * as A from './acoes';
 import { assinar, limitesJuntos, planoAcabou } from './assinatura';
 import { config } from './config';
-import { comecarConversa, contarFala, falasQueRestam } from './conversas';
 import { conferirLinha } from './linha';
 import { primeiroDia } from './meusDados';
 import { conversaSobreAvisos, inicioDoDia } from './momentos';
@@ -61,15 +60,6 @@ describe('o que cada plano abre', () => {
       expect(limitesJuntos(e, maisMeses(T0, 11)).jogo).toBeLessThanOrEqual(RODADAS.length);
     }
   });
-  it('uma conversa cabe em mais de um tema, até as falas acabarem', () => {
-    const e = depois();
-    assinar(e, 'A', 'essencial', 'mes', T0);
-    comecarConversa(e, 'A', 'separada', 'c1', T0);
-    const c = e.pessoas.A.uso!.at(-1)!;
-    for (let i = 0; i < config.conversas.falasMaximo; i++) contarFala(e, 'A', 'separada', 'c1');
-    expect(falasQueRestam(c)).toBe(0);
-    expect(usoDe(e, 'A', T0 + DIA).find((x) => x.qual === 'separada')).toMatchObject({ usou: 1, total: 2, acabou: false });
-  });
   it('quando o anual acaba, os dois veem o mesmo aviso por alguns dias', () => {
     const e = depois();
     assinar(e, 'A', 'juntos', 'ano', T0);
@@ -109,6 +99,6 @@ describe('os aceites curtos', () => {
     const versao = (t: string) => e.aceites.find((x) => x.texto === t)?.versao;
     expect([versao('resultado'), versao('percurso')]).toEqual([VERSAO_ACEITE, VERSAO_CURTA]);
     expect(VERSAO_CURTA.length).toBeLessThanOrEqual(20);
-    expect([ACEITE_CURTO.percurso, ACEITE_CURTO.ia(config.ia)].every((t) => conferirLinha(t).ok)).toBe(true);
+    expect(conferirLinha(ACEITE_CURTO.percurso).ok).toBe(true);
   });
 });

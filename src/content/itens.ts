@@ -5,7 +5,7 @@ import { DIAS } from './dias';
 import { COMBINADOS, JUNTOS, OLHAR, RETRO } from './juntos';
 import { MINHA_HISTORIA } from './minhaHistoria';
 import { QUEM } from './quem';
-import { NOME_IA, SO_ANDROID, SOL_E_NUVEM, SONHOS } from './textos';
+import { SO_ANDROID, SOL_E_NUVEM, SONHOS } from './textos';
 
 /** `como`: o que é e como funciona. `ajuste`: aparece quando a pessoa marca, com o que dá para ajustar. `onde`: o lugar no app. */
 export type Item = { nome: string; como: string; ajuste: string; onde: string };
@@ -27,18 +27,6 @@ export const ITENS: Record<ItemId, Item> = {
     como: 'Junta os temas de vocês em uma página: o que está bom e onde cada tema está hoje.',
     ajuste: 'Há um lado do casal, que os dois veem, e um lado só seu.',
     onde: 'Aba Retrato',
-  },
-  conversa: {
-    nome: `Conversar com ${NOME_IA}`,
-    como: `${NOME_IA} é a IA do app. Ela já sabe o que você respondeu no tema e pergunta a partir disso. Seu par não vê nada.`,
-    ajuste: 'O app pede a sua permissão antes da primeira conversa. Em Carinho e intimidade, ela não recebe as suas respostas.',
-    onde: 'Página de cada tema',
-  },
-  trio: {
-    nome: 'Conversar a três',
-    como: `Você, seu par e ${NOME_IA}, a IA do app, na mesma conversa. Só começa quando os dois aceitam.`,
-    ajuste: 'Um convida, o outro aceita ou não, e cada um pode parar quando quiser.',
-    onde: 'Página de cada tema',
   },
   combinados: {
     nome: COMBINADOS.nome,
@@ -74,7 +62,7 @@ export const ITENS: Record<ItemId, Item> = {
 };
 
 export const GRUPOS_DE_ITENS: { titulo: string; itens: ItemId[] }[] = [
-  { titulo: 'Para vocês se entenderem', itens: ['temas', 'retrato', 'conversa', 'trio'] },
+  { titulo: 'Para vocês se entenderem', itens: ['temas', 'retrato'] },
   { titulo: JUNTOS.titulo, itens: ['combinados', 'jogo', 'pergunta', 'cartao', 'dias', 'importantes', 'sonhos', 'olhar'] },
   { titulo: 'Só seu', itens: ['sol', 'frases', 'lembretes', 'preenchi'] },
   { titulo: 'Para olhar para trás', itens: ['historia', 'datas', 'combinam', 'retro'] },
@@ -92,7 +80,6 @@ export const LISTA = {
   quando: {
     ja: 'Já está no app.',
     par: 'Aparece quando seu par entrar.',
-    tema: 'Aparece depois que você responder a um tema.',
     nivel: 'Aparece quando os dois responderem ao mesmo tema.',
     muda: 'Aparece quando um tema mudar de lugar no gráfico.',
     combinados: (n: number) => `Aparece a partir de ${n} combinados, quando o app reconhece o assunto.`,
@@ -134,8 +121,6 @@ export const GRADE = {
   precos: 'Preço total para o casal: uma pessoa assina, e as duas usam. O plano mensal renova todo mês, até cancelar.',
   bomSaber: 'Bom saber',
   notas: [
-    `Em “${ITENS.conversa.nome}”, os números são para cada pessoa. Em “${ITENS.trio.nome}”, são para o casal.`,
-    `Entre duas conversas do mesmo tipo, há um intervalo de ${config.assinatura.intervaloHoras} horas.`,
     'Um dos 15 temas, Carinho e intimidade, só abre se os dois aceitarem.',
     'Também há plano anual, que não renova sozinho. Ele está em Planos e preços.',
     SO_ANDROID,

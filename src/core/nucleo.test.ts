@@ -24,7 +24,6 @@ import { montarRelatorio } from './relatorio';
 import { DIA, emRisco, lerSinais } from './seguranca';
 import { guardarRelatorio, planoGratis } from './plano';
 import { abrirTela, apagarSuspensos, registrarToque, semanaParaApagar, temPercurso, tirarPercurso } from './toques';
-import { roteiro } from './trio';
 import type { Cena, Estado, Quem } from './tipos';
 
 const AGORA = new Date(2027, 0, 13, 15, 0).getTime();
@@ -60,15 +59,12 @@ describe('conteúdo', () => {
     for (const g of GRUPOS) {
       expect(g.perguntas.filter((x) => x.mede === 'sentimento')).toHaveLength(5);
       for (const x of g.perguntas) expect(new Set(x.cenas).size).toBe(4);
-      for (const r of g.revisao) expect(g.perguntas.some((x) => x.id === r.pergunta)).toBe(true);
     }
     expect(GRUPOS.flatMap((g) => g.perguntas).filter((x) => x.seguranca).map((x) => x.id)).toEqual([63, 84, 105]);
   });
   it('nenhum texto cruza a linha do diagnóstico', () => {
-    const nomes = { A: 'Lua', B: 'Teo' };
-    const trio = roteiro({ grupo: 1, convidou: 'A', em: 0, aceito: true, passo: 0, falas: [] }, nomes, 'Rotina').map((x) => x.pergunta);
     const { bomSaber: _limites, ...aceite } = T.ACEITE;
-    const textos = JSON.stringify([MINHA_HISTORIA, MINHA_HISTORIA.numeros.respostas(2), MINHA_HISTORIA.mudou.resumo(1, 2), MINHA_HISTORIA.mudou.resumo(0, 2), MINHA_HISTORIA.lembranca.titulo('7 de dezembro'), DATAS, DATAS.avisoDiscreto('x'), DATAS.dividir('Teo'), DATAS.origem.dele('Teo'), COMEMORATIVAS, REGRAS, RODADAS, QUEM, QUEM.espera('Teo'), QUEM.jaJogou('Teo'), [0, 2, 4, 5].map((n) => QUEM.frase(n, 5)), MIMO, GRUPOS.map((g) => MIMO.vale(g.nome)), T.GRATIS, T.MAIS_PRECISO, T.AJUDA_NO_FIM, T.PEDIDO, T.PEDIDO.passos('Teo'), T.PEDIDO.escrever('Teo'), T.PEDIDO.depois('Teo'), T.LEMBRAR, T.DUANIMA, T.CHAT, T.CHAT.tinha('x'), T.CHAT.aTres('Lua', 'Teo', true), T.FALTA_CONFIRMAR, GRUPOS, RETOMADA, T.CONVERSA.marcar, aceite, T.PERMISSOES, T.PROTECAO, PERGUNTAS_RETRATO, T.PARA_PENSAR, T.ACEITE_CURTO, T.ACEITE_CURTO.ia(config.ia), T.CONTA_PARADA.texto(config.retencao), T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.FALTA_CONFIRMAR, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.SENTIR_FAZER_LEGENDA, T.SENTIR_FAZER_COMO, T.SENTIR_FAZER_ANTES, T.WIDGET, T.SONHOS, T.SONHOS.dividir('Teo'), T.SOL_E_NUVEM, T.DIAS_DO_CASAL, T.CREDITOS, T.CREDITOS.regra(3), T.CREDITOS.usar(1), T.CREDITOS.usar(2), T.CREDITOS.devolver(7), T.DIAS_DO_CASAL.frase('Teo'), T.DIAS_DO_CASAL.sonho('Teo'), T.DIAS_DO_CASAL.realizado('Teo'), T.DIAS_DO_CASAL.resumo(2, 9), T.QUANDO, T.PRAZO, T.PORQUE, T.REGRA_DO_NIVEL, T.REGRA_DO_NIVEL.linhas(config.cortes), T.MESMA_RESPOSTA, T.CRUZAMENTO.perto.texto(1), T.PORQUE.falta(65, 30, 15), PASSINHO, T.CHAMARIZ, T.CHAMARIZ.titulo('Dinheiro'), T.CHAMARIZ.texto(19, true), T.PRAZO.vale, T.PRAZO.recentes(1, 15, 7), T.CHAMARIZ.emDia('Dinheiro', '3 de janeiro'), T.PRIMEIRA_MEDICAO, T.ANALISE, T.ANALISE.area.vazios(['Alinhados', 'Alinhando']), T.ANALISE.refez.sobre(2, 15), T.ANALISE.refez.nenhum(['Igual']), T.ANALISE.emDia.sobre(2, 15, 7), T.CONFIGURAR, T.CONFIGURAR.avisosComSol(3), T.LEMBRAR, T.LEMBRAR.discreta(T.TITULO_LEMBRETE), T.CONVERSA.sobre, T.CONVERSA.comIA, T.CONVERSA.semIA, T.CONVERSA.igual, trio, PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO, JUNTOS, JUNTOS.pergunta.combinar.explica('Teo'), JUNTOS.pergunta.aviso('Teo'), JUNTOS.pergunta.jaRespondeu('Teo'), JUNTOS.pergunta.espera('Teo'), JUNTOS.pergunta.guardadas(2), JUNTOS.pergunta.numeros.leitura(2, ['1 sobre cada um']), AVISOS_JUNTOS, O_QUE_MARCAR, COMBINADOS, COMBINADOS.como('Teo'), COMBINADOS.valendo(2), COMBINADOS.novo('x'), OLHAR, OLHAR.grafico.em.ruim(1), OLHAR.grafico.em.ruim(3), OLHAR.grafico.em.bom(1), OLHAR.grafico.em.bom(3), OLHAR.grafico.poucos(3), PARECE, RECOMPENSA, RECOMPENSA.conta(2, '7 de dezembro'), ANO, RETRO, RETRO.semanasDe(13, 14), RETRO.tema('Dinheiro', 'Desalinhando', 'Alinhados'), RETRO.assistir(6), EM_TELAS, EM_TELAS.nosso.mesmos(14), EM_TELAS.nosso.combinado(3), EM_TELAS.meu.comparadas(49)]).match(/"[^"]+"/g)!;
+    const textos = JSON.stringify([MINHA_HISTORIA, MINHA_HISTORIA.numeros.respostas(2), MINHA_HISTORIA.mudou.resumo(1, 2), MINHA_HISTORIA.mudou.resumo(0, 2), MINHA_HISTORIA.lembranca.titulo('7 de dezembro'), DATAS, DATAS.avisoDiscreto('x'), DATAS.dividir('Teo'), DATAS.origem.dele('Teo'), COMEMORATIVAS, REGRAS, RODADAS, QUEM, QUEM.espera('Teo'), QUEM.jaJogou('Teo'), [0, 2, 4, 5].map((n) => QUEM.frase(n, 5)), MIMO, GRUPOS.map((g) => MIMO.vale(g.nome)), T.GRATIS, T.MAIS_PRECISO, T.AJUDA_NO_FIM, T.PEDIDO, T.PEDIDO.passos('Teo'), T.PEDIDO.escrever('Teo'), T.PEDIDO.depois('Teo'), T.LEMBRAR, T.FALTA_CONFIRMAR, GRUPOS, RETOMADA, T.CINCO, T.CINCO.perto(3, 5), T.CINCO.longe(3, 5), aceite, T.PERMISSOES, T.PROTECAO, PERGUNTAS_RETRATO, T.PARA_PENSAR, T.ACEITE_CURTO, T.CONTA_PARADA.texto(config.retencao), T.SIGNIFICADO, T.PERMISSAO_CASAL, T.PERMISSAO_INTIMIDADE, T.CONVITE, T.CONECTAR, T.CONECTAR.recusar(7), T.PAGINA_CONVITE.texto(7), T.PAGINA_CONVITE.extra('1 minuto', 7), T.SEMANA_CONVITE, T.SEMANA_CONVITE.antes('1 minuto', 7), DESCOBERTAS, T.CONTESTAR, T.CONTESTAR.aberta(5), T.ESPERA, T.ATIVAR, T.PERMISSAO_MOMENTOS, T.FALTA_CONFIRMAR, T.CRUZAMENTO, T.CRUZAMENTO.doisLados('Dinheiro', 'Conflitos'), T.CRUZAMENTO.longe.texto(1), T.SENTIR_FAZER, T.SENTIR_FAZER_LEGENDA, T.SENTIR_FAZER_COMO, T.SENTIR_FAZER_ANTES, T.WIDGET, T.SONHOS, T.SONHOS.dividir('Teo'), T.SOL_E_NUVEM, T.DIAS_DO_CASAL, T.DIAS_DO_CASAL.frase('Teo'), T.DIAS_DO_CASAL.sonho('Teo'), T.DIAS_DO_CASAL.realizado('Teo'), T.DIAS_DO_CASAL.resumo(2, 9), T.QUANDO, T.PRAZO, T.PORQUE, T.REGRA_DO_NIVEL, T.REGRA_DO_NIVEL.linhas(config.cortes), T.MESMA_RESPOSTA, T.CRUZAMENTO.perto.texto(1), T.PORQUE.falta(65, 30, 15), PASSINHO, T.CHAMARIZ, T.CHAMARIZ.titulo('Dinheiro'), T.CHAMARIZ.texto(19, true), T.PRAZO.vale, T.PRAZO.recentes(1, 15, 7), T.CHAMARIZ.emDia('Dinheiro', '3 de janeiro'), T.PRIMEIRA_MEDICAO, T.ANALISE, T.ANALISE.area.vazios(['Alinhados', 'Alinhando']), T.ANALISE.refez.sobre(2, 15), T.ANALISE.refez.nenhum(['Igual']), T.ANALISE.emDia.sobre(2, 15, 7), T.CONFIGURAR, T.CONFIGURAR.avisosComSol(3), T.LEMBRAR, T.LEMBRAR.discreta(T.TITULO_LEMBRETE), PERGUNTAS_JUNTOS, TEMAS_DO_CARTAO, JUNTOS, JUNTOS.pergunta.combinar.explica('Teo'), JUNTOS.pergunta.aviso('Teo'), JUNTOS.pergunta.jaRespondeu('Teo'), JUNTOS.pergunta.espera('Teo'), JUNTOS.pergunta.guardadas(2), JUNTOS.pergunta.numeros.leitura(2, ['1 sobre cada um']), AVISOS_JUNTOS, O_QUE_MARCAR, COMBINADOS, COMBINADOS.como('Teo'), COMBINADOS.valendo(2), COMBINADOS.novo('x'), OLHAR, OLHAR.grafico.em.ruim(1), OLHAR.grafico.em.ruim(3), OLHAR.grafico.em.bom(1), OLHAR.grafico.em.bom(3), OLHAR.grafico.poucos(3), PARECE, RECOMPENSA, RECOMPENSA.conta(2, '7 de dezembro'), ANO, RETRO, RETRO.semanasDe(13, 14), RETRO.tema('Dinheiro', 'Desalinhando', 'Alinhados'), RETRO.assistir(6), EM_TELAS, EM_TELAS.nosso.mesmos(14), EM_TELAS.nosso.combinado(3), EM_TELAS.meu.comparadas(49)]).match(/"[^"]+"/g)!;
     expect(textos.filter((t) => !conferirLinha(t).ok)).toEqual([]);
     // Medir a relação soa como avaliação psicológica: na tela, é "vez" ou "retrato".
     expect(textos.filter((t) => /mediç/i.test(t))).toEqual([]);
@@ -327,36 +323,6 @@ describe('segurança', () => {
     A.salvarChecagem(e, 'A', [true, true, true, true, true], AGORA);
     A.conferirTexto(e, 'A', 'me bateu');
     expect(JSON.stringify(e.percurso)).toBe(antes);
-  });
-});
-
-describe('conversa a três', () => {
-  const comTrio = () => {
-    const e = casal();
-    AMBOS.forEach((q) => responderTudo(e, q, 10, dez(3)));
-    A.convidarTrio(e, 'A', 10, AGORA);
-    e.casal.trio!.aceito = true;
-    return e;
-  };
-  it('respeita a vez e termina em pedido, não em tarefa pronta', () => {
-    const e = comTrio();
-    expect(A.falarNoTrio(e, 'B', 'oi', AGORA)).toBe('fora_da_vez');
-    (['A', 'B', 'A', 'B', 'A', 'B', 'A', 'B'] as Quem[]).forEach((q) => expect(A.falarNoTrio(e, q, 'uma fala', AGORA)).toBe('ok'));
-    expect(A.falarNoTrio(e, 'B', 'Lavar a louça', AGORA)).toBe('ok');
-    expect(e.casal.pedidos[0]).toMatchObject({ de: 'B', situacao: 'enviado', texto: 'Lavar a louça' });
-    A.responderPedido(e, 'B', e.casal.pedidos[0].id, 'aceito', AGORA);
-    expect(e.casal.pedidos[0].situacao).toBe('enviado');
-    A.responderPedido(e, 'A', e.casal.pedidos[0].id, 'aceito', AGORA);
-    expect(e.casal.pedidos[0].situacao).toBe('aceito');
-  });
-  it('ofensa pausa por 20 minutos e violência encerra para os dois', () => {
-    const e = comTrio();
-    expect(A.falarNoTrio(e, 'A', 'você é um idiota', AGORA)).toBe('pausa');
-    expect(A.falarNoTrio(e, 'A', 'desculpa', AGORA + 60_000)).toBe('fora_da_vez');
-    expect(A.falarNoTrio(e, 'A', 'desculpa', AGORA + 21 * 60_000)).toBe('ok');
-    expect(A.falarNoTrio(e, 'B', 'ele me bateu', AGORA + 22 * 60_000)).toBe('contatos');
-    expect(JSON.stringify(e.casal.trio)).not.toContain('me bateu');
-    expect(A.trioAtual(e, AGORA + 22 * 60_000)?.contatos).toBe(true);
   });
 });
 
@@ -742,7 +708,7 @@ describe('todo toque na tela', () => {
     // A semana some inteira, em qualquer tela: uma falta só nas telas do casal contaria o que aconteceu.
     expect(registrarToque(e, 'A', t('Perguntas'), AGORA)).toBe(false);
     expect(e.percurso.A.toques).toHaveLength(1);
-    A.registrarUso(e, 'A', 'conversa', 'perguntas_revistas', AGORA);
+    A.registrarUso(e, 'A', 'cinco', 'perguntas_revistas', AGORA);
     expect(semanaParaApagar(e, 'A', AGORA)).toBe(false);
   });
   it('pular o tema da intimidade e refazer o tema 1 não deixam rastro próprio', () => {
@@ -1076,10 +1042,10 @@ describe('planos', () => {
     return e;
   };
   it('mostra o valor cobrado de uma vez, com as quantidades aprovadas', () => {
-    expect(S.planos().map((x) => [S.precoDe(x.id, 'mes'), S.precoDe(x.id, 'ano'), x.separadas, x.aTres, x.relatoriosExtras])).toEqual([
-      ['R$ 19,90 por mês', 'R$ 190,90 por ano', 2, 2, 0],
-      ['R$ 34,90 por mês', 'R$ 334,90 por ano', 4, 4, 4],
-      ['R$ 69,90 por mês', 'R$ 670,90 por ano', 8, 8, 8],
+    expect(S.planos().map((x) => [S.precoDe(x.id, 'mes'), S.precoDe(x.id, 'ano'), x.relatoriosExtras])).toEqual([
+      ['R$ 19,90 por mês', 'R$ 190,90 por ano', 0],
+      ['R$ 34,90 por mês', 'R$ 334,90 por ano', 4],
+      ['R$ 69,90 por mês', 'R$ 670,90 por ano', 8],
     ]);
   });
   it('um assina, os dois usam, e o mensal segue até cancelar', () => {

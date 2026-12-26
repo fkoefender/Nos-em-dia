@@ -2,8 +2,8 @@ import { CommonActions, StackRouter } from '@react-navigation/routers';
 import { describe, expect, it } from 'vitest';
 import { porTema, voltarParaAberta } from './voltar';
 
-const routeNames = ['Casa', 'Grupo', 'Separada'];
-const opcoes = { routeNames, routeParamList: {}, routeGetIdList: { Casa: undefined, Grupo: porTema, Separada: porTema } } as never;
+const routeNames = ['Casa', 'Grupo', 'Cinco'];
+const opcoes = { routeNames, routeParamList: {}, routeGetIdList: { Casa: undefined, Grupo: porTema, Cinco: porTema } } as never;
 
 function abrir() {
   const original = StackRouter({});
@@ -17,7 +17,7 @@ describe('a seta de voltar nunca prende em duas telas', () => {
   it('"Voltar ao tema" volta para o tema que já estava aberto, e dali a seta sai para o Início', () => {
     const { ir, telas } = abrir();
     ir(CommonActions.navigate('Grupo', { g: 10 }));
-    ir(CommonActions.navigate('Separada', { g: 10 }));
+    ir(CommonActions.navigate('Cinco', { g: 10 }));
     ir(CommonActions.navigate('Grupo', { g: 10 }));
     expect(telas()).toBe('Casa Grupo10');
     ir(CommonActions.goBack());

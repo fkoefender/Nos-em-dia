@@ -19,7 +19,7 @@ function casal() {
   const e = A.casalDeExemplo(AGORA);
   const p = e.pessoas.A;
   p.checagens = [{ em: AGORA, risco: true }];
-  p.conversas[intimo.id] = { em: AGORA, falas: [{ de: 'pessoa', texto: 'CONVERSAINTIMA', em: AGORA }] };
+  p.cinco[intimo.id] = { em: AGORA, rodada: AGORA, passo: 5, fila: [], cenas: {}, textos: { 5: 'CONCLUSAOINTIMA' }, escreveu: false };
   p.conferencias = [{ grupo: comum.id, texto: 'CONTESTEI', em: AGORA }, { grupo: intimo.id, texto: 'CONTESTEIINTIMO', em: AGORA }];
   p.guardados = [{ id: 'g', texto: 'MEUTEXTO', em: AGORA, de: intimo.id }];
   p.lembretes.push({ id: 'l', texto: 'LEMBRETEDOPAR', quando: AGORA, origem: 'par' });
@@ -28,7 +28,7 @@ function casal() {
   e.pessoas.B.guardados = [{ id: 'x', texto: 'TEXTODOPAR', em: AGORA }];
   const cenas = Object.fromEntries(intimo.perguntas.map((k) => [k.id, { cena: 0 as const, tipo: 'cena' as const, versao: 1 }]));
   p.grupos[intimo.id] = { versao: 1, rodadas: [{ inicio: AGORA, fim: AGORA, respostas: cenas, revistas: {} }] } as unknown as (typeof p.grupos)[number];
-  e.aceites.push({ codigo: e.percurso.A.codigo, texto: 'checagem', aceito: true, versao: 'v', em: AGORA }, { codigo: e.percurso.A.codigo, texto: 'ia', aceito: false, versao: 'v', em: AGORA });
+  e.aceites.push({ codigo: e.percurso.A.codigo, texto: 'checagem', aceito: true, versao: 'v', em: AGORA }, { codigo: e.percurso.A.codigo, texto: 'estatisticas', aceito: false, versao: 'v', em: AGORA });
   return e;
 }
 
@@ -47,8 +47,8 @@ describe('cópia completa dos dados', () => {
     const sem = copiaCompleta(e, 'A', AGORA, { servidor });
     const com = copiaCompleta(e, 'A', AGORA, { servidor, reservados: true });
     const [t, u] = [JSON.stringify(sem), JSON.stringify(com)];
-    for (const x of ['CONVERSAINTIMA', 'CONTESTEIINTIMO', 'NIVELINTIMO', 'FRASEINTIMA', DADOS.copia.seguranca.sinal, 'checagens', 'checagemPendente', intimo.nome, ...seguras.map((k) => k.tela)]) expect(t).not.toContain(x);
-    for (const x of ['CONVERSAINTIMA', 'CONTESTEIINTIMO', 'NIVELINTIMO', 'FRASEINTIMA', DADOS.copia.seguranca.sinal]) expect(u).toContain(x);
+    for (const x of ['CONCLUSAOINTIMA', 'CONTESTEIINTIMO', 'NIVELINTIMO', 'FRASEINTIMA', DADOS.copia.seguranca.sinal, 'checagens', 'checagemPendente', intimo.nome, ...seguras.map((k) => k.tela)]) expect(t).not.toContain(x);
+    for (const x of ['CONCLUSAOINTIMA', 'CONTESTEIINTIMO', 'NIVELINTIMO', 'FRASEINTIMA', DADOS.copia.seguranca.sinal]) expect(u).toContain(x);
     const ids = (r: typeof sem) => Object.values(r.registros.noAparelho.grupos).flatMap((g) => g.rodadas.flatMap((x) => Object.keys(x.respostas).map(Number)));
     const daSeguranca = new Set(GRUPOS.flatMap((g) => g.perguntas.filter((k) => k.seguranca).map((k) => k.id)));
     expect(ids(sem).some((x) => daSeguranca.has(x))).toBe(false);

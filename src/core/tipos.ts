@@ -22,7 +22,7 @@ export type Rodada = {
   fim?: number;
   pulada?: boolean;
   respostas: Record<number, Resposta>;
-  /** Cenas confirmadas na conversa separada ou corrigidas depois. A resposta original continua acima. */
+  /** Cenas das 5 perguntas ou corrigidas depois. A resposta original continua acima. */
   revistas: Record<number, Cena>;
   revisadoEm?: number;
   /** A pessoa trocou alguma resposta em Corrigir. */
@@ -38,13 +38,13 @@ export type Rodada = {
 };
 export type GrupoPessoa = { rodadas: Rodada[]; versao: number };
 
-export type Permissoes = { resultado: boolean; estatisticas: boolean; percurso: boolean; ia: boolean; intimidade: boolean; momentos: boolean };
+export type Permissoes = { resultado: boolean; estatisticas: boolean; percurso: boolean; intimidade: boolean; momentos: boolean };
 /** Só o estado e a data. As respostas da checagem são usadas na hora e descartadas. */
 export type Checagem = { em: number; risco: boolean };
 export type Desejo = { id: string; texto: string; em: number; situacao: 'aberto' | 'caminho' | 'realizado' | 'mudou' | 'passou'; doCasal: boolean; /** Quando a pessoa mudou a situação pela última vez. */ mudouEm?: number };
 /** Uma data que a pessoa guardou. `dia` é a primeira vez; `todoAno` repete no mesmo dia e mês. Fica só no aparelho até ela dividir. */
 export type DataImportante = { id: string; nome: string; dia: Dia; todoAno: boolean; em: number; doCasal: boolean };
-export type Guardado = { id: string; texto: string; em: number; escondido?: boolean; /** De onde veio: a conversa sobre um tema, ou a pergunta de algo bom da semana. Sem isto, foi escrito na própria página. */ de?: number | 'bom' };
+export type Guardado = { id: string; texto: string; em: number; escondido?: boolean; /** De onde veio: as 5 perguntas de um tema, ou a pergunta de algo bom da semana. Sem isto, foi escrito na própria página. */ de?: number | 'bom' };
 export type Momento = { em: number; valor: 'sol' | 'nuvem' | 'pulou' | 'sem_resposta'; origem: 'notificacao' | 'widget' | 'app'; enviadoEm?: number; porque?: 'sorteio' | 'ia'; /** Momento da rotina em que o app perguntou. */ momento?: string; /** A pessoa pediu para perguntar de novo em 30 minutos. */ adiada?: boolean };
 export type RespostaAviso = 'sol' | 'nuvem' | 'pulou' | 'adiar';
 /** Um momento da rotina, com o nome e o horário que a pessoa deu. `hora` aceita meia hora: 7.5 = 7h30. */
@@ -55,22 +55,16 @@ export type Lembrete = { id: string; texto: string; quando: number; origem: 'pro
 /** O que a pessoa escolhe para um combinado, só para si. `dia`: daqui a quantos dias. */
 export type Lembrar = { avisar: boolean; calendario: boolean; dia: number; hora: number; semanal: boolean };
 export type Gesto = 'perguntar' | 'ouvir' | 'junto' | 'agradecer';
-/** Um passo da conversa separada, como a pessoa o deixou. */
-export type Etapa = { texto: string; relato: string | null; sugerida: Cena | null; recado: string; falas?: { de: 'app' | 'pessoa'; texto: string; em?: number }[] };
-/** `rodada`: fim da rodada de respostas a que a conversa se refere. */
-export type CursoConversa = { rodada: number; modo: 'ia' | 'prontas'; conversa: string; passo: number; /** Só nas perguntas de marcar: as do tema, na ordem em que entram. */ fila?: number[]; /** Tempo e posição de cada uma. Somem quando as perguntas terminam. */ ritmo?: Record<number, Ritmo>; cenas: Record<number, Cena>; etapas: Record<number, Etapa>; escreveu: boolean };
+/** As 5 perguntas de um tema, como a pessoa as deixou. `rodada`: fim da rodada de respostas a que elas se somam. `textos`: o que ela escreveu em cada passo depois delas. */
+export type CursoCinco = { rodada: number; passo: number; /** As do tema, na ordem em que entram. */ fila: number[]; /** Tempo e posição de cada uma. Somem quando as perguntas terminam. */ ritmo?: Record<number, Ritmo>; cenas: Record<number, Cena>; textos: Record<number, string>; escreveu: boolean };
 /** O que a pessoa já escolheu em "Algo não parece certo?". Há um só por pessoa. `detalhe` e `quando` são a posição da opção; -1 é "outra coisa". */
-export type CursoContestar = { em: number; passo: string; motivo?: string; g?: number; q?: number; detalhe?: number; quando?: number; texto: string; relato: string; falas: { minha: boolean; texto: string }[] };
-export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };
+export type CursoContestar = { em: number; passo: string; motivo?: string; g?: number; q?: number; detalhe?: number; quando?: number; texto: string; relato: string };
 
 export type PlanoId = 'essencial' | 'juntos' | 'completo';
 export type Ciclo = 'mes' | 'ano';
 /** `depois`: o plano menor que começa quando o mês já pago terminar. */
 export type Assinatura = { plano: PlanoId; ciclo: Ciclo; em: number; /** O que foi pago pelo ano que começa em `em`, quando houve desconto. Sem isto, vale o preço cheio. */ paga?: number; /** O primeiro dia de plano, quando houve troca ou renovação sem parar: é dele que contam as rodadas novas do jogo. */ desde?: number; /** Paga nos dias grátis: começa quando eles terminam. */ espera?: true; depois?: { plano: PlanoId; em: number }; resposta?: 'mais_um_ano' | 'nao'; avisoVisto?: number; /** Dias a mais: o que sobrou do plano anterior, na troca para o anual, e o tempo em que o resultado ficou fora do ar. */ mais?: number };
 
-/** Conta das conversas com IA. Sem tema, sem texto e sem motivo do fim: `app` cobre falha e segurança. */
-export type Conversa = { id: string; em: number; falas: number; fim?: number; por?: 'app' | 'pessoa' | 'completa'; /** Quem usou um crédito para abrir. */ credito?: Quem };
-export type Creditos = { compras: { id: string; em: number; quantidade: number; restam: number }[]; usos: { em: number; compra: string; conversa?: string }[] };
 
 /** `em`: quando o código foi pedido. A hora de prazo conta de `confirmada`. */
 export type Copia = { em: number; contato: string; situacao: 'codigo' | 'enviando' | 'enviada' | 'falhou'; erros?: number; confirmada?: number; enviada?: number; reservados?: true; senha?: string };
@@ -85,8 +79,6 @@ export type Pessoa = {
   saiu?: number;
   entrou: boolean;
   permissoes: Permissoes;
-  /** A versão do aceite da IA que a pessoa leu. */
-  iaVersao?: string;
   logada: boolean;
   grupos: Record<number, GrupoPessoa>;
   checagens: Checagem[];
@@ -132,11 +124,8 @@ export type Pessoa = {
   avisos: { /** Lembrete de retrato novo. Vem ligado com as notificações. */ previsao?: boolean; /** Avisos de "Um tempo para vocês", que a pessoa liga à parte. */ juntos?: Junto['tipo'][]; ligados: boolean; desde?: number; porDia: number; rotina: MomentoRotina[]; conferido?: number; /** Quando o app perguntou pela última vez se a pessoa quer receber menos. */ perguntouMenos?: number; /** Texto da notificação: da lista ou escrito pela pessoa. Fica no aparelho e nunca vai para IA, servidor ou estatística. */ pergunta?: string };
   /** Próximo passo que a própria pessoa escolheu no fim da sessão. */
   plano?: { feitas: string[]; temasNoInicio: number; semResposta: number };
-  /** Conversas separadas com IA. Só a própria pessoa vê a conta. */
-  uso?: Conversa[];
   /** Primeiro dia no app, para a história. */
   desde?: number;
-  creditos?: Creditos;
   /** Os temas do grátis que esta pessoa escolheu, e quando. */
   escolhidos?: { temas: number[]; em: number };
   /** Os temas a mais, no plano que abre só parte deles. */
@@ -174,7 +163,8 @@ export type Pessoa = {
   /** Contestações em aberto e a visão da pessoa ao lado do resultado. Só ela vê. */
   conferencias?: { grupo: number; texto: string; em: number }[];
   visoes?: Record<number, { texto: string; em: number }>;
-  conversas: Record<number, { em: number; falas: Fala[]; curso?: CursoConversa }>;
+  /** As 5 perguntas deixadas pela metade, por tema. */
+  cinco: Record<number, CursoCinco & { em: number }>;
   contestando?: CursoContestar;
 };
 
@@ -222,32 +212,9 @@ export type Junto = { id: string; tipo: 'pergunta' | 'cartao' | 'jogo'; vez: num
 export type ParteJunto = { em: number; texto?: string; n?: number; cartas?: number[] };
 export type Frase = { id: string; de: Quem; texto: string; em: number; grupo: number };
 
-export type FalaTrio = { quem: Quem | 'app'; texto: string; em: number };
-export type Trio = {
-  grupo: number;
-  convidou: Quem;
-  em: number;
-  aceito: boolean;
-  passo: number;
-  falas: FalaTrio[];
-  pausaAte?: number;
-  fim?: number;
-  /** Encerrada por sinal de violência: as duas pessoas veem a mesma tela com contatos. */
-  contatos?: boolean;
-  /** Quem convidou quis usar um crédito. */
-  credito?: boolean;
-  /** Conversa da conta do casal, quando a IA participa. */
-  conversa?: string;
-  /** Pergunta que a IA escreveu para o passo atual. Sem ela, vale a do roteiro. */
-  pergunta?: { passo: number; texto: string };
-};
-
 export type Dividido = { plano: PlanoId; ciclo: Ciclo; em: number; pagou: Partial<Record<Quem, number>>; abriu?: number; ate?: number; /** Pago nos dias grátis: começa quando eles terminam. */ espera?: true; /** A primeira parte foi paga por quem convida, antes de o par chegar. */ noConvite?: true; mais?: number };
 export type Casal = {
   ofertaAdiada?: boolean;
-  conversasATres?: number;
-  conversas?: Conversa[];
-  relatoriosComCredito?: number[];
   /** Guardados sozinhos no domingo: valem como o relatório da semana. */
   relatoriosDeDomingo?: number[];
   /** Vem do servidor no lugar do motivo: pausa, segurança e espera são iguais para o app. */
@@ -279,7 +246,6 @@ export type Casal = {
   marcarParaOutro: Quem[];
   frases: Frase[];
   juntos: Junto[];
-  trio?: Trio;
   relatorios: number[];
   /** Quando os dois terminaram o primeiro tema. É daqui que contam os dias grátis, e apagar respostas não muda isto. */
   comecou?: number;
@@ -306,7 +272,7 @@ export type EtapaContada =
   | 'entrada' | 'primeira_resposta' | 'tema_1' | 'login' | 'convite' | 'par_tema_1' | 'relatorio_1' | 'outro_dia' | 'relatorio_2' | 'plano_decidido' | 'mes_2'
   | 'dia_1' | 'dia_3' | 'dia_7' | 'dia_14' | 'dia_30';
 /** Cada coisa do app na lista da configuração inicial. */
-export type ItemId = 'temas' | 'retrato' | 'conversa' | 'trio' | 'combinados' | 'jogo' | 'pergunta' | 'cartao' | 'dias' | 'importantes' | 'sol' | 'olhar' | 'sonhos' | 'lembretes' | 'frases' | 'preenchi' | 'historia' | 'datas' | 'combinam' | 'retro';
+export type ItemId = 'temas' | 'retrato' | 'combinados' | 'jogo' | 'pergunta' | 'cartao' | 'dias' | 'importantes' | 'sol' | 'olhar' | 'sonhos' | 'lembretes' | 'frases' | 'preenchi' | 'historia' | 'datas' | 'combinam' | 'retro';
 /** O que a pessoa preenche no app, para os números dela e para o contador. */
 export type Preenchido = 'temas' | 'combinados' | 'sonhos' | 'escritos' | 'sol_nuvem' | 'momentos' | 'perguntas' | 'brincadeira' | 'jogo' | 'lembretes';
 export type AcaoContada = `${Preenchido}:${'comecou' | 'terminou' | 'de_novo' | 'parou' | 'mudou' | 'apagou' | 'pediu' | 'desistiu' | 'sem_resposta' | 'horario' | 'calendario' | 'feito' | 'sem_marca'}` | 'combinados:teve_pedido' | 'combinados:ficou' | 'par_ligado';

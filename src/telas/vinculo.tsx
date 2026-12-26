@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { CONECTAR, CONVERSA, ESPERA, LOGIN, PERMISSAO_CASAL, SEMANA_CONVITE, SO_ANDROID } from '../content/textos';
+import { CONECTAR, SEM_SERVIDOR, ESPERA, LOGIN, PERMISSAO_CASAL, SEMANA_CONVITE, SO_ANDROID } from '../content/textos';
 import { ESPERANDO, RECUSA } from '../content/chegada';
 import { DIVIDIDO, PARA_QUEM, PRESENTE } from '../content/pagar';
 import * as A from '../core/acoes';
@@ -251,7 +251,7 @@ export function Convite() {
     setEnviado('');
     fazer('apelido', { texto: apelido });
     const codigo = meu && !vencido ? meu.codigo : await perguntar('convidar');
-    if (typeof codigo !== 'string') return setEnviado(CONVERSA.semRede);
+    if (typeof codigo !== 'string') return setEnviado(SEM_SERVIDOR);
     // O tempo só começa se o link foi mesmo para a área de transferência.
     const copiou = await copiar(texto(codigo));
     if (!copiou && !config.previa) return setEnviado('Não deu para copiar. Tente de novo.');
@@ -409,7 +409,7 @@ export function Conectar() {
     const r = await perguntar('conectar', { codigo });
     if (r !== 'ok') {
       setCodigo('');
-      return setErro(r === SEM_REDE ? CONVERSA.semRede : NAO_VALE);
+      return setErro(r === SEM_REDE ? SEM_SERVIDOR : NAO_VALE);
     }
     if (p.entrou) {
       fazer('apelido', { texto: nome });

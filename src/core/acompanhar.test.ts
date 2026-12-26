@@ -6,7 +6,7 @@ import { medidasDe, visaoDoGrupo } from './casal';
 import { visaoPara } from './visao';
 import { assinar } from './assinatura';
 import { rodar } from './comandos';
-import { podeRelatorio } from './conversas';
+import { podeRelatorio } from './limites';
 import { medirCasal } from './medicao';
 import { seguidasSemResposta } from './momentos';
 import { guardarDeDomingo, proximoDeDomingo, relatorioDeDomingo } from './plano';

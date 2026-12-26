@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { DUANIMA, ANALISE } from '../content/textos';
+import { ANALISE, PARA_PENSAR } from '../content/textos';
 import { EM_TELAS, RETRO } from '../content/juntos';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL } from '../core/casal';
 import { chamadaDoTema, medirCasal } from '../core/medicao';
@@ -145,7 +145,7 @@ const montar = (lado: 'nosso' | 'meu', e: Parameters<typeof resumoMeu>[0], eu: P
   return r && { telas: doCasal(r, agora), pergunta: r.pergunta };
 };
 
-/** O relatório passando sozinho, uma tela por vez. A última leva à conversa ou ao relatório completo. */
+/** O relatório passando sozinho, uma tela por vez. A última leva ao tema, ao que a pessoa escreve para si ou ao relatório completo. */
 export function RelatorioEmTelas() {
   const nav = useNavigation();
   const { lado } = useRoute<RouteProp<Rotas, 'RelatorioEmTelas'>>().params;
@@ -164,7 +164,7 @@ export function RelatorioEmTelas() {
   const alvo = x.pergunta;
   const tema = alvo && lado === 'nosso' ? medirCasal(e, agora)?.temas.find((t) => t.grupo === alvo.grupo) : undefined;
   const botao: ReactNode = !alvo ? null : (
-    <Botao texto={lado === 'meu' ? DUANIMA.conversar : tema ? chamadaDoTema(tema) : 'Abrir o tema'} onPress={() => (lado === 'meu' || alvo.confirmar ? nav.navigate('Separada', { g: alvo.grupo, ia: lado === 'meu' }) : nav.navigate('Grupo', { g: alvo.grupo }))} />
+    <Botao texto={lado === 'meu' ? PARA_PENSAR.escrever : tema ? chamadaDoTema(tema) : 'Abrir o tema'} onPress={() => (lado === 'meu' ? nav.navigate('SolNuvem', { parte: 'escritos' }) : nav.navigate(alvo.confirmar ? 'Cinco' : 'Grupo', { g: alvo.grupo }))} />
   );
   return (
     <TelasCurtas titulo={EM_TELAS[lado].abre} telas={x.telas} fim={(deNovo) => (

@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { ESCOLHER, FECHADO } from '../content/gratis';
 import { GRUPOS } from '../content/grupos';
-import { DUANIMA, ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PAUSA, PARA_PENSAR, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME, SIGNIFICADO, SOL_E_NUVEM } from '../content/textos';
+import { ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PAUSA, PARA_PENSAR, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME, SIGNIFICADO, SOL_E_NUVEM } from '../content/textos';
 import * as A from '../core/acoes';
 import { analisarCasal, analisarPessoa, EQUILIBRIOS, PASSOS, percentuais } from '../core/analise';
 import { precisaAssinar } from '../core/assinatura';
@@ -12,7 +12,7 @@ import { config } from '../core/config';
 import { abriuRelatorio, decidiuPlano } from '../core/contador';
 import { cincoNovas, diasGratis, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { diasDesde, haDias, tomDosDias } from '../core/dias';
-import { limiteDeUso, podeRelatorio, saldo } from '../core/conversas';
+import { podeRelatorio } from '../core/limites';
 import { contar, semFesta } from '../core/descobertas';
 import { inicioDoDia } from '../core/momentos';
 import { proximoDeDomingo } from '../core/plano';
@@ -108,8 +108,8 @@ function SoMeu() {
     ) }] : []),
     ...(andou ? [{ id: 'andou', nome: 'O que se aproximou', fundo: cor.ceu, titulo: `Em ${andou.nome}, o que você sente passou a aparecer no que você faz`, texto: SENTIR_FAZER_ANTES[andou.antes as 'sente_mais' | 'pratica_mais'] }] : []),
     { id: 'olhar', nome: 'Olhar primeiro', fundo: cor.sol, titulo: m.foco.nome, texto: SENTIR_FAZER[m.foco.hoje] },
-    // Sempre a última: depois de ver tudo, a pergunta leva à conversa.
-    { id: 'pergunta', nome: `Uma pergunta para você, sobre ${m.foco.nome}`, fundo: cor.ceuClaro, titulo: m.foco.pergunta, texto: PARA_PENSAR.voce, botao: <Botao texto={DUANIMA.conversar} onPress={() => nav.navigate('Separada', { g: m.foco.grupo, ia: true })} /> },
+    // Sempre a última: depois de ver tudo, a pessoa escreve só para si, se quiser.
+    { id: 'pergunta', nome: `Uma pergunta para você, sobre ${m.foco.nome}`, fundo: cor.ceuClaro, titulo: m.foco.pergunta, texto: PARA_PENSAR.voce, botao: <Botao texto={PARA_PENSAR.escrever} onPress={() => nav.navigate('SolNuvem', { parte: 'escritos' })} /> },
   ];
   return (
     <>
@@ -166,7 +166,7 @@ function useProximoPasso() {
 function useTirarDuvida() {
   const nav = useNavigation();
   const { e, eu, p, agora } = useLoja();
-  return (g: number) => (cincoNovas(e, eu, g, visaoDoGrupo(e, g, agora)) !== 'fazer' ? undefined : { texto: lerCurso(p, g) ? 'Voltar de onde parei' : FALTA_CONFIRMAR.botao, ir: () => nav.navigate('Separada', { g, direto: !lerCurso(p, g) }) });
+  return (g: number) => (cincoNovas(e, eu, g, visaoDoGrupo(e, g, agora)) !== 'fazer' ? undefined : { texto: lerCurso(p, g) ? 'Voltar de onde parei' : FALTA_CONFIRMAR.botao, ir: () => nav.navigate('Cinco', { g }) });
 }
 
 /** O retrato pelos níveis: quantos temas em cada um, em percentual dos que já têm nível, e como era no começo da janela do plano. */
@@ -348,7 +348,7 @@ function DoCasal({ soMeu }: { soMeu: () => void }) {
           <Botao jeito="contorno" texto="Tirar outro retrato" onPress={() => nav.navigate('Planos')} />
         ) : (
           <Bloco fundo={cor.solClaro}>
-            <T tipo="sub">Querem continuar com os retratos e as conversas?</T>
+            <T tipo="sub">Querem continuar com os retratos?</T>
             <T>Os primeiros {diasGratis(e)} dias foram grátis. Nada é cobrado sem você escolher assinar.</T>
             <Botao texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
             <Botao jeito="contorno" texto="Agora não" onPress={() => { fazer('adiarOferta'); agir((x, em) => decidiuPlano(x, eu, 'recusou', em)); }} />
@@ -373,7 +373,7 @@ function DoCasal({ soMeu }: { soMeu: () => void }) {
       // No amarelo, o círculo amarelo só aparece sobre o branco.
       arte: c.tipo === 'olhar' && foco ? <View style={{ backgroundColor: cor.branco, borderRadius: 18, paddingVertical: 8, paddingHorizontal: 4 }}><Circulos visao={{ situacao: foco.situacao, passo: foco.passo }} largura={112} /></View> : undefined,
       corpo: bom ? <DesenhoDoBom t={bom} /> : undefined,
-      botao: bom ? <Botao texto="Ver como vocês chegaram aqui" leitura={`Ver como vocês chegaram aqui: ${bom.nome}`} onPress={() => nav.navigate('Grupo', { g: bom.grupo })} /> : c.tipo === 'pergunta' && foco ? <Botao texto={chamadaDoTema(foco)} leitura={`Olhar primeiro. ${chamadaDoTema(foco)}: ${foco.nome}`} onPress={() => nav.navigate((foco.situacao === 'a_confirmar' || foco.confirmar) && cincoNovas(e, eu, foco.grupo, visaoDoGrupo(e, foco.grupo, agora)) === 'fazer' ? 'Separada' : 'Grupo', { g: foco.grupo })} /> : undefined,
+      botao: bom ? <Botao texto="Ver como vocês chegaram aqui" leitura={`Ver como vocês chegaram aqui: ${bom.nome}`} onPress={() => nav.navigate('Grupo', { g: bom.grupo })} /> : c.tipo === 'pergunta' && foco ? <Botao texto={chamadaDoTema(foco)} leitura={`Olhar primeiro. ${chamadaDoTema(foco)}: ${foco.nome}`} onPress={() => nav.navigate((foco.situacao === 'a_confirmar' || foco.confirmar) && cincoNovas(e, eu, foco.grupo, visaoDoGrupo(e, foco.grupo, agora)) === 'fazer' ? 'Cinco' : 'Grupo', { g: foco.grupo })} /> : undefined,
     };
   });
   // As frases antigas ficam na História.
@@ -450,11 +450,10 @@ export function Guardado() {
 
 function GuardarRelatorio() {
   const nav = useNavigation();
-  const { e, eu, p, agora, fazer } = useLoja();
+  const { e, agora, fazer } = useLoja();
   const vez = podeRelatorio(e, agora);
-  const guardar = (credito: boolean) => fazer('relatorio', { credito });
-  const temCredito = !semFesta(e, eu, agora) && saldo(p) > 0 && !limiteDeUso(p, agora);
-  if (!e.casal.relatorios.length) return <Botao texto="Tirar o retrato de hoje" onPress={() => guardar(false)} />;
+  const guardar = () => fazer('relatorio');
+  if (!e.casal.relatorios.length) return <Botao texto="Tirar o retrato de hoje" onPress={guardar} />;
   // Um quadro só, com duas datas: a deste retrato e a do próximo. Um por dia, e o quadro diz quando o botão volta.
   const ultimo = Math.max(...e.casal.relatorios);
   const amanha = inicioDoDia(agora) + DIA;
@@ -467,14 +466,9 @@ function GuardarRelatorio() {
       <T tipo="sub">Retrato atualizado em: {diaMes(ultimo)}</T>
       {proximo ? <T>O próximo sai sozinho no domingo, {diaMes(proximo)}, às {config.plano.domingoHora}h.</T> : null}
       {hoje && depois.pode ? <T>Ele já foi atualizado hoje. O botão para atualizar volta amanhã.</T> : null}
-      {hoje && (depois.pode || depois.motivo === 'plano') ? null : vez.pode && !hoje ? <Botao texto="Atualizar o retrato" onPress={() => guardar(false)} /> : !vez.pode && vez.motivo === 'plano' ? (
+      {hoje && (depois.pode || depois.motivo === 'plano') ? null : vez.pode && !hoje ? <Botao texto="Atualizar o retrato" onPress={guardar} /> : !vez.pode && vez.motivo === 'plano' ? (
         <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
-      ) : (
-        <>
-          {proximo && volta && volta < proximo - DIA ? <T>Antes disso, dá para atualizar a partir de {diaMes(volta)}.</T> : null}
-          {temCredito && !hoje ? <Botao jeito="contorno" texto="Usar 1 crédito agora" onPress={() => guardar(true)} /> : null}
-        </>
-      )}
+      ) : proximo && volta && volta < proximo - DIA ? <T>Antes disso, dá para atualizar a partir de {diaMes(volta)}.</T> : null}
     </Bloco>
   );
 }

@@ -16,9 +16,9 @@ export type Rotas = {
   /** Tudo de sol, nuvem e escritos. `parte`: a que já abre. */
   SolNuvem: { parte?: ParteDoSol } | undefined;
   Grupo: { g: number };
-  Separada: { g: number; /** Abre já nas 5 perguntas, sem perguntar o jeito. */ direto?: boolean; /** Vai para a conversa com a IA, sem mostrar as 5 perguntas como opção. */ ia?: boolean };
-  Trio: { g?: number } | undefined;
-  Creditos: undefined;
+  /** As 5 perguntas de um tema que falta confirmar. */
+  Cinco: { g: number };
+  Uso: undefined;
   Contestar: undefined;
   Respostas: { g: number };
   Guardado: { em: number };

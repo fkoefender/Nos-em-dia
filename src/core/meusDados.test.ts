@@ -26,8 +26,6 @@ function comMarcas() {
   e.casal.juntos = [{ id: 'junt', tipo: 'pergunta', vez: 1, tema: 0, partes: { A: { em: QUARTA, texto: 'PARTEMINHA' }, B: { em: QUARTA, texto: 'PARTEDOPAR' } } }];
   e.casal.pedidos.push({ id: 'pend', de: 'B', texto: 'PEDIDOABERTO', em: QUARTA, situacao: 'enviado', tipo: 'tarefa' }, { id: 'acei', de: 'B', texto: 'PEDIDOACEITO', em: QUARTA, situacao: 'aceito', tipo: 'tarefa' });
   a.lembretes.push({ id: 'lpar', texto: 'LEMBRETEDOPAR', quando: QUARTA, origem: 'par' }, { id: 'lmeu', texto: 'LEMBRETEMEU', quando: QUARTA, origem: 'proprio' });
-  a.conversas[1] = { em: QUARTA, falas: [{ de: 'pessoa', texto: 'CONVERSAMINHA', em: QUARTA }] };
-  a.conversas[intimidade.id] = { em: QUARTA, falas: [{ de: 'pessoa', texto: 'CONVERSAINTIMA', em: QUARTA }] };
   a.visoes = { 1: { texto: 'MINHAVISAO', em: QUARTA } };
   a.conferencias = [{ grupo: 1, texto: 'CONTESTEI', em: QUARTA }];
   return e;
@@ -39,14 +37,15 @@ describe('gerar PDF dos seus dados', () => {
     for (const x of ['FRASEMINHA', 'PARTEMINHA', 'PEDIDOACEITO', 'LEMBRETEMEU', 'Suas respostas']) expect(t).toContain(x);
     for (const x of ['APELIDODOPAR', 'SONHODOPAR', 'TEXTODOPAR', 'FRASEDOPAR', 'PARTEDOPAR', 'PEDIDOABERTO', 'LEMBRETEDOPAR']) expect(t).not.toContain(x);
   });
-  it('segurança, intimidade, conversas e contestações ficam fora, e a tela diz isso', () => {
+  it('segurança, intimidade e contestações ficam fora, e a tela diz isso', () => {
     const e = comMarcas();
     for (const t of [tudo(e), tudo(e, true)]) {
       for (const q of [...GRUPOS.flatMap((g) => g.perguntas.filter((x) => x.seguranca)), ...intimidade.perguntas]) expect(t).not.toContain(q.tela);
-      for (const x of [intimidade.nome, 'FRASEINTIMA', 'CONVERSAINTIMA', 'CONTESTEI']) expect(t).not.toContain(x);
+      for (const x of [intimidade.nome, 'FRASEINTIMA', 'CONTESTEI']) expect(t).not.toContain(x);
     }
-    for (const x of ['CONVERSAMINHA', 'MINHAVISAO']) { expect(tudo(e)).not.toContain(x); expect(tudo(e, true)).toContain(x); }
-    expect(DADOS.fora).toMatch(/par.*segurança.*intimidade.*conversas.*contestações/);
+    expect(tudo(e)).not.toContain('MINHAVISAO');
+    expect(tudo(e, true)).toContain('MINHAVISAO');
+    expect(DADOS.fora).toMatch(/par.*segurança.*intimidade.*contestações/);
   });
   it('com o resultado fora do ar, a parte do casal inteira some, e igual para qualquer motivo', () => {
     const fora = (mudar: (e: Estado) => void) => { const e = comMarcas(); mudar(e); return meusDados(e, 'A', QUARTA); };

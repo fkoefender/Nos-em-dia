@@ -1,14 +1,14 @@
 import { limparTexto } from './acoes';
 import { rodadaPronta } from './casal';
 import { lerSinais } from './seguranca';
-import type { CursoContestar, CursoConversa, Estado, Pessoa, Quem } from './tipos';
+import type { CursoCinco, CursoContestar, Estado, Pessoa, Quem } from './tipos';
 
 /** Quem escreve só "não" no campo do texto está respondendo à pergunta, e não ditando uma frase para o par. */
 export const disseNao = (t: string) => /^(n|nao|nada|nenhum|nenhuma|agora nao|nao quero|nao,? obrigad[oa]|melhor nao)$/.test(t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.!\s]+$/, '').trim());
 
 /**
- * A conversa pela metade fica no aparelho, passo a passo, para a pessoa sair e voltar ao mesmo ponto.
- * Ela some com a conversa, em 30 dias, e só vale para a rodada em que começou.
+ * As 5 perguntas pela metade ficam no aparelho, passo a passo, para a pessoa sair e voltar ao mesmo ponto.
+ * Elas somem em 30 dias e só valem para a rodada em que começaram.
  */
 
 /** Texto com sinal de violência ou de risco nunca fica guardado, nem como rascunho. */
@@ -22,21 +22,19 @@ function limpo<T>(e: Estado, q: Quem, x: T): T {
   return x;
 }
 
-export function guardarCurso(e: Estado, q: Quem, g: number, x: CursoConversa | null, agora: number) {
+export function guardarCurso(e: Estado, q: Quem, g: number, x: CursoCinco | null, agora: number) {
   const p = e.pessoas[q];
   if (!x) {
-    delete p.conversas[g]?.curso;
+    delete p.cinco[g];
     return;
   }
   // Se a pessoa apagou ou refez o tema enquanto a tela estava aberta, o rascunho não volta.
   if (rodadaPronta(p.grupos[g])?.fim !== x.rodada) return;
-  const c = (p.conversas[g] ??= { em: agora, falas: [] });
-  c.em = agora;
-  c.curso = limpo(e, q, x);
+  p.cinco[g] = { ...limpo(e, q, x), em: agora };
 }
 
-export function lerCurso(p: Pessoa, g: number): CursoConversa | undefined {
-  const x = p.conversas[g]?.curso;
+export function lerCurso(p: Pessoa, g: number): CursoCinco | undefined {
+  const x = p.cinco[g];
   return x && x.rodada === rodadaPronta(p.grupos[g])?.fim ? x : undefined;
 }
 

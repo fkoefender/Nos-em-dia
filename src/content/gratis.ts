@@ -1,6 +1,5 @@
 import { config } from '../core/config';
 import { TEMAS } from './grupos';
-import { NOME_IA } from './textos';
 
 const { temas } = config.gratis;
 const cada = temas / 2;
@@ -50,7 +49,7 @@ export const FECHADO = {
   botao: 'Ver os planos',
 };
 export const COMECO = {
-  oferta: (dias: number) => `Grátis, sem cartão: ${temas} dos 15 temas, à escolha de vocês, e ${dias} dias de conversas com ${NOME_IA}, a IA do app. Depois, vocês decidem se querem assinar.`,
+  oferta: (dias: number) => `Grátis, sem cartão: ${temas} dos 15 temas, à escolha de vocês, e o retrato do casal quando quiserem nos ${dias} primeiros dias. Depois, vocês decidem se querem assinar.`,
 };
 
 const emLista = (l: string[]) => `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`;

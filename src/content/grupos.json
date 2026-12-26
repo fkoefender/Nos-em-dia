@@ -141,20 +141,6 @@
     ]
    }
   ],
-  "revisao": [
-   {
-    "pergunta": 1,
-    "texto": "Qual foi a última vez que pensar em vocês dois fez você sorrir?"
-   },
-   {
-    "pergunta": 2,
-    "texto": "Se alguém perguntasse hoje como vocês estão, o que você diria sem pensar muito?"
-   },
-   {
-    "pergunta": 7,
-    "texto": "Qual foi a última coisa boa que aconteceu com você, e como seu par reagiu quando soube?"
-   }
-  ],
   "ideia": "Contem um ao outro um momento bom que viveram juntos neste mês."
  },
  {
@@ -308,20 +294,6 @@
     ]
    }
   ],
-  "revisao": [
-   {
-    "pergunta": 11,
-    "texto": "Na última vez que você contou algo importante, o que mostrou se seu par estava ouvindo?"
-   },
-   {
-    "pergunta": 17,
-    "texto": "Qual foi o último pedido que você fez, e com que palavras?"
-   },
-   {
-    "pergunta": 20,
-    "texto": "Ontem, quando seu par puxou assunto, o que você estava fazendo e o que fez em seguida?"
-   }
-  ],
   "ideia": "Uma conversa por dia sem telas, em que um fala e o outro só pergunta."
  },
  {
@@ -469,20 +441,6 @@
      "Voltei depois de vários dias",
      "Voltei assim que deu"
     ]
-   }
-  ],
-  "revisao": [
-   {
-    "pergunta": 26,
-    "texto": "Pense na última discussão: qual foi a sua primeira frase?"
-   },
-   {
-    "pergunta": 27,
-    "texto": "O que você disse ou fez de que não gostou depois?"
-   },
-   {
-    "pergunta": 30,
-    "texto": "Como a conversa terminou, e quem voltou ao assunto?"
    }
   ],
   "ideia": "Combinem uma palavra de pausa e o horário em que a conversa será retomada."
@@ -638,20 +596,6 @@
     ]
    }
   ],
-  "revisao": [
-   {
-    "pergunta": 32,
-    "texto": "Existe algum assunto antigo que ainda dói quando vocês brigam? Quando apareceu pela última vez?"
-   },
-   {
-    "pergunta": 36,
-    "texto": "Como foi o seu último pedido de desculpas? Tente repetir as palavras."
-   },
-   {
-    "pergunta": 39,
-    "texto": "O que você prometeu mudar e o que já mudou?"
-   }
-  ],
   "ideia": "Cada um pede desculpas por uma coisa pequena e específica, sem usar “mas”."
  },
  {
@@ -799,20 +743,6 @@
      "Cortei quando percebi",
      "Ficaram claros o tempo todo"
     ]
-   }
-  ],
-  "revisao": [
-   {
-    "pergunta": 42,
-    "texto": "Quando seu par avisou que ia se atrasar pela última vez, qual foi o seu primeiro pensamento?"
-   },
-   {
-    "pergunta": 46,
-    "texto": "Qual foi o último combinado entre vocês, e o que aconteceu com ele?"
-   },
-   {
-    "pergunta": 47,
-    "texto": "Há algo que você preferiria que seu par não descobrisse? Não precisa dizer o quê."
    }
   ],
   "ideia": "Façam um combinado pequeno, com dia e hora, e cumpram."
@@ -968,20 +898,6 @@
     ]
    }
   ],
-  "revisao": [
-   {
-    "pergunta": 51,
-    "texto": "No seu último dia ruim, o que seu par fez quando soube?"
-   },
-   {
-    "pergunta": 56,
-    "texto": "Qual foi a última preocupação que você guardou só para você, e por quê?"
-   },
-   {
-    "pergunta": 58,
-    "texto": "Na última vez que seu par se queixou de algo, qual foi a sua primeira resposta?"
-   }
-  ],
   "ideia": "Quando um desabafar, o outro pergunta: “Você quer ajuda, companhia ou só que eu escute?”"
  },
  {
@@ -1129,20 +1045,6 @@
      "Falei pouco, sem elogiar nem criticar",
      "Falei com respeito e carinho"
     ]
-   }
-  ],
-  "revisao": [
-   {
-    "pergunta": 64,
-    "texto": "Conte uma decisão recente dos dois: onde entrou a sua opinião?"
-   },
-   {
-    "pergunta": 66,
-    "texto": "Qual foi o último “não” que você ouviu do seu par, e o que você fez depois?"
-   },
-   {
-    "pergunta": 69,
-    "texto": "Na última vez que seu par saiu sem você, como você reagiu?"
    }
   ],
   "ideia": "Cada um escolhe um tempo só seu, e o outro ajuda a fazer acontecer."
@@ -1298,20 +1200,6 @@
     ]
    }
   ],
-  "revisao": [
-   {
-    "pergunta": 71,
-    "texto": "O que seu par fez neste mês que você admirou?"
-   },
-   {
-    "pergunta": 72,
-    "texto": "Quando você sentiu, nos últimos dias, que tem valor para seu par? O que aconteceu?"
-   },
-   {
-    "pergunta": 76,
-    "texto": "Pelo que você agradeceu nos últimos dias, e com que palavras?"
-   }
-  ],
   "ideia": "Um agradecimento por dia, dizendo exatamente o que o outro fez."
  },
  {
@@ -1454,20 +1342,6 @@
      "Disse que não, com irritação",
      "Disse com clareza e gentileza"
     ]
-   }
-  ],
-  "revisao": [
-   {
-    "pergunta": 83,
-    "texto": "Quando vocês falaram sobre intimidade pela última vez, como você se sentiu?"
-   },
-   {
-    "pergunta": 86,
-    "texto": "Há algo de que você gostaria e ainda não disse? Não precisa contar o quê."
-   },
-   {
-    "pergunta": 88,
-    "texto": "Qual foi o último carinho que você fez só porque quis?"
    }
   ],
   "ideia": "Cada um completa a frase “eu me sinto perto de você quando...”. Ninguém precisa fazer nada além de ouvir."
@@ -1619,20 +1493,6 @@
     ]
    }
   ],
-  "revisao": [
-   {
-    "pergunta": 92,
-    "texto": "O que precisou ser lembrado nesta semana, e quem lembrou?"
-   },
-   {
-    "pergunta": 96,
-    "texto": "Qual tarefa você fez sem ninguém pedir?"
-   },
-   {
-    "pergunta": 98,
-    "texto": "Quando seu par fez algo de um jeito diferente do seu, o que você disse?"
-   }
-  ],
   "ideia": "Passem uma tarefa inteira de uma pessoa para a outra, inclusive a parte de lembrar."
  },
  {
@@ -1775,20 +1635,6 @@
      "Conversei sobre ele",
      "Guardei ou organizei algo"
     ]
-   }
-  ],
-  "revisao": [
-   {
-    "pergunta": 101,
-    "texto": "Como foi a última conversa de vocês sobre dinheiro?"
-   },
-   {
-    "pergunta": 106,
-    "texto": "Qual foi a última compra importante, e quando seu par ficou sabendo?"
-   },
-   {
-    "pergunta": 109,
-    "texto": "Qual foi o último assunto de dinheiro que você puxou, e quando?"
    }
   ],
   "ideia": "Olhem as contas juntos, sem decidir nada, só para ver o mesmo número."
@@ -1940,20 +1786,6 @@
     ]
    }
   ],
-  "revisao": [
-   {
-    "pergunta": 111,
-    "texto": "Na última situação difícil com a família, o que seu par fez?"
-   },
-   {
-    "pergunta": 112,
-    "texto": "Qual foi o último pedido da família do seu par, e como você ficou sabendo?"
-   },
-   {
-    "pergunta": 120,
-    "texto": "O último compromisso de família foi combinado ou avisado?"
-   }
-  ],
   "ideia": "Escolham um limite com a família ou as amizades e decidam juntos quem vai comunicá-lo."
  },
  {
@@ -2101,20 +1933,6 @@
      "Entrei em uma brincadeira do meu par",
      "Puxei uma brincadeira"
     ]
-   }
-  ],
-  "revisao": [
-   {
-    "pergunta": 122,
-    "texto": "Quando vocês passaram uma hora juntos, sem telas e sem tarefas, pela última vez?"
-   },
-   {
-    "pergunta": 126,
-    "texto": "Qual foi o último programa de vocês, e o que você fez para acontecer?"
-   },
-   {
-    "pergunta": 130,
-    "texto": "O que fez vocês rirem juntos nesta semana?"
    }
   ],
   "ideia": "Marquem um momento só de vocês. Um escolhe o programa desta semana, e o outro o da próxima."
@@ -2270,20 +2088,6 @@
     ]
    }
   ],
-  "revisao": [
-   {
-    "pergunta": 134,
-    "texto": "Na última vez que vocês fizeram coisas separadas, como você se sentiu?"
-   },
-   {
-    "pergunta": 137,
-    "texto": "No último dia pesado, como você chegou em casa ou falou com seu par?"
-   },
-   {
-    "pergunta": 139,
-    "texto": "Qual é a maior preocupação do seu par hoje? Como você sabe?"
-   }
-  ],
   "ideia": "Perguntem um ao outro: “O que eu posso fazer para sua semana ficar mais leve?”"
  },
  {
@@ -2431,20 +2235,6 @@
      "Disse ou fiz algo uma vez",
      "Disse ou fiz algo mais de uma vez"
     ]
-   }
-  ],
-  "revisao": [
-   {
-    "pergunta": 141,
-    "texto": "Quando você imagina sua vida daqui a dois anos, o que aparece primeiro?"
-   },
-   {
-    "pergunta": 146,
-    "texto": "Qual plano de vocês já tem data ou primeiro passo?"
-   },
-   {
-    "pergunta": 148,
-    "texto": "Que conversa sobre o futuro você tem deixado para depois?"
    }
   ],
   "ideia": "Cada um escreve três desejos para o próximo ano. Comparem e escolham um para começar."

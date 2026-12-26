@@ -3,10 +3,9 @@ import { suspenso } from '../core/casal';
 import { COMANDOS, ehComando, rodar } from '../core/comandos';
 import { aplicarConfig, config, structuredCloneSimples } from '../core/config';
 import { pagoNoConvite } from '../core/pagar';
-import type { Cena, Estado, Quem } from '../core/tipos';
+import type { Estado, Quem } from '../core/tipos';
 import { apagarSuspensos, foraDoAr, temPercurso, tirarPercurso } from '../core/toques';
 import { outra } from '../core/tipos';
-import type { Motivo } from '../content/textos';
 import { aplicarVisao, minhasParaEnviar, type Visao } from '../core/visao';
 import { gravar, ler } from '../nativo/guardar';
 import { apagarConta, gravarConta, lerConta } from '../nativo/segredo';
@@ -32,7 +31,6 @@ const CHAVE = 'fila-v1';
 const TOQUES_ESPERAM = 40;
 const vazia = (): Fila => ({ envios: [], aceites: 0, minhas: '' });
 
-export type FalaDoServidor = { fala: string; proximo: boolean; cena: Cena | null; motivo: Motivo | null; risco: 'nenhum' | 'violencia' | 'vida'; fora?: boolean; restam: number };
 export const SEM_REDE = Symbol('sem rede');
 class Erro extends Error {
   constructor(
@@ -246,11 +244,6 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
       guardarFila();
       sincronizar().catch(() => {});
     },
-    async falar(pedido: Bruto): Promise<FalaDoServidor | null> {
-      if (!ligado) return null;
-      return chamar<FalaDoServidor>('POST', '/v1/ia', pedido, 90).catch(() => null);
-    },
-    denunciar: (fala: string, motivo: string): Promise<boolean> => (ligado && conta ? chamar('POST', '/v1/denunciar', { fala, motivo }).then(() => true, () => false) : Promise.resolve(false)),
     /** A cópia completa por e-mail. Sem servidor, na prévia, tudo dá certo e nada sai do aparelho. */
     copia: {
       pedir: (contato: string): Promise<string> => (ligado && conta ? chamar('POST', '/v1/copia', { contato }).then(() => 'ok', (x) => (x instanceof Erro ? x.motivo : 'sem_rede')) : Promise.resolve(config.previa ? 'ok' : 'sem_rede')),
@@ -271,4 +264,4 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
 }
 export type Sinc = ReturnType<typeof criarSinc>;
 /** Está esperando algo do outro celular: pergunta mais vezes. */
-export const esperandoPar = (e: Estado) => (e.casal.ativo && !Object.keys(e.casal.niveis).length && !suspenso(e)) || (!!e.casal.convite && !e.casal.ativo) || !!(e.casal.trio && !e.casal.trio.fim) || (e.casal.conectou[outra(e.ativa)] && !e.casal.ativo);
+export const esperandoPar = (e: Estado) => (e.casal.ativo && !Object.keys(e.casal.niveis).length && !suspenso(e)) || (!!e.casal.convite && !e.casal.ativo) || (e.casal.conectou[outra(e.ativa)] && !e.casal.ativo);

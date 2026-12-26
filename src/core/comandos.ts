@@ -1,7 +1,7 @@
 import * as A from './acoes';
 import { adiarOferta } from './assinatura';
 import { suspenso } from './casal';
-import { comecarConversa, encerrarConversa, podeRelatorio, usarCredito } from './conversas';
+import { podeRelatorio } from './limites';
 import { agradecer } from './descobertas';
 import { conectados, diaEMesValido, dizerCasamento, tirarCasamento } from './casamento';
 import { config } from './config';
@@ -46,7 +46,6 @@ const doCasal = <T>(f: (x: Lido) => T) => (x: Lido): T | undefined => (x.e.casal
 
 export const COMANDOS = {
   apelido: ({ e, q, a }) => void (e.pessoas[q].apelido = texto(a, 'texto', 20)),
-  permitirIA: ({ e, q, a, agora }) => A.mudarPermissao(e, q, 'ia', sim(a, 'valor'), agora),
   convidar: ({ e, q, a, agora }) => (e.casal.conectou[outra(q)] ? undefined : A.criarConvite(e, q, agora, typeof a.codigo === 'string' && /^[A-Z]{4,10}$/.test(a.codigo) ? a.codigo : A.sortearCodigo())),
   copiarConvite: ({ e, q, agora }) => A.copiarConvite(e, q, agora),
   cancelarConvite: ({ e, agora }) => (e.casal.ativo ? undefined : A.cancelarConvite(e, agora)),
@@ -77,9 +76,8 @@ export const COMANDOS = {
     if (tipo === 'jogo') return guardarParte(e, q, tipo, vez, { cartas: cartas(a, 'cartas', cartasDe({ tema: temaDaRodada(vez) }).length) }, agora);
     return guardarParte(e, q, tipo, vez, tipo === 'pergunta' ? { texto: texto(a, 'texto', config.juntos.letras) } : { n: a.n === 0 ? 0 : inteiro(a, 'n', config.juntos.contagemMaxima) }, agora);
   }),
-  relatorio: doCasal(({ e, q, a, agora }) => {
-    if (podeRelatorio(e, agora).pode) return void guardarRelatorio(e, agora);
-    if (talvez(a, 'credito') && usarCredito(e.pessoas[q], agora)) guardarRelatorio(e, agora, true);
+  relatorio: doCasal(({ e, agora }) => {
+    if (podeRelatorio(e, agora).pode) guardarRelatorio(e, agora);
   }),
   /** O horário do domingo é o do aparelho; quem decide se vale é a regra. */
   relatorioDeDomingo: doCasal(({ e, a, agora }) => guardarDeDomingo(e, hora(a, 'em'), agora)),
@@ -92,16 +90,6 @@ export const COMANDOS = {
   adiarOferta: ({ e }) => adiarOferta(e),
   // Basta estar conectado: aceitar o presente não pode depender de permitir os níveis.
   responderPresente: ({ e, q, a, agora }) => (conectados(e.casal) ? responderPresente(e, q, sim(a, 'valor'), agora) : undefined),
-  comecarConversa: ({ e, q, a, agora }) => (e.pessoas[q].permissoes.ia ? comecarConversa(e, q, 'separada', ident(a), agora, talvez(a, 'credito')) : 'espera'),
-  encerrarConversa: ({ e, q, a, agora }) => encerrarConversa(e, q, 'separada', ident(a), um(a, 'por', ['pessoa', 'completa', 'app']), agora),
-  trioConvidar: doCasal(({ e, q, a, agora }) => {
-    if (!e.casal.trio?.aceito || !A.trioAtual(e, agora)) A.convidarTrio(e, q, tema(a), agora, talvez(a, 'credito'));
-  }),
-  trioAceitar: doCasal(({ e, q, a, agora }) => A.aceitarTrio(e, q, agora, ident(a))),
-  trioFalar: doCasal(({ e, q, a, agora }) => A.falarNoTrio(e, q, texto(a, 'texto', 600), agora, a.id === undefined ? undefined : ident(a))),
-  trioEncerrar: ({ e, q, a, agora }) => A.encerrarTrio(e, q, agora, talvez(a, 'completa') ? 'completa' : 'pessoa'),
-  /** O aparelho reconheceu um relato de violência ou de risco: o texto não sai dele. */
-  trioParar: ({ e, q, agora }) => A.pararTrio(e, q, agora),
 } satisfies Record<string, (x: Lido) => unknown>;
 
 export type NomeComando = keyof typeof COMANDOS;

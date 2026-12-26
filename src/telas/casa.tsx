@@ -17,7 +17,7 @@ import { acessoAo, faltaDoPar, iguaisNaEscolha, jaEscolheram, noGratis, planosQu
 import { planoGratis, relatorioDeDomingo } from '../core/plano';
 import { temaParaRefazer } from '../core/relatorio';
 import { retratoFechado, semFesta } from '../core/descobertas';
-import { CHAMARIZ, DESFAZER, ESPERA, FALTA_CONFIRMAR, PRAZO, SEMANA_CONVITE, SOL_E_NUVEM, TRIO_AVISO } from '../content/textos';
+import { CHAMARIZ, DESFAZER, ESPERA, FALTA_CONFIRMAR, PRAZO, SEMANA_CONVITE, SOL_E_NUVEM } from '../content/textos';
 import { Aviso, useFechados } from '../ui/aviso';
 import { Bloco, Botao, Circulos, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Cadeado, Rasura, useAbre } from '../ui/fechado';
@@ -209,9 +209,7 @@ function Inicio() {
   const gratis = noGratis(e, agora);
   const { abre, plano: nomeDoPlano } = useAbre();
   const fora = ativo && suspenso(e);
-  const trio = A.trioAtual(e, agora);
   const { fechou, fechar } = useFechados();
-  const chaveTrio = `t${trio?.em}${trio?.aceito}`;
   const nuvens = A.muitasNuvens(p);
   // Até terminar o primeiro tema, no máximo dois cartões por vez, do que é preciso fazer para o que pode esperar.
   const primeiro = !GRUPOS.some((g) => rodadaPronta(p.grupos[g.id]));
@@ -289,17 +287,6 @@ function Inicio() {
       <AvisoDaCopia />
       <AvisosDoPlano />
 
-      {!trio || fechou(chaveTrio) ? null : !trio.aceito && trio.convidou === par ? (
-        <Aviso titulo={TRIO_AVISO.convite(e.pessoas[par].apelido, grupo(trio.grupo).nome)} quando={TRIO_AVISO.chegou(quandoFoi(trio.em, agora))} fechar={() => fechar(chaveTrio)}>
-          <T>{TRIO_AVISO.como(quandoFoi(trio.em + config.trio.conviteHoras * 3_600_000, agora))}</T>
-          <Botao texto="Ver o convite" onPress={() => nav.navigate('Trio')} />
-        </Aviso>
-      ) : trio.aceito ? (
-        <Aviso titulo={TRIO_AVISO.andamento(grupo(trio.grupo).nome)} quando={TRIO_AVISO.comecou(quandoFoi(trio.em, agora))} fechar={() => fechar(chaveTrio)}>
-          <Botao texto="Continuar a conversa" onPress={() => nav.navigate('Trio')} />
-        </Aviso>
-      ) : null}
-
       <AvisoDeCombinado />
       {pedidos.map((x) => (
         <CartaoPedido key={x.id} id={x.id} />
@@ -315,7 +302,7 @@ function Inicio() {
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">{FALTA_CONFIRMAR.noInicio(confirmar.nome)}</T>
           <T>{FALTA_CONFIRMAR.noInicioComo}</T>
-          <Botao texto={lerCurso(p, confirmar.id) ? 'Continuar de onde parei' : FALTA_CONFIRMAR.botao} leitura={`${FALTA_CONFIRMAR.botao}: ${confirmar.nome}`} onPress={() => nav.navigate('Separada', { g: confirmar.id, direto: !lerCurso(p, confirmar.id) })} />
+          <Botao texto={lerCurso(p, confirmar.id) ? 'Continuar de onde parei' : FALTA_CONFIRMAR.botao} leitura={`${FALTA_CONFIRMAR.botao}: ${confirmar.nome}`} onPress={() => nav.navigate('Cinco', { g: confirmar.id })} />
         </Bloco>
       ) : proximo ? (
         <Bloco>

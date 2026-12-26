@@ -1,6 +1,6 @@
 import { config } from '../core/config';
 import { COMBINADOS, OLHAR } from './juntos';
-import { NOME_IA, SENTIR_FAZER_NOME } from './textos';
+import { SENTIR_FAZER_NOME } from './textos';
 
 /**
  * "Regras", embaixo de cada gráfico: como o número ou o desenho é calculado, com os números de config.ts.
@@ -81,8 +81,7 @@ export const REGRAS = {
   combinam: ['A barra é a quantidade de combinados com aquele assunto dividida pelo total de combinados.', COMBINADOS.grafico.como],
   momentos: ['A barra é a quantidade de textos em que o assunto aparece dividida pelo total de textos daquele tipo. Bons e ruins são contados separados.', OLHAR.grafico.como],
   uso: [
-    `A barra tem um pedaço para cada unidade do plano, e cada uma usada pinta um pedaço. Uma conversa com ${NOME_IA} pode passar por mais de um tema e conta uma vez.`,
-    'O que você paga com crédito não gasta o plano.',
+    `A barra tem um pedaço para cada unidade do plano, e cada uma usada pinta um pedaço.`,
   ],
   desenho: ['Cada risco é uma marca daquela pessoa na semana. O tamanho do risco varia só no desenho e não quer dizer nada.', 'O desenho dos dois aparece quando os dois fecham a semana.'],
   retro: [

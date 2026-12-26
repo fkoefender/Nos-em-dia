@@ -76,7 +76,6 @@ export const CONFIG_PADRAO = {
   diasJuntos: { passo: 7, msPorDia: 800, esperaMs: 500 },
   /** Tempo que a bolinha leva da última posição até a atual, a cada volta. */
   bolinhaMs: 1800,
-  trio: { conviteHoras: 24, retomarDias: 7, pausaMinutos: 20 },
   seguranca: { respostasSemRisco: 2, diasEntre: 7 },
   /** Decisão do produto (24/12/2026): a pessoa escolhe de 2 a 4 por dia, com 3 sugerido. */
   /** `antes`: dias do aviso. `perto` e `longe`: até quantos dias uma data aparece na lista do Início. */
@@ -136,17 +135,16 @@ export const CONFIG_PADRAO = {
     /** Na prévia a compra é simulada. Sem `previa`, assinar fica desligado até existirem os produtos nas lojas. */
     ligada: true,
     diasGratis: 7,
-    /** Valores e quantidades por casal; `separadas` vale para cada pessoa. */
+    /** Valores e quantidades por casal. */
     planos: [
-      { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 190.9, temas: 8, separadas: 2, aTres: 2, relatoriosExtras: 0, historicoDias: 15, jogo: 8, jogoPorMes: 1, perguntas: 2, combinam: false },
-      { id: 'juntos', nome: 'Juntos', mes: 34.9, ano: 334.9, temas: 12, separadas: 4, aTres: 4, relatoriosExtras: 4, historicoDias: 30, jogo: 10, jogoPorMes: 2, perguntas: 4, combinam: true },
-      { id: 'completo', nome: 'Completo', mes: 69.9, ano: 670.9, temas: 15, separadas: 8, aTres: 8, relatoriosExtras: 8, historicoDias: null, jogo: 12, jogoPorMes: 4, perguntas: 6, combinam: true },
-    ] as { id: PlanoId; nome: string; mes: number; ano: number; /** Além dos livres, os dois escolhem o que falta para este total. */ temas: number; separadas: number; aTres: number; relatoriosExtras: number; /** `null`: tudo, desde o começo. */ historicoDias: number | null; /** Rodadas de "Quem de nós dois?" que abrem na hora. */ jogo: number; /** E as novas de cada mês de plano (decisão do produto, 25/12/2026). */ jogoPorMes: number; /** "Para puxar conversa", por semana. */ perguntas: number; /** O gráfico "O que vocês mais combinam". */ combinam: boolean }[],
+      { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 190.9, temas: 8, relatoriosExtras: 0, historicoDias: 15, jogo: 8, jogoPorMes: 1, perguntas: 2, combinam: false },
+      { id: 'juntos', nome: 'Juntos', mes: 34.9, ano: 334.9, temas: 12, relatoriosExtras: 4, historicoDias: 30, jogo: 10, jogoPorMes: 2, perguntas: 4, combinam: true },
+      { id: 'completo', nome: 'Completo', mes: 69.9, ano: 670.9, temas: 15, relatoriosExtras: 8, historicoDias: null, jogo: 12, jogoPorMes: 4, perguntas: 6, combinam: true },
+    ] as { id: PlanoId; nome: string; mes: number; ano: number; /** Além dos livres, os dois escolhem o que falta para este total. */ temas: number; relatoriosExtras: number; /** `null`: tudo, desde o começo. */ historicoDias: number | null; /** Rodadas de "Quem de nós dois?" que abrem na hora. */ jogo: number; /** E as novas de cada mês de plano (decisão do produto, 25/12/2026). */ jogoPorMes: number; /** "Para puxar conversa", por semana. */ perguntas: number; /** O gráfico "O que vocês mais combinam". */ combinam: boolean }[],
     /** Sem plano: o gráfico no período grátis e depois dele, as rodadas do jogo, as perguntas por semana e o gráfico dos combinados. */
     historicoGratisDias: 60,
     historicoDepoisDias: 10,
     semPlano: { jogo: 3, perguntas: 1, combinam: false },
-    intervaloHoras: 5,
     /** Quantos dias as duas partes têm para chegar, e quantos o presente espera o aceite, antes de o valor voltar. */
     formas: { partesDias: 3, presenteDias: 7 },
     /** Dias antes do fim do plano anual. Ele não renova sozinho. */
@@ -158,30 +156,8 @@ export const CONFIG_PADRAO = {
     /** Por quantos dias o Início ainda diz que o plano terminou. */
     avisoDoFimDias: 14,
   },
-  /** Aprovado em 24/12/2026. Vale só para conversa com IA; perguntas prontas, segurança e contestação nunca têm limite. */
-  conversas: {
-    falasMaximo: 20,
-    /** Se a pessoa sai antes disto, a conversa não conta no total. */
-    contaAposFalas: 10,
-    /** Conversa aberta e deixada de lado termina sozinha depois deste tempo. */
-    abertaHoras: 24,
-    /** Perguntas da IA sobre cada uma das 3 revisões, antes de voltar às cenas. */
-    porRevisao: 4,
-    gratis: { separadas: 2, aTres: 2, aCadaDias: 7 },
-  },
   /** Endereços públicos, pedidos pelo Google Play. Vazios até as páginas estarem no ar. */
   links: { privacidade: '', apagar: '' },
-  /** Quem fornece a IA. O nome aparece no pedido de permissão. */
-  ia: { empresa: 'Anthropic', pais: 'Estados Unidos', guardaDias: 30, suspeitaAnos: 2 },
-  creditos: {
-    pacotes: [{ quantidade: 1, preco: 4.9 }, { quantidade: 5, preco: 19.9 }],
-    /** Uso em 24 horas, em 7 dias e em 30 dias; compra em 30 dias. */
-    porDia: 1,
-    porSemana: 3,
-    porMes: 10,
-    compraPorMes: 10,
-    devolverDias: 7,
-  },
   /**
    * Espaço de outras empresas, desligado até haver anunciante. Venda direta, sem rastreador:
    * o mesmo anúncio para todos, sem olhar respostas, nível ou uso. Só aparece na tela inicial.
@@ -198,7 +174,7 @@ export const CONFIG_PADRAO = {
   chaveDias: 30,
   /** Depois de quantos dias algo pela metade conta como parado, só nos totais da equipe. */
   painel: { paradoDias: 3 },
-  retencao: { conversaDias: 30, horarioMomentoDias: 90, diaMomentoDias: 365, rascunhoDias: 30, percursoDias: 30, ritmoAbertoDias: 30, lembreteDias: 30, acessoDias: 183, denunciaDias: 183, aceiteAnos: 5, semUsoDias: 365, semRespostaDias: 90 },
+  retencao: { contestacaoDias: 30, horarioMomentoDias: 90, diaMomentoDias: 365, rascunhoDias: 30, percursoDias: 30, ritmoAbertoDias: 30, lembreteDias: 30, acessoDias: 183, aceiteAnos: 5, semUsoDias: 365, semRespostaDias: 90 },
 };
 
 export type Config = typeof CONFIG_PADRAO;

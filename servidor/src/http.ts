@@ -1,8 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { PedidoInvalido } from '../../src/core/comandos';
 import { config } from '../../src/core/config';
-import { lerPedidoIA } from './ia';
-import { DENUNCIA } from '../../src/content/textos';
 import { paginaDeApagar, paginaDoConvite, type Lojas } from './pagina';
 import { Recusado, type Pedido, type Servico } from './servico';
 
@@ -48,7 +46,6 @@ export function criarHttp(s: Servico, { lojas, origem = '', proxies = 0, contato
   const geral = freio(120);
   const contasNovas = freio(20, 3_600_000);
   const convites = freio(20, 3_600_000);
-  const conversas = freio(20);
   const ipDe = (req: IncomingMessage) => {
     const cadeia = String(req.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
     return (proxies && cadeia[cadeia.length - proxies]) || req.socket.remoteAddress || '';
@@ -110,20 +107,6 @@ export function criarHttp(s: Servico, { lojas, origem = '', proxies = 0, contato
         if (!Array.isArray(pedidos) || pedidos.length > 100 || !pedidos.every((p: Pedido) => p && typeof p.op === 'string' && /^[\w-]{6,40}$/.test(p.op) && typeof p.nome === 'string' && (p.args === undefined || (typeof p.args === 'object' && p.args)))) throw new Recusado(400, 'formato');
         if (pedidos.some((p: Pedido) => p.nome === 'conectar' || p.nome === 'pagoNoConvite')) convites(conta.id);
         return responder(res, 200, await s.fazer(conta, pedidos));
-      }
-      case 'POST /v1/ia': {
-        conversas(conta.id);
-        const b = await corpo(req);
-        const p = lerPedidoIA(b);
-        if (!p) throw new Recusado(400, 'formato');
-        return responder(res, 200, await s.falar(conta, p, typeof b.conversa === 'string' ? b.conversa : undefined));
-      }
-      case 'POST /v1/denunciar': {
-        conversas(conta.id);
-        const { fala, motivo } = await corpo(req);
-        if (typeof fala !== 'string' || !fala.trim() || fala.length > 600 || !Object.hasOwn(DENUNCIA.motivos, motivo)) throw new Recusado(400, 'formato');
-        await s.denunciar(conta, fala.trim(), motivo);
-        return responder(res, 200, { recebida: true });
       }
       case 'GET /v1/baixar':
         return responder(res, 200, await s.baixar(conta));

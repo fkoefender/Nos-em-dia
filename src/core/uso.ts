@@ -1,19 +1,17 @@
 import { limitesJuntos, planoDoCasal, planos } from './assinatura';
-import { inicioDoGratis, nosDiasGratis, suspenso } from './casal';
-import { config } from './config';
-import { mesDoPlano, podeConversar, podeRelatorio, type TipoConversa, usadas } from './conversas';
+import { inicioDoGratis, suspenso } from './casal';
+import { mesDoPlano, podeRelatorio } from './limites';
 import { oQueAbre, temasEscolhidos } from './gratis';
-import { DIA } from './seguranca';
 import type { Estado, PlanoId, Quem } from './tipos';
 
-/** O que tem quantidade no plano. `separada` é só da pessoa; o resto é do casal. */
-export type QualUso = TipoConversa | 'retrato' | 'jogo' | 'temas';
+/** O que tem quantidade no plano. Tudo é do casal. */
+export type QualUso = 'retrato' | 'jogo' | 'temas';
 export type Uso = {
   qual: QualUso;
   usou: number;
   total: number;
   /** O que o total cobre. */
-  cada: 'semana' | 'mes' | 'sempre';
+  cada: 'mes' | 'sempre';
   acabou: boolean;
   /** Quando volta, para o que volta sozinho. */
   volta?: number;
@@ -27,22 +25,13 @@ export function usoDe(e: Estado, q: Quem, agora: number): Uso[] {
   const meu = atual && planos().find((x) => x.id === atual.plano)!;
   const ordem = planos().findIndex((x) => x.id === atual?.plano);
   const maior = (n: number, de: (x: ReturnType<typeof planos>[number]) => number) => planos().slice(ordem + 1).find((x) => de(x) > n)?.id;
-  const gratis = nosDiasGratis(e, agora);
-  const desde = atual ? mesDoPlano(atual.em, agora).desde : agora - config.conversas.gratis.aCadaDias * DIA;
-  const conversas = (['separada', ...(e.casal.ativo && !suspenso(e) ? ['aTres' as const] : [])] as TipoConversa[]).map((qual): Uso => {
-    const campo = qual === 'separada' ? 'separadas' : 'aTres';
-    const total = meu ? meu[campo] : gratis ? config.conversas.gratis[campo] : 0;
-    const vez = podeConversar(e, q, qual, agora);
-    const usou = Math.min(total, usadas(e, q, qual, desde, agora));
-    const acabou = !vez.pode && vez.motivo !== 'intervalo';
-    return { qual, usou, total, cada: meu ? 'mes' : 'semana', acabou, volta: !vez.pode && 'quando' in vez ? vez.quando : undefined, plano: maior(meu ? total : 0, (x) => x[campo]) };
-  });
-  const lista: Uso[] = [...conversas];
+  const lista: Uso[] = [];
   if (e.casal.ativo && !suspenso(e)) {
-    if (meu) {
+    if (atual && meu) {
       const vez = podeRelatorio(e, agora);
+      const { desde } = mesDoPlano(atual.em, agora);
       const total = 1 + meu.relatoriosExtras;
-      const usou = e.casal.relatorios.filter((r) => r >= desde && !e.casal.relatoriosComCredito?.includes(r)).length;
+      const usou = e.casal.relatorios.filter((r) => r >= desde).length;
       lista.push({ qual: 'retrato', usou: vez.pode ? Math.min(usou, total - 1) : total, total, cada: 'mes', acabou: !vez.pode, volta: !vez.pode && 'quando' in vez ? vez.quando : undefined, plano: maior(meu.relatoriosExtras, (x) => x.relatoriosExtras) });
     }
     const { jogo } = limitesJuntos(e, agora);

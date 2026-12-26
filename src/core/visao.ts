@@ -14,7 +14,7 @@ import { outra } from './tipos';
  * campo novo em `Pessoa` fica no aparelho até alguém escolher colocá-lo aqui.
  */
 
-/** Só depois de os dois permitirem os níveis. Sem tempo, posição, conversa, sol e nuvem, sonho particular ou frase de aviso. */
+/** Só depois de os dois permitirem os níveis. Sem tempo, posição, sol e nuvem, sonho particular ou frase de aviso. */
 export type Minhas = {
   grupos: Record<number, GrupoPessoa>;
   checagens: Pessoa['checagens'];
@@ -56,7 +56,7 @@ export function minhasParaEnviar(p: Pessoa): Minhas {
 export type Visao = {
   quem: Quem;
   agora: number;
-  eu: Pick<Pessoa, 'minuto' | 'semanaExtra' | 'gratisAntes' | 'conferirUso' | 'uso' | 'creditos' | 'assinatura'> & { apelido: string; lembretes: Pessoa['lembretes'] };
+  eu: Pick<Pessoa, 'minuto' | 'semanaExtra' | 'gratisAntes' | 'conferirUso' | 'assinatura'> & { apelido: string; lembretes: Pessoa['lembretes'] };
   par: Pick<Pessoa, 'apelido' | 'semanaExtra' | 'assinatura' | 'escolhidos' | 'escolhidosNoPlano'> & { intimidade: boolean; sonhos: Pessoa['desejos']; datas?: Pessoa['datas'] };
   casal: Casal;
 };
@@ -69,12 +69,10 @@ export function visaoPara(e: Estado, q: Quem, agora: number): Visao {
   const fora = c.ativo && suspenso(e);
   const mostra = c.ativo && !fora && checagensFeitas(e);
   const niveis = Object.fromEntries(Object.entries(c.niveis).map(([g, n]) => [g, { nivel: n.nivel, estado: n.estado, palpavel: n.palpavel, em: n.em } as Publicado]));
-  const semCredito = (l: Casal['conversas']) => l?.map((x) => ({ ...x, credito: x.credito === q ? q : undefined }));
-  const trio = c.trio && (!fora || c.trio.contatos) ? { ...c.trio, credito: c.trio.convidou === q ? c.trio.credito : undefined } : undefined;
   return structuredCloneSimples({
     quem: q,
     agora,
-    eu: { apelido: eu.apelido, minuto: eu.minuto, semanaExtra: eu.semanaExtra, gratisAntes: eu.gratisAntes, conferirUso: eu.conferirUso, uso: eu.uso, creditos: eu.creditos, assinatura: eu.assinatura, lembretes: eu.lembretes.filter((l) => l.origem === 'par') },
+    eu: { apelido: eu.apelido, minuto: eu.minuto, semanaExtra: eu.semanaExtra, gratisAntes: eu.gratisAntes, conferirUso: eu.conferirUso, assinatura: eu.assinatura, lembretes: eu.lembretes.filter((l) => l.origem === 'par') },
     par: {
       apelido: c.conectou[par] || c.conectou[q] ? dele.apelido : '',
       semanaExtra: dele.semanaExtra && { dias: dele.semanaExtra.dias },
@@ -106,8 +104,6 @@ export function visaoPara(e: Estado, q: Quem, agora: number): Visao {
       // "Feito" é privado de quem recebeu o pedido.
       pedidos: fora ? [] : c.pedidos.map((x) => (x.de === q ? { ...x, feitaEm: undefined } : x)),
       marcarParaOutro: c.marcarParaOutro.length === 2 ? c.marcarParaOutro : c.marcarParaOutro.filter((x) => x === q),
-      conversas: semCredito(c.conversas),
-      trio,
     },
   });
 }
@@ -126,7 +122,7 @@ export function aplicarVisao(e: Estado, v: Visao) {
   const eu = e.pessoas[v.quem];
   e.casal = { ...novoCasal(), ...v.casal };
   const { lembretes, apelido, semanaExtra, ...campos } = v.eu;
-  for (const k of ['minuto', 'gratisAntes', 'conferirUso', 'uso', 'creditos', 'assinatura'] as const) {
+  for (const k of ['minuto', 'gratisAntes', 'conferirUso', 'assinatura'] as const) {
     if (campos[k] === undefined) delete eu[k];
     else Object.assign(eu, { [k]: k === 'assinatura' ? { ...eu.assinatura, ...campos.assinatura } : campos[k] });
   }

@@ -40,7 +40,7 @@ export const MINHA_HISTORIA = {
   dias: {
     titulo: 'Seus dias por aqui',
     como: 'Toque em um dia para rever o que você fez ou escreveu.',
-    tipos: { temas: 'Tema respondido', frases: 'Escrito', sonhos: 'Sonho', conversa: 'Conversa com a IA', olhar: 'Momento revisto', pergunta: 'Para puxar conversa', cartao: 'Brincadeira da semana', jogo: 'Quem de nós dois?' },
+    tipos: { temas: 'Tema respondido', frases: 'Escrito', sonhos: 'Sonho', olhar: 'Momento revisto', pergunta: 'Para puxar conversa', cartao: 'Brincadeira da semana', jogo: 'Quem de nós dois?' },
     novas: '5 perguntas novas',
     realizado: 'Sonho realizado',
   },

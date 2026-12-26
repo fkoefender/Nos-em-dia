@@ -60,10 +60,9 @@ export function marcarEtapa(e: Estado, q: Quem, id: EtapaPlano) {
   if (!plano.feitas.includes(id)) plano.feitas.push(id);
 }
 
-export function guardarRelatorio(e: Estado, agora: number, comCredito = false) {
+export function guardarRelatorio(e: Estado, agora: number) {
   if (!e.casal.relatorios.length) for (const q of ['A', 'B'] as Quem[]) comecarPlano(e.pessoas[q]);
   e.casal.relatorios.push(agora);
-  if (comCredito) (e.casal.relatoriosComCredito ??= []).push(agora);
 }
 
 /**

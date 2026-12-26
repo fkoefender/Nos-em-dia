@@ -77,7 +77,7 @@ describe('o nível destrava', () => {
   };
   const marcar = (e: Estado, q: Quem, cena: number, em: number) => {
     const r = rodadaPronta(e.pessoas[q].grupos[1])!;
-    A.concluirRevisao(e, q, 1, Object.fromEntries(perguntasDaTrava(1, r).slice(0, 5).map((id) => [id, cena as Cena])), em, true);
+    A.concluirRevisao(e, q, 1, Object.fromEntries(perguntasDaTrava(1, r).slice(0, 5).map((id) => [id, cena as Cena])), em);
   };
   it('sai de "Falta confirmar" só quando os dois terminam, e o selo não conta quem puxou para onde', () => {
     const e = casal();
@@ -119,7 +119,7 @@ describe('o nível destrava', () => {
   };
   const cincoDe = (e: Estado, q: Quem, cena: number, em: number) => {
     const fila = perguntasDaTrava(1, rodadaPronta(e.pessoas[q].grupos[1])!, true).slice(0, 5);
-    A.concluirRevisao(e, q, 1, Object.fromEntries(fila.map((id) => [id, cena as Cena])), em, true);
+    A.concluirRevisao(e, q, 1, Object.fromEntries(fila.map((id) => [id, cena as Cena])), em);
     return fila;
   };
   it('em "Sem nível", as 5 novas começam pelas que ficaram em branco e trazem o nível', () => {
@@ -142,7 +142,7 @@ describe('o nível destrava', () => {
   });
   const novas = (e: Estado, q: Quem, ms: number, em: number, cena = 3) => {
     const fila = perguntasDaTrava(1, rodadaPronta(e.pessoas[q].grupos[1])!, true).slice(0, 5);
-    A.concluirRevisao(e, q, 1, Object.fromEntries(fila.map((id) => [id, cena as Cena])), em, true, fila.map((_, i) => ({ ms, posicao: i % 4 })));
+    A.concluirRevisao(e, q, 1, Object.fromEntries(fila.map((id) => [id, cena as Cena])), em, fila.map((_, i) => ({ ms, posicao: i % 4 })));
   };
   const acaso = () => semNivel(Array.from({ length: 10 }, (_, i) => (i + 1 === GRUPOS[0].par[0] ? 0 : 3)), { posicao: 0, ms: 300 });
   it('respostas ao acaso: as 5 novas dos dois, com calma, trazem o nível e trocam as antigas', () => {

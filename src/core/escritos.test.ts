@@ -32,7 +32,7 @@ describe('meus escritos', () => {
   });
   it('os textos da página não cruzam a linha nem dizem que uma coisa causou a outra', () => {
     const E = SOL_E_NUVEM.escrito;
-    const t = JSON.stringify([E, E.marcas(2), E.respondeu(['x']), E.conversa('x'), E.conversa(), E.mes('dezembro', 2026, 2)]);
+    const t = JSON.stringify([E, E.marcas(2), E.respondeu(['x']), E.tema('x'), E.tema(), E.mes('dezembro', 2026, 2)]);
     expect(conferirLinha(t)).toEqual({ ok: true });
     expect(t).not.toMatch(/porque|por causa|causou/i);
   });

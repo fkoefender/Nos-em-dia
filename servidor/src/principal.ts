@@ -4,7 +4,6 @@ import { aplicarConfig } from '../../src/core/config';
 import type { Banco } from './banco';
 import { criarCofre } from './cofre';
 import { criarHttp } from './http';
-import { criarClaude } from './ia';
 import { criarServico } from './servico';
 
 // Semana e domingo contam no horário de Brasília, como nos celulares.
@@ -43,11 +42,9 @@ const banco: Banco = {
 };
 
 if (process.env.AJUSTES) aplicarConfig(JSON.parse(readFileSync(process.env.AJUSTES, 'utf8')));
-const modelo = process.env.IA_MODELO;
 const servico = criarServico({
   banco,
   cofre: criarCofre({ respostas: precisa('CHAVE_RESPOSTAS'), ligacao: precisa('CHAVE_LIGACAO') }),
-  ia: modelo ? criarClaude(modelo) : null,
 });
 await servico.preparar();
 await servico.pulsar();
@@ -65,5 +62,5 @@ const http = criarHttp(servico, {
   proxies: Number(process.env.PROXIES ?? 0),
 });
 const porta = Number(process.env.PORT ?? 8787);
-http.listen(porta, () => console.log(`servidor na porta ${porta}, IA ${modelo ? 'ligada' : 'desligada'}`));
+http.listen(porta, () => console.log(`servidor na porta ${porta}`));
 process.on('SIGTERM', () => http.close(() => void poco.end().then(() => process.exit(0))));

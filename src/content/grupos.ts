@@ -21,7 +21,6 @@ export type Grupo = {
   espelhos: [recebe: number, fez: number][];
   opcional: boolean;
   perguntas: Pergunta[];
-  revisao: { pergunta: number; texto: string }[];
   ideia: string;
 };
 

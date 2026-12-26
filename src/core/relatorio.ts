@@ -18,7 +18,7 @@ export type Relatorio = {
   desde?: number;
 };
 
-/** Monta o relatório só com o que o casal já pode ver. Notas, respostas e conversas não entram aqui. */
+/** Monta o relatório só com o que o casal já pode ver. Notas e respostas não entram aqui. */
 export function montarRelatorio(e: Estado, agora: number): Relatorio | null {
   if (!e.casal.ativo || suspenso(e)) return null;
   const nome = (q: 'A' | 'B') => e.pessoas[q].apelido || (q === 'A' ? 'Pessoa A' : 'Pessoa B');

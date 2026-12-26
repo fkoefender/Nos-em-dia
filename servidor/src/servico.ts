@@ -5,7 +5,6 @@ import { COMANDOS, PedidoInvalido, ehComando, rodar } from '../../src/core/coman
 import { config } from '../../src/core/config';
 import { contarParado } from '../../src/core/parado';
 import { temPlanoPago } from '../../src/core/assinatura';
-import { compradosNoMes, comprarCreditos, conversaAberta, limiteDeUso } from '../../src/core/conversas';
 import { planoDoCasal } from '../../src/core/assinatura';
 import { textoDo } from '../../src/core/juntos';
 import { pagoNoConvite as pagoEm } from '../../src/core/pagar';
@@ -19,11 +18,10 @@ import { visaoPara, type Minhas, type Visao } from '../../src/core/visao';
 import { GRUPOS } from '../../src/content/grupos';
 import { TABELAS, diaDe, somar, type Banco, type Consulta } from './banco';
 import { acasoSeguro, codigoDeSeis, novaChave, novoCodigo, resumo, type Cofre } from './cofre';
-import { abreTrio, conversar, type IA, type PedidoIA, type RespostaIA } from './ia';
 
 export type Conta = { id: string; prova: string };
 type Ligacao = { casal: string; quem: Quem };
-type Doc = { e: Estado; /** Últimos pedidos já feitos: o app pode repetir o envio sem repetir o efeito. */ feitos: string[]; falasHoje?: Partial<Record<Quem, { dia: string; n: number }>>; /** Contas ligadas a este casal, cifradas com a chave da ligação: sozinho, o documento não diz quem é. */ contas: Partial<Record<Quem, string>>; /** Com quem cada um já usou os dias grátis, e desde quando: uma marca do casal, que não diz quem é. Eles valem uma vez por casal. */ gratis?: Partial<Record<Quem, { casal: string; em: number }[]>>; /** Código do registro de uso de cada um. Nasce com o primeiro toque e é trocado quando a permissão sai. */ usos?: Partial<Record<Quem, string>> };
+type Doc = { e: Estado; /** Últimos pedidos já feitos: o app pode repetir o envio sem repetir o efeito. */ feitos: string[]; /** Contas ligadas a este casal, cifradas com a chave da ligação: sozinho, o documento não diz quem é. */ contas: Partial<Record<Quem, string>>; /** Com quem cada um já usou os dias grátis, e desde quando: uma marca do casal, que não diz quem é. Eles valem uma vez por casal. */ gratis?: Partial<Record<Quem, { casal: string; em: number }[]>>; /** Código do registro de uso de cada um. Nasce com o primeiro toque e é trocado quando a permissão sai. */ usos?: Partial<Record<Quem, string>> };
 export type Pedido = { op: string; nome: string; args?: Record<string, unknown> };
 export class Recusado extends Error {
   constructor(
@@ -45,7 +43,7 @@ function docNovo(): Doc {
 export type Correio = (x: { para: string; assunto: string; texto: string; anexo?: { nome: string; base64: string } }) => Promise<void>;
 const E = DADOS.copia.email;
 
-export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.now }: { banco: Banco; cofre: Cofre; ia: IA | null; correio?: Correio | null; relogio?: () => number }) {
+export function criarServico({ banco, cofre, correio = null, relogio = Date.now }: { banco: Banco; cofre: Cofre; correio?: Correio | null; relogio?: () => number }) {
   const abrirLigacao = (texto: string, id: string) => cofre.abrir<Ligacao>('ligacao', texto, id);
 
   async function lerDoc(c: Consulta, codigo: string): Promise<Doc> {
@@ -205,14 +203,9 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
       const r = rodar(e, q, nome, args, agora);
       if (nome === 'copiarConvite' && !antes.minuto && e.pessoas[q].minuto) await somar(c, agora, 'convite:copiado');
       if (nome === 'confirmarConexao') await somar(c, agora, 'convite:confirmado');
-      if (nome === 'comecarConversa' && r !== 'ok') {
-        const qual = r === 'sem_credito' ? limiteDeUso(e.pessoas[q], agora)?.qual : undefined;
-        await somar(c, agora, qual ? `credito:limite_${qual}` : 'conversa:espera');
-      }
       if (e.casal.relatorios.length > antes.relatorios) await somar(c, agora, 'relatorio');
       return r;
     });
-    if (nome === 'trioAceitar' || nome === 'trioFalar') await perguntarNoTrio(conta);
     return saida;
   }
 
@@ -254,7 +247,6 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
       if (jaUsaram) d.e.casal.comecouAntes = jaUsaram.em;
       if (meu.usos?.[minha.quem]) d.usos = { ...d.usos, [q]: meu.usos[minha.quem] };
       for (const a of d.e.aceites) a.codigo ||= conta.prova;
-      if (meu.falasHoje?.[minha.quem]) d.falasHoje = { ...d.falasHoje, [q]: meu.falasHoje[minha.quem] };
       d.feitos.push(op);
       await gravarDoc(c, dele.casal, d);
       await c.query('delete from casais where codigo = $1', [minha.casal]);
@@ -362,7 +354,7 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
     if (saiu) novo.casal.recusado = { quem: 'A', em: relogio() };
   }
   /** Respostas voltam a existir só no aparelho de cada um até haver outro vínculo. */
-  const soDaPessoa = (p: Pessoa): Pessoa => ({ ...A.novaPessoa(), apelido: p.apelido, minuto: p.minuto, semanaExtra: p.semanaExtra, gratisAntes: p.gratisAntes, uniaoRespondida: p.uniaoRespondida, uso: p.uso, creditos: p.creditos, iaVersao: p.iaVersao, permissoes: { ...A.novaPessoa().permissoes, ia: p.permissoes.ia, percurso: p.permissoes.percurso } });
+  const soDaPessoa = (p: Pessoa): Pessoa => ({ ...A.novaPessoa(), apelido: p.apelido, minuto: p.minuto, semanaExtra: p.semanaExtra, gratisAntes: p.gratisAntes, uniaoRespondida: p.uniaoRespondida, permissoes: { ...A.novaPessoa().permissoes, percurso: p.permissoes.percurso } });
 
   const contaDe = (d: Doc, codigo: string, quem: Quem) => (d.contas[quem] ? cofre.abrir<string>('ligacao', d.contas[quem], codigo) : null);
   const apagarConvite = async (c: Consulta, e: Estado) => {
@@ -414,94 +406,6 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
     return gravarAceite(banco, conta.prova, { texto: a.texto, aceito: a.aceito, versao: a.versao, em: relogio() });
   };
 
-  // ---------- IA ----------
-
-  const falasPorDia = config.conversas.falasMaximo * 4;
-  /** Freio de custo por conta, bem acima do uso normal. Não aparece como limite de plano. */
-  function gastarFala(d: Doc, q: Quem, agora: number): boolean {
-    const dia = diaDe(agora);
-    const x = d.falasHoje?.[q]?.dia === dia ? d.falasHoje[q]! : { dia, n: 0 };
-    if (x.n >= falasPorDia) return false;
-    d.falasHoje = { ...d.falasHoje, [q]: { dia, n: x.n + 1 } };
-    return true;
-  }
-  const somarCusto = async (tipo: string, r: RespostaIA) => {
-    const agora = relogio();
-    for (const [k, n] of Object.entries(r.gasto)) if (n) await somar(banco, agora, `ia:${tipo}:${k}`, n);
-    if (r.pronta) await somar(banco, agora, `ia:${tipo}:pergunta_pronta`);
-  };
-
-  /** Nem o texto nem o motivo do fim são guardados: a conversa mora no aparelho e volta inteira a cada fala. */
-  async function falar(conta: Conta, pedido: PedidoIA, id?: string) {
-    if (!ia) throw new Recusado(503, 'sem_ia');
-    const vez = await mexer(conta, ({ d, e, q, agora }) => {
-      const [meu, dele] = [e.pessoas[q].apelido, e.pessoas[outra(q)].apelido];
-      const falas = pedido.falas.map((f) => ({ ...f, texto: trocarNomes(f.texto, [[dele, 'meu par'], [meu, 'eu']]) }));
-      if (!e.pessoas[q].permissoes.ia) throw new Recusado(403, 'sem_permissao');
-      if (pedido.tipo === 'separada') {
-        const c = conversaAberta(e, q, 'separada', agora);
-        if (!c || c.id !== id) throw new Recusado(409, 'sem_conversa');
-        if (c.falas >= config.conversas.falasMaximo) return { restam: -1, falas };
-        if (!gastarFala(d, q, agora)) throw new Recusado(429, 'muitas_falas');
-        c.falas++;
-        return { restam: config.conversas.falasMaximo - c.falas, falas };
-      }
-      if (!gastarFala(d, q, agora)) throw new Recusado(429, 'muitas_falas');
-      return { restam: config.conversas.falasMaximo, falas };
-    });
-    const r = await conversar(ia, { ...pedido, falas: vez.falas }, vez.restam);
-    await somarCusto(pedido.tipo, r);
-    if (r.risco !== 'nenhum' && pedido.tipo === 'separada') await mexer(conta, ({ e, q, agora }) => rodar(e, q, 'encerrarConversa', { id, por: 'app' }, agora));
-    return { fala: r.fala, proximo: r.proximo || vez.restam <= 0, cena: r.cena, motivo: r.motivo, risco: r.risco, fora: r.fora, restam: Math.max(0, vez.restam) };
-  }
-
-  /** Escreve a pergunta do próximo passo. Se a IA falhar, o roteiro pronto já está na tela. */
-  async function perguntarNoTrio(conta: Conta) {
-    if (!ia) return;
-    const t = await mexer(conta, ({ d, e, q, agora }) => {
-      const x = A.trioAtual(e, agora);
-      if (!x?.aceito || !x.conversa || x.fim || x.pergunta?.passo === x.passo || x.pausaAte) return null;
-      const c = e.casal.conversas?.find((y) => y.id === x.conversa);
-      if (c) c.falas = x.passo + 1;
-      if (!gastarFala(d, q, agora)) return null;
-      const nomes: [string, string][] = [[e.pessoas.A.apelido, '{1}'], [e.pessoas.B.apelido, '{2}']];
-      return { trio: { ...x, falas: x.falas.map((f) => ({ ...f, texto: trocarNomes(f.texto, nomes) })) }, passo: A.passoDoTrio(e, x), conversa: x.conversa };
-    });
-    if (!t) return;
-    const r = await abreTrio(ia, t.trio, t.passo.tipo, t.passo.vez);
-    await somarCusto('a_tres', r);
-    // Fora do assunto da relação, quem conduz é o roteiro pronto, que volta ao tema.
-    if ((r.pronta || r.fora) && r.risco === 'nenhum') return;
-    await mexer(conta, ({ e, q, agora }) => {
-      const x = e.casal.trio;
-      if (!x || x.conversa !== t.conversa || x.passo !== t.trio.passo) return;
-      if (r.risco !== 'nenhum') return A.pararTrio(e, q, agora);
-      x.pergunta = { passo: x.passo, texto: r.fala.replaceAll('{1}', e.pessoas.A.apelido).replaceAll('{2}', e.pessoas.B.apelido) };
-    });
-  }
-
-  /** Só a fala da IA, o motivo e o dia. Sem conta, sem hora e sem apelidos: não dá para voltar à pessoa. */
-  async function denunciar(conta: Conta, fala: string, motivo: string) {
-    await banco.transacao(async (c) => {
-      const l = await ligacaoDe(c, conta);
-      const { e } = await lerDoc(c, l.casal);
-      const limpa = trocarNomes(fala, [[e.pessoas.A.apelido, '[nome]'], [e.pessoas.B.apelido, '[nome]']]);
-      await c.query('insert into denuncias (dia, motivo, fala) values ($1, $2, $3)', [diaDe(relogio()), motivo, limpa]);
-      await somar(c, relogio(), `ia:denuncia:${motivo}`);
-    });
-  }
-
-  // ---------- Compras ----------
-
-  /** Chamado só depois de a loja confirmar a compra. O app não chega até aqui sozinho. */
-  const creditar = (conta: Conta, quantidade: number, compra: string) =>
-    mexer(conta, async ({ c, e, q, agora }) => {
-      const ok = comprarCreditos(e.pessoas[q], quantidade, compra, agora);
-      await somar(c, agora, ok ? `credito:pacote_${quantidade}` : 'credito:compra_barrada');
-      return ok;
-    });
-  const comprasBarradas = () => somar(banco, relogio(), 'credito:compra_barrada');
-
   // ---------- Direitos da pessoa ----------
 
   /** Só o que a pessoa forneceu e os níveis do casal. O texto é igual para todos e não diz se há registro do par. */
@@ -528,8 +432,6 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
         pedidos: v.casal.pedidos.filter((x) => x.de === l.quem),
         frases: v.casal.frases.filter((x) => x.de === l.quem),
         juntos: v.casal.juntos.flatMap((x) => (x.partes[l.quem] ? [{ tipo: x.tipo, pergunta: textoDo(x), ...x.partes[l.quem] }] : [])),
-        conversas: p.uso ?? [],
-        creditos: p.creditos ?? null,
         assinatura: p.assinatura ?? null,
         // Só as datas: dizer com quem seria informar sobre outra pessoa.
         diasGratis: (d.gratis?.[l.quem] ?? []).map((x) => ({ desde: x.em })),
@@ -640,7 +542,6 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
     const r = config.retencao;
     await banco.query('delete from acessos where em < $1', [agora - r.acessoDias * DIA]);
     await banco.query('delete from aceites where em < $1', [agora - r.aceiteAnos * 365.25 * DIA]);
-    await banco.query('delete from denuncias where dia < $1', [diaDe(agora - r.denunciaDias * DIA)]);
     // Nada de um pedido, nem o e-mail, passa de um dia no servidor.
     const { rows: velhas } = await banco.query<LinhaCopia>('select * from copias where coalesce(confirmada, em) < $1', [agora - config.copia.apagaHoras * 3_600_000]);
     for (const x of velhas) {
@@ -680,14 +581,13 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
     return pago;
   });
 
-  /** Uma vez por mês, em totais: quantas pessoas compraram e usaram cada quantidade de créditos, por plano. */
+  /** Uma vez por mês, em totais: quantos casais há em cada plano e o que responderam sobre o anual. */
   async function fecharMes(agora: number, codigos: string[]) {
     const mes = diaDe(agora).slice(0, 7);
     const { rows } = await banco.query<{ valor: string }>("select valor from servidor where nome = 'mes'");
     if (rows[0]?.valor === mes) return;
     await banco.query("insert into servidor (nome, valor) values ('mes', $1) on conflict (nome) do update set valor = excluded.valor", [mes]);
     if (!rows[0]) return;
-    const faixa = (n: number) => (n === 0 ? '0' : n === 1 ? '1' : n < 10 ? '2a9' : '10');
     const soma = new Map<string, number>();
     const mais = (k: string) => soma.set(k, (soma.get(k) ?? 0) + 1);
     for (const codigo of codigos) {
@@ -698,10 +598,8 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
       mais(`mes:casais:${plano?.plano ?? 'sem_plano'}`);
       for (const q of ['A', 'B'] as Quem[]) {
         if (!e.percurso[q].codigo) continue;
-        const p = e.pessoas[q];
-        mais(`mes:creditos_comprados:${faixa(compradosNoMes(p, agora))}`);
-        mais(`mes:creditos_usados:${faixa((p.creditos?.usos ?? []).filter((u) => agora - u.em < 30 * DIA).length)}`);
-        if (p.assinatura?.resposta) mais(`mes:anual:${p.assinatura.resposta}`);
+        const { assinatura } = e.pessoas[q];
+        if (assinatura?.resposta) mais(`mes:anual:${assinatura.resposta}`);
       }
     }
     for (const [k, n] of soma) await somar(banco, agora, k, n);
@@ -724,7 +622,7 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
 
   return {
     preparar: async () => void (await banco.transacao(async (c) => { for (const t of TABELAS.split(';\n')) if (t.trim()) await c.query(t); })),
-    entrar, reconhecer, renovar, pedirCopia, confirmarCopia, receberCopia, enviarCopias, verCopia, registrarAcesso, ver, fazer, falar, denunciar, creditar, comprasBarradas, baixar, limpar, pulsar, conviteVale,
+    entrar, reconhecer, renovar, pedirCopia, confirmarCopia, receberCopia, enviarCopias, verCopia, registrarAcesso, ver, fazer, baixar, limpar, pulsar, conviteVale,
     apagar: (conta: Conta) => desfazer(conta, true),
     somar: (nome: string) => somar(banco, relogio(), nome),
   };
@@ -781,14 +679,4 @@ export function conferirMinhas(m: Minhas): Minhas {
       doCasal: true,
     })),
   };
-}
-
-/** Apelidos e contatos não vão para a IA. */
-export function trocarNomes(texto: string, nomes: [string, string][]): string {
-  let t = texto.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[contato]').replace(/(\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b/g, '[contato]');
-  for (const [nome, por] of nomes) {
-    if (nome.trim().length < 2) continue;
-    t = t.replace(new RegExp(`(?<![\\p{L}{])${nome.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}}])`, 'giu'), por);
-  }
-  return t;
 }

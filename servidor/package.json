@@ -9,7 +9,6 @@
     "teste": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
     "pg": "^8.23.1"
   },
   "devDependencies": {

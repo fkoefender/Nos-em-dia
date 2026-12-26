@@ -34,7 +34,6 @@ import { Toque } from '../ui/toque';
 import type { Rotas } from '../ui/rotas';
 import { diaHora, diaMes, horaCurta, periodo } from '../ui/tempo';
 import { cor } from '../ui/tema';
-import { AceiteIA } from './limite';
 
 function Confirmar({ botao, aviso, sim, fazer }: { botao: string; aviso: string; sim: string; fazer: () => void }) {
   const [abrir, setAbrir] = useState(false);
@@ -115,7 +114,7 @@ export function Voce() {
       ]} />
       <Grupo titulo="Vocês dois" tom={cor.ceuClaro} itens={[
         ...casal,
-        { nome: USO.titulo, detalhe: USO.curto, desenho: 'numeros', ir: () => nav.navigate('Creditos') },
+        { nome: USO.titulo, detalhe: USO.curto, desenho: 'numeros', ir: () => nav.navigate('Uso') },
         { nome: 'Planos e preços', detalhe: plano ? `Plano ${config.assinatura.planos.find((x) => x.id === plano.plano)!.nome}` : 'O grátis, os três planos e as formas de pagar', desenho: 'plano', ir: () => nav.navigate('Planos') },
       ]} />
       <Grupo titulo="Sua privacidade" tom={cor.solClaro} itens={[
@@ -146,7 +145,7 @@ export function Ajustes() {
 
 function Permitidas() {
   const nav = useNavigation();
-  const { e, eu, p, agir, fazer } = useLoja();
+  const { e, eu, p, agir } = useLoja();
   const permissao = (c: 'estatisticas' | 'percurso') => agir((x, em) => A.mudarPermissao(x, eu, c, !p.permissoes[c], em));
   return (
     <>
@@ -158,7 +157,6 @@ function Permitidas() {
       <AceiteCurto marcado={p.permissoes.percurso} curto={ACEITE_CURTO.percurso} inteiro={PERMISSOES.percurso} mudar={() => permissao('percurso')} />
       <T tipo="pequeno">Quem sai deixa de entrar nas próximas somas. Os totais já somados não mudam.</T>
       {e.casal.ativo ? <Escolha quadrado marcado={p.permissoes.intimidade} texto={PERMISSAO_INTIMIDADE} onPress={() => agir((x, em) => A.mudarPermissao(x, eu, 'intimidade', !p.permissoes.intimidade, em))} /> : null}
-      <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
       {/* Fora da primeira página da aba, a pedido. Parar é retirar um aceite, então mora junto dos outros, e Ajuda também leva até lá. */}
       {e.casal.ativo ? <Linha sigiloso titulo={PAUSA.titulo} detalhe={PAUSA.linha} onPress={() => nav.navigate('Ajustes', { parte: 'resultado' })} /> : null}
       {p.permissoes.momentos ? (
@@ -348,7 +346,7 @@ function MeusDados() {
       {e.casal.casamento?.data || e.casal.casamento?.partes[eu] ? <Confirmar botao={BODAS.apagar} aviso={BODAS.apagarAviso} sim={BODAS.apagarMesmo} fazer={() => fazer('tirarCasamento')} /> : null}
       <Confirmar
         botao="Apagar tudo"
-        aviso={`Suas respostas, frases e conversas somem deste app, inclusive do retrato do casal, e o vínculo é desfeito. ${temPlanoPago(e, agora) ? `${DESFAZER.plano} ` : ''}A prova dos seus aceites fica guardada por 5 anos, sem respostas. Não dá para voltar atrás.`}
+        aviso={`Suas respostas, frases e escritos somem deste app, inclusive do retrato do casal, e o vínculo é desfeito. ${temPlanoPago(e, agora) ? `${DESFAZER.plano} ` : ''}A prova dos seus aceites fica guardada por 5 anos, sem respostas. Não dá para voltar atrás.`}
         sim="Apagar tudo agora"
         fazer={() => {
           agir((x) => A.apagarTudo(x, eu));

@@ -2,9 +2,8 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { grupo, TEMAS } from '../content/grupos';
-import { CONTESTAR, CONVERSA, type Motivo } from '../content/textos';
+import { CONTESTAR, type Motivo } from '../content/textos';
 import * as A from '../core/acoes';
-import { respostasParaIA } from '../core/paraIA';
 import { NAO_DISPONIVEL_EXPLICA, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
 import { guardarContestacao, lerContestacao } from '../core/rascunhos';
@@ -13,15 +12,11 @@ import { Bloco, Botao, Campo, Escolha, Linha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { useRascunho } from '../ui/rascunho';
 import { cor } from '../ui/tema';
-import { Denunciar } from './denunciar';
-import { Balao, Digitando } from '../ui/chat';
-import { ForaDoTema } from './dialogo';
-import { AceiteIA } from './limite';
 
-type Passo = 'motivo' | 'tema' | 'qual' | 'detalhe' | 'quando' | 'contar' | 'ia' | 'confirmar' | 'responder' | 'fim' | 'aberta';
+type Passo = 'motivo' | 'tema' | 'qual' | 'detalhe' | 'quando' | 'contar' | 'confirmar' | 'responder' | 'fim' | 'aberta';
 type Curso = Omit<CursoContestar, 'em' | 'passo' | 'motivo'> & { passo: Passo; motivo?: Motivo };
 
-const NOVO: Curso = { passo: 'motivo', texto: '', relato: '', falas: [] };
+const NOVO: Curso = { passo: 'motivo', texto: '', relato: '' };
 /** O que a pessoa escolhe em cada caso, na ordem. A seta volta um passo por esta lista. */
 const CAMINHO: Record<Motivo, Passo[]> = {
   mantenho: ['motivo', 'tema', 'detalhe', 'contar', 'confirmar', 'responder'],
@@ -33,17 +28,14 @@ const CAMINHO: Record<Motivo, Passo[]> = {
 
 /**
  * Em Ajuda, para quem acha que algo não está certo. O app guia por escolhas: o que está havendo, em qual tema e o que a pessoa quer dizer. Escrever é opcional.
- * Com a permissão da pessoa, a IA entende o que ela escreveu; sem ela, vale o que foi escolhido. Nunca há limite. Nada aqui muda o nível sozinho: só respostas novas ou revistas.
+ * Nunca há limite. Nada aqui muda o nível sozinho: só respostas novas ou revistas.
  */
 export function Contestar() {
   const nav = useNavigation();
-  const { p, eu, agir, e, fazer, sinc, agora } = useLoja();
+  const { p, eu, agir, e, fazer, agora } = useLoja();
   const [c, setC] = useState<Curso>(() => (lerContestacao(p) as Curso | undefined) ?? NOVO);
   const [levou, setLevou] = useState(false);
-  const [espera, setEspera] = useState(false);
-  const [longe, setLonge] = useState(false);
-  const { passo, motivo, g, q, texto, relato, falas } = c;
-  const comIA = sinc.ligado && p.permissoes.ia;
+  const { passo, motivo, g, q, texto, relato } = c;
   /** Depois de um sinal de risco, nem o começo da contestação fica guardado: a tela fecha antes de o rascunho saber. */
   const parou = useRef(false);
   const mudar = (x: Partial<Curso>) => {
@@ -73,9 +65,8 @@ export function Contestar() {
     return [Q ? `Sobre a pergunta “${Q.tela}”:` : '', opcao, tempo, t].filter(Boolean).join(' ');
   };
   const fechar = () => {
-    if (passo === 'motivo' || passo === 'fim' || passo === 'aberta' || espera) return nav.goBack();
-    const antes = passo === 'ia' ? 'contar' : caminho[caminho.indexOf(passo) - 1] ?? 'motivo';
-    mudar({ passo: antes, falas: antes === 'contar' ? [] : falas });
+    if (passo === 'motivo' || passo === 'fim' || passo === 'aberta') return nav.goBack();
+    mudar({ passo: caminho[caminho.indexOf(passo) - 1] ?? 'motivo' });
   };
   const sair = () => {
     parou.current = true;
@@ -90,31 +81,8 @@ export function Contestar() {
       const s = agir((x) => A.conferirTexto(x, eu, t));
       if (s.violencia || s.vida) return sair();
     }
-    if (!t || !comIA || !g) return mudar({ relato: juntar(t), passo: 'confirmar' });
-    void perguntarIA(passo === 'ia' ? [...falas, { minha: true, texto: t }] : [{ minha: true, texto: juntar(t) }]);
+    mudar({ relato: juntar(t), passo: 'confirmar' });
   };
-  const perguntarIA = async (novas: Curso['falas']) => {
-    setEspera(true);
-    const x = await sinc.falar({ tipo: 'contestar', g: g!, respostas: respostasParaIA(p, g!), falas: novas.map((f) => ({ de: f.minha ? 'pessoa' : 'app', texto: f.texto })) });
-    setEspera(false);
-    if (x && x.risco !== 'nenhum') {
-      if (x.risco === 'violencia') agir((y) => void (y.pessoas[eu].checagemPendente = true));
-      return sair();
-    }
-    if (x?.fora) return setLonge(true);
-    // Sem resposta da IA, vale o que a pessoa escolheu e escreveu.
-    if (!x || x.proximo) return mudar({ relato: x?.fala || novas.filter((f) => f.minha).map((f) => f.texto).join(' '), passo: 'confirmar', texto: '', falas: [] });
-    mudar({ passo: 'ia', texto: '', falas: [...novas, { minha: false, texto: x.fala }] });
-  };
-
-  if (longe) {
-    return (
-      <Tela voltar={() => setLonge(false)} titulo={CONTESTAR.entrada[0]}>
-        <T tipo="forte">{CONVERSA.fora}</T>
-        <ForaDoTema voltar={() => setLonge(false)} sair={() => nav.goBack()} />
-      </Tela>
-    );
-  }
 
   const titulo: Record<Passo, string> = {
     motivo: CONTESTAR.motivo,
@@ -123,7 +91,6 @@ export function Contestar() {
     detalhe: M?.detalhe ?? '',
     quando: CONTESTAR.quando,
     contar: escrever ? CONTESTAR.explicar : CONTESTAR.contar,
-    ia: '',
     confirmar: 'Entendi assim. É isso?',
     responder: '',
     fim: CONTESTAR.fim,
@@ -137,8 +104,7 @@ export function Contestar() {
     <Tela voltar={fechar} titulo={CONTESTAR.entrada[0]}>
       {passo === 'motivo' ? <T>Escolha o que mais se parece com o que você quer dizer. Seu par não é avisado.</T> : null}
       {passo !== 'motivo' && passo !== 'fim' && passo !== 'aberta' ? <T tipo="pequeno">{escolhas.join('. ')}</T> : null}
-      {passo === 'ia' ? falas.map((f, i) => <Balao key={i} minha={f.minha} fundo={f.minha ? undefined : cor.cinza}>{f.texto}</Balao>) : null}
-      {espera ? <Digitando /> : titulo[passo] ? <T tipo="titulo">{titulo[passo]}</T> : null}
+      {titulo[passo] ? <T tipo="titulo">{titulo[passo]}</T> : null}
 
       {passo === 'motivo'
         ? (Object.keys(CONTESTAR.motivos) as Motivo[]).map((m) => (
@@ -176,17 +142,10 @@ export function Contestar() {
 
       {passo === 'quando' ? CONTESTAR.tempos.map((t, i) => <Escolha key={t} marcado={c.quando === i} texto={t} onPress={() => mudar({ quando: i, passo: 'contar' })} />) : null}
 
-      {!espera && (passo === 'contar' || passo === 'ia') ? (
+      {passo === 'contar' ? (
         <>
-          {passo === 'ia' ? <Denunciar key={falas.length} fala={falas.at(-1)?.texto ?? ''} /> : null}
           <Campo rotulo="Sua resposta" valor={texto} mudar={(t) => mudar({ texto: t })} dica="Escreva com as suas palavras" linhas={3} />
-          <Botao texto={escrever || passo === 'ia' || texto.trim() ? 'Continuar' : 'Continuar sem escrever'} desligado={!texto.trim() && (escrever || passo === 'ia')} onPress={contar} />
-          {passo === 'contar' && sinc.ligado && g ? (
-            <>
-              <AceiteIA marcado={p.permissoes.ia} mudar={(valor) => fazer('permitirIA', { valor })} />
-              <T tipo="pequeno">{comIA ? 'Quem lê aqui é um agente de IA, não uma pessoa.' : CONVERSA.prontas}</T>
-            </>
-          ) : null}
+          <Botao texto={escrever || texto.trim() ? 'Continuar' : 'Continuar sem escrever'} desligado={!texto.trim() && escrever} onPress={contar} />
         </>
       ) : null}
 
@@ -194,7 +153,7 @@ export function Contestar() {
         <>
           <Bloco fundo={cor.solClaro}><T>“{relato}”</T></Bloco>
           <Botao texto="É isso" onPress={() => { if (motivo === 'erro') conferir(); mudar({ passo: 'responder' }); }} />
-          <Botao jeito="contorno" texto="Quero explicar melhor" onPress={() => mudar({ passo: 'contar', falas: [] })} />
+          <Botao jeito="contorno" texto="Quero explicar melhor" onPress={() => mudar({ passo: 'contar' })} />
         </>
       ) : null}
 

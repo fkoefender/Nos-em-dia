@@ -1,7 +1,7 @@
 import { TEMAS } from '../content/grupos';
 import { GRUPOS_DE_ITENS } from '../content/itens';
 import { planoDoCasal, precisaAssinar } from './assinatura';
-import { rodadaPronta, suspenso } from './casal';
+import { suspenso } from './casal';
 import { oQueCombinam } from './combinam';
 import { config } from './config';
 import { medirCasal } from './medicao';
@@ -23,7 +23,6 @@ export const mesesDaRetrospectiva = () => Math.round(config.retrospectiva.diasMi
 export function valorDoItem(item: ItemId, coluna: Coluna, dias: number): boolean | string {
   const { planos, semPlano, historicoGratisDias, historicoDepoisDias } = config.assinatura;
   const p = planos.find((x) => x.id === coluna);
-  const { gratis } = config.conversas;
   const so = `só nos ${dias} primeiros dias`;
   switch (item) {
     case 'temas': {
@@ -32,8 +31,6 @@ export function valorDoItem(item: ItemId, coluna: Coluna, dias: number): boolean
       return p.temas >= TEMAS.length ? `Os ${p.temas}` : p.temas > livres.length ? `${p.temas}, com ${p.temas - livres.length} à escolha de vocês` : `${p.temas}`;
     }
     case 'retrato': return !p ? `Quando quiserem, ${so}` : p.relatoriosExtras ? `1 por semana, mais ${porMes(p.relatoriosExtras)}` : '1 por semana';
-    case 'conversa': return p ? porMes(p.separadas) : `${porSemana(gratis.separadas)}, ${so}`;
-    case 'trio': return p ? porMes(p.aTres) : `${porSemana(gratis.aTres)}, ${so}`;
     case 'jogo': return p ? `${p.jogo} rodadas, mais ${porMes(p.jogoPorMes)}` : `${semPlano.jogo} rodadas`;
     case 'pergunta': return porSemana((p ?? semPlano).perguntas);
     case 'cartao': return '1 por semana';
@@ -49,7 +46,7 @@ export function valorDoItem(item: ItemId, coluna: Coluna, dias: number): boolean
 
 /** Como o item fica para quem não assina: vem, vem só nos primeiros dias ou faz parte de um plano. */
 export function noGratisFica(item: ItemId): 'sim' | 'comeco' | 'plano' {
-  if (item === 'retrato' || item === 'conversa' || item === 'trio' || item === 'datas') return 'comeco';
+  if (item === 'retrato' || item === 'datas') return 'comeco';
   return valorDoItem(item, 'gratis', 0) === false ? 'plano' : 'sim';
 }
 /** Vale o mesmo no Grátis e em todos os planos. */
@@ -57,16 +54,13 @@ export const igualEmTodos = (item: ItemId) => new Set(colunas().map((c) => valor
 
 /** O que vai entre parênteses no resumo da grade: a quantidade no Grátis ou os planos que trazem o item. */
 export function quantoNoResumo(item: ItemId, dias: number): string | undefined {
-  const { gratis } = config.conversas;
   if (noGratisFica(item) === 'plano') return planosDoItem(item).join(' e ');
-  if (item === 'conversa') return porSemana(gratis.separadas);
-  if (item === 'trio') return porSemana(gratis.aTres);
   const v = valorDoItem(item, 'gratis', dias);
   return noGratisFica(item) === 'sim' && !igualEmTodos(item) && typeof v === 'string' ? v : undefined;
 }
 
-export type Quando = 'ja' | 'par' | 'tema' | 'nivel' | 'muda' | 'combinados' | 'meses' | 'plano';
-const DO_CASAL: ItemId[] = ['retrato', 'trio', 'combinados', 'jogo', 'pergunta', 'cartao', 'dias', 'historia', 'datas', 'combinam', 'retro'];
+export type Quando = 'ja' | 'par' | 'nivel' | 'muda' | 'combinados' | 'meses' | 'plano';
+const DO_CASAL: ItemId[] = ['retrato', 'combinados', 'jogo', 'pergunta', 'cartao', 'dias', 'historia', 'datas', 'combinam', 'retro'];
 export const precisaDoPar = (item: ItemId) => DO_CASAL.includes(item);
 /**
  * Se o item que a pessoa marcou já aparece para ela no app ou o que falta para aparecer.
@@ -78,8 +72,7 @@ export function quandoAparece(e: Estado, q: Quem, item: ItemId, agora: number): 
   if (valorDoItem(item, coluna, 0) === false || (coluna === 'gratis' && noGratisFica(item) === 'comeco' && precisaAssinar(e, agora))) return 'plano';
   // A dois: o que depende só da chegada do par é diferente do que ainda pede respostas dos dois.
   if (!e.casal.ativo && ['combinados', 'jogo', 'pergunta', 'cartao', 'dias'].includes(item)) return 'par';
-  if (item === 'conversa') return Object.values(e.pessoas[q].grupos).some((g) => rodadaPronta(g)) ? 'ja' : 'tema';
-  if (item === 'retrato' || item === 'historia' || item === 'trio') return medirCasal(e, agora) ? 'ja' : 'nivel';
+  if (item === 'retrato' || item === 'historia') return medirCasal(e, agora) ? 'ja' : 'nivel';
   if (item === 'datas') return !medirCasal(e, agora) ? 'nivel' : datasParaComparar(e, agora).length ? 'ja' : 'muda';
   if (item === 'combinam') return oQueCombinam(e, e.pessoas[q]).itens.length ? 'ja' : 'combinados';
   if (item === 'retro') return retrospectiva(e, agora) ? 'ja' : 'meses';
