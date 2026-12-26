@@ -1113,6 +1113,7 @@ describe('planos', () => {
     // Pago antes de vencer, o novo ano sai com 5% a menos. Outro plano, ou o mesmo depois de vencer, custa o preço cheio.
     expect(S.planos().map((p) => S.precoDeRenovar(p.id))).toEqual([181.35, 318.15, 637.35]);
     expect(S.menosNoAno()).toBe(20);
+    expect(Object.values(S.contaDeRenovar('completo')).map(S.reais)).toEqual(['R$ 838,80', 'R$ 670,90', 'R$ 637,35', 'R$ 201,45', 'R$ 53,12']);
     expect(quer.pessoas.A.assinatura!.paga).toBe(181.35);
     const tarde = structuredClone(e);
     S.assinar(tarde, 'A', 'essencial', 'ano', fim + DIA);
