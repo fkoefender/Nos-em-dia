@@ -119,11 +119,11 @@ export const manterPlano = (e: Estado, q: Quem) => void delete e.pessoas[q].assi
 /** Depois de "Agora não", a oferta só volta quando alguém pede outro relatório. Não guarda de quem foi. */
 export const adiarOferta = (e: Estado) => void (e.casal.ofertaAdiada = true);
 
-/** Só para quem paga: 30 dias antes do fim do anual e, sem resposta, de novo 7 dias antes. */
+/** Só para quem paga: 30 dias antes do fim do anual e de novo 7 dias antes. “Quero mais um ano” não paga nada sozinho, então o aviso segue até o pagamento. */
 export function avisoDoAnual(e: Estado, q: Quem, agora: number): { fim: number; qual: number } | null {
   const a = e.pessoas[q].assinatura;
   const fim = a && fimDoPlano(a);
-  if (!a || !fim || agora >= fim || a.resposta || vaiComecar(e, a, agora)) return null;
+  if (!a || !fim || agora >= fim || a.resposta === 'nao' || vaiComecar(e, a, agora)) return null;
   const qual = [...config.assinatura.avisosAnual].sort((x, y) => x - y).find((d) => fim - agora <= d * DIA);
   return qual === undefined || a.avisoVisto === qual ? null : { fim, qual };
 }
@@ -147,6 +147,8 @@ export function planoAcabou(e: Estado, agora: number): { plano: PlanoId; fim: nu
   return fins.sort((y, z) => z.fim - y.fim)[0] ?? null;
 }
 
-export function responderAnual(e: Estado, q: Quem, resposta: 'mais_um_ano' | 'nao') {
-  e.pessoas[q].assinatura!.resposta = resposta;
+/** Sem resposta, volta a valer como antes da pergunta. */
+export function responderAnual(e: Estado, q: Quem, resposta?: 'mais_um_ano' | 'nao') {
+  if (resposta) e.pessoas[q].assinatura!.resposta = resposta;
+  else delete e.pessoas[q].assinatura!.resposta;
 }

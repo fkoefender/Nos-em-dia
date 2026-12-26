@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import * as A from '../../src/core/acoes';
-import { recalcular, suspenso } from '../../src/core/casal';
+import { inicioDoGratis, recalcular, suspenso } from '../../src/core/casal';
 import { COMANDOS, PedidoInvalido, ehComando, rodar } from '../../src/core/comandos';
 import { config } from '../../src/core/config';
 import { contarParado } from '../../src/core/parado';
@@ -8,6 +8,7 @@ import { temPlanoPago } from '../../src/core/assinatura';
 import { compradosNoMes, comprarCreditos, conversaAberta, limiteDeUso } from '../../src/core/conversas';
 import { planoDoCasal } from '../../src/core/assinatura';
 import { textoDo } from '../../src/core/juntos';
+import { pagoNoConvite as pagoEm } from '../../src/core/pagar';
 import { DIA } from '../../src/core/seguranca';
 import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso, receberPercurso, temPercurso } from '../../src/core/toques';
 import { DADOS } from '../../src/content/dados';
@@ -21,7 +22,7 @@ import { abreTrio, conversar, type IA, type PedidoIA, type RespostaIA } from './
 
 export type Conta = { id: string; prova: string };
 type Ligacao = { casal: string; quem: Quem };
-type Doc = { e: Estado; /** Últimos pedidos já feitos: o app pode repetir o envio sem repetir o efeito. */ feitos: string[]; falasHoje?: Partial<Record<Quem, { dia: string; n: number }>>; /** Contas ligadas a este casal, cifradas com a chave da ligação: sozinho, o documento não diz quem é. */ contas: Partial<Record<Quem, string>>; /** Código do registro de uso de cada um. Nasce com o primeiro toque e é trocado quando a permissão sai. */ usos?: Partial<Record<Quem, string>> };
+type Doc = { e: Estado; /** Últimos pedidos já feitos: o app pode repetir o envio sem repetir o efeito. */ feitos: string[]; falasHoje?: Partial<Record<Quem, { dia: string; n: number }>>; /** Contas ligadas a este casal, cifradas com a chave da ligação: sozinho, o documento não diz quem é. */ contas: Partial<Record<Quem, string>>; /** Com quem cada um já usou os dias grátis, e desde quando: uma marca do casal, que não diz quem é. Eles valem uma vez por casal. */ gratis?: Partial<Record<Quem, { casal: string; em: number }[]>>; /** Código do registro de uso de cada um. Nasce com o primeiro toque e é trocado quando a permissão sai. */ usos?: Partial<Record<Quem, string>> };
 export type Pedido = { op: string; nome: string; args?: Record<string, unknown> };
 export class Recusado extends Error {
   constructor(
@@ -166,6 +167,7 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
     for (const p of pedidos) {
       try {
         if (p.nome === 'conectar') resultados[p.op] = await conectar(conta, p.op, String(p.args?.codigo ?? ''));
+        else if (p.nome === 'pagoNoConvite') resultados[p.op] = await pagoNoConvite(String(p.args?.codigo ?? ''));
         else if (p.nome === 'chegar') await chegar(conta);
         else if (p.nome === 'desfazer') await desfazer(conta);
         else if (p.nome === 'cancelarConvite') await cancelarConvite(conta);
@@ -244,6 +246,11 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
       d.e.pessoas[q] = meu.e.pessoas[minha.quem];
       d.e.percurso[q].codigo = conta.prova;
       d.contas[q] = cofre.fechar('ligacao', conta.id, dele.casal);
+      const usados = [...(d.gratis?.[dele.quem] ?? []), ...(meu.gratis?.[minha.quem] ?? [])];
+      if (meu.gratis?.[minha.quem]) d.gratis = { ...d.gratis, [q]: meu.gratis[minha.quem] };
+      const contaDele = contaDe(d, dele.casal, dele.quem);
+      const jaUsaram = contaDele && usados.find((x) => x.casal === marcaDoCasal(conta.id, contaDele));
+      if (jaUsaram) d.e.casal.comecouAntes = jaUsaram.em;
       if (meu.usos?.[minha.quem]) d.usos = { ...d.usos, [q]: meu.usos[minha.quem] };
       for (const a of d.e.aceites) a.codigo ||= conta.prova;
       if (meu.falasHoje?.[minha.quem]) d.falasHoje = { ...d.falasHoje, [q]: meu.falasHoje[minha.quem] };
@@ -267,6 +274,18 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
       await somar(c, agora, m.cumprido ? 'convite:no_prazo' : 'convite:fora_do_prazo');
     });
 
+  /** Só para quem tem o código: se quem convidou já pagou algo. Não diz quem é, qual plano nem quanto. */
+  const pagoNoConvite = (codigo: string) =>
+    banco.transacao(async (c) => {
+      const { rows } = await c.query<{ ligacao: string }>('select ligacao from convites where codigo = $1 and ate > $2', [cofre.marca(codigo.trim().toUpperCase()), relogio()]);
+      if (!rows[0]) return null;
+      const { casal } = cofre.abrir<Ligacao>('ligacao', rows[0].ligacao, codigo.trim().toUpperCase());
+      const { rows: existe } = await c.query('select 1 from casais where codigo = $1', [casal]);
+      return existe.length ? pagoEm((await lerDoc(c, casal)).e, relogio()) : null;
+    });
+  /** A mesma marca para os dois, em qualquer ordem. */
+  const marcaDoCasal = (a: string, b: string) => cofre.marca(`gratis:${[a, b].sort().join(':')}`);
+
   /** "Não é meu par" devolve a outra conta para os dados dela, sem dizer nada além de que não há conexão. */
   async function cancelarConvite(conta: Conta) {
     const sair = await mexer(conta, async ({ c, e, q }) => {
@@ -276,7 +295,7 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
       A.cancelarConvite(e);
       return false;
     });
-    if (sair) await desfazer(conta);
+    if (sair) await desfazer(conta, false, true);
   }
 
   const retirarUso = (conta: Conta) =>
@@ -286,7 +305,7 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
     });
 
   /** Cada pessoa sai com o que é dela, em dados novos. Os da relação que acabou são apagados. */
-  async function desfazer(conta: Conta, apagar = false) {
+  async function desfazer(conta: Conta, apagar = false, recusou = false) {
     await banco.transacao(async (c) => {
       const l = await ligacaoDe(c, conta);
       const d = await lerDoc(c, l.casal);
@@ -294,6 +313,7 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
       const par = outra(l.quem);
       const contaDoPar = contaDe(d, l.casal, par);
       await apagarConvite(c, d.e);
+      const comecou = d.e.casal.ativo ? inicioDoGratis(d.e) : null;
       await comPercurso(c, d, (e) => {
         for (const q of ['A', 'B'] as Quem[]) if (e.casal.ativo) apagarTelasDoCasal(e.percurso[q]);
         if (apagar) e.percurso[l.quem] = { codigo: '', eventos: [], toques: [] };
@@ -305,7 +325,18 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
         novo.e.percurso.A.codigo = d.e.percurso[quem].codigo;
         novo.e.casal.desfeito = d.e.casal.ativo || d.e.casal.desfeito;
         // Desfazer cancela a assinatura (decisão do produto, 25/12/2026). O texto na tela é igual para os dois.
-        if (temPlanoPago(d.e, relogio())) novo.e.casal.cancelou = true;
+        if (!recusou && temPlanoPago(d.e, relogio())) novo.e.casal.cancelou = true;
+        if (recusou) naoEraOPar(d.e, novo.e, quem, quem !== l.quem);
+        const usados = [...(d.gratis?.[quem] ?? [])];
+        if (comecou !== null) {
+          novo.e.pessoas.A.gratisAntes = true;
+          // Quem apaga tudo não deixa marca: a conta dele deixou de existir.
+          if (!apagar && contaDoPar) {
+            const casal = marcaDoCasal(conta.id, contaDoPar);
+            if (!usados.some((x) => x.casal === casal)) usados.push({ casal, em: comecou });
+          }
+        }
+        if (usados.length) novo.gratis = { A: usados };
         novo.feitos = d.feitos;
         if (d.usos?.[quem]) novo.usos = { A: d.usos[quem] };
         const codigo = novoCodigo();
@@ -318,8 +349,16 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
       if (apagar) await c.query('delete from contas where id = $1', [conta.id]);
     });
   }
+  /** A conexão não chegou a existir: o que cada um pagou continua com quem pagou, e quem entrou fica sabendo que ela não foi feita. */
+  function naoEraOPar(antes: Estado, novo: Estado, quem: Quem, saiu: boolean) {
+    const { presente, dividido } = antes.casal;
+    if (antes.pessoas[quem].assinatura) novo.pessoas.A.assinatura = antes.pessoas[quem].assinatura;
+    if (presente?.de === quem) novo.casal.presente = { ...presente, de: 'A' };
+    if (dividido?.pagou[quem]) novo.casal.dividido = { ...dividido, pagou: { A: dividido.pagou[quem] }, noConvite: true };
+    if (saiu) novo.casal.recusado = { quem: 'A', em: relogio() };
+  }
   /** Respostas voltam a existir só no aparelho de cada um até haver outro vínculo. */
-  const soDaPessoa = (p: Pessoa): Pessoa => ({ ...A.novaPessoa(), apelido: p.apelido, minuto: p.minuto, semanaExtra: p.semanaExtra, uniaoRespondida: p.uniaoRespondida, uso: p.uso, creditos: p.creditos, permissoes: { ...A.novaPessoa().permissoes, ia: p.permissoes.ia, percurso: p.permissoes.percurso } });
+  const soDaPessoa = (p: Pessoa): Pessoa => ({ ...A.novaPessoa(), apelido: p.apelido, minuto: p.minuto, semanaExtra: p.semanaExtra, gratisAntes: p.gratisAntes, uniaoRespondida: p.uniaoRespondida, uso: p.uso, creditos: p.creditos, permissoes: { ...A.novaPessoa().permissoes, ia: p.permissoes.ia, percurso: p.permissoes.percurso } });
 
   const contaDe = (d: Doc, codigo: string, quem: Quem) => (d.contas[quem] ? cofre.abrir<string>('ligacao', d.contas[quem], codigo) : null);
   const apagarConvite = async (c: Consulta, e: Estado) => {

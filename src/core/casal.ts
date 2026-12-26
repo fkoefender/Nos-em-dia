@@ -124,9 +124,18 @@ export function sonhosDoPar(e: Estado, q: Quem): Desejo[] | null {
 export function comecarGratis(e: Estado, agora: number) {
   if (e.casal.comecou !== undefined || !e.casal.ativo || !checagensFeitas(e)) return;
   if (!GRUPOS.some((g) => QUEM.every((q) => { const r = rodadaPronta(e.pessoas[q].grupos[g.id]); return r && !r.pulada; }))) return;
-  e.casal.comecou = agora;
-  // O que foi pago antes de haver data espera o fim dos dias grátis.
-  const fim = fimDoGratis(e)!;
+  contarGratis(e, agora, agora);
+}
+/** Os dias grátis valem uma vez por casal (decisão do produto, 26/12/2026): quem se conecta de novo com o mesmo par segue a contagem de antes. */
+export function seguirGratis(e: Estado, agora: number) {
+  const antes = e.casal.comecouAntes;
+  delete e.casal.comecouAntes;
+  if (antes !== undefined && e.casal.comecou === undefined) contarGratis(e, antes, agora);
+}
+function contarGratis(e: Estado, desde: number, agora: number) {
+  e.casal.comecou = desde;
+  // O que foi pago antes de haver data espera o fim dos dias grátis. Se eles já passaram, o plano começa agora.
+  const fim = Math.max(agora, fimDoGratis(e)!);
   for (const q of QUEM) if (e.pessoas[q].assinatura?.espera) e.pessoas[q].assinatura.em = fim;
   if (e.casal.dividido?.espera) e.casal.dividido.abriu = fim;
   for (const q of QUEM) comecarPlano(e.pessoas[q]);

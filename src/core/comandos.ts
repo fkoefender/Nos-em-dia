@@ -49,7 +49,7 @@ export const COMANDOS = {
   permitirIA: ({ e, q, a, agora }) => A.mudarPermissao(e, q, 'ia', sim(a, 'valor'), agora),
   convidar: ({ e, q, a, agora }) => (e.casal.conectou[outra(q)] ? undefined : A.criarConvite(e, q, agora, typeof a.codigo === 'string' && /^[A-Z]{4,10}$/.test(a.codigo) ? a.codigo : A.sortearCodigo())),
   copiarConvite: ({ e, q, agora }) => A.copiarConvite(e, q, agora),
-  cancelarConvite: ({ e }) => (e.casal.ativo ? undefined : A.cancelarConvite(e)),
+  cancelarConvite: ({ e, agora }) => (e.casal.ativo ? undefined : A.cancelarConvite(e, agora)),
   confirmarConexao: ({ e, q }) => {
     if (e.casal.convite?.de === q && e.casal.convite.usado) A.confirmarConexao(e, q);
   },

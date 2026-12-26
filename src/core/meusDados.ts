@@ -61,7 +61,6 @@ export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo =
   let frases = 0;
 
   // O resumo abre o PDF. Os dias, um a um, ficam no fim.
-  const marcas = marcasDoSol(p, agora, desde);
   const { sol, nuvem } = contaDoSol(p, agora, desde);
   if (sol + nuvem) secao(SOL_E_NUVEM.meu, [{ tipo: 'solENuvem', sol, nuvem }]);
 
@@ -139,5 +138,5 @@ export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo =
     }));
     secao('Como você vê um resultado', [cartoes(temas.flatMap((g) => (p.visoes?.[g.id] ? [{ alto: `${g.nome}, ${data(p.visoes[g.id].em)}`, texto: p.visoes[g.id].texto }] : [])))]);
   }
-  return { secoes, temas: prontas.filter((x) => x.l.length).length, escritos: sonhos.length + guardados.length + olhares.length + frases, marcas: marcas.length || comMarca.length, combinados };
+  return { secoes, temas: prontas.filter((x) => x.l.length).length, escritos: sonhos.length + guardados.length + olhares.length + frases, marcas: sol + nuvem, combinados };
 }

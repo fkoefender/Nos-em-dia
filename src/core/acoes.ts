@@ -3,7 +3,7 @@ import { conferirUniao, limparCasamento } from './casamento';
 import { ladoDe } from './retomada';
 import { config } from './config';
 import { embaralhar, semente, sorteador } from './acaso';
-import { comecarGratis, recalcular, rodadaAberta, rodadaPronta, suspenso } from './casal';
+import { comecarGratis, inicioDoGratis, recalcular, rodadaAberta, rodadaPronta, seguirGratis, suspenso } from './casal';
 import { DIA, emRisco, enxugarChecagens, lerSinais, temRisco } from './seguranca';
 import { ajustarRotina, inicioDaSemana, inicioDoDia, planejarDia, rotinaPadrao, seguidasSemResposta } from './momentos';
 import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso } from './toques';
@@ -231,6 +231,7 @@ export const sortearCodigo = (acaso: () => number = Math.random) => Array.from({
 /** Um link novo cancela o anterior. */
 export function criarConvite(e: Estado, de: Quem, agora: number, codigo = sortearCodigo()): string {
   e.casal.convite = { codigo, em: agora, usado: false, de };
+  delete e.casal.recusado;
   e.casal.desfeito = false;
   return codigo;
 }
@@ -242,14 +243,16 @@ export const conviteValido = (e: Estado, codigo: string, agora: number) => {
 
 export const linkDoConvite = (codigo: string) => config.convite.pagina + codigo;
 
-export function cancelarConvite(e: Estado) {
+export function cancelarConvite(e: Estado, agora = 0) {
+  const quem = (['A', 'B'] as Quem[]).find((q) => e.casal.conectou[q] && !e.casal.conectou[outra(q)]);
+  if (quem) e.casal.recusado = { quem, em: agora };
   delete e.casal.convite;
   e.casal.conectou = { A: false, B: false };
   e.casal.confirmou = { A: false, B: false };
 }
 
 /** A semana extra some para quem está em risco, sem dizer por quê, e só é oferecida uma vez por pessoa. */
-export const ofereceSemana = (e: Estado, q: Quem) => config.convite.semana.ligada && !emRisco(e.pessoas[q]) && !e.pessoas[q].minuto && !e.pessoas[q].semanaExtra;
+export const ofereceSemana = (e: Estado, q: Quem) => config.convite.semana.ligada && !emRisco(e.pessoas[q]) && !e.pessoas[q].minuto && !e.pessoas[q].semanaExtra && !e.pessoas[q].gratisAntes;
 
 const fimDoMinuto = (p: Pessoa) => p.minuto!.em + config.convite.semana.segundos * 1000;
 
@@ -269,6 +272,7 @@ export function conectar(e: Estado, q: Quem, codigo: string, agora: number): boo
   if (!conviteValido(e, codigo, agora) || e.casal.convite!.de === q) return false;
   e.casal.conectou[q] = true;
   e.casal.convite!.usado = true;
+  delete e.casal.recusado;
   registrarAceite(e, q, 'conexao', true, VERSAO_ACEITE, agora);
   return true;
 }
@@ -318,6 +322,7 @@ export function confirmarVinculo(e: Estado, q: Quem, agora: number) {
   registrarAceite(e, 'A', 'niveis_do_casal', true, VERSAO_ACEITE, agora);
   registrarAceite(e, 'B', 'niveis_do_casal', true, VERSAO_ACEITE, agora);
   if (e.casal.convite) e.casal.convite.usado = true;
+  seguirGratis(e, agora);
   for (const g of GRUPOS) recalcular(e, g.id, agora);
 }
 
@@ -325,7 +330,10 @@ export function confirmarVinculo(e: Estado, q: Quem, agora: number) {
 export function desfazerVinculo(e: Estado) {
   // Desfazer cancela a assinatura dos dois (decisão do produto, 25/12/2026). Com a loja, o cancelamento e a devolução dos dias não usados são pedidos pelo servidor.
   const cancelou = temPlanoPago(e, Date.now() + e.relogio);
-  e.casal = { ...novoCasal(), desfeito: true, ...(cancelou ? { cancelou } : {}) };
+  // Os dias grátis valem uma vez por casal: a data de começo fica guardada para o caso de os dois voltarem.
+  const comecouAntes = inicioDoGratis(e) ?? e.casal.comecouAntes;
+  e.casal = { ...novoCasal(), desfeito: true, ...(cancelou ? { cancelou } : {}), ...(comecouAntes === undefined ? {} : { comecouAntes }) };
+  if (comecouAntes !== undefined) for (const q of ['A', 'B'] as Quem[]) e.pessoas[q].gratisAntes = true;
   for (const q of ['A', 'B'] as Quem[]) delete e.pessoas[q].assinatura;
   for (const q of ['A', 'B'] as Quem[]) {
     e.pessoas[q].lembretes = e.pessoas[q].lembretes.filter((l) => l.origem === 'proprio');
@@ -347,14 +355,14 @@ export function alternarPausa(e: Estado, q: Quem) {
 }
 
 export function apagarTudo(e: Estado, q: Quem) {
-  const par = outra(q);
   esquecerRelato(q);
+  // Primeiro o vínculo, com a assinatura ainda no lugar: é assim que o par fica sabendo que ela foi cancelada.
+  desfazerVinculo(e);
+  // Quem apaga tudo recomeça como outra pessoa, sem nada do que viveu aqui.
   e.pessoas[q] = novaPessoa();
+  delete e.casal.comecouAntes;
   e.percurso[q] = { codigo: novoCodigoUso(), eventos: [], toques: [] };
   if (e.contador) e.contador[q] = {};
-  const lembretesPar = e.pessoas[par].lembretes.filter((l) => l.origem === 'proprio');
-  desfazerVinculo(e);
-  e.pessoas[par].lembretes = lembretesPar;
 }
 
 // ---------- Pedidos, frases e lembretes ----------
@@ -809,7 +817,7 @@ export function limparVencidos(e: Estado, agora: number) {
 /** Na prévia as duas pessoas estão no mesmo aparelho: se as duas já entraram, não há a quem convidar. */
 export function juntarNaPrevia(e: Estado, agora: number) {
   const c = e.casal;
-  if (!e.pessoas.A.entrou || !e.pessoas.B.entrou || c.desfeito || c.conectou.A || c.conectou.B || (c.convite && conviteValido(e, c.convite.codigo, agora))) return;
+  if (!e.pessoas.A.entrou || !e.pessoas.B.entrou || c.desfeito || c.recusado || c.conectou.A || c.conectou.B || (c.convite && conviteValido(e, c.convite.codigo, agora))) return;
   c.conectou = { A: true, B: true };
 }
 

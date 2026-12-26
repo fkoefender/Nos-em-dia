@@ -54,7 +54,7 @@ export function minhasParaEnviar(p: Pessoa): Minhas {
 export type Visao = {
   quem: Quem;
   agora: number;
-  eu: Pick<Pessoa, 'minuto' | 'semanaExtra' | 'conferirUso' | 'uso' | 'creditos' | 'assinatura'> & { apelido: string; lembretes: Pessoa['lembretes'] };
+  eu: Pick<Pessoa, 'minuto' | 'semanaExtra' | 'gratisAntes' | 'conferirUso' | 'uso' | 'creditos' | 'assinatura'> & { apelido: string; lembretes: Pessoa['lembretes'] };
   par: Pick<Pessoa, 'apelido' | 'semanaExtra' | 'assinatura' | 'escolhidos'> & { intimidade: boolean; sonhos: Pessoa['desejos'] };
   casal: Casal;
 };
@@ -72,7 +72,7 @@ export function visaoPara(e: Estado, q: Quem, agora: number): Visao {
   return structuredCloneSimples({
     quem: q,
     agora,
-    eu: { apelido: eu.apelido, minuto: eu.minuto, semanaExtra: eu.semanaExtra, conferirUso: eu.conferirUso, uso: eu.uso, creditos: eu.creditos, assinatura: eu.assinatura, lembretes: eu.lembretes.filter((l) => l.origem === 'par') },
+    eu: { apelido: eu.apelido, minuto: eu.minuto, semanaExtra: eu.semanaExtra, gratisAntes: eu.gratisAntes, conferirUso: eu.conferirUso, uso: eu.uso, creditos: eu.creditos, assinatura: eu.assinatura, lembretes: eu.lembretes.filter((l) => l.origem === 'par') },
     par: {
       apelido: c.conectou[par] || c.conectou[q] ? dele.apelido : '',
       semanaExtra: dele.semanaExtra && { dias: dele.semanaExtra.dias },
@@ -90,6 +90,8 @@ export function visaoPara(e: Estado, q: Quem, agora: number): Visao {
       pausas: c.pausas.filter((x) => x === q),
       indisponivel: fora || undefined,
       paradoDesde: undefined,
+      comecouAntes: undefined,
+      recusado: c.recusado?.quem === q ? c.recusado : undefined,
       niveis: mostra ? niveis : {},
       historico: mostra ? c.historico : [],
       frases: fora ? [] : c.frases,
@@ -120,7 +122,7 @@ export function aplicarVisao(e: Estado, v: Visao) {
   const eu = e.pessoas[v.quem];
   e.casal = { ...novoCasal(), ...v.casal };
   const { lembretes, apelido, semanaExtra, ...campos } = v.eu;
-  for (const k of ['minuto', 'conferirUso', 'uso', 'creditos', 'assinatura'] as const) {
+  for (const k of ['minuto', 'gratisAntes', 'conferirUso', 'uso', 'creditos', 'assinatura'] as const) {
     if (campos[k] === undefined) delete eu[k];
     else Object.assign(eu, { [k]: k === 'assinatura' ? { ...eu.assinatura, ...campos.assinatura } : campos[k] });
   }

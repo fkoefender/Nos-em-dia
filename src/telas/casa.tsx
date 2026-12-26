@@ -3,7 +3,7 @@ import { BackHandler, Linking, Platform, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { ESPERANDO } from '../content/chegada';
+import { ESPERANDO, RECUSA } from '../content/chegada';
 import { ESCOLHER, FECHADO } from '../content/gratis';
 import { GRUPOS, grupo, porNome } from '../content/grupos';
 import * as A from '../core/acoes';
@@ -212,7 +212,7 @@ function Inicio() {
   const nuvens = A.muitasNuvens(p);
   // Até terminar o primeiro tema, no máximo dois cartões por vez, do que é preciso fazer para o que pode esperar.
   const primeiro = !GRUPOS.some((g) => rodadaPronta(p.grupos[g.id]));
-  const ganhou = !!p.semanaExtra && !p.semanaExtra.vista && gratis && nosDiasGratis(e, agora);
+  const ganhou = !!p.semanaExtra && e.casal.conectou[eu] && !p.semanaExtra.vista && !p.gratisAntes && gratis && nosDiasGratis(e, agora);
   const fila = [A.conferirUso(e, eu, agora) && 'uso', passo?.escolher && 'escolher', proximo && 'proximo', temAvisoDasBodas(e, eu, agora) && 'bodas', ganhou && 'semana', faltaConfigurar(p) && 'configurar'].filter(Boolean);
   const cabe = (x: string) => !primeiro || fila.slice(0, 2).includes(x);
   const fimGratis = planoGratis(e, eu, agora)?.ate;
@@ -221,7 +221,7 @@ function Inicio() {
   const conv = e.casal.convite;
   const vencido = !!conv && agora - conv.em > config.convite.dias * 86_400_000;
   const conectados = e.casal.conectou.A && e.casal.conectou.B;
-  const recebi = config.previa && !!conv && conv.de === par && !conv.usado && !vencido;
+  const recebi = config.previa && !!conv && conv.de === par && !conv.usado && !vencido && !fechou(`convite${conv.codigo}`);
   const estadoConvite = conectados
     ? e.casal.confirmou[eu] ? ['Vocês estão conectados', 'Ver a conexão'] : ['Vocês estão conectados', 'Permitir os níveis do casal']
     : e.casal.conectou[eu] ? ['Vocês estão quase conectados', 'Ver a conexão']
@@ -278,6 +278,9 @@ function Inicio() {
       {A.conferirUso(e, eu, agora) ? <CartaoUso /> : null}
       {e.casal.desfeito && !fechou(`desfeito${e.casal.cancelou ? 'c' : ''}`) ? (
         <Aviso fundo={cor.ceuClaro} titulo={DESFAZER.acabou} fechar={() => fechar(`desfeito${e.casal.cancelou ? 'c' : ''}`)}>{e.casal.cancelou ? <T>{DESFAZER.cancelada}</T> : null}</Aviso>
+      ) : null}
+      {e.casal.recusado?.quem === eu && !fechou(`recusa${e.casal.recusado.em}`) ? (
+        <Aviso fundo={cor.ceuClaro} titulo={RECUSA.saida} fechar={() => fechar(`recusa${e.casal.recusado!.em}`)}><T>{RECUSA.saidaComo} {RECUSA.saidaEngano}</T></Aviso>
       ) : null}
       <CartaoAnual />
       <AvisoDaCopia />

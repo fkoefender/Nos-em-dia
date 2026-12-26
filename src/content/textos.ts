@@ -72,7 +72,8 @@ export const SEMANA_CONVITE = {
   vontade: 'Convide só se você se sentir à vontade.',
   antes: (seg: string, dias: number) => `O tempo começa quando você copiar o link: ${seg}, sem pausas. Vale se seu par baixar o app e chegar à primeira pergunta nesse tempo. O download conta, e a maioria das pessoas pode não conseguir. Sem isso, vocês continuam com os ${dias} dias.`,
   juntos: 'Façam juntos, em casa ou pelo WhatsApp, cada um no próprio celular. Se seu par já tiver baixado o app, fica mais fácil.',
-  acabou: (dias: number) => `O tempo acabou. O convite continua valendo, e vocês têm ${dias} dias grátis.`,
+  fim: 'O tempo acabou',
+  acabou: (dias: number) => `O convite continua valendo, e vocês têm ${dias} dias grátis.`,
   ate: (data: string) => `O período grátis agora vai até ${data}.`,
   semData: 'Eles começam a contar quando os dois terminarem o primeiro tema, junto com os outros dias grátis.',
   ganharam: (dias: number) => `Vocês ganharam mais ${dias} dias grátis.`,
@@ -283,6 +284,7 @@ export const PARA_PENSAR = { voce: 'Só para pensar. Não precisa responder.', c
 const COMO_COBRA = [
   ['Cancelar o plano mensal', 'Na Google Play, toque na sua foto, em Pagamentos e assinaturas e em Assinaturas. Escolha Nós em Dia e Cancelar. O plano vai até o fim do mês já pago.'],
   ['Plano anual e presente', `São pagos de uma vez e não renovam sozinhos. Se quiser parar o anual antes do fim, fale com a gente em Ajuda: depois dos ${config.assinatura.diasGratis} dias, devolvemos os meses inteiros que não foram usados.`],
+  ['Dias grátis', 'Valem uma vez por casal. Se vocês desfizerem o vínculo e se conectarem de novo, eles não recomeçam.'],
   ['Pedir o dinheiro de volta', `Você pode desistir em até ${config.assinatura.diasGratis} dias e receber tudo de volta. Na Google Play, abra Pagamentos e assinaturas, Orçamento e histórico, escolha a compra e toque em Pedir reembolso. Se a loja não devolver, fale com a gente em Ajuda, e nós devolvemos.`],
 ] as const;
 export const COBRANCA = {

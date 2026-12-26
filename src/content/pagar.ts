@@ -50,6 +50,16 @@ export const PAGAR = {
     comecou: (plano: string) => `O plano ${plano} começou hoje`,
     ateLa: 'Até lá, tudo segue como no grátis.',
   },
+  /** Mais um ano do mesmo plano, a partir do aviso do fim do anual. */
+  renovar: {
+    titulo: (plano: string) => `Mais um ano do ${plano}`,
+    quando: (de: string, ate: string) => `O novo ano começa em ${de}, sem perder nenhum dia do atual, e vai até ${ate}.`,
+    falta: (plano: string, valor: string) => `Mais um ano do ${plano} custa ${valor}. Sem o pagamento, o plano termina e nada é cobrado.`,
+    seguir: 'Ir para o pagamento',
+    outro: 'Quero outro plano',
+    pronto: (ate: string) => `Pronto. Vocês têm o plano até ${ate}.`,
+  },
+  umaVez: 'Os dias grátis valem uma vez por casal. Se vocês desfizerem o vínculo e se conectarem de novo, eles não recomeçam.',
   regras: 'Cancelar, trocar e receber de volta',
   desistirCurto: `Você pode desistir em até ${desistir} dias e receber tudo de volta.`,
   previa: 'Na prévia, o pagamento é simulado e nada é cobrado.',
@@ -115,6 +125,10 @@ export const PRESENTE = {
   livre: (data: string) => `Você decide, com calma, até ${data}. Aceitar não muda nenhuma permissão sua.`,
   aceitar: 'Aceitar o presente',
   recusar: 'Não quero',
+  certeza: 'Tem certeza de que não quer o presente?',
+  jaPagou: (nome: string) => `${nome} já pagou por ele. Se você recusar, o valor volta para ${nome}.`,
+  simRecusar: 'Recusar o presente',
+  voltar: 'Voltar',
   /** O app nunca adivinha quem é o par: é quem entra pelo convite e recebe o sim de quem convidou. */
   comConectado: (nome: string) => `Seu presente está com ${nome}`,
   esperaConectado: (nome: string, data: string) => `${nome} pode aceitar até ${data}. Se o presente não for ativado, devolvemos o valor.`,

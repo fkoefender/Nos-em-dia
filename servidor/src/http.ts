@@ -108,7 +108,7 @@ export function criarHttp(s: Servico, { lojas, origem = '', proxies = 0, contato
       case 'POST /v1/fazer': {
         const { pedidos } = await corpo(req);
         if (!Array.isArray(pedidos) || pedidos.length > 100 || !pedidos.every((p: Pedido) => p && typeof p.op === 'string' && /^[\w-]{6,40}$/.test(p.op) && typeof p.nome === 'string' && (p.args === undefined || (typeof p.args === 'object' && p.args)))) throw new Recusado(400, 'formato');
-        if (pedidos.some((p: Pedido) => p.nome === 'conectar')) convites(conta.id);
+        if (pedidos.some((p: Pedido) => p.nome === 'conectar' || p.nome === 'pagoNoConvite')) convites(conta.id);
         return responder(res, 200, await s.fazer(conta, pedidos));
       }
       case 'POST /v1/ia': {
