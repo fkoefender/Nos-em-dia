@@ -165,7 +165,7 @@ export function Planos() {
       {renovar && atual.fim !== null ? (
         <>
           <FormasDePagar plano={atual.plano} ciclo="ano" renovar={PAGAR.renovar.quando(comAno(atual.fim), comAno(novoFim))} feito={() => { setTrocou(PAGAR.renovar.pronto(comAno(novoFim))); rolagem.current?.scrollTo({ y: 0, animated: false }); }} />
-          <T tipo="forte">{PAGAR.desistirCurto}</T>
+          <T tipo="forte">{PAGAR.renovar.desistir}</T>
           <Botao jeito="contorno" texto="Agora não" onPress={() => nav.goBack()} />
           <Botao jeito="texto" texto={PAGAR.renovar.outro} onPress={() => agir((x) => S.responderAnual(x, eu))} />
         </>

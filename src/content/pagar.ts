@@ -65,6 +65,8 @@ export const PAGAR = {
     botao: (paga: string) => `Pagar ${paga}`,
     seguir: 'Ir para o pagamento',
     outro: 'Quero outro plano',
+    /** Quem renova paga antes de o novo ano começar: o prazo conta do começo dele. */
+    desistir: `Você pode desistir até ${desistir} dias depois que o novo ano começar e receber de volta o que pagou por ele.`,
     pronto: (ate: string) => `Pronto. Vocês têm o plano até ${ate}.`,
   },
   umaVez: 'Os dias grátis valem uma vez por casal. Se vocês desfizerem o vínculo e se conectarem de novo, a contagem continua da primeira data, e o tempo separados também conta. Com outra pessoa, os dias são novos.',
