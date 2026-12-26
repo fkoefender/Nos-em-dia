@@ -8,9 +8,9 @@ import { cor } from './tema';
 
 const mistura = (a: number[], b: number[], t: number) => `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(',')})`;
 
-/** O coração rosa que queima por dentro, apaga, racha e parte, conforme a parte de sol, de 0 a 1. `t` é a largura. */
+/** O coração rosa que pulsa e queima por dentro, para, apaga, racha e fica roxo, conforme a parte de sol, de 0 a 1. `t` é a largura. */
 export function Coracao({ sol, t = 46 }: { sol: number; t?: number }) {
-  const { fogo, frio, racha, aberto } = estadoDoCoracao(sol);
+  const { pulsa, fogo, frio, racha, aberto } = estadoDoCoracao(sol);
   const mover = useMovimento() && fogo > 0;
   const v = useChamas(mover);
   const id = useId().replace(/\W/g, '');
@@ -18,15 +18,15 @@ export function Coracao({ sol, t = 46 }: { sol: number; t?: number }) {
   const quadro = { width: t, height: QUADRO.a * k, viewBox: `${QUADRO.x} ${QUADRO.y} ${QUADRO.l} ${QUADRO.a}`, style: StyleSheet.absoluteFill };
   const contorno = { fill: 'none', stroke: cor.tinta, strokeWidth: 2.8, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
   const tom = `url(#t${id})`;
-  const brilho = (d: string) => <Path d={d} fill="none" stroke={mistura([255, 196, 224], [205, 216, 226], frio)} strokeWidth={2.2} strokeLinecap="round" />;
+  const brilho = (d: string) => <Path d={d} fill="none" stroke={mistura([255, 196, 224], [222, 205, 246], frio)} strokeWidth={2.2} strokeLinecap="round" />;
   const lado = (g: 1 | -1) => `translate(${g * 2.2 * aberto} 0) rotate(${g * 9 * aberto} 20 35)`;
   return (
-    <Animated.View style={{ width: t, height: quadro.height, transform: [{ scale: mover ? batida(v, fogo) : 1 }] }}>
+    <Animated.View style={{ width: t, height: quadro.height, transform: [{ scale: mover && pulsa ? batida(v, fogo) : 1 }] }}>
       <Svg {...quadro}>
         <Defs>
           <LinearGradient id={`t${id}`} x1="0" y1="0" x2="0.35" y2="1">
-            <Stop offset="0" stopColor={mistura([255, 133, 194], [163, 179, 196], frio)} />
-            <Stop offset="1" stopColor={mistura([230, 30, 126], [110, 128, 150], frio)} />
+            <Stop offset="0" stopColor={mistura([255, 133, 194], [186, 150, 236], frio)} />
+            <Stop offset="1" stopColor={mistura([230, 30, 126], [98, 44, 156], frio)} />
           </LinearGradient>
         </Defs>
         {aberto > 0 ? (

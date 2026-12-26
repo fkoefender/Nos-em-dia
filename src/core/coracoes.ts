@@ -10,18 +10,24 @@ export const CORACAO = {
   brilhoDireito: 'M26.6 10.2 C28.6 10 30.4 10.8 31.4 12.4',
 };
 const entre = (x: number) => Math.max(0, Math.min(1, x));
+/** As faixas da parte de sol, pedidas assim: com `pulsa` ou mais, bate e queima; com `fogo` ou mais, só o fogo se mexe; abaixo, ele fica parado e sem fogo; abaixo de `roxo`, muda de cor. */
+export const FAIXAS_DO_CORACAO = { pulsa: 0.75, fogo: 0.5, roxo: 0.25 };
 /**
- * Como o coração está, conforme a parte de sol, de 0 a 1. No meio a meio ele está inteiro e sem fogo.
- * Daí para cima, o fogo cresce. Daí para baixo, ele perde a cor, racha e, com quase só nuvem, se parte.
+ * Como o coração está, conforme a parte de sol, de 0 a 1. O fogo nasce baixo, mas já visível, e cresce com o sol.
+ * Abaixo do meio, ele racha aos poucos e, com quase só nuvem, se parte.
  */
-export const estadoDoCoracao = (sol: number) => ({
-  fogo: entre((sol - 0.5) / 0.5),
-  frio: entre((0.5 - sol) / 0.35),
-  racha: entre((0.5 - sol) / 0.3),
-  aberto: entre((0.25 - sol) / 0.25),
-});
+export const estadoDoCoracao = (sol: number) => {
+  const { pulsa, fogo, roxo } = FAIXAS_DO_CORACAO;
+  return {
+    pulsa: sol >= pulsa,
+    fogo: sol >= fogo ? 0.15 + 0.85 * entre((sol - fogo) / (1 - fogo)) : 0,
+    frio: sol < roxo ? 0.6 + 0.4 * entre((roxo - sol) / roxo) : 0,
+    racha: entre((fogo - sol) / 0.3),
+    aberto: entre((roxo - sol) / roxo),
+  };
+};
 /** Em poucas palavras, para quem ouve a tela. */
 export function coracaoEmPalavras(sol: number): string {
-  const { fogo, aberto } = estadoDoCoracao(sol);
-  return aberto > 0 ? 'Coração partido' : fogo > 0.3 ? 'Coração em chamas' : fogo > 0 ? 'Coração com fogo baixo' : sol < 0.5 ? 'Coração rachando' : 'Coração inteiro';
+  const { pulsa, fogo, roxo } = FAIXAS_DO_CORACAO;
+  return sol >= pulsa ? 'Coração em chamas, pulsando' : sol >= fogo ? 'Coração parado, com fogo dentro' : sol >= roxo ? 'Coração parado e sem fogo' : 'Coração roxo, partido e sem fogo';
 }
