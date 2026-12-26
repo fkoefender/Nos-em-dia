@@ -10,7 +10,7 @@ import type { ItemId, Preenchido } from '../core/tipos';
 import { AntesHoje } from '../telas/historia';
 import { RUMO } from './analise';
 import { Bloco, Botao, Linha, T } from './base';
-import { Calendario } from './calendario';
+import { Calendario, comDesenhos, FeitoNesseDia } from './calendario';
 import { Coracao } from './coracao';
 import { useNaTela } from './grafico';
 import { Icone } from './icones';
@@ -209,20 +209,6 @@ export function SolPorMes() {
   );
 }
 
-function Feito({ x }: { x: FeitoNoDia }) {
-  const D = MINHA_HISTORIA.dias;
-  return (
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      <Icone qual={x.tipo} t={34} />
-      <View style={{ flex: 1 }}>
-        <T tipo="forte">{x.nome ?? (x.depois ? D.realizado : D.tipos[x.tipo])}</T>
-        {x.nome ? <T tipo="pequeno">{x.depois ? D.novas : D.tipos.temas}</T> : null}
-        {x.texto ? <T>“{x.texto}”</T> : null}
-      </View>
-    </View>
-  );
-}
-
 /** O mês da pessoa, com o desenho do que ela fez em cada dia. O toque abre o dia, com o que ela escreveu. */
 export function MeusDias() {
   const { e, eu, agora } = useLoja();
@@ -243,17 +229,12 @@ export function MeusDias() {
         desde={Math.min(...dias.keys())}
         dia={(em) => {
           const t = tipos(em);
-          return t.length ? {
-            leitura: t.map((x) => D.tipos[x]).join(', '),
-            arte: <View style={{ flexDirection: 'row', marginHorizontal: -4 }}>{t.slice(0, 2).map((x, i) => <View key={x} style={{ marginLeft: i ? -6 : 0 }}><Icone qual={x} t={t.length > 1 ? 26 : 30} /></View>)}</View>,
-            texto: t.length > 2 ? `+${t.length - 2}` : undefined,
-            fundo: cor.cinza,
-          } : null;
+          return t.length ? comDesenhos(t, t.map((x) => D.tipos[x]).join(', ')) : null;
         }}
         aberto={(em) => (
           <Bloco fundo={cor.cinza}>
             <T tipo="forte">{diaDaSemana(em)}</T>
-            {(dias.get(em) ?? []).map((x) => <Feito key={`${x.em}${x.tipo}${x.depois}`} x={x} />)}
+            {(dias.get(em) ?? []).map((x) => <FeitoNesseDia key={`${x.em}${x.tipo}${x.depois}`} qual={x.tipo} titulo={x.nome ?? (x.depois ? D.realizado : D.tipos[x.tipo])} sobre={x.nome && (x.depois ? D.novas : D.tipos.temas)} texto={x.texto} />)}
           </Bloco>
         )}
       />

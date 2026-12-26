@@ -3,27 +3,27 @@ import { View } from 'react-native';
 import { FECHADO } from '../content/gratis';
 import { MINHA_HISTORIA } from '../content/minhaHistoria';
 import { COMBINADOS } from '../content/juntos';
-import { CALENDARIO_DOS_TEMAS, LADOS, PAUSA } from '../content/textos';
+import { DIAS_DO_CASAL, LADOS, PAUSA } from '../content/textos';
 import { temasNoDia } from '../core/calendario';
 import { combinadoNaoEIsso, oQueCombinam } from '../core/combinam';
 import { useNavigation } from '@react-navigation/native';
 import { TEMAS } from '../content/grupos';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, nosDiasGratis, suspenso } from '../core/casal';
 import { lembrancas, pedeCuidado } from '../core/descobertas';
-import { nossaLinha, type Marco } from '../core/historia';
+import { nossaLinha, nossosDias, type Marco, type VividoNoDia } from '../core/historia';
 import { medirCasal, type TemaMedido } from '../core/medicao';
 import { inicioDoDia } from '../core/momentos';
 import { antesEHoje, compararCom, datasParaComparar, type Mudanca } from '../core/relatorio';
 import { diasDeHistorico, limitesJuntos, planoDoCasal, planos } from '../core/assinatura';
 import { DIA } from '../core/seguranca';
-import type { Passo } from '../core/tipos';
+import type { Quem } from '../core/tipos';
 import { Bloco, Botao, Circulos, DoisLados, Linha, T, Tela } from '../ui/base';
 import { Apagar } from '../ui/apagar';
 import { IdeiaLeve, MudouNaHistoria } from '../ui/analise';
 import { BarraQueAbre } from '../ui/barraQueAbre';
-import { Calendario, Seta } from '../ui/calendario';
+import { Calendario, comDesenhos, FeitoNesseDia, Seta } from '../ui/calendario';
 import { Cadeado } from '../ui/fechado';
-import { BARRA, Barrinha, colunasDoTempo, GraficoDoTempo, periodoDe } from '../ui/grafico';
+import { Barrinha, colunasDoTempo, GraficoDoTempo, periodoDe } from '../ui/grafico';
 import { useLevar } from '../ui/levar';
 import { useLoja } from '../ui/loja';
 import { UmTempo } from './juntos';
@@ -146,63 +146,51 @@ function LinhaDoTempo({ marcos, nota }: { marcos: Marco[]; nota?: string }) {
   );
 }
 
-const POSICOES: Passo[] = ['desalinhados', 'desalinhando', 'alinhando', 'alinhados'];
-/** O mês dos temas: em cada dia, uma pilha com a cor das quatro posições e a parte em Alinhados. Mostra só os dias do plano. */
-function CalendarioDosTemas({ temas }: { temas: TemaMedido[] }) {
+/** O mês dos dois, no mesmo jeito de “Seus dias por aqui”: o desenho do que fizeram em cada dia. O toque abre o dia. Mostra só os dias do plano. */
+function NossosDias({ dias: l, temas }: { dias: VividoNoDia[]; temas: TemaMedido[] }) {
   const { e, agora } = useLoja();
-  const C = CALENDARIO_DOS_TEMAS;
-  const primeira = Math.min(...temas.flatMap((t) => t.medicoes.map((m) => m.em)));
-  if (!Number.isFinite(primeira)) return null;
-  const desde = inicioDoDia(Math.max(primeira, agora - diasDeHistorico(e, agora) * DIA));
+  const D = DIAS_DO_CASAL;
+  const desde = inicioDoDia(Math.max(l.at(-1)!.em, agora - diasDeHistorico(e, agora) * DIA));
+  const dias = new Map<number, VividoNoDia[]>();
+  for (const x of l) if (x.em >= desde) dias.set(inicioDoDia(x.em), [...(dias.get(inicioDoDia(x.em)) ?? []), x]);
+  const nome = (q: Quem) => e.pessoas[q].apelido || 'uma pessoa';
   return (
-    <>
-      <T tipo="sub" style={{ marginTop: 10 }}>{C.titulo}</T>
-      <T tipo="pequeno">{C.sobre}</T>
+    <Bloco style={{ gap: 10 }}>
+      <View>
+        <T tipo="titulo">{D.titulo}</T>
+        <T tipo="pequeno">{D.como}</T>
+      </View>
       <Calendario
         agora={agora}
         desde={desde}
         dia={(em) => {
-          const d = em < desde ? null : temasNoDia(temas, em);
-          return d && {
-            leitura: `${C.resumo(d.niveis.alinhados, d.total)}${d.novos.length ? `. ${d.novos.map((x) => x.nome).join(', ')}` : ''}`,
-            arte: (
-              <View style={{ alignSelf: 'stretch', marginHorizontal: 6, height: 20, borderRadius: 4, overflow: 'hidden' }}>
-                {POSICOES.toReversed().map((x) => (d.niveis[x] ? <View key={x} style={{ flex: d.niveis[x], backgroundColor: BARRA[x].tom }} /> : null))}
-              </View>
-            ),
-            texto: `${Math.round((d.niveis.alinhados / d.total) * 100)}%`,
-            marcado: d.novos.length > 0,
-          };
+          const t = [...new Set((dias.get(em) ?? []).map((x) => x.tipo))];
+          return t.length ? comDesenhos(t, t.map((x) => D.tipos[x]).join(', ')) : null;
         }}
         aberto={(em) => {
-          const d = temasNoDia(temas, em)!;
+          const feitos = dias.get(em) ?? [];
+          const retratos = feitos.some((x) => x.tipo === 'retrato') ? temasNoDia(temas, em) : null;
           return (
             <Bloco fundo={cor.cinza}>
-              <T tipo="forte">{diaDaSemana(em)}: {C.resumo(d.niveis.alinhados, d.total)}</T>
-              {d.novos.length ? d.novos.map((x) => (
-                <View key={x.grupo} style={{ gap: 2 }}>
-                  <T>{x.nome}</T>
+              <T tipo="forte">{diaDaSemana(em)}</T>
+              {retratos?.novos.map((x) => (
+                <FeitoNesseDia key={x.grupo} qual="retrato" titulo={x.nome}>
                   <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 5 }}>
                     <Barrinha passo={x.hoje} />
-                    <T tipo="pequeno">{!x.antes ? `${NOME_NIVEL[x.hoje]}, ${C.primeiro}` : x.antes === x.hoje ? `Continua em ${NOME_NIVEL[x.hoje]}` : `De ${NOME_NIVEL[x.antes]} para ${NOME_NIVEL[x.hoje]}`}</T>
+                    <T tipo="pequeno" style={{ flex: 1 }}>{!x.antes ? `${NOME_NIVEL[x.hoje]}, ${D.primeiro}` : x.antes === x.hoje ? `Continua em ${NOME_NIVEL[x.hoje]}` : `De ${NOME_NIVEL[x.antes]} para ${NOME_NIVEL[x.hoje]}`}</T>
                   </View>
-                </View>
-              )) : <T>{C.nada}</T>}
+                </FeitoNesseDia>
+              ))}
+              {feitos.filter((x) => x.tipo !== 'retrato').map((x) => (
+                <FeitoNesseDia key={`${x.em}${x.tipo}${x.texto}`} qual={x.tipo} titulo={!x.de ? D.tipos[x.tipo] : x.tipo === 'frases' ? D.frase(nome(x.de)) : x.realizado ? D.realizado(nome(x.de)) : D.sonho(nome(x.de))} texto={x.texto} />
+              ))}
+              {retratos ? <T tipo="pequeno">{D.resumo(retratos.niveis.alinhados, retratos.total)}</T> : null}
             </Bloco>
           );
         }}
       />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4 }}>
-        {POSICOES.toReversed().map((x) => (
-          <View key={x} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: BARRA[x].tom }} />
-            <T tipo="pequeno">{NOME_NIVEL[x]}</T>
-          </View>
-        ))}
-      </View>
-      <T tipo="pequeno">{C.contorno}</T>
-      <Regras o="dias" de={C.titulo} />
-    </>
+      <Regras o="dias" de={D.titulo} />
+    </Bloco>
   );
 }
 
@@ -246,6 +234,7 @@ export function Historia() {
   const fora = !e.casal.ativo || suspenso(e);
   const linha = nossaLinha(e, eu, agora);
   const medicao = medirCasal(e, agora);
+  const dias = nossosDias(e, eu, agora);
   // Com a história do casal aberta, as frases ficam lá, com o botão de apagar.
   const frases = fora ? e.casal.frases.filter((f) => f.de === eu) : [];
   const { rolagem, topo, alvo, ir } = useLevar();
@@ -282,10 +271,10 @@ export function Historia() {
         <>
           {/* A posição de agora fica no Relatório. Aqui fica o caminho desde o começo, para as duas abas não repetirem o mesmo painel. */}
           <T tipo="sub">O caminho de cada tema</T>
-          {medicao ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0, marginTop: -10 }} texto={CALENDARIO_DOS_TEMAS.ver} onPress={ir} /> : null}
+          {dias.length ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0, marginTop: -10 }} texto={DIAS_DO_CASAL.ver} onPress={ir} /> : null}
           {medicao ? null : <T>O primeiro retrato aparece quando os dois responderem ao mesmo tema.</T>}
           <Caminhos medicao={medicao} />
-          {medicao ? <View ref={alvo} collapsable={false} style={{ gap: 16 }}><CalendarioDosTemas temas={medicao.temas} /></View> : null}
+          {dias.length ? <View ref={alvo} collapsable={false}><NossosDias dias={dias} temas={medicao?.temas ?? []} /></View> : null}
           <OQueCombinam />
           <ConviteRetrospectiva />
           {medicao ? <MudouNaHistoria m={medicao} /> : null}

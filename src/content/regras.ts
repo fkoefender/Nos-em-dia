@@ -43,7 +43,10 @@ export const REGRAS = {
     'Cada coluna junta alguns dias e mostra o nível no fim deles. Sem retrato novo, vale o último.',
     'Antes do primeiro retrato, a linha fica vazia. Quantos dias aparecem depende do plano.',
   ],
-  dias: ['Cada dia conta o último nível de cada tema até ali. O percentual é a quantidade de temas em Alinhados dividida pelos temas que já tinham nível naquele dia.'],
+  dias: [
+    'Cada desenho é um tipo de coisa que vocês fizeram naquele dia. Se houver mais de dois tipos, aparece quantos faltam.',
+    'Nos dias com retrato, a conta é a quantidade de temas em Alinhados entre os que já tinham nível até ali.',
+  ],
   historia: ['Compara o primeiro nível de cada tema no período com os seguintes. Um tema conta uma vez só, mesmo que tenha mudado mais de uma. O percentual é a parte dos temas que mudou.'],
   sentir: [
     'Cada tema tem 5 perguntas sobre o que você sente e 5 sobre o que você faz. Cada parte vira uma média, de 0% a 100%.',

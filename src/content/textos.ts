@@ -555,14 +555,17 @@ export const TRIO_AVISO = {
   comecou: (quando: string) => `Começou ${quando}`,
 };
 
-export const CALENDARIO_DOS_TEMAS = {
-  titulo: 'Calendário dos temas',
-  ver: 'Ver o calendário dos temas',
-  sobre: 'Cada dia mostra como os temas estavam. O percentual é a parte deles em Alinhados.',
-  contorno: 'Contorno escuro: um tema ganhou retrato nesse dia. Toque para ver qual.',
-  resumo: (alinhados: number, total: number) => `${alinhados} de ${total} ${total === 1 ? 'tema' : 'temas'} em Alinhados`,
+/** O calendário de História, em Do casal: só o que os dois já veem. */
+export const DIAS_DO_CASAL = {
+  titulo: 'Os dias de vocês',
+  ver: 'Ver os dias de vocês',
+  como: 'Toque em um dia para rever o que vocês fizeram.',
+  tipos: { retrato: 'Retrato de tema', combinados: 'Combinado', frases: 'Frase', sonhos: 'Sonho', pergunta: 'Para puxar conversa', cartao: 'Brincadeira da semana', jogo: 'Quem de nós dois?' },
+  frase: (nome: string) => `Frase de ${nome}`,
+  sonho: (nome: string) => `Sonho de ${nome}`,
+  realizado: (nome: string) => `Sonho realizado de ${nome}`,
+  resumo: (alinhados: number, total: number) => `Nesse dia, ${alinhados} de ${total} ${total === 1 ? 'tema' : 'temas'} em Alinhados`,
   primeiro: 'primeiro retrato',
-  nada: 'Nenhum tema ganhou retrato nesse dia.',
 };
 
 export const SOL_E_NUVEM = {

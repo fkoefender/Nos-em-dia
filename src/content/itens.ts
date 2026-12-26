@@ -64,7 +64,7 @@ export const ITENS: Record<ItemId, Item> = {
   preenchi: { nome: MINHA_HISTORIA.numeros.titulo, como: 'Junta o que você já fez no app, o que mudou nas suas respostas e um calendário dos seus dias. Só você vê.', ajuste: 'Toque em um número ou em um dia para abrir.', onde: 'Aba História, em “Só meu”' },
   historia: {
     nome: 'História de vocês',
-    como: 'Um gráfico mostra como cada tema andou, e embaixo fica o que vocês escolheram dividir.',
+    como: 'Um gráfico mostra como cada tema andou, um calendário mostra o que vocês fizeram em cada dia, e embaixo fica o que vocês escolheram dividir.',
     ajuste: 'O gráfico começa a andar quando vocês respondem de novo a um tema.',
     onde: 'Aba História',
   },

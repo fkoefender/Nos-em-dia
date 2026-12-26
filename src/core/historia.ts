@@ -2,6 +2,8 @@ import { GRUPOS } from '../content/grupos';
 import { medidasDe, NOME_NIVEL, suspenso, visaoDoGrupo } from './casal';
 import { precisaAssinar } from './assinatura';
 import { combinados } from './descobertas';
+import { abertos, textoDo } from './juntos';
+import { medirCasal } from './medicao';
 import { montarRelatorio } from './relatorio';
 import type { Estado, Passo, Quem } from './tipos';
 
@@ -30,4 +32,25 @@ export function nossaLinha(e: Estado, q: Quem, agora: number): Marco[] {
   const inicio = e.casal.desde ?? Math.min(...l.map((x) => x.em));
   if (Number.isFinite(inicio)) l.push({ em: inicio, texto: 'Vocês passaram a usar o app como casal.' });
   return recentes(l);
+}
+
+export type TipoDoCasal = 'retrato' | 'combinados' | 'frases' | 'sonhos' | 'pergunta' | 'cartao' | 'jogo';
+export type VividoNoDia = { em: number; tipo: TipoDoCasal; /** De quem é a frase ou o sonho. */ de?: Quem; texto?: string; realizado?: true };
+/**
+ * O que os dois fizeram, para o calendário. Só o que os dois já veem em outra página: das perguntas, da brincadeira e do jogo,
+ * entra o assunto do que os dois já abriram, no dia em que ficou pronto, sem resposta nem quem respondeu antes.
+ */
+export function nossosDias(e: Estado, q: Quem, agora: number): VividoNoDia[] {
+  if (!e.casal.ativo || suspenso(e)) return [];
+  const l: VividoNoDia[] = [];
+  for (const t of medirCasal(e, agora)?.temas ?? []) for (const m of t.medicoes) l.push({ em: m.em, tipo: 'retrato' });
+  for (const x of combinados(e)) l.push({ em: x.em, tipo: 'combinados', texto: x.proposta ?? x.texto });
+  for (const f of e.casal.frases) l.push({ em: f.em, tipo: 'frases', de: f.de, texto: f.texto });
+  for (const de of ['A', 'B'] as const) for (const d of e.pessoas[de].desejos) {
+    if (!d.doCasal) continue;
+    const feito = d.situacao === 'realizado' && !!d.mudouEm;
+    l.push({ em: feito ? d.mudouEm! : d.em, tipo: 'sonhos', de, texto: d.texto, realizado: feito || undefined });
+  }
+  for (const tipo of ['pergunta', 'cartao', 'jogo'] as const) for (const x of abertos(e, q, tipo)) l.push({ em: Math.max(x.partes.A!.em, x.partes.B!.em), tipo, texto: textoDo(x) });
+  return l.sort((a, b) => b.em - a.em);
 }

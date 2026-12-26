@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as A from './acoes';
-import { nossaLinha } from './historia';
+import { nossaLinha, nossosDias } from './historia';
+import { marcaDeAberto } from './juntos';
 
 const T0 = Date.UTC(2026, 0, 10, 12);
 
@@ -30,6 +31,25 @@ describe('história da relação', () => {
     const e = A.casalDeExemplo(T0);
     A.alternarPausa(e, 'B');
     expect(nossaLinha(e, 'A', T0)).toEqual([]);
+  });
+  it('o calendário dos dois junta só o que os dois já veem, sem resposta nem quem respondeu antes', () => {
+    const e = A.casalDeExemplo(T0);
+    const DIA = 86_400_000;
+    e.pessoas.B.desejos.push({ id: 'd9', texto: 'guardado só para o Teo', em: T0 - DIA, doCasal: false } as (typeof e.pessoas.B.desejos)[number]);
+    const junto = (id: string, A?: object, B?: object) => ({ id, tipo: 'pergunta' as const, vez: 1, tema: 0, partes: { ...(A && { A: { em: T0 - 3 * DIA, texto: 'resposta da Lua' } }), ...(B && { B: { em: T0 - DIA, texto: 'resposta do Teo' } }) } });
+    e.casal.juntos = [junto('pronta', {}, {}), junto('metade', undefined, {})];
+    const perguntas = (q: 'A' | 'B') => nossosDias(e, q, T0).filter((x) => x.tipo === 'pergunta');
+    // Enquanto a pessoa não abre, nem o dia aparece; a que falta alguém responder não aparece para ninguém.
+    expect(perguntas('A')).toEqual([]);
+    e.pessoas.A.juntosAbertos = [marcaDeAberto(e.casal.juntos[0])];
+    expect(perguntas('A').map((x) => x.em)).toEqual([T0 - DIA]);
+    expect(perguntas('B')).toEqual([]);
+    const l = nossosDias(e, 'A', T0);
+    expect(JSON.stringify(l)).not.toMatch(/resposta d|guardado só/);
+    expect(l.some((x) => x.tipo === 'retrato') && l.some((x) => x.tipo === 'combinados')).toBe(true);
+    expect(l.map((x) => x.em)).toEqual([...l.map((x) => x.em)].sort((a, b) => b - a));
+    A.alternarPausa(e, 'B');
+    expect(nossosDias(e, 'A', T0)).toEqual([]);
   });
   it('na prévia, duas pessoas que já entraram ficam conectadas; quem desfez o vínculo não', () => {
     const e = A.estadoInicial();
