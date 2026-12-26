@@ -53,11 +53,11 @@ export function somarMeses(dia: Dia, n: number, d = Number(dia.slice(8))): Dia {
   return doNumero(Date.UTC(ano, mes, Math.min(d, new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate())) / UM_DIA);
 }
 
-/** A próxima conta de sete em sete dias e quanto dela já passou, de 0 a 1. No próprio dia em que fecha, ela está completa. */
+/** A próxima conta de sete em sete dias e quanto dela já passou, de 0 a 1. O alvo está sempre à frente: no dia em que uma conta fecha, já vale a seguinte. */
 export function proximaConta(n: number): { alvo: number; parte: number; faltam: number } {
   const { passo } = config.diasJuntos;
-  const alvo = Math.max(passo, Math.ceil(n / passo) * passo);
-  return { alvo, parte: (n - alvo + passo) / passo, faltam: alvo - n };
+  const alvo = (Math.floor(n / passo) + 1) * passo;
+  return { alvo, parte: (n % passo) / passo, faltam: alvo - n };
 }
 
 export type Trecho = { alvo: number; de: number; ate: number };
@@ -71,9 +71,7 @@ export function caminhoDaBarra(antes: number | undefined, n: number): Trecho[] {
   const saida = proximaConta(Math.max(0, Math.min(antes ?? n, n - 1)));
   if (saida.alvo === hoje.alvo) return [{ alvo: hoje.alvo, de: saida.parte, ate: hoje.parte }];
   const anterior = hoje.alvo - passo;
-  const de = saida.alvo === anterior ? saida.parte : 0;
-  const nova = { alvo: hoje.alvo, de: 0, ate: hoje.parte };
-  return de === 1 ? [nova] : [{ alvo: anterior, de, ate: 1 }, nova];
+  return [{ alvo: anterior, de: saida.alvo === anterior ? saida.parte : 0, ate: 1 }, { alvo: hoje.alvo, de: 0, ate: hoje.parte }];
 }
 
 export type DataEspecial = { tipo: 'anos' | 'dias'; n: number; dia: Dia; faltam: number };

@@ -37,7 +37,8 @@ describe('dias juntos', () => {
     expect(proximasDatas('2025-12-31', HOJE).find((x) => x.tipo === 'anos')!.dia).toBe('2026-12-31');
   });
   it('a barra se completa a cada sete dias', () => {
-    expect(proximaConta(1442)).toEqual({ alvo: 1442, parte: 1, faltam: 0 });
+    // No dia em que uma conta fecha, a ponta já mostra a seguinte, e nunca o número de hoje.
+    expect(proximaConta(1442)).toEqual({ alvo: 1449, parte: 0, faltam: 7 });
     expect(proximaConta(1443)).toEqual({ alvo: 1449, parte: 1 / 7, faltam: 6 });
     expect(proximaConta(0)).toEqual({ alvo: 7, parte: 0, faltam: 7 });
   });
@@ -49,7 +50,8 @@ describe('dias juntos', () => {
     expect(caminhoDaBarra(1440, 1444)).toEqual([{ alvo: 1442, de: 5 / 7, ate: 1 }, { alvo: 1449, de: 0, ate: 2 / 7 }]);
     expect(caminhoDaBarra(900, 1444)).toEqual([{ alvo: 1442, de: 0, ate: 1 }, { alvo: 1449, de: 0, ate: 2 / 7 }]);
     expect(caminhoDaBarra(1442, 1443)).toEqual([{ alvo: 1449, de: 0, ate: 1 / 7 }]);
-    expect(caminhoDaBarra(1441, 1442)).toEqual([{ alvo: 1442, de: 6 / 7, ate: 1 }]);
+    expect(caminhoDaBarra(1441, 1442)).toEqual([{ alvo: 1442, de: 6 / 7, ate: 1 }, { alvo: 1449, de: 0, ate: 0 }]);
+    for (let n = 0; n < 30; n++) expect(caminhoDaBarra(undefined, n).at(-1)!.alvo).toBeGreaterThan(n);
     expect(caminhoDaBarra(undefined, 0)).toEqual([{ alvo: 7, de: 0, ate: 0 }]);
   });
   it('um marca, e só vale com o sim do outro', () => {

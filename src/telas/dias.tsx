@@ -78,7 +78,10 @@ function AteAProxima({ dia, n, embaixo, aperta }: { dia: Dia; n: number; embaixo
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 6 }}>
         <T tipo="forte" style={aperta ? { fontSize: 14 } : undefined}>{DIAS.embaixo(n)}</T>
-        <T tipo="pequeno" style={{ fontSize: 12, lineHeight: 17, marginLeft: 'auto' }}><T tipo="forte" style={{ fontSize: 13, lineHeight: 17 }}>{DIAS.numero(alvo)}</T>{` ${DIAS.embaixo(alvo)}`}</T>
+        <T tipo="pequeno" style={{ fontSize: 12, lineHeight: 17, marginLeft: 'auto' }}>
+          {/* O número da ponta é sempre o que ainda vai chegar, nunca o de hoje nem um que já passou. */}
+          <T tipo="forte" style={{ fontSize: 13, lineHeight: 17 }}>{alvo > n ? DIAS.numero(alvo) : DIAS.completou}</T>{alvo > n ? ` ${DIAS.embaixo(alvo)}` : ''}
+        </T>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
         <T tipo="pequeno" style={{ flexShrink: 1, fontSize: 12, lineHeight: 17 }}>{embaixo}</T>
