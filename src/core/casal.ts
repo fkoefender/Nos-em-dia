@@ -226,6 +226,7 @@ export const rotuloPara = (e: Estado, q: Quem, g: number, v: VisaoGrupo): string
 
 /**
  * Há quantos dias o tema não muda, com a cor do prazo. Quem já respondeu de novo e espera a medição vê a própria resposta, e não uma cobrança.
+ * A medição junta as respostas novas de um com as do outro, que podem ser de meses antes. Quem passou do prazo vê a data das próprias respostas e pode atualizar.
  * Nada aqui diz quem falta: cada pessoa vê a data da medição do casal ou a da própria resposta.
  */
 export function atualizacaoPara(e: Estado, q: Quem, g: number, v: VisaoGrupo, agora: number): { texto: string; em: number; tom?: Tom; /** Fala da medição do casal, e não da própria resposta. */ medido: boolean } | undefined {
@@ -233,7 +234,8 @@ export function atualizacaoPara(e: Estado, q: Quem, g: number, v: VisaoGrupo, ag
   const r = rodadaPronta(e.pessoas[q].grupos[g]);
   const minha = r && !r.pulada ? r.fim! : 0;
   // Uma hora de folga: o relógio do celular e o do servidor podem não bater.
-  const medido = !!v.em && minha - v.em < 3_600_000;
+  const velhas = !!minha && !!v.em && !tomDosDias(diasDesde(v.em, agora)) && !!tomDosDias(diasDesde(minha, agora));
+  const medido = !!v.em && !velhas && minha - v.em < 3_600_000;
   const em = medido ? v.em! : minha;
   if (!em) return undefined;
   const n = diasDesde(em, agora);

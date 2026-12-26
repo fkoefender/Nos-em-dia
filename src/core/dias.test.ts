@@ -34,6 +34,20 @@ describe('há quantos dias o tema não é atualizado', () => {
     A.preencherExemplo(e, 'B', 2, 'alinhados', agora + DIA);
     expect(ver('A', agora + DIA)).toEqual({ texto: 'Atualizado hoje', em: agora + DIA, tom: undefined, medido: true });
   });
+  it('quem respondeu há muito tempo vê a data das próprias respostas, mesmo com um retrato novo do casal', () => {
+    const e = casal();
+    osDois(e, 'alinhados', T0);
+    A.preencherExemplo(e, 'B', 2, 'alinhados', T0 + DIA);
+    const agora = T0 + 120 * DIA;
+    A.preencherExemplo(e, 'A', 2, 'alinhados', agora);
+    const ver = (q: 'A' | 'B', em = agora) => atualizacaoPara(e, q, 2, visaoDoGrupo(e, 2, em), em);
+    expect(e.casal.niveis[2]?.em).toBe(agora);
+    expect(ver('A')).toEqual({ texto: 'Atualizado hoje', em: agora, tom: undefined, medido: true });
+    expect(ver('B')).toEqual({ texto: 'Você respondeu há 119 dias', em: T0 + DIA, tom: 'vermelho', medido: false });
+    // Depois de responder, a cobrança some, e nada conta que agora falta o outro.
+    A.preencherExemplo(e, 'B', 2, 'alinhados', agora + DIA);
+    expect(ver('B', agora + DIA)).toMatchObject({ texto: 'Você respondeu hoje', tom: undefined });
+  });
   it('sem medição do casal ou com o resultado suspenso, não há prazo nem cor', () => {
     const e = casal();
     const ver = () => atualizacaoPara(e, 'A', 2, visaoDoGrupo(e, 2, T0 + 20 * DIA), T0 + 20 * DIA);

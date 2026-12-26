@@ -32,7 +32,7 @@ export const REGRAS = {
     `Com menos de ${a.minimoTemas} temas, aparece só a quantidade. ${arredonda}`,
     'Quando há comparação com uma data, entram só os temas que tinham nível nas duas.',
   ],
-  recentes: [`É a quantidade de temas que vocês dois atualizaram nos últimos ${config.temaAtualizado.amarelo} dias dividida pelo total de temas com nível. Vale a data do último retrato de cada tema.`],
+  recentes: [`É a quantidade de temas com um retrato dos últimos ${config.temaAtualizado.amarelo} dias dividida pelo total de temas com nível. Vale a data do último retrato de cada tema.`],
   area: ['Cada pedaço é um tema, na cor do nível de hoje. Pedaço vazio é tema sem nível.', 'O percentual é a quantidade de temas em Alinhados dividida pelos temas com nível daquela área.'],
   refez: [
     'Compara os dois últimos retratos de cada tema. Rever respostas do mesmo retrato não conta.',
