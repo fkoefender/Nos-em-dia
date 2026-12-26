@@ -9,8 +9,10 @@ import { config } from '../core/config';
 import { comBarras, diasJuntos, lerDia, paraTela, proximasDatas } from '../core/inicioJuntos';
 import { fixarDias, podeFixar } from '../nativo/widget';
 import { Bloco, Botao, Campo, Linha, T, Tela } from '../ui/base';
+import { Xis, useFechados } from '../ui/aviso';
 import { useLoja } from '../ui/loja';
 import { cor } from '../ui/tema';
+import { Toque } from '../ui/toque';
 import { Fora } from './juntos';
 
 /** Dois anéis entrelaçados. São outros, e não os círculos dos níveis, porque o número não fala de como a relação está. */
@@ -20,6 +22,33 @@ export function Aneis({ largura }: { largura: number }) {
       <Circle cx={36} cy={31} r={25} fill="none" stroke={cor.tinta} strokeWidth={5} />
       <Circle cx={64} cy={31} r={25} fill="none" stroke={cor.coral} strokeWidth={5} />
     </Svg>
+  );
+}
+
+/** No Início, em uma faixa: o número do casal. Sem data confirmada, o convite para marcar, que fecha no X e não volta. */
+export function FaixaDosDias({ convida }: { /** Falso enquanto há coisa mais importante para começar. */ convida: boolean }) {
+  const nav = useNavigation();
+  const { e, eu, agora } = useLoja();
+  const { fechou, fechar } = useFechados();
+  if (!e.casal.ativo || suspenso(e)) return null;
+  const { inicioJuntos: dia, inicioProposto: x } = e.casal;
+  const chave = x ? `dias${x.dia}${x.de}` : 'fixo:dias';
+  if (!dia && (!convida || fechou(chave))) return null;
+  const n = dia ? diasJuntos(dia, agora) : 0;
+  const especial = dia ? proximasDatas(dia, agora).find((y) => !y.faltam) : undefined;
+  const embaixo = x ? (x.de === eu ? DIAS.resumoMarcada : DIAS.resumoConfirmar) : dia ? (especial ? DIAS.hoje(especial) : DIAS.desde(paraTela(dia))) : DIAS.marcar;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: cor.ceuClaro, borderRadius: 20 }}>
+      <Toque tipo="link" accessibilityRole="button" accessibilityLabel={`${dia ? DIAS.resumo(n) : DIAS.nome}. ${embaixo}`} onPress={() => nav.navigate('Dias')} style={({ pressed }) => ({ flex: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 18, opacity: pressed ? 0.6 : 1 })}>
+        <Aneis largura={48} />
+        {dia ? <T tipo="grande" style={{ fontSize: 32, lineHeight: 38 }}>{DIAS.numero(n)}</T> : null}
+        <View style={{ flex: 1 }}>
+          <T tipo="forte">{dia ? DIAS.embaixo(n) : DIAS.nome}</T>
+          <T tipo="pequeno">{embaixo}</T>
+        </View>
+      </Toque>
+      {dia ? null : <Xis de={DIAS.nome} fechar={() => fechar(chave)} />}
+    </View>
   );
 }
 

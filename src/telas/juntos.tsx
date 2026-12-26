@@ -96,7 +96,7 @@ export function Fora({ titulo }: { titulo: string }) {
 const quandoFoi = (x: Junto) => dataCurta(Math.max(x.partes.A!.em, x.partes.B!.em));
 
 /**
- * Uma pergunta por vez no alto, enquanto ela espera a pessoa. Respondida, encolhe para uma linha; aberta pelos dois, vai para as guardadas.
+ * Os números primeiro, a pedido do produto. Depois, uma pergunta por vez, enquanto ela espera a pessoa. Respondida, encolhe para uma linha; aberta pelos dois, vai para as guardadas.
  * Nada chega ao par antes de "Enviar", e nada aparece antes de os dois enviarem.
  */
 export function Juntos() {
@@ -117,13 +117,13 @@ export function Juntos() {
   const guardadas = jaAbertas.filter((x) => !abriu.includes(x.id));
   return (
     <Tela voltar={() => (atras.current ? atras.current() : nav.goBack())} ajuda titulo={J.nome}>
+      <ConversasEmNumeros />
       <View>
         <T>{J.como}</T>
         <Abre nome={J.funciona} linhas={[`${J.titulo(dias.length)}.`, J.quando(dias, proximaPergunta(e, agora)), J.depois]} />
       </View>
       {naMao.map((x, i) => <NaMao key={x.id} x={x} primeira={!i} quando={x.id === deAgora[0].id ? J.deAgora : J.deAntes} atras={atras} aoAbrir={() => setAbriu((l) => [...l, x.id])} />)}
       {naMao.some((x) => x.id === deAgora[0].id) ? null : <T tipo="forte">{J.proxima(proximaPergunta(e, agora))}</T>}
-      <ConversasEmNumeros />
       {guardadas.length ? (
         <Bloco style={{ gap: 0 }}>
           <T tipo="sub" style={{ marginBottom: 6 }}>{J.guardadas(guardadas.length)}</T>

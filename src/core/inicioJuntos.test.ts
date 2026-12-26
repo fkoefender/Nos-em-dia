@@ -7,7 +7,11 @@ import { conferirLinha } from './linha';
 import { visaoPara } from './visao';
 
 const HOJE = new Date(2026, 11, 25, 23, 50).getTime();
-const casal = () => A.casalDeExemplo(HOJE);
+const casal = () => {
+  const e = A.casalDeExemplo(HOJE);
+  delete e.casal.inicioJuntos;
+  return e;
+};
 
 describe('dias juntos', () => {
   it('conta dias do calendário, a qualquer hora, e nunca fica negativo', () => {

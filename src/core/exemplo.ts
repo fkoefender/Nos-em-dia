@@ -1,4 +1,5 @@
 import { PERGUNTAS_JUNTOS } from '../content/juntos';
+import { diaDe } from './inicioJuntos';
 import { idDe, marcaDeAberto, vezDe } from './juntos';
 import { DIA } from './seguranca';
 import type { Estado } from './tipos';
@@ -41,4 +42,5 @@ export function juntosDeExemplo(e: Estado, agora: number) {
   e.casal.juntos.push({ id: idDe('jogo', 2), tipo: 'jogo', vez: 2, tema: 1, partes: { B: { em: agora - DIA / 2, cartas: [1, 2, 0, 1, 2] } } });
   for (const p of [e.pessoas.A, e.pessoas.B]) p.juntosAbertos = abertas.map(marcaDeAberto);
   e.pessoas.A.contagens = { [semana]: 5 };
+  e.casal.inicioJuntos = diaDe(agora - 1284 * DIA);
 }

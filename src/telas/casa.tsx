@@ -26,6 +26,7 @@ import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
 import { Celebracao, Descoberta, Encontro, Entra } from '../ui/prazer';
 import { MeuSolENuvem } from '../ui/quadroDoSol';
+import { FaixaDosDias } from './dias';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta, diaMes, periodo, quandoFoi } from '../ui/tempo';
 import { Regras } from '../ui/regras';
@@ -333,6 +334,7 @@ function Inicio() {
         </Aviso>
       ) : null}
 
+      <FaixaDosDias convida={!primeiro} />
       <MeuSolENuvem />
       {refazer && (refazer.dias > config.temaAtualizado.vermelho || !proximo) ? <Chamariz x={refazer} /> : null}
       <View style={{ gap: 8 }}>
