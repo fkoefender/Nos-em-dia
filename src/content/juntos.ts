@@ -525,7 +525,7 @@ export const COMBINADOS = {
     irMarcar: 'Escolher meu dia e hora',
     agradeceu: (nome: string, texto: string) => `${nome} agradeceu por “${texto}”`,
   },
-  /** No fim da página. Nunca dizer "esqueceu", "atrasado" nem "pendente", e nunca falar do que o par marcou. */
+  /** No alto da página, a pedido do produto. Nunca dizer "esqueceu", "atrasado" nem "pendente", e nunca falar do que o par marcou. */
   numeros: {
     titulo: 'Os combinados em números',
     dias: `Últimos ${config.retencao.lembreteDias} dias`,

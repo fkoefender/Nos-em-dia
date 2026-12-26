@@ -221,8 +221,7 @@ export function Combinados() {
   const texto = selo ? selo.proposta ?? selo.texto : '';
   return (
     <Tela voltar ajuda titulo={COMBINADOS.nome} rodape={<Botao texto={COMBINADOS.criar} onPress={() => setCriando(true)} />}>
-      <T tipo="titulo">{COMBINADOS.titulo}</T>
-      <T>{COMBINADOS.como(nome)}</T>
+      {/* O que chegou e espera a pessoa vem antes; some depois da resposta. */}
       {paraMim.map((x) => <CartaoPedido key={x.id} id={x.id} />)}
       {selo && semFesta(e, eu, agora) ? (
         <Bloco key={selo.id} fundo={cor.solClaro}>
@@ -250,6 +249,9 @@ export function Combinados() {
           <Botao jeito="contorno" texto="Fechar" onPress={() => fazer('viObrigado', { id: obrigado.id })} />
         </Bloco>
       ) : null}
+      <EmNumeros />
+      <T tipo="titulo">{COMBINADOS.titulo}</T>
+      <T>{COMBINADOS.como(nome)}</T>
       {lista.length ? <T tipo="sub" style={{ marginTop: 10 }}>{COMBINADOS.agora}</T> : null}
       {lista.map((x) => {
         const comigo = x.de === par;
@@ -278,7 +280,6 @@ export function Combinados() {
         </Bloco>
       ))}
       <PedirDeNovo />
-      <EmNumeros />
     </Tela>
   );
 }
