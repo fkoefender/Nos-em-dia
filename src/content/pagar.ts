@@ -230,5 +230,5 @@ export const FIM = {
   fica: 'Tudo o que vocês salvaram continua aqui. No grátis, alguns temas ficam só para ver.',
   /** Os primeiros dias acabaram, e ninguém assinou. */
   gratis: (dias: number, data: string) => `Os ${dias} dias grátis terminaram em ${data}`,
-  gratisFica: `Os ${config.gratis.temas} temas de vocês, os combinados e a história continuam grátis. Retratos novos vêm com um plano, e nada é cobrado sem você escolher assinar.`,
+  gratisFica: `Os ${config.gratis.temas} temas de vocês, os combinados e a história continuam grátis. Para tirar de novo o retrato do casal, vocês escolhem um plano. Nada é cobrado sem isso.`,
 } as const;
