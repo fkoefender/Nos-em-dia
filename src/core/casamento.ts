@@ -5,16 +5,12 @@ import { outra, type Casal, type Estado, type Quem } from './tipos';
 
 /**
  * O primeiro ano dos recém-casados. Cada um diz o dia e o mês no próprio celular, e as datas só aparecem quando batem.
- * O ano nunca é perguntado. O que não bateu some na hora, e ninguém fica sabendo o que o outro marcou.
+ * O ano nunca é perguntado. Se não batem, as duas somem na hora, e ninguém fica sabendo o que o outro marcou.
  */
 export type DiaEMes = `${number}-${number}`;
 export type Casamento = {
   /** O que cada um marcou, enquanto o outro não responde. */
   partes: Partial<Record<Quem, DiaEMes | 'guardada'>>;
-  /** As duas respostas vieram diferentes na última vez. */
-  naoBateu?: boolean;
-  /** Quantas vezes cada um tentou no dia. */
-  vezes?: Partial<Record<Quem, { dia: Dia; n: number }>>;
   /** Só com as duas respostas iguais. */
   data?: DiaEMes;
   /** Quando a data sai sozinha: depois do último cartão, ou se o outro nunca respondeu. */
@@ -49,51 +45,48 @@ export function diasDosCartoes(c: Casamento): Dia[] {
 }
 export const cartoesAbertos = (c: Casamento, agora: number) => diasDosCartoes(c).filter((d) => d <= diaDe(agora)).length;
 
-export const tentativasHoje = (c: Casamento | undefined, q: Quem, agora: number) => {
-  const v = c?.vezes?.[q];
-  return v && v.dia === diaDe(agora) ? v.n : 0;
-};
-
 /** Basta os dois estarem conectados: a data não depende da permissão de ver os níveis. */
 export const conectados = (c: Casal) => c.conectou.A && c.conectou.B && !c.desfeito;
 
+/** Sai para os dois e não volta. */
+const encerrar = (e: Estado, como: NonNullable<Casal['uniao']>) => { delete e.casal.casamento; e.casal.uniao = como; };
+
+/** Uma chance por pessoa (decisão do produto, 26/12/2026): o que foi guardado não muda, e datas diferentes encerram para os dois. */
 export function dizerCasamento(e: Estado, q: Quem, x: DiaEMes, agora: number) {
-  // O primeiro ano acontece uma vez só.
-  if (e.casal.casou) return;
+  if (e.casal.uniao) return;
   const c: Casamento = (e.casal.casamento ??= { partes: {}, ate: 0 });
-  const n = tentativasHoje(c, q, agora);
-  if (c.data || c.partes[q] === x || n >= config.casamento.tentativasPorDia) return;
-  c.vezes = { ...c.vezes, [q]: { dia: diaDe(agora), n: n + 1 } };
+  if (c.data || c.partes[q]) return;
   c.partes[q] = x;
-  // Se as datas não bateram, isso continua dito ao outro até ele marcar de novo. Quem marcou agora vê só a própria espera.
+  e.pessoas[q].uniaoRespondida = true;
   c.ate = agora + config.casamento.guardarDias * DIA;
   const dele = c.partes[outra(q)];
   if (!dele) return;
-  if (dele !== x) {
-    c.partes = {};
-    c.naoBateu = true;
-    return;
-  }
+  if (dele !== x) return encerrar(e, 'diferentes');
   const ultimo = somarMeses(ultimaVez(x, agora), CARTOES, lerDiaEMes(x)[1]);
   e.casal.casamento = { partes: {}, data: x, ate: instante(ultimo) + config.casamento.guardarDias * DIA };
 }
-/** Sai para os dois, sem dizer quem tirou. A conta das tentativas do dia fica, para apagar não dar mais chances. */
-export function tirarCasamento(e: Estado) {
+/** Apagar é um direito de quem deu a data, e por isso continua existindo em Meus dados. Sai para os dois, sem dizer quem tirou. */
+export function tirarCasamento(e: Estado, q: Quem) {
   const c = e.casal.casamento;
-  if (c?.vezes) e.casal.casamento = { partes: {}, vezes: c.vezes, ate: c.ate };
-  else delete e.casal.casamento;
+  if (c && (c.data || c.partes[q])) encerrar(e, 'fim');
 }
 export function limparCasamento(e: Estado, agora: number) {
-  if (!e.casal.casamento || agora <= e.casal.casamento.ate) return;
-  if (e.casal.casamento.data) e.casal.casou = true;
-  delete e.casal.casamento;
+  const c = e.casal.casamento;
+  if (c && agora > c.ate) encerrar(e, c.data ? 'cartoes' : 'fim');
+}
+/**
+ * Só no momento em que os dois se conectam. Se um deles já respondeu nesta conta, a pergunta não abre para nenhum.
+ * Depois disso não se confere mais nada, para a recusa de um não aparecer para o outro.
+ */
+export function conferirUniao(e: Estado) {
+  if (e.pessoas.A.uniaoRespondida || e.pessoas.B.uniaoRespondida) e.casal.uniao ??= 'fim';
 }
 /** Do outro, só chega que ele já respondeu. */
 export function casamentoPara(c: Casal, q: Quem): Casamento | undefined {
   const x = c.casamento;
   if (!x) return undefined;
   const par = outra(q);
-  return { ...x, partes: { ...x.partes, ...(x.partes[par] ? { [par]: 'guardada' } : {}) }, vezes: x.vezes?.[q] && { [q]: x.vezes[q] } };
+  return { ...x, partes: { ...x.partes, ...(x.partes[par] ? { [par]: 'guardada' } : {}) } };
 }
 
 /** As chaves dos avisos que a pessoa fecha no Início. */

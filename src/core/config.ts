@@ -79,7 +79,7 @@ export const CONFIG_PADRAO = {
   /** Lembrete de que há um retrato novo para abrir: a hora, quantas vezes e de quantos em quantos dias. */
   previsao: { hora: 12, vezes: 2, dias: 2 },
   /** Recém-casados: quantas vezes cada um pode dizer a data por dia, e quantos dias ela fica depois do último cartão ou sem a resposta do outro. */
-  casamento: { tentativasPorDia: 3, guardarDias: 30 },
+  casamento: { guardarDias: 30 },
   avisos: {
     porDia: 3,
     minimoPorDia: 2,

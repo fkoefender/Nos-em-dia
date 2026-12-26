@@ -104,7 +104,7 @@ export function Dias() {
         </>
       ) : null}
 
-      {e.casal.casou ? null : <Linha titulo={BODAS.nome} detalhe={BODAS.linha} onPress={() => nav.navigate('Bodas')} />}
+      {e.casal.uniao ? null : <Linha titulo={BODAS.nome} detalhe={BODAS.linha} onPress={() => nav.navigate('Bodas')} />}
 
       {dia && !proposta && !escrever ? (
         <View style={{ marginTop: 6 }}>

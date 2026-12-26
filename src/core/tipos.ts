@@ -129,8 +129,8 @@ export type Pessoa = {
   escolhidos?: { temas: number[]; em: number };
   /** Avisos do Início que a pessoa já fechou. Ficam no aparelho. */
   avisosFechados?: string[];
-  /** A última data que a pessoa marcou no primeiro ano, para conferir se não bater. Fica só no aparelho dela. */
-  casamentoMarcou?: `${number}-${number}`;
+  /** Já respondeu ao primeiro ano, nesta conta. Só diz isso, nunca a data nem se foi igual à do par. */
+  uniaoRespondida?: true;
   /** Falso quando a pessoa não quer o próprio sol e nuvem no Início. */
   solNoInicio?: boolean;
   /** De quem pagou. O par usa o mesmo plano. */
@@ -247,8 +247,11 @@ export type Casal = {
   desfeito: boolean;
   /** O vínculo acabou com um plano pago. */
   cancelou?: boolean;
-  /** Os 12 cartões do primeiro ano já passaram. Só diz isso: a data sai do app. */
-  casou?: true;
+  /**
+   * O primeiro ano acontece uma vez só. `cartoes`: os 12 já passaram. `diferentes`: as datas não foram iguais.
+   * `fim`: não abre mais, sem dizer por quê (a data venceu, foi apagada ou um dos dois já tinha respondido antes).
+   */
+  uniao?: 'cartoes' | 'diferentes' | 'fim';
   pausas: Quem[];
   niveis: Record<number, Publicado>;
   /** `versao`: soma das versões das perguntas, para só comparar medições das mesmas perguntas. */

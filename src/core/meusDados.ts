@@ -77,6 +77,7 @@ export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo =
       if (e.casal.inicioJuntos) secao(DIAS.nome, [cartoes([{ texto: DIAS.desde(paraTela(e.casal.inicioJuntos)), tom: 'sol' }])]);
       const uniao = e.casal.casamento?.data ?? e.casal.casamento?.partes[q];
       if (uniao && uniao !== 'guardada') secao(BODAS.nome, [cartoes([{ texto: BODAS.guardada(porExtenso(uniao)), tom: 'sol' }])]);
+      else if (p.uniaoRespondida) secao(BODAS.nome, [cartoes([{ texto: BODAS.jaRespondeu, tom: 'sol' }])]);
       const feitos = nosDias(e.casal.pedidos.filter((x) => x.tipo === 'tarefa' && x.situacao === 'aceito'));
       combinados = feitos.length;
       secao('Combinados', [cartoes(feitos.map((x) => ({ alto: data(x.em), texto: x.texto, tom: 'ceu' })))]);

@@ -1,5 +1,5 @@
 import { temPlanoPago } from './assinatura';
-import { limparCasamento } from './casamento';
+import { conferirUniao, limparCasamento } from './casamento';
 import { ladoDe } from './retomada';
 import { config } from './config';
 import { embaralhar, semente, sorteador } from './acaso';
@@ -273,7 +273,11 @@ export function conectar(e: Estado, q: Quem, codigo: string, agora: number): boo
 }
 
 /** Quem convidou confirma o apelido de quem entrou, para o caso de o link ter ido à pessoa errada. */
-export const confirmarConexao = (e: Estado, q: Quem) => void (e.casal.conectou[q] = true);
+export function confirmarConexao(e: Estado, q: Quem) {
+  const falta = !e.casal.conectou[q];
+  e.casal.conectou[q] = true;
+  if (falta && e.casal.conectou[outra(q)]) conferirUniao(e);
+}
 
 /** Fim da contagem: o par, conectado e com nome, vai para a primeira pergunta. */
 export function chegarNaPergunta(e: Estado, q: Quem, agora: number, falhou = false) {
@@ -305,7 +309,7 @@ export const faltaNaConexao = (e: Estado, q: Quem) => !e.casal.ativo && e.casal.
 
 export function confirmarVinculo(e: Estado, q: Quem, agora: number) {
   e.casal.confirmou[q] = true;
-  e.casal.conectou[q] = true;
+  confirmarConexao(e, q);
   if (!e.casal.confirmou.A || !e.casal.confirmou.B) return;
   e.casal.ativo = true;
   e.casal.desde ??= agora;

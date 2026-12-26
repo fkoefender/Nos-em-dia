@@ -4,6 +4,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import Svg, { Path } from 'react-native-svg';
 import { AceiteCurto } from '../ui/aceite';
 import { ACEITE, ACEITE_CURTO, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, DESFAZER, GESTOS, LOGIN, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE, PREVISAO, SOL_E_NUVEM, USO } from '../content/textos';
+import { BODAS } from '../content/bodas';
 import { DADOS } from '../content/dados';
 import { PREENCHI } from '../content/juntos';
 import * as A from '../core/acoes';
@@ -280,7 +281,7 @@ function GerarPdf() {
 
 function MeusDados() {
   const nav = useNavigation();
-  const { e, eu, p, agora, agir, sinc } = useLoja();
+  const { e, eu, p, agora, agir, fazer, sinc } = useLoja();
   const [copia, setCopia] = useState(false);
   const [tecnico, setTecnico] = useState(false);
   const [noServidor, setNoServidor] = useState<unknown>(null);
@@ -298,6 +299,7 @@ function MeusDados() {
       {copia && tecnico ? <Bloco><T tipo="pequeno">{JSON.stringify({ apelido: p.apelido, permissoes: p.permissoes, contagens: p.contagens, rascunhos: p.rascunhos, temas: Object.fromEntries(Object.entries(p.grupos).map(([g, x]) => [g, x.rodadas.length])), percurso: { toques: e.percurso[eu].toques, eventos: e.percurso[eu].eventos, ultima: e.percurso[eu].ultima }, etapas: Object.keys(e.contador?.[eu] ?? {}), noServidor: noServidor ?? undefined }, null, 1)}</T></Bloco> : null}
       {copia ? <T tipo="pequeno">{COPIA_TELAS_DO_CASAL}</T> : null}
       <Botao jeito="contorno" texto={DESFAZER.pdf} onPress={() => nav.navigate('Ajustes', { parte: 'pdf' })} />
+      {e.casal.casamento?.data || e.casal.casamento?.partes[eu] ? <Confirmar botao={BODAS.apagar} aviso={BODAS.apagarAviso} sim={BODAS.apagarMesmo} fazer={() => fazer('tirarCasamento')} /> : null}
       <Confirmar
         botao="Apagar tudo"
         aviso={`Suas respostas, frases e conversas somem deste app, inclusive do retrato do casal, e o vínculo é desfeito. ${temPlanoPago(e, agora) ? `${DESFAZER.plano} ` : ''}A prova dos seus aceites fica guardada por 5 anos, sem respostas. Não dá para voltar atrás.`}
