@@ -16,6 +16,11 @@ export function Icone({ qual }: { qual: ItemId }) {
             <Path d="M4 14h28M12 4.5v6M24 4.5v6" stroke={cor.tinta} strokeWidth={2.4} strokeLinecap="round" />
             <Path d="M12.5 22l4 4 7.5-7.5" fill="none" stroke={cor.coral} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
           </>
+        ) : qual === 'importantes' ? (
+          <>
+            <Path d="M7 8h22a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3zM4 14h28M12 4.5v6M24 4.5v6" fill={cor.branco} stroke={cor.tinta} strokeWidth={2.4} strokeLinecap="round" />
+            <Path d="M18 28.200l-4.700-4.500a3 3 0 0 1 4.200-4.300l.5.5.5-.5a3 3 0 0 1 4.200 4.300z" fill={cor.coral} />
+          </>
         ) : qual === 'dias' ? (
           <>
             <Circle cx={13.5} cy={19} r={8.5} fill="none" stroke={cor.tinta} strokeWidth={2.6} />

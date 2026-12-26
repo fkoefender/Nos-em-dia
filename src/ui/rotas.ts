@@ -42,6 +42,7 @@ export type Rotas = {
   Cartao: undefined;
   Quem: undefined;
   Dias: undefined;
+  Datas: undefined;
   /** O primeiro ano dos recém-casados. */
   Bodas: undefined;
   Retrospectiva: undefined;

@@ -2,7 +2,7 @@ import { limitesJuntos, planoDoCasal, planos } from './assinatura';
 import { inicioDoGratis, nosDiasGratis, suspenso } from './casal';
 import { config } from './config';
 import { mesDoPlano, podeConversar, podeRelatorio, type TipoConversa, usadas } from './conversas';
-import { temasDoGratis } from './gratis';
+import { oQueAbre, temasEscolhidos } from './gratis';
 import { DIA } from './seguranca';
 import type { Estado, PlanoId, Quem } from './tipos';
 
@@ -49,9 +49,10 @@ export function usoDe(e: Estado, q: Quem, agora: number): Uso[] {
     const jogadas = Math.min(jogo, new Set(e.casal.juntos.filter((x) => x.tipo === 'jogo' && x.partes.A && x.partes.B).map((x) => x.tema)).size);
     lista.push({ qual: 'jogo', usou: jogadas, total: jogo, cada: 'sempre', acabou: jogadas >= jogo, plano: maior(jogo, (x) => x.jogo) });
   }
-  if (!atual) {
-    const n = temasDoGratis(e, q).filter((g) => e.pessoas[q].grupos[g]?.rodadas.some((r) => r.fim)).length;
-    lista.push({ qual: 'temas', usou: n, total: config.gratis.temas, cada: 'sempre', acabou: n >= config.gratis.temas, plano: planos()[0].id });
+  const abre = oQueAbre(e, agora);
+  if (abre) {
+    const n = [...abre.prontos, ...temasEscolhidos(e, q, agora)].filter((g) => e.pessoas[q].grupos[g]?.rodadas.some((r) => r.fim)).length;
+    lista.push({ qual: 'temas', usou: n, total: abre.total, cada: 'sempre', acabou: n >= abre.total, plano: maior(abre.total, (x) => x.temas) });
   }
   return lista;
 }

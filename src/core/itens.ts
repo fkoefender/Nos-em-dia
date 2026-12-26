@@ -1,3 +1,4 @@
+import { TEMAS } from '../content/grupos';
 import { GRUPOS_DE_ITENS } from '../content/itens';
 import { planoDoCasal, precisaAssinar } from './assinatura';
 import { rodadaPronta, suspenso } from './casal';
@@ -25,7 +26,11 @@ export function valorDoItem(item: ItemId, coluna: Coluna, dias: number): boolean
   const { gratis } = config.conversas;
   const so = `só nos ${dias} primeiros dias`;
   switch (item) {
-    case 'temas': return p ? 'Os 15' : `${config.gratis.temas}, escolhidos entre ${config.gratis.livres.length}`;
+    case 'temas': {
+      const { livres, temas } = config.gratis;
+      if (!p) return `${temas}, escolhidos entre ${livres.length}`;
+      return p.temas >= TEMAS.length ? `Os ${p.temas}` : p.temas > livres.length ? `${p.temas}, com ${p.temas - livres.length} à escolha de vocês` : `${p.temas}`;
+    }
     case 'retrato': return !p ? `Quando quiserem, ${so}` : p.relatoriosExtras ? `1 por semana, mais ${porMes(p.relatoriosExtras)}` : '1 por semana';
     case 'conversa': return p ? porMes(p.separadas) : `${porSemana(gratis.separadas)}, ${so}`;
     case 'trio': return p ? porMes(p.aTres) : `${porSemana(gratis.aTres)}, ${so}`;
@@ -33,7 +38,7 @@ export function valorDoItem(item: ItemId, coluna: Coluna, dias: number): boolean
     case 'pergunta': return porSemana((p ?? semPlano).perguntas);
     case 'cartao': return '1 por semana';
     case 'sol': return `Até ${config.avisos.maximoPorDia} por dia`;
-    case 'combinados': case 'olhar': case 'frases': case 'sonhos': case 'lembretes': return SEM_LIMITE;
+    case 'combinados': case 'olhar': case 'frases': case 'sonhos': case 'lembretes': case 'importantes': return SEM_LIMITE;
     case 'historia': return !p ? `${historicoGratisDias} dias nos ${dias} primeiros dias, depois ${historicoDepoisDias}` : p.historicoDias ? `${p.historicoDias} dias` : 'Desde o começo';
     case 'datas': return !p ? `S${so.slice(1)}` : p.id !== 'essencial';
     case 'combinam': return (p ?? semPlano).combinam;

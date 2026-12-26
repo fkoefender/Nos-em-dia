@@ -16,7 +16,7 @@ import { ladoDe, perguntasDaTrava, quantas } from '../core/retomada';
 import type { Cena, CursoConversa, Etapa, Ritmo } from '../core/tipos';
 import { Bloco, Botao, Campo, Circulos, Escolha, T, Tela } from '../ui/base';
 import { Balao, Chat, Pronta, Recado } from '../ui/chat';
-import { TemaFechado } from '../ui/fechado';
+import { TemaFechado, useAbre } from '../ui/fechado';
 import { GraficoNiveis } from '../ui/grafico';
 import { Descoberta, Entra } from '../ui/prazer';
 import { abrirRetrato, retratoFechado } from '../core/descobertas';
@@ -46,6 +46,7 @@ export function Tema() {
   const aberta = rodadaAberta(p.grupos[g]);
   const [aviso, setAviso] = useState('');
   const [vendo, setVendo] = useState(false);
+  const { plano: nomeDoPlano } = useAbre();
   const acesso = acessoAo(e, eu, g, agora);
   const liberado = podeResponder(e, eu, g, agora);
   const alinhado = v.nivel === 'alinhados';
@@ -121,7 +122,7 @@ export function Tema() {
       <Tela voltar titulo={G.nome}>
         <T tipo="grande">{G.nome}</T>
         <T>{G.sobre}</T>
-        {acesso === 'plano' ? <TemaFechado g={g} /> : acesso === 'par' ? <><T>{ESCOLHER.doParComo(faltaDoPar(e, eu))}</T><Botao jeito="contorno" texto={FECHADO.botao} onPress={() => nav.navigate('Planos')} /></> : <><T tipo="pequeno">{ESCOLHER.como}</T><Botao texto={ESCOLHER.este} onPress={() => nav.navigate('Escolher', { g })} /></>}
+        {acesso === 'plano' ? <TemaFechado g={g} /> : acesso === 'par' ? <><T>{ESCOLHER.doParComo(faltaDoPar(e, eu, agora))}</T><Botao jeito="contorno" texto={FECHADO.botao} onPress={() => nav.navigate('Planos')} /></> : <><T tipo="pequeno">{ESCOLHER.como(nomeDoPlano)}</T><Botao texto={ESCOLHER.este} onPress={() => nav.navigate('Escolher', { g })} /></>}
       </Tela>
     );
   }

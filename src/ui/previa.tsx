@@ -8,7 +8,7 @@ import { quadroDoAno } from '../core/ano';
 import { inicioDoGratis, recalcular, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { pontos, sentirPraticar } from '../core/niveis';
 import { config } from '../core/config';
-import { escolherTemas, faltaEscolher, noGratis, osDoisEscolheram, paraEscolher, temasDoGratis } from '../core/gratis';
+import { escolherTemas, faltaEscolher, oQueAbre, paraEscolher, temasEscolhidos } from '../core/gratis';
 import { abrirRetrato, marcarVisto, temSurpresa } from '../core/descobertas';
 import { proximaPergunta } from '../core/momentos';
 import { juntosDeExemplo } from '../core/exemplo';
@@ -202,11 +202,14 @@ export function BarraPrevia({ nav }: { nav: NavigationContainerRefWithCurrent<Ro
         if (!x.casal.confirmou[q]) A.confirmarVinculo(x, q, em);
         if (!x.pessoas[q].vistos?.chegada) marcarVisto(x.pessoas[q], 'chegada', 0);
       }
-      if (noGratis(x, em)) for (const q of ['A', 'B', 'A', 'B'] as Quem[]) {
-        const n = faltaEscolher(x, q);
-        if (n) escolherTemas(x, q, [...temasDoGratis(x, q).slice(0, osDoisEscolheram(x) ? 0 : 9), ...paraEscolher(x, q).map((y) => y.id).sort((y, z) => y - z).filter((y) => !temasDoGratis(x, 'A').includes(y) && !temasDoGratis(x, q).includes(y))].slice(0, osDoisEscolheram(x) ? n : config.gratis.temas / 2), em);
+      // Quem escolheu primeiro pode ter um tema repetido para completar: por isso, duas voltas.
+      for (const q of ['A', 'B', 'A', 'B'] as Quem[]) {
+        const n = faltaEscolher(x, q, em);
+        const ja = temasEscolhidos(x, 'A', em);
+        if (n) escolherTemas(x, q, paraEscolher(x, q, em).map((y) => y.id).sort((y, z) => y - z).filter((y) => !ja.includes(y)).slice(0, n), em);
       }
-      const fila = noGratis(x, em) ? temasDoGratis(x, 'A') : GRUPOS.filter((y) => !y.opcional).map((y) => y.id);
+      const abre = oQueAbre(x, em);
+      const fila = abre ? [...abre.prontos, ...temasEscolhidos(x, 'A', em)] : GRUPOS.filter((y) => !y.opcional).map((y) => y.id);
       const g = fila.find((y) => !(rodadaPronta(x.pessoas.A.grupos[y]) && rodadaPronta(x.pessoas.B.grupos[y]))) ?? fila[0];
       // O nível sai só depois dos dois: senão, a resposta nova de um cruzaria com uma antiga do outro.
       const ativo = x.casal.ativo;

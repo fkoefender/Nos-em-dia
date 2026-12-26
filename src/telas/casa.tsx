@@ -13,14 +13,14 @@ import { conversaSobreAvisos, perguntaAberta } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
 import { config } from '../core/config';
-import { acessoAo, faltaDoPar, iguaisNoGratis, noGratis, osDoisEscolheram, podeTrocar } from '../core/gratis';
+import { acessoAo, faltaDoPar, iguaisNaEscolha, jaEscolheram, noGratis, planosQueAbrem, podeTrocar } from '../core/gratis';
 import { planoGratis, relatorioDeDomingo } from '../core/plano';
 import { temaParaRefazer } from '../core/relatorio';
 import { retratoFechado, semFesta } from '../core/descobertas';
 import { CHAMARIZ, DESFAZER, ESPERA, FALTA_CONFIRMAR, PRAZO, SEMANA_CONVITE, SOL_E_NUVEM, TRIO_AVISO } from '../content/textos';
 import { Aviso, useFechados } from '../ui/aviso';
 import { Bloco, Botao, Circulos, Nuvem, Sol, T, Tela } from '../ui/base';
-import { Cadeado, Rasura } from '../ui/fechado';
+import { Cadeado, Rasura, useAbre } from '../ui/fechado';
 import { useDeslizar } from '../ui/deslizar';
 import { useLoja } from '../ui/loja';
 import { Toque } from '../ui/toque';
@@ -181,15 +181,16 @@ function LegendaPrazo({ recentes: n, total }: { /** Quantos dos temas com nível
   );
 }
 
-/** No grátis, faltam temas para escolher. */
+/** Faltam temas para escolher, no grátis ou no plano que abre só parte deles. */
 function EscolherNoInicio({ n }: { n: number }) {
   const nav = useNavigation();
-  const { e } = useLoja();
-  const iguais = iguaisNoGratis(e);
+  const { e, agora } = useLoja();
+  const { plano } = useAbre();
+  const iguais = iguaisNaEscolha(e, agora);
   return (
     <Bloco fundo={cor.solClaro}>
-      <T tipo="sub">{ESCOLHER.titulo(n, osDoisEscolheram(e))}</T>
-      <T>{iguais.length ? ESCOLHER.igual(iguais.map((g) => grupo(g).nome).join(' e ')) : ESCOLHER.como}</T>
+      <T tipo="sub">{ESCOLHER.titulo(n, !!plano || jaEscolheram(e, agora))}</T>
+      <T>{iguais.length ? ESCOLHER.igual(iguais.map((g) => grupo(g).nome).join(' e '), plano) : ESCOLHER.como(plano)}</T>
       <Botao texto={ESCOLHER.chamada(n)} onPress={() => nav.navigate('Escolher')} />
     </Bloco>
   );
@@ -205,6 +206,7 @@ function Inicio() {
   const parou = !!passo?.parou;
   const proximo = passo?.g ? grupo(passo.g) : undefined;
   const gratis = noGratis(e, agora);
+  const { abre, plano: nomeDoPlano } = useAbre();
   const fora = ativo && suspenso(e);
   const trio = A.trioAtual(e, agora);
   const { fechou, fechar } = useFechados();
@@ -335,21 +337,22 @@ function Inicio() {
       {refazer && (refazer.dias > config.temaAtualizado.vermelho || !proximo) ? <Chamariz x={refazer} /> : null}
       <View style={{ gap: 8 }}>
         <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>Os 15 temas</T>
-        {gratis ? <T tipo="pequeno">{ESCOLHER.noInicio(passo?.escolher ?? 0, config.gratis.temas)}</T> : null}
-        {gratis && podeTrocar(e, eu) ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={ESCOLHER.mudar} onPress={() => nav.navigate('Escolher')} /> : null}
+        {abre ? <T tipo="pequeno">{nomeDoPlano ? ESCOLHER.noPlano(passo?.escolher ?? 0, abre.total, nomeDoPlano, config.assinatura.planos.filter((x) => x.temas > abre.total).map((x) => x.nome), faltaDoPar(e, eu, agora)) : ESCOLHER.noInicio(passo?.escolher ?? 0, abre.total)}</T> : null}
+        {podeTrocar(e, eu, agora) ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={ESCOLHER.mudar} onPress={() => nav.navigate('Escolher')} /> : null}
         {visoes.some((x) => !fechado(x) && atualizacaoPara(e, eu, x.g.id, x.v, agora)?.tom) ? <LegendaPrazo recentes={visoes.filter((x) => x.v.situacao === 'nivel' && !x.v.valeAtualizar).length} total={visoes.filter((x) => x.v.situacao === 'nivel').length} /> : null}
         {emDuasColunas(visoes).map((par) => (
           <View key={par[0].g.id} style={{ flexDirection: 'row', gap: 8 }}>
             {par.map(({ g, v }) => {
               const acesso = acessoAo(e, eu, g.id, agora);
               if (acesso === 'plano') {
+                const onde = FECHADO.abre(planosQueAbrem(e, g.id, agora).map((x) => x.nome));
                 return (
-                  <Toque key={g.id} tipo="link" accessibilityRole="button" accessibilityLabel={`${g.nome}. Fechado. ${FECHADO.curto}`} onPress={() => nav.navigate('Grupo', { g: g.id })} style={({ pressed }) => ({ flex: 1, borderWidth: 1, borderColor: cor.linha, borderRadius: 16, padding: 10, gap: 6, justifyContent: 'space-between', backgroundColor: pressed ? cor.ceuClaro : cor.cinza })}>
+                  <Toque key={g.id} tipo="link" accessibilityRole="button" accessibilityLabel={`${g.nome}. Fechado. ${onde}`} onPress={() => nav.navigate('Grupo', { g: g.id })} style={({ pressed }) => ({ flex: 1, borderWidth: 1, borderColor: cor.linha, borderRadius: 16, padding: 10, gap: 6, justifyContent: 'space-between', backgroundColor: pressed ? cor.ceuClaro : cor.cinza })}>
                     <Rasura />
                     <T tipo="forte" style={{ fontSize: 15, lineHeight: 19, color: cor.texto2 }}>{g.nome}</T>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <Cadeado />
-                      <T tipo="pequeno" style={{ flex: 1, fontSize: 13, lineHeight: 16 }}>{FECHADO.curto}</T>
+                      <T tipo="pequeno" style={{ flex: 1, fontSize: 13, lineHeight: 16 }}>{onde}</T>
                     </View>
                   </Toque>
                 );
@@ -357,7 +360,7 @@ function Inicio() {
               const novo = fechado({ g, v });
               const prazo = novo ? undefined : atualizacaoPara(e, eu, g.id, v, agora);
               const tom = prazo?.tom && tomPrazo[prazo.tom];
-              const detalhe = [acesso === 'ver' ? FECHADO.soVer : acesso === 'escolher' ? ESCOLHER.livre : acesso === 'par' ? ESCOLHER.doPar(faltaDoPar(e, eu)) : novo ? 'Retrato novo' : ativo && !fora ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.confirmar && 'falta confirmar', !novo && v.podeMudar && 'ainda pode mudar', g.opcional && 'opcional'].filter(Boolean).join(', ');
+              const detalhe = [acesso === 'ver' ? FECHADO.soVer : acesso === 'escolher' ? ESCOLHER.livre : acesso === 'par' ? ESCOLHER.doPar(faltaDoPar(e, eu, agora)) : novo ? 'Retrato novo' : ativo && !fora ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.confirmar && 'falta confirmar', !novo && v.podeMudar && 'ainda pode mudar', g.opcional && 'opcional'].filter(Boolean).join(', ');
               return (
                 <Toque
                   key={g.id}

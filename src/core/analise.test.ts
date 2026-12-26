@@ -6,7 +6,12 @@ import { analisarCasal, analisarPessoa, AREAS, mudaramDeNivel, percentuais } fro
 import { medirCasal, medirPessoa } from './medicao';
 import type { Estado } from './tipos';
 
-const casal = () => structuredClone(lua.estado) as unknown as Estado;
+/** Com o Juntos, que mostra 30 dias. */
+const casal = () => {
+  const e = structuredClone(lua.estado) as unknown as Estado;
+  e.pessoas.A.assinatura!.plano = 'juntos';
+  return e;
+};
 const soma = (l: number[]) => l.reduce((a, b) => a + b, 0);
 
 describe('números do relatório', () => {

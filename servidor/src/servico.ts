@@ -10,6 +10,7 @@ import { planoDoCasal } from '../../src/core/assinatura';
 import { textoDo } from '../../src/core/juntos';
 import { pagoNoConvite as pagoEm } from '../../src/core/pagar';
 import { DIA } from '../../src/core/seguranca';
+import { diaQueExiste } from '../../src/core/datas';
 import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso, receberPercurso, temPercurso } from '../../src/core/toques';
 import { DADOS } from '../../src/content/dados';
 import { COPIA_TELAS_DO_CASAL } from '../../src/content/textos';
@@ -382,7 +383,9 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
       p.checagemPendente = m.checagemPendente;
       p.permissoes.intimidade = m.intimidade;
       p.desejos = m.sonhos;
+      p.datas = m.datas;
       p.escolhidos = m.escolhidos;
+      p.escolhidosNoPlano = m.escolhidosNoPlano;
       for (const g of GRUPOS) if (m.grupos[g.id]?.versao !== antes[g.id]?.versao) recalcular(e, g.id, agora);
     });
 
@@ -520,6 +523,7 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
         apelido: p.apelido,
         respostas: p.grupos,
         sonhosDoCasal: p.desejos,
+        datasDoCasal: p.datas ?? [],
         niveis: v.casal.niveis,
         pedidos: v.casal.pedidos.filter((x) => x.de === l.quem),
         frases: v.casal.frases.filter((x) => x.de === l.quem),
@@ -758,12 +762,17 @@ export function conferirMinhas(m: Minhas): Minhas {
     };
   }
   if (!Array.isArray(m.checagens) || !Array.isArray(m.sonhos) || m.sonhos.length > 300) nao();
+  if (m.datas !== undefined && (!Array.isArray(m.datas) || m.datas.length > config.datas.maximo)) nao();
+  // Mais do que isto nem o casal inteiro escolhe.
+  const escolha = (x: Minhas['escolhidos'], entre: number[]) => (x === undefined ? undefined : Array.isArray(x.temas) ? { temas: entre.filter((g) => x.temas.includes(g)).slice(0, config.gratis.temas), em: num(x.em) } : nao());
   return {
     grupos,
+    datas: m.datas?.map((d) => ({ id: String(d.id).slice(0, 40), nome: String(d.nome).slice(0, config.datas.letras), dia: diaQueExiste(d.dia) ? d.dia : nao(), todoAno: d.todoAno === true, em: num(d.em), doCasal: true })),
     checagens: m.checagens.slice(-50).map((c) => ({ em: num(c.em), risco: c.risco === true })),
     checagemPendente: m.checagemPendente === true,
     intimidade: m.intimidade === true,
-    escolhidos: m.escolhidos === undefined ? undefined : Array.isArray(m.escolhidos.temas) ? { temas: config.gratis.livres.filter((g) => m.escolhidos!.temas.includes(g)).slice(0, config.gratis.temas), em: num(m.escolhidos.em) } : nao(),
+    escolhidos: escolha(m.escolhidos, config.gratis.livres),
+    escolhidosNoPlano: escolha(m.escolhidosNoPlano, GRUPOS.map((g) => g.id).filter((g) => !config.gratis.livres.includes(g))),
     sonhos: m.sonhos.map((d) => ({
       id: String(d.id).slice(0, 40),
       texto: String(d.texto).slice(0, 600),

@@ -36,7 +36,7 @@ const datas = (p: Plano) => p.id !== 'essencial';
 const sim = (x: boolean) => (x ? 'sim' : 'não');
 /** Uma linha por item, com o Grátis e os três planos lado a lado. `ouvir` é a linha inteira para o leitor de tela. */
 const LINHAS: { nome: string; cada?: string; gratis: string; plano: (p: Plano) => string; estrela?: boolean }[] = [
-  { nome: 'Temas', cada: 'com o nível de vocês em cada um', gratis: `${config.gratis.temas}`, plano: () => '15' },
+  { nome: 'Temas', cada: `com o nível de vocês em cada um. No Grátis e no Juntos, ${config.gratis.temas} são à escolha de vocês`, gratis: `${config.gratis.temas}`, plano: (p) => `${p.temas}` },
   { nome: `Conversas com ${NOME_IA}, a IA do app`, cada: 'por mês, para cada um', gratis: `${gratis.separadas}*`, plano: (p) => `${p.separadas}` },
   { nome: `Conversas a três com ${NOME_IA}`, cada: 'por mês', gratis: `${gratis.aTres}*`, plano: (p) => `${p.aTres}` },
   { nome: 'Retratos do casal', cada: 'um por semana, e estes a mais por mês', gratis: '*', plano: (p) => (p.relatoriosExtras ? `+${p.relatoriosExtras}` : '+0') },

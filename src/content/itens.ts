@@ -1,5 +1,6 @@
 import { config } from '../core/config';
 import type { ItemId } from '../core/tipos';
+import { DATAS } from './datas';
 import { DIAS } from './dias';
 import { COMBINADOS, JUNTOS, OLHAR, PREENCHI, RETRO } from './juntos';
 import { QUEM } from './quem';
@@ -16,7 +17,7 @@ const UM_TEMPO = `Início, em “${JUNTOS.titulo}”`;
 export const ITENS: Record<ItemId, Item> = {
   temas: {
     nome: 'Temas do casal',
-    como: 'São 15 assuntos, com 10 perguntas cada um. Os dois respondem, cada um no seu celular, e aparece o nível do casal, de Desalinhados a Alinhados.',
+    como: 'São 15 assuntos, com 10 perguntas cada um. Quantos abrem depende do plano. Os dois respondem, cada um no seu celular, e aparece o nível do casal, de Desalinhados a Alinhados.',
     ajuste: `Você escolhe por quais temas começar. No Grátis, são ${config.gratis.temas}: você escolhe ${config.gratis.temas / 2}, e seu par escolhe ${config.gratis.temas / 2}. Se o nível não aparecer, dá para responder a mais 5 perguntas.`,
     onde: 'Início, em “Os 15 temas”',
   },
@@ -48,6 +49,7 @@ export const ITENS: Record<ItemId, Item> = {
   pergunta: { nome: JUNTOS.pergunta.nome, como: JUNTOS.pergunta.serve, ajuste: 'Pular uma não tem problema. Se quiser, o app avisa quando chegar uma:', onde: UM_TEMPO },
   cartao: { nome: JUNTOS.cartao.nome, como: JUNTOS.cartao.serve, ajuste: 'Você marca na hora ou no fim do dia. Se quiser, o app pergunta:', onde: UM_TEMPO },
   dias: { nome: DIAS.nome, como: DIAS.serve, ajuste: 'Você põe a data na página, seu par confirma, e o número aparece para os dois.', onde: UM_TEMPO },
+  importantes: { nome: DATAS.nome, como: DATAS.serve, ajuste: 'Você traz as datas do calendário do celular ou escreve na página. Em cada uma, escolhe se quer um aviso e se quer mostrar ao seu par.', onde: UM_TEMPO },
   olhar: { nome: OLHAR.nome, como: OLHAR.serve, ajuste: 'Você escreve quando quiser, e só você lê.', onde: UM_TEMPO },
   sol: { nome: 'Sol e nuvem', como: 'Perto dos horários que você escolher, o app pergunta como está entre vocês, e você responde com um toque. Só você vê.', ajuste: '', onde: 'Início, perto dos seus horários, e em “Ver minha semana”' },
   frases: { nome: SOL_E_NUVEM.partes.escritos[0], como: 'Um espaço para guardar uma frase sobre vocês: algo bom da semana ou o que você quiser lembrar. Só você vê.', ajuste: 'Escreva quando quiser. Dá para apagar cada frase depois.', onde: 'Aba Retrato, em “Só meu”, na linha “Sol, nuvem e escritos”' },
@@ -72,7 +74,7 @@ export const ITENS: Record<ItemId, Item> = {
 
 export const GRUPOS_DE_ITENS: { titulo: string; itens: ItemId[] }[] = [
   { titulo: 'Para vocês se entenderem', itens: ['temas', 'retrato', 'conversa', 'trio'] },
-  { titulo: JUNTOS.titulo, itens: ['combinados', 'jogo', 'pergunta', 'cartao', 'dias', 'sonhos', 'olhar'] },
+  { titulo: JUNTOS.titulo, itens: ['combinados', 'jogo', 'pergunta', 'cartao', 'dias', 'importantes', 'sonhos', 'olhar'] },
   { titulo: 'Só seu', itens: ['sol', 'frases', 'lembretes', 'preenchi'] },
   { titulo: 'Para olhar para trás', itens: ['historia', 'datas', 'combinam', 'retro'] },
 ];

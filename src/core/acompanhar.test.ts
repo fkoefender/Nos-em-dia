@@ -149,7 +149,7 @@ describe('três meses sem beco sem saída', () => {
   it('depois de responder tudo, o tema da vez é o mais antigo do casal, igual para os dois', () => {
     const e = casal();
     expect(temaParaRefazer(e, 'A', T0)).toBeNull();
-    e.pessoas.B.assinatura = { plano: 'essencial', ciclo: 'mes', em: T0 };
+    e.pessoas.B.assinatura = { plano: 'completo', ciclo: 'mes', em: T0 };
     const ambos = (g: number, em: number) => { for (const q of ['A', 'B'] as const) A.preencherExemplo(e, q, g, 'alinhados', em); for (const q of ['A', 'B'] as const) e.pessoas[q].abertos = { ...e.pessoas[q].abertos, [g]: visaoDoGrupo(e, g, em).em! }; };
     ambos(4, T0);
     ambos(2, T0 + DIA);

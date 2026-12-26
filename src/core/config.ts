@@ -75,6 +75,8 @@ export const CONFIG_PADRAO = {
   trio: { conviteHoras: 24, retomarDias: 7, pausaMinutos: 20 },
   seguranca: { respostasSemRisco: 2, diasEntre: 7 },
   /** Decisão do produto (24/12/2026): a pessoa escolhe de 2 a 4 por dia, com 3 sugerido. */
+  /** `antes`: dias do aviso. `perto` e `longe`: até quantos dias uma data aparece na lista do Início. */
+  datas: { maximo: 100, letras: 60, antes: 7, hora: 9, perto: 30, longe: 366 },
   lembretes: { semanasMarcadas: 4, calendarioMinutos: 30, /** Até quantos dias para a frente a roda de data vai. */ diasNaRoda: 90 },
   /** Lembrete de que há um retrato novo para abrir: a hora, quantas vezes e de quantos em quantos dias. */
   previsao: { hora: 12, vezes: 2, dias: 2 },
@@ -123,6 +125,7 @@ export const CONFIG_PADRAO = {
   /** Com a trava ligada, depois de quantos segundos fora o app pede o desbloqueio de novo. */
   travaSegundos: 30,
   /** Decisão do produto (25/12/2026): sem plano, o casal faz 4 temas. Cada um escolhe metade, entre os livres. Os livres são uma sugestão, fácil de trocar aqui. */
+  /** `livres`: os que o Grátis oferece para escolher, e que os planos já abrem de saída. Temas por plano: decisão do produto (26/12/2026). */
   gratis: { temas: 4, livres: [1, 2, 3, 5, 8, 10, 11, 13] },
   /** Decisão do produto (24/12/2026): 7 dias grátis, que vão a 14 com a semana do convite. Contam do primeiro tema que os dois terminam (25/12/2026). */
   assinatura: {
@@ -131,10 +134,10 @@ export const CONFIG_PADRAO = {
     diasGratis: 7,
     /** Valores e quantidades por casal; `separadas` vale para cada pessoa. */
     planos: [
-      { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 190.9, separadas: 2, aTres: 2, relatoriosExtras: 0, historicoDias: 15, jogo: 8, jogoPorMes: 1, perguntas: 2, combinam: false },
-      { id: 'juntos', nome: 'Juntos', mes: 34.9, ano: 334.9, separadas: 4, aTres: 4, relatoriosExtras: 4, historicoDias: 30, jogo: 10, jogoPorMes: 2, perguntas: 4, combinam: true },
-      { id: 'completo', nome: 'Completo', mes: 69.9, ano: 670.9, separadas: 8, aTres: 8, relatoriosExtras: 8, historicoDias: null, jogo: 12, jogoPorMes: 4, perguntas: 6, combinam: true },
-    ] as { id: PlanoId; nome: string; mes: number; ano: number; separadas: number; aTres: number; relatoriosExtras: number; /** `null`: tudo, desde o começo. */ historicoDias: number | null; /** Rodadas de "Quem de nós dois?" que abrem na hora. */ jogo: number; /** E as novas de cada mês de plano (decisão do produto, 25/12/2026). */ jogoPorMes: number; /** "Para puxar conversa", por semana. */ perguntas: number; /** O gráfico "O que vocês mais combinam". */ combinam: boolean }[],
+      { id: 'essencial', nome: 'Essencial', mes: 19.9, ano: 190.9, temas: 8, separadas: 2, aTres: 2, relatoriosExtras: 0, historicoDias: 15, jogo: 8, jogoPorMes: 1, perguntas: 2, combinam: false },
+      { id: 'juntos', nome: 'Juntos', mes: 34.9, ano: 334.9, temas: 12, separadas: 4, aTres: 4, relatoriosExtras: 4, historicoDias: 30, jogo: 10, jogoPorMes: 2, perguntas: 4, combinam: true },
+      { id: 'completo', nome: 'Completo', mes: 69.9, ano: 670.9, temas: 15, separadas: 8, aTres: 8, relatoriosExtras: 8, historicoDias: null, jogo: 12, jogoPorMes: 4, perguntas: 6, combinam: true },
+    ] as { id: PlanoId; nome: string; mes: number; ano: number; /** Além dos livres, os dois escolhem o que falta para este total. */ temas: number; separadas: number; aTres: number; relatoriosExtras: number; /** `null`: tudo, desde o começo. */ historicoDias: number | null; /** Rodadas de "Quem de nós dois?" que abrem na hora. */ jogo: number; /** E as novas de cada mês de plano (decisão do produto, 25/12/2026). */ jogoPorMes: number; /** "Para puxar conversa", por semana. */ perguntas: number; /** O gráfico "O que vocês mais combinam". */ combinam: boolean }[],
     /** Sem plano: o gráfico no período grátis e depois dele, as rodadas do jogo, as perguntas por semana e o gráfico dos combinados. */
     historicoGratisDias: 60,
     historicoDepoisDias: 10,

@@ -13,6 +13,7 @@ import { guardarRelatorio, planoGratis } from './plano';
 import { previsaoDoDia, uniaoDoDia } from './previsao';
 import { avisoDoDia, limparJuntos, retirarParte } from './juntos';
 import { resumirDias } from './ano';
+import { apagarData } from './datas';
 import { juntosDeExemplo } from './exemplo';
 import { roteiro } from './trio';
 import { comecarConversa, encerrarConversa } from './conversas';
@@ -338,6 +339,7 @@ export function desfazerVinculo(e: Estado) {
   for (const q of ['A', 'B'] as Quem[]) {
     e.pessoas[q].lembretes = e.pessoas[q].lembretes.filter((l) => l.origem === 'proprio');
     e.pessoas[q].desejos.forEach((d) => (d.doCasal = false));
+    e.pessoas[q].datas?.forEach((d) => (d.doCasal = false));
     e.pessoas[q].abertos = {};
     e.pessoas[q].selos = [];
     delete e.pessoas[q].juntosAbertos;
@@ -455,7 +457,7 @@ export const pedidosAbertos = (e: Estado, agora: number) =>
  * Apaga um item só, sem mexer no resto. O combinado é dos dois, então qualquer um apaga,
  * e o agradecimento vai junto. O resto só sai pela mão de quem escreveu.
  */
-export function apagarItem(e: Estado, q: Quem, tipo: 'combinado' | 'frase' | 'sonho' | 'guardado' | 'junto' | 'olhar', id: string) {
+export function apagarItem(e: Estado, q: Quem, tipo: 'combinado' | 'frase' | 'sonho' | 'guardado' | 'junto' | 'olhar' | 'data', id: string) {
   const p = e.pessoas[q];
   if (tipo === 'combinado') {
     e.casal.pedidos = e.casal.pedidos.filter((x) => x.id !== id || x.tipo !== 'tarefa' || x.situacao !== 'aceito');
@@ -464,6 +466,7 @@ export function apagarItem(e: Estado, q: Quem, tipo: 'combinado' | 'frase' | 'so
   else if (tipo === 'frase') e.casal.frases = e.casal.frases.filter((x) => x.id !== id || x.de !== q);
   else if (tipo === 'junto') retirarParte(e, q, id);
   else if (tipo === 'olhar') p.olhares = p.olhares?.filter((x) => x.id !== id);
+  else if (tipo === 'data') apagarData(e, q, id);
   else if (tipo === 'sonho') p.desejos = p.desejos.filter((x) => x.id !== id);
   else p.guardados = p.guardados.filter((x) => x.id !== id);
 }
