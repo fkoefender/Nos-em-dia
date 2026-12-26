@@ -64,6 +64,8 @@ export const CONFIG_PADRAO = {
     diasDaPergunta: { 1: [1], 2: [1, 4], 4: [1, 2, 4, 5], 6: [1, 2, 3, 4, 5, 6] } as Record<number, number[]>,
     /** Das que só um respondeu, quantas de dias passados aparecem na página. */
     perguntasDeAntes: 2,
+    /** Conversas guardadas que aparecem antes de "Ver as". */
+    guardadasNaTela: 5,
     /** Notificações que a pessoa liga à parte. `dias`: 0 é domingo. No máximo uma por dia, dentro do limite diário dela. A pergunta segue os dias do plano e dá lugar à brincadeira. */
     avisos: { pergunta: { hora: 19 }, marcar: { dias: [3, 6], hora: 20 }, fechar: { dias: [0], hora: 18 } },
   },

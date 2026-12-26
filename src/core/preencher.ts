@@ -3,7 +3,7 @@ import { combinadoAte, pedidosAbertos } from './acoes';
 import { suspenso } from './casal';
 import { config } from './config';
 import { combinados } from './descobertas';
-import { vezDe } from './juntos';
+import { abertos, conviteDe, deQuemFala, textoDo, vezDe, type DeQuem } from './juntos';
 import { inicioDaSemana } from './momentos';
 import { lerRascunho } from './rascunhos';
 import { DIA } from './seguranca';
@@ -34,6 +34,23 @@ export function combinadosEmNumeros(e: Estado, q: Quem, agora: number) {
     semMarca: comigo.filter((x) => !x.feitaEm && terminou(x.id)).length,
     /** Um por combinado, na semana em que os dois disseram sim. Verdadeiro: ainda vale. */
     semanas: semanasAte(desdeQuando(agora), agora).map((de) => ({ de, valem: l.filter((x) => inicioDaSemana(x.em) === de).sort((a, b) => a.em - b.em).map((x) => !terminou(x.id)) })),
+  };
+}
+
+/**
+ * As perguntas de Para puxar conversa que os dois responderam nos últimos dias e a pessoa já abriu, como na lista de guardadas.
+ * Nada aqui diz quem respondeu antes, quem não respondeu nem quantas ficaram para trás.
+ */
+export function conversasEmNumeros(e: Estado, q: Quem, agora: number) {
+  const l = abertos(e, q, 'pergunta').map((x) => ({ x, em: Math.max(x.partes.A!.em, x.partes.B!.em), de: deQuemFala(textoDo(x)) })).filter((c) => c.em >= desdeQuando(agora)).sort((a, b) => a.em - b.em);
+  const quantas = (de: DeQuem) => l.filter((c) => c.de === de).length;
+  return {
+    total: l.length,
+    dois: quantas('dois'),
+    par: quantas('par'),
+    cada: quantas('cada'),
+    combinadas: l.filter((c) => conviteDe(e, c.x, agora)?.situacao === 'aceito').length,
+    semanas: semanasAte(desdeQuando(agora), agora).map((de) => ({ de, falam: l.filter((c) => inicioDaSemana(c.em) === de).map((c) => c.de) })),
   };
 }
 

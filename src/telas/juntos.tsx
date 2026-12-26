@@ -1,6 +1,6 @@
 import { DIAS } from '../content/dias';
 import { diasJuntos } from '../core/inicioJuntos';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import Svg, { Circle, Path, Text as TextoSvg } from 'react-native-svg';
@@ -12,7 +12,7 @@ import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, suspenso } from '../core/casal';
 import { config } from '../core/config';
 import { marcadosEm, precisaDoPar, primeiroOsMeus } from '../core/itens';
-import { abertos, abrirJunto, completo, conviteDe, diasDaPergunta, emAberto, fechou, horaDeFechar, juntoDa, marcarNaSemana, oQueMarcar, prontos, proximaPergunta, textoDo, vezDe, viraConvite, type ComData } from '../core/juntos';
+import { abertos, abrirJunto, completo, conviteDe, deQuemFala, diasDaPergunta, emAberto, fechou, horaDeFechar, juntoDa, marcarNaSemana, oQueMarcar, prontos, proximaPergunta, textoDo, vezDe, viraConvite, type ComData } from '../core/juntos';
 import { contarAcao } from '../core/preencher';
 import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import type { Estado, ItemId, Junto, Quem } from '../core/tipos';
@@ -23,7 +23,8 @@ import { useRascunho } from '../ui/rascunho';
 import { MeuHorario, Opcao } from '../ui/lembrar';
 import { AvisosDeJuntos } from '../ui/avisosJuntos';
 import { dataCurta, periodo } from '../ui/tempo';
-import { Regras } from '../ui/regras';
+import { ConversasEmNumeros, Coracao, TOM_DA_CONVERSA } from '../ui/emNumeros';
+import { Abre, Regras } from '../ui/regras';
 import { cor, fonte } from '../ui/tema';
 import { resumoDosCombinados } from './combinados';
 import { resumoDoJogo } from './quem';
@@ -94,126 +95,180 @@ export function Fora({ titulo }: { titulo: string }) {
 
 const quandoFoi = (x: Junto) => dataCurta(Math.max(x.partes.A!.em, x.partes.B!.em));
 
-/** Uma pergunta para os dois. Nada chega ao par antes de "Enviar", e nada aparece antes de os dois enviarem. */
+/**
+ * Uma pergunta por vez no alto, enquanto ela espera a pessoa. Respondida, encolhe para uma linha; aberta pelos dois, vai para as guardadas.
+ * Nada chega ao par antes de "Enviar", e nada aparece antes de os dois enviarem.
+ */
 export function Juntos() {
   const { e, eu, agora } = useLoja();
   const nav = useNavigation();
   const [mais, setMais] = useState(false);
-  // Com uma resposta sendo escrita, a seta volta um passo antes de sair.
+  /** A que a pessoa abriu agora continua inteira no lugar, até ela sair da página. */
+  const [abriu, setAbriu] = useState<string[]>([]);
+  // Com uma resposta para conferir, a seta volta um passo antes de sair.
   const atras = useRef<(() => void) | null>(null);
   if (!e.casal.ativo || suspenso(e)) return <Fora titulo={JUNTOS.pergunta.nome} />;
+  const J = JUNTOS.pergunta;
   const dias = diasDaPergunta(e, agora);
-  const agoraMesmo = emAberto(e, 'pergunta', agora);
-  const outros = prontos(e, eu).filter((x) => x.tipo === 'pergunta' && !agoraMesmo.some((y) => y.id === x.id));
-  const antigas = abertos(e, eu, 'pergunta').filter((x) => x.id !== agoraMesmo[0]?.id);
+  const deAgora = emAberto(e, 'pergunta', agora);
+  const outras = prontos(e, eu).filter((x) => x.tipo === 'pergunta' && !deAgora.some((y) => y.id === x.id));
+  const jaAbertas = abertos(e, eu, 'pergunta');
+  const naMao = [...deAgora, ...outras, ...jaAbertas.filter((x) => abriu.includes(x.id) && x.id !== deAgora[0].id)].filter((x) => abriu.includes(x.id) || !jaAbertas.some((y) => y.id === x.id));
+  const guardadas = jaAbertas.filter((x) => !abriu.includes(x.id));
   return (
-    <Tela voltar={() => (atras.current ? atras.current() : nav.goBack())} ajuda titulo={JUNTOS.pergunta.nome}>
-      <Bloco fundo={cor.ceuClaro}>
-        <T tipo="sub">{JUNTOS.pergunta.titulo(dias.length)}</T>
-        <T>{JUNTOS.pergunta.como}</T>
-        <T tipo="pequeno">{JUNTOS.pergunta.quando(dias, proximaPergunta(e, agora))}</T>
-      </Bloco>
-      {[...agoraMesmo, ...outros].map((x, i) => (
-        <View key={x.id} style={{ gap: 14 }}>
-          {i ? <T tipo="sub" style={{ marginTop: 16 }}>De alguns dias atrás</T> : null}
-          <UmaPergunta x={x} atras={atras} />
-        </View>
-      ))}
+    <Tela voltar={() => (atras.current ? atras.current() : nav.goBack())} ajuda titulo={J.nome}>
+      <View>
+        <T>{J.como}</T>
+        <Abre nome={J.funciona} linhas={[`${J.titulo(dias.length)}.`, J.quando(dias, proximaPergunta(e, agora)), J.depois]} />
+      </View>
+      {naMao.map((x, i) => <NaMao key={x.id} x={x} primeira={!i} quando={x.id === deAgora[0].id ? J.deAgora : J.deAntes} atras={atras} aoAbrir={() => setAbriu((l) => [...l, x.id])} />)}
+      {naMao.some((x) => x.id === deAgora[0].id) ? null : <T tipo="forte">{J.proxima(proximaPergunta(e, agora))}</T>}
+      <ConversasEmNumeros />
+      {guardadas.length ? (
+        <Bloco style={{ gap: 0 }}>
+          <T tipo="sub" style={{ marginBottom: 6 }}>{J.guardadas(guardadas.length)}</T>
+          {guardadas.slice(0, mais ? undefined : config.juntos.guardadasNaTela).map((x) => <Guardada key={x.id} x={x} />)}
+          {guardadas.length > config.juntos.guardadasNaTela && !mais ? <Botao jeito="texto" texto={J.ver(guardadas.length)} onPress={() => setMais(true)} /> : null}
+        </Bloco>
+      ) : null}
       <AvisosDeJuntos tipo="pergunta" />
-      {antigas.length ? <T tipo="sub" style={{ marginTop: 16 }}>As que vocês já abriram</T> : null}
-      {antigas.slice(0, mais ? undefined : 3).map((x) => <Bloco key={x.id}><UmaPergunta x={x} curta /></Bloco>)}
-      {antigas.length > 3 && !mais ? <Botao jeito="texto" texto={`Ver as ${antigas.length}`} onPress={() => setMais(true)} /> : null}
     </Tela>
   );
 }
+/** As duas respostas, como em uma conversa: a da pessoa à direita. */
+function Falas({ x, so }: { x: Junto; /** Só a desta pessoa. */ so?: Quem }) {
+  const { e, eu, par } = useLoja();
+  return (
+    <View style={{ gap: 8 }}>
+      {([eu, par] as const).filter((q) => !so || q === so).map((q) => (
+        <View key={q} style={{ alignSelf: q === eu ? 'flex-end' : 'flex-start', maxWidth: '90%', paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: q === 'A' ? cor.solClaro : cor.ceuClaro }}>
+          <T tipo="pequeno">{e.pessoas[q].apelido}</T>
+          <T>{x.partes[q]!.texto}</T>
+        </View>
+      ))}
+    </View>
+  );
+}
 
-function UmaPergunta({ x, curta, atras }: { x: Junto; curta?: boolean; atras?: RefObject<(() => void) | null> }) {
+function TirarResposta({ x }: { x: Junto }) {
+  const { eu, agir, fazer } = useLoja();
+  const [apagar, setApagar] = useState(false);
+  const J = JUNTOS.pergunta;
+  const pronta = completo(x);
+  const tirar = () => {
+    agir((y) => contarAcao(y, eu, 'perguntas:apagou'));
+    fazer('apagarDoCasal', { tipo: 'junto', id: x.id });
+  };
+  if (!apagar) return <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={pronta ? J.apagar : J.retirar} onPress={() => setApagar(true)} />;
+  return (
+    <Bloco fundo={cor.cinza}>
+      <T>{pronta ? J.apagarAviso : 'A sua resposta sai daqui, e você pode escrever outra.'}</T>
+      <Botao texto={pronta ? 'Apagar agora' : 'Retirar agora'} onPress={tirar} />
+      <Botao jeito="texto" texto="Voltar" onPress={() => setApagar(false)} />
+    </Bloco>
+  );
+}
+
+/** Uma conversa que os dois já abriram, em uma linha. O coração tem a cor do assunto no gráfico. */
+function Guardada({ x }: { x: Junto }) {
+  const { p } = useLoja();
+  // Quem deixou um convite pela metade volta direto para ele.
+  const [aberta, setAberta] = useState(!!lerRascunho(p, `convite-${x.id}`));
+  const texto = textoDo(x);
+  return (
+    <View>
+      <Linha sigiloso esquerda={<Coracao t={22} tom={TOM_DA_CONVERSA[deQuemFala(texto)]} />} titulo={texto} detalhe={quandoFoi(x)} aberta={aberta} onPress={() => setAberta(!aberta)} />
+      {aberta ? <View style={{ gap: 10, paddingVertical: 14 }}><Falas x={x} /><Combinar x={x} /><TirarResposta x={x} /></View> : null}
+    </View>
+  );
+}
+
+/** A pergunta que ainda está com a pessoa: para responder, à espera da outra resposta, pronta para abrir ou recém-aberta. */
+function NaMao({ x, primeira, quando, atras, aoAbrir }: { x: Junto; /** Só a primeira já vem inteira. */ primeira: boolean; quando: string; atras: RefObject<(() => void) | null>; aoAbrir: () => void }) {
   const nav = useNavigation();
   const { e, eu, par, p, agir, fazer } = useLoja();
   const chave = `junto-${x.id}`;
   const salvo = lerRascunho<string>(p, chave) ?? '';
   const [texto, setTexto] = useState(salvo);
-  const [fase, setFase] = useState<'ver' | 'escrever' | 'conferir'>(salvo ? 'escrever' : 'ver');
-  const [apagar, setApagar] = useState(false);
+  const [confere, setConfere] = useState(false);
+  const [inteira, setInteira] = useState(primeira || !!salvo);
   const minha = x.partes[eu];
   const pronta = completo(x);
-  const aberta = pronta && !fechou(e, eu, x);
   const J = JUNTOS.pergunta;
+  const nome = e.pessoas[par].apelido || 'Seu par';
   const limpar = useRascunho<string>(!minha && texto.trim() ? texto : null, (v) => agir((y, em) => guardarRascunho(y, eu, chave, v, em)));
-  const escrevendo = fase !== 'ver' && !minha;
+  const conferindo = confere && !minha;
   useEffect(() => {
-    if (!atras || !escrevendo) return;
-    atras.current = () => setFase(fase === 'conferir' ? 'escrever' : 'ver');
+    if (!conferindo) return;
+    atras.current = () => setConfere(false);
     return () => void (atras.current = null);
-  }, [atras, escrevendo, fase]);
+  }, [atras, conferindo]);
+  const pergunta = <View style={{ gap: 4 }}><T tipo="pequeno">{quando}</T><T tipo="titulo">{textoDo(x)}</T></View>;
+  if (pronta && !fechou(e, eu, x)) {
+    return (
+      <Bloco style={{ gap: 14 }}>
+        {pergunta}
+        <Falas x={x} />
+        <View style={{ gap: 4 }}><T tipo="forte">{J.conversa}</T><T>{J.conversaComo}</T></View>
+        <Combinar x={x} />
+        <TirarResposta x={x} />
+      </Bloco>
+    );
+  }
+  if (pronta) {
+    return (
+      <Bloco fundo={cor.solClaro} style={{ gap: 14 }}>
+        {pergunta}
+        <T>{J.prontas}</T>
+        <Botao texto="Abrir as duas" onPress={() => { agir((y) => abrirJunto(y, eu, x.id)); aoAbrir(); }} />
+        <TirarResposta x={x} />
+      </Bloco>
+    );
+  }
+  const linha = (detalhe: string, dentro?: ReactNode) => (
+    <Bloco style={{ paddingVertical: 4, gap: 0 }}>
+      <Linha sigiloso solta titulo={textoDo(x)} detalhe={detalhe} aberta={inteira} onPress={() => setInteira(!inteira)} />
+      {inteira ? dentro : null}
+    </Bloco>
+  );
+  if (minha) return linha(J.espera(nome), <View style={{ gap: 10, paddingBottom: 14 }}><Falas x={x} so={eu} /><TirarResposta x={x} /></View>);
+  if (!inteira) return linha(x.partes[par] ? J.jaRespondeu(nome) : quando);
   const limpo = A.limparTexto(e, eu, texto);
   /** Sinal de violência ou de risco leva à ajuda, em particular. Nada é enviado nem fica no rascunho. */
   const conferir = () => {
     const s = agir((y) => A.conferirTexto(y, eu, texto));
-    if (!s.violencia && !s.vida) return setFase('conferir');
+    if (!s.violencia && !s.vida) return setConfere(true);
     setTexto('');
-    setFase('ver');
     nav.navigate('Contatos');
   };
   const enviar = () => {
     fazer('guardarJunto', { tipo: 'pergunta', vez: x.vez, texto: limpo });
     limpar();
     setTexto('');
-    setFase('ver');
-  };
-  const tirar = () => {
-    agir((y) => contarAcao(y, eu, 'perguntas:apagou'));
-    fazer('apagarDoCasal', { tipo: 'junto', id: x.id });
-    setApagar(false);
+    setConfere(false);
+    setInteira(false);
   };
   return (
-    <>
-      {aberta || minha ? null : <T tipo="pequeno">{J.aviso}</T>}
-      {curta && x.partes.A ? <T tipo="pequeno">{quandoFoi(x)}</T> : null}
-      <T tipo={curta ? 'forte' : 'titulo'}>{textoDo(x)}</T>
-      {!escrevendo ? (
+    <Bloco style={{ gap: 14 }}>
+      {pergunta}
+      {conferindo ? (
         <>
-          {curta ? null : <T tipo="sub">{J.respostas}</T>}
-          {([eu, par] as const).map((q) => (
-            <Bloco key={q} fundo={q === 'A' ? cor.solClaro : cor.ceuClaro} style={{ gap: 4 }}>
-              <T tipo="forte">{e.pessoas[q].apelido}</T>
-              <T>{aberta ? x.partes[q]!.texto : x.partes[q] ? 'Respondeu' : 'Ainda não'}</T>
-            </Bloco>
-          ))}
-          {pronta && !aberta ? <Botao texto="Abrir as duas" onPress={() => agir((y) => abrirJunto(y, eu, x.id))} /> : null}
-          {aberta && !curta ? <View style={{ gap: 4 }}><T tipo="sub">{J.conversa}</T><T>{J.conversaComo}</T></View> : null}
-          {aberta ? <Combinar x={x} /> : null}
-          {minha && !pronta ? <T>{J.espera}</T> : null}
-          {minha ? (
-            apagar ? (
-              <Bloco fundo={cor.solClaro}>
-                <T>{pronta ? J.apagarAviso : 'A sua resposta sai daqui, e você pode escrever outra.'}</T>
-                <Botao texto={pronta ? 'Apagar agora' : 'Retirar agora'} onPress={tirar} />
-                <Botao jeito="texto" texto="Voltar" onPress={() => setApagar(false)} />
-              </Bloco>
-            ) : <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={pronta ? J.apagar : J.retirar} onPress={() => setApagar(true)} />
-          ) : (
-            <>
-              <Botao texto={texto.trim() ? 'Continuar minha resposta' : 'Responder'} onPress={() => setFase('escrever')} />
-            </>
-          )}
-        </>
-      ) : fase === 'escrever' ? (
-        <>
-          <Campo rotulo="Sua resposta" valor={texto} mudar={setTexto} dica="Uma frase já basta" linhas={4} maximo={config.juntos.letras} />
-          <Botao texto="Continuar" desligado={!texto.trim()} onPress={conferir} />
-        </>
-      ) : (
-        <>
-          <Bloco fundo={cor.solClaro}>
-            <T tipo="forte">{J.confere(e.pessoas[par].apelido || 'Seu par')}</T>
+          <Bloco fundo={eu === 'A' ? cor.solClaro : cor.ceuClaro} style={{ gap: 4 }}>
+            <T tipo="pequeno">{J.confere(nome)}</T>
             <T>“{limpo}”</T>
           </Bloco>
           <Botao texto="Enviar" onPress={enviar} />
-          <Botao jeito="contorno" texto="Mudar" onPress={() => setFase('escrever')} />
+          <Botao jeito="contorno" texto="Mudar" onPress={() => setConfere(false)} />
+        </>
+      ) : (
+        <>
+          {x.partes[par] ? <T>{J.jaRespondeu(nome)}</T> : null}
+          <Campo rotulo="Sua resposta" valor={texto} mudar={setTexto} dica="Uma frase já basta" linhas={2} maximo={config.juntos.letras} />
+          <T tipo="pequeno">{J.aviso(nome)} {J.rascunho}</T>
+          <Botao texto="Continuar" desligado={!texto.trim()} onPress={conferir} />
         </>
       )}
-    </>
+    </Bloco>
   );
 }
 
@@ -339,7 +394,6 @@ export function Cartao() {
       <T>{JUNTOS.cartao.explica}</T>
       <T tipo="pequeno">{JUNTOS.cartao.exemplo} {JUNTOS.cartao.porque}</T>
       {lista.map((x) => <UmCartao key={x.id} x={x} />)}
-      <T tipo="pequeno">{JUNTOS.cartao.aviso}</T>
       <AvisosDeJuntos tipo="cartao" />
       {antigos.length ? <T tipo="sub" style={{ marginTop: 16 }}>Os que vocês já abriram</T> : null}
       {antigos.slice(0, 8).map((x) => <UmCartao key={x.id} x={x} />)}
@@ -405,6 +459,7 @@ function UmCartao({ x }: { x: Junto }) {
               {n ? <Botao jeito="texto" texto={J.tirar} onPress={() => contar(-1)} /> : null}
               <Passos agora={fechar && n ? 1 : 0} />
               <Botao jeito={fechar && n ? 'cheio' : 'contorno'} texto={n ? J.fechar : J.fecharVazia} onPress={() => fazer('guardarJunto', { tipo: 'cartao', vez: x.vez, n })} />
+              <T tipo="pequeno">{J.aviso}</T>
             </>
           )}
         </>

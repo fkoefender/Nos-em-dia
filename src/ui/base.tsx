@@ -138,9 +138,9 @@ export function Bloco({ children, fundo, style }: { children: ReactNode; fundo?:
   return <View style={[s.bloco, fundo ? { backgroundColor: fundo } : { borderWidth: 1, borderColor: cor.linha }, style]}><FundoForte fundo={fundo}>{children}</FundoForte></View>;
 }
 
-export function Linha({ titulo, detalhe, agora, onPress, esquerda, sigiloso, aberta }: { sigiloso?: boolean; titulo: string; detalhe?: string; /** Como está neste momento, embaixo da explicação. */ agora?: string; onPress: () => void; esquerda?: ReactNode; /** Só na linha que abre o conteúdo embaixo dela. */ aberta?: boolean }) {
+export function Linha({ titulo, detalhe, agora, onPress, esquerda, sigiloso, aberta, solta }: { sigiloso?: boolean; /** Sozinha no quadro, sem o traço de baixo. */ solta?: boolean; titulo: string; detalhe?: string; /** Como está neste momento, embaixo da explicação. */ agora?: string; onPress: () => void; esquerda?: ReactNode; /** Só na linha que abre o conteúdo embaixo dela. */ aberta?: boolean }) {
   return (
-    <Toque tipo="link" sigiloso={sigiloso} accessibilityRole="button" accessibilityState={aberta === undefined ? undefined : { expanded: aberta }} onPress={onPress} style={({ pressed }) => [s.linha, pressed && { backgroundColor: cor.ceuClaro }]}>
+    <Toque tipo="link" sigiloso={sigiloso} accessibilityRole="button" accessibilityState={aberta === undefined ? undefined : { expanded: aberta }} onPress={onPress} style={({ pressed }) => [s.linha, solta && { borderBottomWidth: 0 }, pressed && { backgroundColor: cor.ceuClaro }]}>
       {esquerda}
       <View style={{ flex: 1 }}>
         <T tipo="forte">{titulo}</T>

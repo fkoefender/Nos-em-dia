@@ -55,6 +55,13 @@ const inteira = (x: Junto, q: Quem) => x.partes[q]?.texto !== undefined || x.par
 export const completo = (x: Junto) => inteira(x, 'A') && inteira(x, 'B');
 export const textoDo = (x: Pick<Junto, 'tipo' | 'tema'>) => lista(x.tipo)[x.tema];
 
+/** De quem a pergunta fala. Sai só do texto da pergunta, nunca das respostas. */
+export type DeQuem = 'dois' | 'par' | 'cada';
+/** Falam do par só de passagem: o assunto é a própria pessoa. */
+const DE_CADA_UM = /(ao|para o) seu par\b|além do seu par|por causa do seu par|sobre você|sua seu par|(fizesse|ensinar) a você|queria que seu par|da sua família/;
+export const deQuemFala = (pergunta: string): DeQuem =>
+  /\bvocês\b|\bnosso\b|(?<!combina )\bcom (o )?seu par\b/.test(pergunta) ? 'dois' : /\b(seu|meu) par\b/.test(pergunta) && !DE_CADA_UM.test(pergunta) ? 'par' : 'cada';
+
 export const oQueMarcar = (x: Pick<Junto, 'tema'>) => O_QUE_MARCAR[x.tema];
 /** Hora de fechar: domingo, ou uma semana que já passou. */
 export const horaDeFechar = (x: Pick<Junto, 'vez'>, agora: number) => x.vez < semanaDe(agora) || new Date(agora).getDay() === 0;

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as A from './acoes';
 import { guardarRascunho } from './rascunhos';
-import { acompanharPreenchidos, combinadosEmNumeros, contarAcao, oQuePreenchi } from './preencher';
+import { PERGUNTAS_JUNTOS } from '../content/juntos';
+import { abrirJunto, deQuemFala, idDe } from './juntos';
+import { acompanharPreenchidos, combinadosEmNumeros, contarAcao, conversasEmNumeros, oQuePreenchi } from './preencher';
 import { inicioDaSemana } from './momentos';
 import { DIA } from './seguranca';
 
@@ -40,6 +42,38 @@ describe('o que cada um preenche', () => {
     // Para B, nada do que A marcou muda a conta.
     const b = combinadosEmNumeros(e, 'B', T0);
     expect([b.comHorario, b.calendario, b.comigo, b.feitos, b.semMarca]).toEqual([0, 0, 1, 0, 0]);
+  });
+
+  it('conta as conversas que os dois responderam nos últimos 30 dias, pelo assunto da pergunta, e nunca as que ficaram sem resposta', () => {
+    const e = casal();
+    const por = (texto: string, vez: number, a?: number, b?: number) => ({ id: idDe('pergunta', vez), tipo: 'pergunta' as const, vez, tema: PERGUNTAS_JUNTOS.indexOf(texto), partes: { ...(a ? { A: { em: a, texto: 'x' } } : {}), ...(b ? { B: { em: b, texto: 'y' } } : {}) } });
+    e.casal.juntos = [
+      por('Que tradição vocês podiam inventar?', 1, T0 - 40 * DIA, T0 - 39 * DIA),
+      por('Qual é a sua foto preferida de vocês dois?', 2, T0 - 33 * DIA, T0 - 9 * DIA),
+      por('O que seu par explica bem?', 3, T0 - 2 * DIA, T0 - 3 * DIA),
+      por('Que talento escondido você tem?', 4, T0 - DIA, T0 - DIA),
+      por('Que comida tem gosto de casa para você?', 5, T0 - DIA),
+      por('Que cheiro lembra um dia bom de vocês?', 6, undefined, T0 - DIA),
+    ];
+    // A que está pronta e fechada ainda não entra: o número é o mesmo da lista de guardadas.
+    expect(conversasEmNumeros(e, 'A', T0).total).toBe(0);
+    for (const x of e.casal.juntos) abrirJunto(e, 'A', x.id);
+    const { semanas, ...n } = conversasEmNumeros(e, 'A', T0);
+    expect(n).toEqual({ total: 3, dois: 1, par: 1, cada: 1, combinadas: 0 });
+    // Fica na semana da segunda resposta.
+    expect(semanas.find((s) => s.de === inicioDaSemana(T0 - 9 * DIA))!.falam).toEqual(['dois']);
+    A.pedir(e, 'A', 'explicar xadrez', 'tarefa', T0, undefined, false, 'pergunta-3-abc');
+    expect(conversasEmNumeros(e, 'A', T0).combinadas).toBe(0);
+    A.responderPedido(e, 'B', 'pergunta-3-abc', 'aceito', T0);
+    expect(conversasEmNumeros(e, 'A', T0).combinadas).toBe(1);
+  });
+
+  it('o assunto da conversa sai do texto da pergunta', () => {
+    expect(['Que música faz você lembrar de vocês dois?', 'Que filme ou série você quer rever com seu par?', 'Que lugar vocês dois chamariam de “nosso”?'].map(deQuemFala)).toEqual(['dois', 'dois', 'dois']);
+    expect(['Que bicho combina com seu par, e por quê?', 'Que carinho do seu par acalma você?', 'Que coragem do seu par você admira?'].map(deQuemFala)).toEqual(['par', 'par', 'par']);
+    expect(['Que talento escondido você tem?', 'Que lugar da infância você queria mostrar ao seu par?', 'Que curiosidade sobre você seu par talvez ainda não saiba?'].map(deQuemFala)).toEqual(['cada', 'cada', 'cada']);
+    // Nenhum dos três fica raro demais para aparecer no gráfico.
+    for (const de of ['dois', 'par', 'cada'] as const) expect(PERGUNTAS_JUNTOS.filter((x) => deQuemFala(x) === de).length).toBeGreaterThan(40);
   });
 
   it('mostra o que ficou pela metade e some depois de terminar', () => {

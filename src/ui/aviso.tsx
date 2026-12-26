@@ -6,19 +6,23 @@ import { useLoja } from './loja';
 import { cor } from './tema';
 import { Toque } from './toque';
 
+/** Os que têm nome fixo valem para sempre. Dos outros, bastam os mais novos. */
+const FIXO = 'fixo:';
+const guardarFechado = (l: string[], id: string) => [...l.filter((x) => x.startsWith(FIXO) && x !== id), ...l.filter((x) => !x.startsWith(FIXO)).slice(-60), id];
+
 /** Os avisos que a pessoa já fechou, para eles não voltarem. Fica no aparelho. */
 export function useFechados() {
   const { eu, p, agir } = useLoja();
   return {
     fechou: (id: string) => !!p.avisosFechados?.includes(id),
-    fechar: (id: string) => void agir((x) => void (x.pessoas[eu].avisosFechados = [...(x.pessoas[eu].avisosFechados ?? []), id].slice(-60))),
+    fechar: (id: string) => void agir((x) => void (x.pessoas[eu].avisosFechados = guardarFechado(x.pessoas[eu].avisosFechados ?? [], id))),
   };
 }
 
 /** Um aviso do Início: o que aconteceu, quando, o que dá para fazer e o X para fechar. */
-export function Aviso({ titulo, quando, fundo = cor.solClaro, fechar, children }: { titulo?: string; /** A data, em uma linha pequena em cima. */ quando?: string; fundo?: string; /** Sem ele, o aviso só some com a resposta. */ fechar?: () => void; children?: ReactNode }) {
+export function Aviso({ titulo, quando, fundo = cor.solClaro, fechar, children }: { titulo?: string; /** A data, em uma linha pequena em cima. */ quando?: string; /** `null`: branco, com borda. */ fundo?: string | null; /** Sem ele, o aviso só some com a resposta. */ fechar?: () => void; children?: ReactNode }) {
   return (
-    <Bloco fundo={fundo}>
+    <Bloco fundo={fundo ?? undefined}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
         <View style={{ flex: 1, gap: 4 }}>
           {quando ? <T tipo="pequeno">{quando}</T> : null}

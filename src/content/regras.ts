@@ -73,6 +73,10 @@ export const REGRAS = {
     `Conta só o que os dois aceitaram nos últimos ${config.retencao.lembreteDias} dias. Cada combinado vale ${config.combinadoDias} dias e depois passa para os que terminaram.`,
     'Cada coração fica na semana em que vocês combinaram. Nas barras, a parte cheia é a quantidade dividida pelo total ao lado.',
   ],
+  conversas: [
+    `Conta as conversas dos últimos ${config.retencao.lembreteDias} dias: os dois responderam, e você já abriu. Cada coração fica na semana em que a segunda resposta chegou.`,
+    'O assunto vem da pergunta. O app não lê o que vocês escreveram para fazer este gráfico.',
+  ],
   /** O que o app faz com as palavras já está escrito em COMBINADOS.grafico.como e em OLHAR.grafico.como, que entram aqui. */
   combinam: ['A barra é a quantidade de combinados com aquele assunto dividida pelo total de combinados.', COMBINADOS.grafico.como],
   momentos: ['A barra é a quantidade de textos em que o assunto aparece dividida pelo total de textos daquele tipo. Bons e ruins são contados separados.', OLHAR.grafico.como],

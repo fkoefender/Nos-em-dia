@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AVISOS_JUNTOS, JUNTOS } from '../content/juntos';
 import * as A from '../core/acoes';
 import { config } from '../core/config';
 import { diasDaPergunta, type ComData } from '../core/juntos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
+import { Aviso, useFechados } from './aviso';
 import { Bloco, Botao, Escolha, T } from './base';
 import { useLoja } from './loja';
 import { cor } from './tema';
@@ -32,35 +34,14 @@ function useAviso(tipo: ComData) {
   return { ligado, mudar, recado, texto };
 }
 
-/** As duas escolhas em Notificações e widget, para mudar tudo num lugar só. */
-export function EscolhasDeJuntos() {
-  const [pergunta, cartao] = [useAviso('pergunta'), useAviso('cartao')];
-  return (
-    <>
-      <T tipo="forte" style={{ marginTop: 6 }}>{JUNTOS.titulo}</T>
-      <Escolha quadrado marcado={pergunta.ligado} texto={pergunta.texto} onPress={() => void pergunta.mudar(!pergunta.ligado)} />
-      <Escolha quadrado marcado={cartao.ligado} texto={cartao.texto} onPress={() => void cartao.mudar(!cartao.ligado)} />
-    </>
-  );
-}
-
-/** Liga e desliga, na própria página, o aviso da pergunta ou do cartão. Só vale para a pessoa, e o texto não entrega o assunto. */
-export function AvisosDeJuntos({ tipo }: { tipo: ComData }) {
-  const nav = useNavigation();
+/** O que cada notificação é, como ela aparece e o que o celular respondeu. */
+function Escolher({ tipo }: { tipo: ComData }) {
   const { p } = useLoja();
   const { ligado, mudar, recado, texto } = useAviso(tipo);
   const N = AVISOS_JUNTOS;
   return (
-    <Bloco>
-      <T tipo="sub">{N.titulo}</T>
-      {tipo === 'cartao' ? <T>{N.cartaoComo}</T> : null}
-      {p.logada ? <Escolha quadrado marcado={ligado} texto={texto} onPress={() => void mudar(!ligado)} /> : (
-        <>
-          <T>{texto}.</T>
-          <T tipo="pequeno">{N.conta}</T>
-          <Botao jeito="contorno" texto="Criar minha conta" onPress={() => nav.navigate('Login', { volta: true })} />
-        </>
-      )}
+    <>
+      <Escolha quadrado marcado={ligado} texto={texto} onPress={() => void mudar(!ligado)} />
       {ligado ? (
         <>
           <T tipo="pequeno">{N.assim}</T>
@@ -69,9 +50,48 @@ export function AvisosDeJuntos({ tipo }: { tipo: ComData }) {
             {tipo === 'cartao' ? <T style={{ color: cor.branco }}>{`${N.sim}    ${N.nao}`}</T> : null}
           </Bloco>
         </>
-      ) : p.logada && !p.avisos.ligados ? <T tipo="pequeno">{N.liga}</T> : null}
+      ) : p.avisos.ligados ? null : <T tipo="pequeno">{N.liga}</T>}
       {recado ? <T tipo="forte">{recado}</T> : null}
-      <T tipo="pequeno">{N.so}{config.previa ? ` ${N.previa}` : ''}</T>
-    </Bloco>
+    </>
+  );
+}
+
+/** As duas escolhas em Notificações e widget, cada uma com o nome da página dela. Aparecem mesmo com as outras notificações desligadas. */
+export function EscolhasDeJuntos() {
+  return (
+    <>
+      <T tipo="sub" style={{ marginTop: 12 }}>{JUNTOS.titulo}</T>
+      {(['cartao', 'pergunta'] as const).map((tipo) => (
+        <View key={tipo} style={{ gap: 10, marginTop: 4 }}>
+          <T tipo="forte">{JUNTOS[tipo].nome}</T>
+          <Escolher tipo={tipo} />
+        </View>
+      ))}
+      <T tipo="pequeno">{AVISOS_JUNTOS.so}</T>
+    </>
+  );
+}
+
+/** Na própria página, o convite para ligar o aviso da pergunta ou da brincadeira. Fechado no X, a escolha continua em Notificações e widget. */
+export function AvisosDeJuntos({ tipo }: { tipo: ComData }) {
+  const nav = useNavigation();
+  const { p } = useLoja();
+  const { fechou, fechar } = useFechados();
+  const { texto } = useAviso(tipo);
+  const N = AVISOS_JUNTOS;
+  const id = `fixo:avisar-${tipo}`;
+  if (fechou(id)) return null;
+  return (
+    <Aviso fundo={null} titulo={N.titulo} fechar={() => fechar(id)}>
+      {tipo === 'cartao' ? <T>{N.cartaoComo}</T> : null}
+      {p.logada ? <Escolher tipo={tipo} /> : (
+        <>
+          <T>{texto}.</T>
+          <T tipo="pequeno">{N.conta}</T>
+          <Botao jeito="contorno" texto="Criar minha conta" onPress={() => nav.navigate('Login', { volta: true })} />
+        </>
+      )}
+      <T tipo="pequeno">{N.so} {N.onde}{config.previa ? ` ${N.previa}` : ''}</T>
+    </Aviso>
   );
 }
