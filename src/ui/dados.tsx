@@ -5,6 +5,7 @@ import type { Dados } from '../core/meusDados';
 import { ESCOLHAS_DO_JOGO, type Bloco as Quadro } from '../core/pdf';
 import { Bloco, Circulos, Linha, Nuvem, Sol, T } from './base';
 import { SolContraNuvem } from './quadroDoSol';
+import { Regras } from './regras';
 import { cor } from './tema';
 
 const TOM = { sol: cor.solClaro, ceu: cor.ceuClaro, branco: cor.cinza };
@@ -55,7 +56,7 @@ function Desenho({ b }: { b: Quadro }) {
         {b.cartas.map((c) => <T key={c.texto}>{c.texto} <T tipo="forte">{ESCOLHAS_DO_JOGO[c.escolha]}</T></T>)}
       </Bloco>
     );
-    case 'solENuvem': return <Bloco fundo={cor.cinza}><SolContraNuvem sol={b.sol} nuvem={b.nuvem} /></Bloco>;
+    case 'solENuvem': return <Bloco fundo={cor.cinza}><SolContraNuvem sol={b.sol} nuvem={b.nuvem} /><Regras o="sol" de="sol e nuvem" /></Bloco>;
     case 'meses': return b.itens.map((m) => (
       <Bloco key={m.nome}>
         <T tipo="forte">{m.nome}</T>

@@ -7,6 +7,7 @@ import Svg, { Circle, Path, Text as TextoSvg } from 'react-native-svg';
 import { ITENS, LISTA } from '../content/itens';
 import { COMBINADOS, JUNTOS, OLHAR } from '../content/juntos';
 import { QUEM } from '../content/quem';
+import { SONHOS } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, suspenso } from '../core/casal';
 import { config } from '../core/config';
@@ -22,9 +23,11 @@ import { useRascunho } from '../ui/rascunho';
 import { MeuHorario, Opcao } from '../ui/lembrar';
 import { AvisosDeJuntos } from '../ui/avisosJuntos';
 import { dataCurta, periodo } from '../ui/tempo';
+import { Regras } from '../ui/regras';
 import { cor, fonte } from '../ui/tema';
 import { resumoDosCombinados } from './combinados';
 import { resumoDoJogo } from './quem';
+import { resumoDosSonhos } from './sonhos';
 
 /** O que dizer na lista, sem cobrar ninguém. */
 function useResumo(tipo: ComData) {
@@ -47,9 +50,9 @@ function resumoDosDias(e: Estado, eu: Quem, agora: number): string {
   return dia ? DIAS.resumo(diasJuntos(dia, agora)) : x ? DIAS.resumoMarcada : '';
 }
 
-const DO_CASAL: ItemId[] = ['combinados', 'jogo', 'pergunta', 'cartao', 'dias', 'olhar'];
+const DO_CASAL: ItemId[] = ['combinados', 'jogo', 'pergunta', 'cartao', 'dias', 'sonhos', 'olhar'];
 
-/** Os combinados, o jogo e as três pausas da tela inicial, cada uma com o que ela serve para fazer. O que a pessoa marcou na configuração vem antes. Sem casal, fica só a que é da própria pessoa. */
+/** Os combinados, o jogo e as três pausas da tela inicial, cada uma com o que ela serve para fazer. O que a pessoa marcou na configuração vem antes. Sem casal, ficam só as que são da própria pessoa. */
 export function UmTempo() {
   const nav = useNavigation();
   const { e, eu, p, agora } = useLoja();
@@ -63,13 +66,14 @@ export function UmTempo() {
     pergunta: { titulo: JUNTOS.pergunta.nome, detalhe: JUNTOS.pergunta.serve, agora: pergunta, onPress: () => nav.navigate('Juntos') },
     cartao: { titulo: JUNTOS.cartao.nome, detalhe: JUNTOS.cartao.serve, agora: cartao, onPress: () => nav.navigate('Cartao') },
     dias: { titulo: DIAS.nome, detalhe: DIAS.serve, agora: resumoDosDias(e, eu, agora), onPress: () => nav.navigate('Dias') },
+    sonhos: { titulo: SONHOS.titulo, detalhe: SONHOS.sobre, agora: resumoDosSonhos(p), onPress: () => nav.navigate('Sonhos') },
     olhar: { titulo: OLHAR.nome, detalhe: OLHAR.serve, onPress: () => nav.navigate('Olhar') },
   };
   return (
     <View>
       <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>{junto ? JUNTOS.titulo : OLHAR.sozinho.titulo}</T>
       <T>{junto ? JUNTOS.sobre : OLHAR.sozinho.sobre}</T>
-      {primeiroOsMeus(junto ? DO_CASAL : ['olhar'], p.quero).map((x) => <Linha key={x} esquerda={<Icone qual={x} />} {...linhas[x as keyof typeof linhas]} />)}
+      {primeiroOsMeus(junto ? DO_CASAL : ['sonhos', 'olhar'], p.quero).map((x) => <Linha key={x} esquerda={<Icone qual={x} />} {...linhas[x as keyof typeof linhas]} />)}
       {esperando.length ? <T tipo="sub" style={{ marginTop: 16 }}>{LISTA.esperando}</T> : null}
       {esperando.map((x) => <Linha key={x} esquerda={<Icone qual={x} />} titulo={ITENS[x].nome} detalhe={ITENS[x].como} onPress={() => nav.navigate('Convite')} />)}
     </View>
@@ -310,6 +314,7 @@ function DesenhoDosDois({ x }: { x: Junto }) {
         <Riscos nome={b} n={m} tom={AZUL} letra={cor.branco} x={222} y={146} />
       </Svg>
       <T>{frase}</T>
+      <Regras o="desenho" de={JUNTOS.cartao.nome} />
       <T tipo="sub">{JUNTOS.cartao.pergunta}</T>
     </>
   );
@@ -382,6 +387,7 @@ function UmCartao({ x }: { x: Junto }) {
           <Svg width="100%" height={150} viewBox="0 0 320 150" accessibilityLabel={`Seu desenho, com ${minha?.n ?? n} riscos`}>
             <Riscos nome={p.apelido} n={minha?.n ?? n} tom={tom} letra={letra} x={160} y={75} />
           </Svg>
+          <Regras o="desenho" de={JUNTOS.cartao.nome} />
           {minha ? (
             <>
               <T>{J.espera}</T>

@@ -14,6 +14,7 @@ import { useLoja } from '../ui/loja';
 import { Entra } from '../ui/prazer';
 import { Conta, ConviteTelas, DISTANCIA, DoisCirculos, gigante, grande, Pontos, TelasCurtas, type TelaCurta } from '../ui/telas';
 import { diaMes } from '../ui/tempo';
+import { Regras } from '../ui/regras';
 import { cor, fonte } from '../ui/tema';
 
 const [L, H] = [360, 540];
@@ -116,6 +117,7 @@ export function Retrospectiva() {
         {config.previa && planoDoCasal(e, agora)?.plano !== config.retrospectiva.plano ? <T tipo="pequeno" style={{ color: cor.tinta }}>Só na prévia: no app, a retrospectiva vem com o plano Completo, depois de 3 meses.</T> : null}
         <Botao texto="Compartilhar" onPress={() => void enviarDesenho(desenho.current, 'nos-em-dia.png', { width: L * 3, height: H * 3 }).then(setAviso)} />
         <Botao jeito="texto" texto={RETRO.deNovo} onPress={() => { setAviso(''); deNovo(); }} />
+        <Regras o="retro" de={RETRO.titulo} tom={cor.tinta} />
       </>
     )} />
   );

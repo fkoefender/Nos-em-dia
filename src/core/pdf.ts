@@ -2,6 +2,7 @@
  * O PDF dos dados, com os quadros do app, montado no próprio aparelho: nada sai para um servidor.
  * As letras do app entram no arquivo. Sem elas, ficam as que todo leitor de PDF já tem.
  */
+import { REGRAS } from '../content/regras';
 import { NOME_NIVEL } from './casal';
 import { ESPECIAIS, type Letra } from './letras';
 import type { DiaDoAno, Passo } from './tipos';
@@ -210,13 +211,13 @@ export function montarPdf({ titulo, sob, dias, numeros, recado, rodape, blocos }
   const solENuvem = (b: Extract<Bloco, { tipo: 'solENuvem' }>): Peca => {
     const total = b.sol + b.nuvem;
     const lado = [['Sol', b.sol, sol, cor.sol], ['Nuvem', b.nuvem, nuvem, cor.ceu]] as const;
-    return { alto: 92, desenhar: (x, y) => {
+    return { alto: 110, desenhar: (x, y) => {
       const w = CABE - 32;
       const parte = lado.map(([, k]) => ((w - (b.sol && b.nuvem ? 3 : 0)) * k) / total);
-      return quadro(x, y, CABE, 92, 12, cor.cinza) + lado.map(([nome, k, desenho], i) => {
+      return quadro(x, y, CABE, 110, 12, cor.cinza) + lado.map(([nome, k, desenho], i) => {
         const cx = x + 16 + i * (w / 2);
         return desenho(cx + 18, y + 34, 38) + uma(`${Math.round((k / total) * 100)}%`, cx + 46, y + 12, 'grande') + uma(`${nome}, ${k} ${k === 1 ? 'marca' : 'marcas'}`, cx + 46, y + 44, 'pequeno');
-      }).join('') + lado.map(([, k, , c], i) => (k ? quadro(x + 16 + (i && b.sol ? parte[0] + 3 : 0), y + 68, parte[i], 12, 5, c) : '')).join('');
+      }).join('') + lado.map(([, k, , c], i) => (k ? quadro(x + 16 + (i && b.sol ? parte[0] + 3 : 0), y + 68, parte[i], 12, 5, c) : '')).join('') + uma(REGRAS.sol[0], x + 16, y + 86, 'pequeno');
     } };
   };
   const mes = (m: Extract<Bloco, { tipo: 'meses' }>['itens'][number]): Peca => {

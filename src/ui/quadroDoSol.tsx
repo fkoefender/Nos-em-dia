@@ -15,6 +15,7 @@ import { useNaTela } from './grafico';
 import { useLoja } from './loja';
 import { useSubir } from './prazer';
 import { mostrarSol, useSolAVista } from './solAVista';
+import { Regras } from './regras';
 import { cor, fonte } from './tema';
 import { periodo } from './tempo';
 import { Toque } from './toque';
@@ -111,6 +112,7 @@ export function MeuSolENuvem() {
         </View>
         {!aberto ? <Escondido /> : <SolContraNuvem sol={sol} nuvem={nuvem} f={f} />}
         {aberto && antigos ? <T tipo="pequeno">{SOL_E_NUVEM.antigos(config.retencao.horarioMomentoDias)}</T> : null}
+        {aberto ? <Regras o="sol" de={SOL_E_NUVEM.meu} /> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 }}>
           <Botao jeito="texto" style={{ paddingHorizontal: 0 }} texto="Ver minha semana" onPress={() => nav.navigate('SolNuvem', { parte: 'semana' })} />
           <Botao jeito="texto" sigiloso style={{ paddingHorizontal: 0 }} texto="Ajuda" onPress={() => nav.navigate('Contatos')} />

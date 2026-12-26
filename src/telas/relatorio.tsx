@@ -31,6 +31,7 @@ import { Descoberta } from '../ui/prazer';
 import { DISTANCIA, DoisCirculos } from '../ui/telas';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta, diaMes } from '../ui/tempo';
+import { Regras } from '../ui/regras';
 import { cor } from '../ui/tema';
 import { useProximo } from './escolher';
 import { DIA } from '../core/seguranca';
@@ -120,6 +121,7 @@ function SoMeu() {
         <T tipo="titulo">O que você sente e o que você faz</T>
         <T>{SENTIR_FAZER_COMO}</T>
         <Contagem total={m.temas.length} linhas={EQUILIBRIOS.map((q, i) => ({ nome: SENTIR_FAZER_NOME[q][0], explica: SENTIR_FAZER_LEGENDA[q], n: m.contagem[q], pct: a.percentual ? pct[i] : undefined }))} />
+        <Regras o={['sentir', 'sentirContagem']} de="O que você sente e o que você faz" />
       </Bloco>
       <AnaliseMinha a={a} />
       <Secao t="Entre o que você sente e o que você faz" />
@@ -135,12 +137,14 @@ function SoMeu() {
             <Bloco>
               <T tipo="sub">{t.nome}</T>
               <GraficoMeu hoje={t.hoje} antes={t.antes} lugar={t.lugar} vinha={t.vinha} em={t.em} agora={agora} nome={t.nome} />
+              <Regras o={['sentir', 'sentirPista']} de={t.nome} />
               <T>{SENTIR_FAZER[t.hoje]}</T>
               <Botao jeito="contorno" texto="Ver minhas respostas" embaixo={t.nome} leitura={`Ver minhas respostas de ${t.nome}`} onPress={() => nav.navigate('Respostas', { g: t.grupo })} />
             </Bloco>
           );
         }}
       />
+      <Regras o={['sentir', 'sentirPista']} de="Entre o que você sente e o que você faz" />
     </>
   );
 }
@@ -186,6 +190,7 @@ function Retrato({ m, a }: { m: Medicao; a: ReturnType<typeof analisarCasal> }) 
           ]}
         />
       ) : null}
+      {a.comNivel ? <Regras o="contagem" de="Como vocês estão" /> : null}
     </Bloco>
   );
 }
@@ -231,6 +236,7 @@ function CartaoTema({ t }: { t: TemaMedido }) {
       </View>
       <T tipo="forte">{t.rotulo}</T>
       <GraficoNiveis medicoes={t.medicoes} agora={agora} nome={t.nome} atual={t.passo} vazio={t.rotulo} />
+      {t.medicoes.length ? <Regras o="caminho" de={t.nome} /> : null}
       {parou ? <T tipo="forte">{FALTA_CONFIRMAR.comecou}</T> : null}
       {t.confirmar && desde ? <><T tipo="forte">Falta confirmar</T><T>{FALTA_CONFIRMAR[cinco === 'feita' ? 'mantemFeita' : cinco ? 'mantem' : 'mantemSo'](dataCurta(desde))}</T></> : confirmar ? <T>{cinco === 'feita' ? (semNivel ? FALTA_CONFIRMAR.semNivelFeita : FALTA_CONFIRMAR.feita) : semNivel ? FALTA_CONFIRMAR.semNivel : FALTA_CONFIRMAR.minha}</T> : null}
       {t.direcao ? <T tipo="pequeno">{t.direcao === 'primeira' ? PRIMEIRA_MEDICAO : fraseDoCaminho(t.direcao, t.passo!, t.medicoes.at(-2)?.passo)}{t.valeAtualizar ? ` Atualizado ${haDias(diasDesde(t.medicoes.at(-1)!.em, agora))}.` : ''}</T> : null}
@@ -398,6 +404,7 @@ function DoCasal() {
         acao={(g) => { const s = m.temas.find((t) => t.grupo === g)!.situacao; return s === 'a_confirmar' || s === 'sem_nivel' || s === 'nivel' ? tirarDuvida(g) : s === 'comecar' ? proximoPasso(g) : undefined; }}
         quadro={(g) => <CartaoTema t={m.temas.find((t) => t.grupo === g)!} />}
       />
+      <Regras o="caminho" de="De onde cada tema veio e onde está" />
       {importantes.length || !r.importantes.length ? <Secao t="Importante para nós" /> : null}
       {r.importantes.length ? null : <T>Só entra aqui o que cada um liberou com “Pode levar”.</T>}
       {importantes.map((f) => (

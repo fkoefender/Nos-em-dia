@@ -51,7 +51,7 @@ export const ITENS: Record<ItemId, Item> = {
   olhar: { nome: OLHAR.nome, como: OLHAR.serve, ajuste: 'Você escreve quando quiser, e só você lê.', onde: UM_TEMPO },
   sol: { nome: 'Sol e nuvem', como: 'Perto dos horários que você escolher, o app pergunta como está entre vocês, e você responde com um toque. Só você vê.', ajuste: '', onde: 'Início, perto dos seus horários, e em “Ver minha semana”' },
   frases: { nome: SOL_E_NUVEM.partes.escritos[0], como: 'Um espaço para guardar uma frase sobre vocês: algo bom da semana ou o que você quiser lembrar. Só você vê.', ajuste: 'Escreva quando quiser. Dá para apagar cada frase depois.', onde: 'Aba Retrato, em “Só meu”, na linha “Sol, nuvem e escritos”' },
-  sonhos: { nome: SONHOS.titulo, como: SONHOS.sobre, ajuste: 'Em cada sonho, você escolhe se quer mostrar ao seu par.', onde: 'Aba História, em “Só meu”' },
+  sonhos: { nome: SONHOS.titulo, como: SONHOS.sobre, ajuste: 'Em cada sonho, você escolhe se quer mostrar ao seu par.', onde: UM_TEMPO },
   lembretes: {
     nome: 'Meus lembretes',
     como: 'Separe um momento para o seu par, com dia e hora. Só você vê.',
@@ -72,8 +72,8 @@ export const ITENS: Record<ItemId, Item> = {
 
 export const GRUPOS_DE_ITENS: { titulo: string; itens: ItemId[] }[] = [
   { titulo: 'Para vocês se entenderem', itens: ['temas', 'retrato', 'conversa', 'trio'] },
-  { titulo: JUNTOS.titulo, itens: ['combinados', 'jogo', 'pergunta', 'cartao', 'dias', 'olhar'] },
-  { titulo: 'Só seu', itens: ['sol', 'frases', 'sonhos', 'lembretes', 'preenchi'] },
+  { titulo: JUNTOS.titulo, itens: ['combinados', 'jogo', 'pergunta', 'cartao', 'dias', 'sonhos', 'olhar'] },
+  { titulo: 'Só seu', itens: ['sol', 'frases', 'lembretes', 'preenchi'] },
   { titulo: 'Para olhar para trás', itens: ['historia', 'datas', 'combinam', 'retro'] },
 ];
 

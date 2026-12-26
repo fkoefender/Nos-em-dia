@@ -28,6 +28,7 @@ import { Celebracao, Descoberta, Encontro, Entra } from '../ui/prazer';
 import { MeuSolENuvem } from '../ui/quadroDoSol';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta, diaMes, periodo, quandoFoi } from '../ui/tempo';
+import { Regras } from '../ui/regras';
 import { cor, LARGURA, tomPrazo } from '../ui/tema';
 import { useProximo } from './escolher';
 import { PodeFaltar } from './perguntas';
@@ -153,25 +154,28 @@ function LegendaPrazo({ recentes: n, total }: { /** Quantos dos temas com nível
   const c = config.temaAtualizado;
   const frase = total >= config.analise.minimoTemas ? PRAZO.recentes(n, total, c.amarelo) : '';
   return (
-    <View accessible accessibilityLabel={`A cor mostra há quantos dias o tema não é atualizado. Amarelo: mais de ${c.amarelo}. Laranja: mais de ${c.laranja}. Vermelho: mais de ${c.vermelho}. ${PRAZO.vale} ${frase}`} style={{ gap: 6, marginBottom: 4 }}>
-      <T tipo="pequeno">{PRAZO.legenda}</T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4 }}>
-        {(['amarelo', 'laranja', 'vermelho'] as const).map((t) => (
-          <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 16, height: 16, borderRadius: 5, borderWidth: 1, borderColor: tomPrazo[t][1], backgroundColor: tomPrazo[t][0] }} />
-            <T tipo="pequeno" style={{ color: cor.tinta }}>mais de {c[t]}</T>
-          </View>
-        ))}
-      </View>
-      <T tipo="pequeno">{PRAZO.vale}</T>
-      {frase ? (
-        <View style={{ gap: 6 }}>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: cor.linha, overflow: 'hidden' }}>
-            <View style={{ height: 6, borderRadius: 3, width: `${(n / total) * 100}%`, backgroundColor: cor.tinta }} />
-          </View>
-          <T tipo="pequeno">{frase}</T>
+    <View>
+      <View accessible accessibilityLabel={`A cor mostra há quantos dias o tema não é atualizado. Amarelo: mais de ${c.amarelo}. Laranja: mais de ${c.laranja}. Vermelho: mais de ${c.vermelho}. ${PRAZO.vale} ${frase}`} style={{ gap: 6, marginBottom: 4 }}>
+        <T tipo="pequeno">{PRAZO.legenda}</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 4 }}>
+          {(['amarelo', 'laranja', 'vermelho'] as const).map((t) => (
+            <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 16, height: 16, borderRadius: 5, borderWidth: 1, borderColor: tomPrazo[t][1], backgroundColor: tomPrazo[t][0] }} />
+              <T tipo="pequeno" style={{ color: cor.tinta }}>mais de {c[t]}</T>
+            </View>
+          ))}
         </View>
-      ) : null}
+        <T tipo="pequeno">{PRAZO.vale}</T>
+        {frase ? (
+          <View style={{ gap: 6 }}>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: cor.linha, overflow: 'hidden' }}>
+              <View style={{ height: 6, borderRadius: 3, width: `${(n / total) * 100}%`, backgroundColor: cor.tinta }} />
+            </View>
+            <T tipo="pequeno">{frase}</T>
+          </View>
+        ) : null}
+      </View>
+      {frase ? <Regras o="recentes" de="temas atualizados" /> : null}
     </View>
   );
 }

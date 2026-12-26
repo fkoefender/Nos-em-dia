@@ -16,6 +16,7 @@ import { QuandoAparecem } from '../ui/quando';
 import { useRascunho } from '../ui/rascunho';
 import type { ParteDoSol, Rotas } from '../ui/rotas';
 import { dataCurta, diaDaSemana, diaMes, horaDoRelogio } from '../ui/tempo';
+import { Regras } from '../ui/regras';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
 import { QuadroDoAno } from './ano';
@@ -148,11 +149,13 @@ function Semana() {
         ))}
       </View>
       <T tipo="pequeno">{SOL_E_NUVEM.legenda}</T>
+      <Regras o="solSemana" de="mapa da semana" />
       <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto={sentido ? 'Esconder' : 'O que querem dizer o sol e a nuvem?'} onPress={() => setSentido(!sentido)} />
       {sentido ? <T>Sol: {ATIVAR.sol} Nuvem: {ATIVAR.nuvem}</T> : null}
       <T tipo="sub">{SOL_E_NUVEM.calendario}</T>
       <T tipo="pequeno">{SOL_E_NUVEM.comoLer}</T>
       <MeuCalendario />
+      <Regras o="solMes" de={SOL_E_NUVEM.calendario} />
     </>
   );
 }

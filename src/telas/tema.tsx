@@ -28,6 +28,7 @@ import { Recompensa } from '../ui/recompensa';
 import { useRascunho } from '../ui/rascunho';
 import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
+import { Regras } from '../ui/regras';
 import { cor } from '../ui/tema';
 import { Denunciar } from './denunciar';
 import { Dialogo, Mensagens } from './dialogo';
@@ -144,7 +145,7 @@ export function Tema() {
           <Botao style={{ alignSelf: 'stretch' }} texto={botaoCinco} leitura={`${botaoCinco}: ${G.nome}`} onPress={() => nav.navigate('Separada', { g, direto: !curso })} />
         ) : null}
         <T style={{ textAlign: 'center' }}>{explica}</T>
-        {v.nivel ? <View style={{ alignSelf: 'stretch', backgroundColor: cor.branco, borderRadius: 16, padding: 12 }}><GraficoNiveis medicoes={medidasDe(e, g)} agora={agora} nome={G.nome} atual={v.passo} /></View> : null}
+        {v.nivel ? <View style={{ alignSelf: 'stretch', backgroundColor: cor.branco, borderRadius: 16, padding: 12 }}><GraficoNiveis medicoes={medidasDe(e, g)} agora={agora} nome={G.nome} atual={v.passo} /><Regras o="caminho" de={G.nome} /></View> : null}
         <PorQue key={`porque${v.em}`} g={g} v={v} />
         {v.podeMudar ? <T tipo="forte">Ainda pode mudar</T> : null}
         {v.nivel === 'alinhados' && temConversa && v.palpavel ? <T tipo="forte">Revisto pelos dois</T> : null}

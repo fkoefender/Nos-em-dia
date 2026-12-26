@@ -47,6 +47,7 @@ export type Rotas = {
   Retrospectiva: undefined;
   RelatorioEmTelas: { lado: 'nosso' | 'meu' };
   Olhar: undefined;
+  Sonhos: undefined;
   Ajustes: { parte: 'permissoes' | 'casal' | 'dados' | 'pdf' | 'sobre' | 'sair' };
 };
 declare global {

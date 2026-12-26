@@ -14,6 +14,7 @@ import { agendar } from '../nativo/avisos';
 import { Bloco, Botao, Escolha, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { dataCurta, diaHora } from '../ui/tempo';
+import { Regras } from '../ui/regras';
 import { cor } from '../ui/tema';
 
 /** A IA só entra com um sim próprio. Quem não quer segue com as perguntas prontas, sem perder nada. */
@@ -119,6 +120,7 @@ export function Creditos() {
     <Tela voltar titulo={USO.titulo}>
       <T tipo="grande">{atual ? USO.plano(nomePlano(atual.plano)) : USO.gratis}</T>
       {usos.map((u) => <BarraDeUso key={u.qual} u={u} />)}
+      <Regras o="uso" de={USO.titulo} />
 
       {acabaram.length ? (
         <Bloco fundo={cor.sol}>

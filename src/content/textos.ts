@@ -512,6 +512,8 @@ export const SONHOS = {
   sobre: 'Uma viagem, uma mudança, um desejo pequeno. Só você vê, até escolher dividir.',
   criar: 'Guardar um sonho',
   continuar: 'Continuar o sonho que comecei',
+  parado: 'Um sonho começado, para continuar',
+  quantos: (n: number) => (n === 1 ? '1 sonho guardado' : `${n} sonhos guardados`),
   pergunta: 'Qual é o seu sonho?',
   dica: 'Escreva do seu jeito. Uma frase já basta.',
   comecos: 'Se quiser, comece por aqui:',

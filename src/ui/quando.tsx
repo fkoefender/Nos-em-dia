@@ -6,6 +6,7 @@ import { config } from '../core/config';
 import { quandoAparecem, type Conta } from '../core/momentos';
 import { Bloco, Botao, Escolha, Nuvem, Sol, T } from './base';
 import { useLoja } from './loja';
+import { Regras } from './regras';
 import { cor } from './tema';
 
 const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
@@ -84,6 +85,7 @@ export function QuandoAparecem() {
               </View>
             ))}
           </View>
+          <Regras o="solHorarios" de={QUANDO.titulo} />
         </>
       ) : <T>{QUANDO.cedo}</T>}
     </View>

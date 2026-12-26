@@ -15,7 +15,7 @@ export function Preenchi() {
     temas: () => nav.navigate('Casa', { aba: 'inicio' }),
     combinados: () => nav.navigate('Combinados'),
     lembretes: () => nav.navigate('Lembretes', {}),
-    sonhos: () => nav.navigate('Casa', { aba: 'historia' }),
+    sonhos: () => nav.navigate('Sonhos'),
     sol_nuvem: () => nav.navigate('SolNuvem', { parte: 'semana' }),
     escritos: () => nav.navigate('SolNuvem', { parte: 'escritos' }),
     momentos: () => nav.navigate('Olhar'),

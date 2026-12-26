@@ -11,6 +11,7 @@ import { Bloco, Botao, Campo, T, Tela } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { useRascunho } from '../ui/rascunho';
 import { dataCurta } from '../ui/tempo';
+import { Regras } from '../ui/regras';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
 import { Apagar } from '../ui/apagar';
@@ -66,7 +67,7 @@ function OQueAparece({ l }: { l: MomentoRevisto[] }) {
         </View>
       ))}
       {partes.some((x) => x.total < config.analise.minimoTemas) ? <T tipo="pequeno">{OLHAR.grafico.poucos(config.analise.minimoTemas)}</T> : null}
-      <T tipo="pequeno">{OLHAR.grafico.como}</T>
+      <Regras o="momentos" de={OLHAR.grafico.titulo} />
     </Bloco>
   );
 }

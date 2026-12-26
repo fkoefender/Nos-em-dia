@@ -12,6 +12,8 @@ import type { Passo } from '../core/tipos';
 import { Bloco, Botao, T } from './base';
 import { BARRA, LegendaSentirFazer } from './grafico';
 import { useLoja } from './loja';
+import type { Regra } from '../content/regras';
+import { Regras } from './regras';
 import { cor } from './tema';
 import { diaMes } from './tempo';
 
@@ -138,23 +140,24 @@ function Refeitos({ m }: { m: NonNullable<ReturnType<typeof analisarCasal>['movi
 const Secao = ({ t }: { t: string }) => <T tipo="sub" style={{ marginTop: 10 }}>{t}</T>;
 
 /** Um número só, com a barra e uma frase. */
-const BarraSimples = ({ titulo, n, total, frase }: { titulo: string; n: number; total: number; frase: string }) => (
+const BarraSimples = ({ titulo, n, total, frase, regra }: { titulo: string; n: number; total: number; frase: string; regra: Regra }) => (
   <Bloco>
     <T tipo="forte">{titulo}: {Math.round((n / total) * 100)}%</T>
     <Faixa partes={[n, total - n]} tons={[cor.tinta, cor.linha]} />
     <T>{frase}</T>
+    <Regras o={regra} de={titulo} />
   </Bloco>
 );
 /** Embaixo dos cartões em tela cheia do Retrato. */
 export function Recente({ a }: { a: ReturnType<typeof analisarCasal> }) {
   if (a.comNivel < config.analise.minimoTemas || a.recentes >= a.comNivel) return null;
-  return <BarraSimples titulo={ANALISE.emDia.titulo} n={a.recentes} total={a.comNivel} frase={ANALISE.emDia.sobre(a.recentes, a.comNivel, config.temaAtualizado.amarelo)} />;
+  return <BarraSimples titulo={ANALISE.emDia.titulo} n={a.recentes} total={a.comNivel} frase={ANALISE.emDia.sobre(a.recentes, a.comNivel, config.temaAtualizado.amarelo)} regra="recentes" />;
 }
 /** Embaixo da Retrospectiva, na História. */
 export function MudouNaHistoria({ m }: { m: Medicao }) {
   const { e, agora } = useLoja();
   const x = mudaramDeNivel(e, m, agora);
-  return x ? <BarraSimples titulo={ANALISE.historia.titulo} n={x.n} total={x.total} frase={ANALISE.historia.sobre(x.n, x.total, diaMes(x.desde))} /> : null;
+  return x ? <BarraSimples titulo={ANALISE.historia.titulo} n={x.n} total={x.total} frase={ANALISE.historia.sobre(x.n, x.total, diaMes(x.desde))} regra="historia" /> : null;
 }
 
 export function AnaliseDoCasal({ a }: { a: ReturnType<typeof analisarCasal> }) {
@@ -166,6 +169,7 @@ export function AnaliseDoCasal({ a }: { a: ReturnType<typeof analisarCasal> }) {
         <Bloco>
           <T tipo="forte">{ANALISE.area.titulo}</T>
           <Areas areas={a.areas} itens={NIVEIS} falta={ANALISE.area.semNivel} direita={(x) => `Alinhados: ${dizer(x.partes[3], x.total)}`} />
+          <Regras o="area" de={ANALISE.area.titulo} />
         </Bloco>
       ) : null}
       {a.movimento ? (
@@ -173,6 +177,7 @@ export function AnaliseDoCasal({ a }: { a: ReturnType<typeof analisarCasal> }) {
           <T tipo="forte">{ANALISE.refez.titulo}</T>
           <T>{ANALISE.refez.sobre(a.movimento.total, GRUPOS.length)}</T>
           <Refeitos m={a.movimento} />
+          <Regras o="refez" de={ANALISE.refez.titulo} />
         </Bloco>
       ) : null}
     </>
@@ -192,6 +197,7 @@ export function AnaliseMinha({ a }: { a: ReturnType<typeof analisarPessoa> }) {
           <T tipo="forte">{ANALISE.respostas.titulo}</T>
           <T>{ANALISE.respostas.sobre(a.respostas.total)}</T>
           <Partes nomes={ANALISE.respostas.nomes} partes={a.respostas.partes} tons={RUMO} />
+          <Regras o="respostas" de={ANALISE.respostas.titulo} />
           <Botao jeito="contorno" texto={ANALISE.respostas.ver} onPress={() => nav.navigate('MinhasMudancas')} />
         </Bloco>
       ) : null}
@@ -209,6 +215,7 @@ export function AnaliseMinha({ a }: { a: ReturnType<typeof analisarPessoa> }) {
         <Bloco>
           <T tipo="forte">{ANALISE.equilibrio.titulo}</T>
           <Areas areas={a.areas} itens={EQUILIBRIO} falta={ANALISE.area.semResposta} legenda={<LegendaSentirFazer tons={TOM_SENTIR_FAZER} />} direita={(x) => `${SENTIR_FAZER_NOME.perto[0]}: ${dizer(x.partes[0], x.total)}`} />
+          <Regras o={['sentirArea', 'sentir']} de={ANALISE.equilibrio.titulo} />
         </Bloco>
       ) : null}
     </>

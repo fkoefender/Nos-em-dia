@@ -2,25 +2,21 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { FECHADO } from '../content/gratis';
 import { COMBINADOS } from '../content/juntos';
-import { CALENDARIO_DOS_TEMAS, LADOS, SONHOS } from '../content/textos';
+import { CALENDARIO_DOS_TEMAS, LADOS } from '../content/textos';
 import { temasNoDia } from '../core/calendario';
 import { combinadoNaoEIsso, oQueCombinam } from '../core/combinam';
-import { config } from '../core/config';
 import { useNavigation } from '@react-navigation/native';
-import Svg, { Path } from 'react-native-svg';
 import { TEMAS } from '../content/grupos';
-import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, nosDiasGratis, suspenso } from '../core/casal';
 import { lembrancas } from '../core/descobertas';
 import { minhaLinha, nossaLinha, type Marco } from '../core/historia';
 import { medirCasal, type TemaMedido } from '../core/medicao';
 import { inicioDoDia } from '../core/momentos';
-import { guardarRascunho, lerRascunho } from '../core/rascunhos';
 import { antesEHoje, compararCom, daSemana, datasParaComparar, type Mudanca } from '../core/relatorio';
 import { diasDeHistorico, limitesJuntos, planoDoCasal, planos } from '../core/assinatura';
 import { DIA } from '../core/seguranca';
-import type { Desejo, Passo } from '../core/tipos';
-import { Bloco, Botao, Campo, DoisLados, Escolha, Linha, T, Tela } from '../ui/base';
+import type { Passo } from '../core/tipos';
+import { Bloco, Botao, DoisLados, Linha, T, Tela } from '../ui/base';
 import { Apagar } from '../ui/apagar';
 import { MudouNaHistoria } from '../ui/analise';
 import { BarraQueAbre } from '../ui/barraQueAbre';
@@ -32,10 +28,9 @@ import { useLoja } from '../ui/loja';
 import { UmTempo } from './juntos';
 import { ConviteRetrospectiva } from './retrospectiva';
 import { Descoberta } from '../ui/prazer';
-import { useRascunho } from '../ui/rascunho';
 import { dataCurta, diaDaSemana, diaMes, mesDe } from '../ui/tempo';
+import { Regras } from '../ui/regras';
 import { cor } from '../ui/tema';
-import { Toque } from '../ui/toque';
 
 function Lembranca() {
   const { eu, p, agora, agir } = useLoja();
@@ -58,8 +53,6 @@ function Lembranca() {
     </Descoberta>
   );
 }
-
-const SITUACAO: Record<Desejo['situacao'], string> = { aberto: 'Em aberto', caminho: 'A caminho', realizado: 'Realizado', mudou: 'Mudou', passou: 'Não faz mais sentido' };
 
 /** Uma resposta da própria pessoa, antes e hoje. O app não explica a mudança. */
 export function AntesHoje({ m }: { m: Mudanca }) {
@@ -117,6 +110,7 @@ function Caminhos({ medicao }: { medicao: ReturnType<typeof medirCasal> }) {
   return (
     <>
       <GraficoDoTempo temas={temas} agora={agora} abrir={(g) => nav.navigate('Grupo', { g })} coluna={toque?.k} periodo={periodo} escolher={livre ? setTocada : undefined} />
+      {medicao ? <Regras o="tempo" de="O caminho de cada tema" /> : null}
       {periodo ? (
         <Bloco>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -141,88 +135,6 @@ function Caminhos({ medicao }: { medicao: ReturnType<typeof medirCasal> }) {
         </Bloco>
       ) : null}
     </>
-  );
-}
-
-function Pilula({ texto, marcada, onPress }: { texto: string; marcada: boolean; onPress: () => void }) {
-  return (
-    <Toque accessibilityRole="radio" aria-checked={marcada} onPress={onPress} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.5, borderColor: marcada ? cor.tinta : cor.linha, backgroundColor: marcada ? cor.solClaro : cor.branco }}>
-      <T tipo="forte" style={{ fontSize: 15 }}>{texto}</T>
-    </Toque>
-  );
-}
-
-/** Um botão só, que abre o espaço para escrever ali mesmo. */
-function Sonhos() {
-  const { eu, p, agir } = useLoja();
-  const [texto, setTexto] = useState(() => lerRascunho<string>(p, 'sonho') ?? '');
-  const [escrevendo, setEscrevendo] = useState(false);
-  useRascunho<string>(texto.trim() ? texto : null, (v) => agir((x, em) => guardarRascunho(x, eu, 'sonho', v, em)));
-  const lista = [...p.desejos].sort((a, b) => b.em - a.em);
-  return (
-    <>
-      <T tipo="sub" style={{ marginTop: 10 }}>{SONHOS.titulo}</T>
-      <T>{SONHOS.sobre}</T>
-      {!escrevendo ? <Botao texto={texto.trim() ? SONHOS.continuar : SONHOS.criar} onPress={() => setEscrevendo(true)} /> : (
-        <Bloco fundo={cor.solClaro}>
-          <T tipo="sub">{SONHOS.pergunta}</T>
-          <Campo rotulo={SONHOS.pergunta} valor={texto} mudar={setTexto} dica={SONHOS.dica} linhas={2} maximo={200} foco />
-          {texto.trim() ? null : (
-            <>
-              <T tipo="pequeno">{SONHOS.comecos}</T>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {SONHOS.ideias.map((x) => (
-                  <Toque key={x} accessibilityRole="button" accessibilityLabel={`Começar com ${x}`} onPress={() => setTexto(`${x} `)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, backgroundColor: cor.branco }}>
-                    <T tipo="forte" style={{ fontSize: 15 }}>{x}…</T>
-                  </Toque>
-                ))}
-              </View>
-            </>
-          )}
-          <Botao texto="Guardar" desligado={!texto.trim()} onPress={() => {
-            agir((x, em) => void x.pessoas[eu].desejos.push({ id: String(em), texto: A.limparTexto(x, eu, texto), em, situacao: 'aberto', doCasal: false }));
-            setTexto('');
-            setEscrevendo(false);
-          }} />
-          <Botao jeito="texto" texto="Agora não" onPress={() => setEscrevendo(false)} />
-        </Bloco>
-      )}
-      {lista.length ? <View>{lista.map((d) => <Sonho key={d.id} d={d} />)}</View> : null}
-    </>
-  );
-}
-
-const TOM_DO_SONHO: Record<Desejo['situacao'], string> = { aberto: cor.ceuClaro, caminho: cor.ceu, realizado: cor.sol, mudou: cor.cinza, passou: cor.cinza };
-
-/** Uma linha por sonho. O que dá para mudar só aparece no toque. */
-function Sonho({ d }: { d: Desejo }) {
-  const { e, eu, par, agir } = useLoja();
-  const [aberto, setAberto] = useState(false);
-  const mudar = (f: (y: Desejo, em: number) => void) => agir((x, em) => f(x.pessoas[eu].desejos.find((y) => y.id === d.id)!, em));
-  const estrela = (
-    <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: TOM_DO_SONHO[d.situacao], alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={24} height={24} viewBox="0 0 24 24">
-        <Path d="M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.7-5 2.7 1.1-5.5L4 9.7 9.6 9z" fill={d.situacao === 'realizado' ? cor.tinta : 'none'} stroke={cor.tinta} strokeWidth={2} strokeLinejoin="round" />
-      </Svg>
-    </View>
-  );
-  return (
-    <View>
-      <Linha esquerda={estrela} titulo={d.texto} detalhe={`${SITUACAO[d.situacao]}, ${d.doCasal && e.casal.ativo ? SONHOS.osDois : SONHOS.soVoce}`} aberta={aberto} onPress={() => setAberto(!aberto)} />
-      {aberto ? (
-        <View style={{ gap: 12, paddingVertical: 14 }}>
-          <T tipo="forte">{SONHOS.hoje}</T>
-          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {(Object.keys(SITUACAO) as Desejo['situacao'][]).map((s) => (
-              <Pilula key={s} texto={SITUACAO[s]} marcada={d.situacao === s} onPress={() => mudar((y, em) => void Object.assign(y, { situacao: s, mudouEm: em }))} />
-            ))}
-          </View>
-          {e.casal.ativo ? <Escolha quadrado marcado={d.doCasal} texto={SONHOS.dividir(e.pessoas[par].apelido || 'seu par')} onPress={() => mudar((y) => void (y.doCasal = !y.doCasal))} /> : null}
-          <T tipo="pequeno">Escrito em {dataCurta(d.em)}</T>
-          <Apagar tipo="sonho" id={d.id} nome={d.texto} />
-        </View>
-      ) : null}
-    </View>
   );
 }
 
@@ -309,6 +221,7 @@ function CalendarioDosTemas({ temas }: { temas: TemaMedido[] }) {
         ))}
       </View>
       <T tipo="pequeno">{C.contorno}</T>
+      <Regras o="dias" de={C.titulo} />
     </>
   );
 }
@@ -341,13 +254,13 @@ function OQueCombinam() {
         <BarraQueAbre key={x.id} nome={x.nome} n={x.n} total={total} tom={cor.sol} vezes={x.vezes.map((v) => ({ id: v.id, em: v.em, textos: [v.texto] }))} errado={(id) => agir((y) => combinadoNaoEIsso(y.pessoas[eu], id, x.id))} />
       ))}
       {outros ? <T tipo="pequeno">{COMBINADOS.grafico.outros(outros)}</T> : null}
-      <T tipo="pequeno">{COMBINADOS.grafico.como}</T>
+      <Regras o="combinam" de={COMBINADOS.grafico.titulo} />
     </Bloco>
   );
 }
 
 export function Historia() {
-  const { e, eu, par, p, agir, agora } = useLoja();
+  const { e, eu, par, p, agora } = useLoja();
   const nav = useNavigation();
   const [lado, setLado] = useState<'minha' | 'nossa'>(e.casal.ativo && !suspenso(e) ? 'nossa' : 'minha');
   const fora = !e.casal.ativo || suspenso(e);
@@ -363,7 +276,6 @@ export function Historia() {
       {lado === 'minha' ? (
         <>
           <Lembranca />
-          <Sonhos />
           {frases.length ? <T tipo="sub" style={{ marginTop: 10 }}>Frases que você levou para o casal</T> : null}
           {frases.map((f) => (
             <Bloco key={f.id}>

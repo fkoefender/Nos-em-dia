@@ -10,6 +10,7 @@ import { Bloco, Botao, Escolha, Nuvem, Sol, T } from '../ui/base';
 import { Seta } from '../ui/calendario';
 import { useLoja } from '../ui/loja';
 import { dataCurta } from '../ui/tempo';
+import { Regras } from '../ui/regras';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
 
@@ -92,6 +93,7 @@ export function QuadroDoAno() {
             )) : <T>{d.valor ? { sol: 'Sol', nuvem: 'Nuvem', empate: ANO.empate }[d.valor] : ANO.semMarca}</T>}
           </Bloco>
           <T tipo="pequeno">{ANO.prazo}</T>
+          <Regras o="solAno" de="meu ano" />
           <Botao jeito="contorno" texto="Cobrir de novo" onPress={() => setAberto(false)} />
         </>
       )}

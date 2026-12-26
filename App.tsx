@@ -27,6 +27,7 @@ import { Bodas } from './src/telas/bodas';
 import { Dias } from './src/telas/dias';
 import { QuemDeNos } from './src/telas/quem';
 import { Olhar } from './src/telas/olhar';
+import { Sonhos } from './src/telas/sonhos';
 import { RelatorioEmTelas } from './src/telas/emTelas';
 import { Retrospectiva } from './src/telas/retrospectiva';
 import { MinhasMudancas } from './src/telas/historia';
@@ -108,6 +109,7 @@ function Navegacao() {
           <Pilha.Screen name="Retrospectiva" component={Retrospectiva} />
           <Pilha.Screen name="RelatorioEmTelas" component={RelatorioEmTelas} />
           <Pilha.Screen name="Olhar" component={Olhar} />
+          <Pilha.Screen name="Sonhos" component={Sonhos} />
           <Pilha.Screen name="Ajustes" component={Ajustes} />
           <Pilha.Screen name="Contatos" component={Contatos} />
         </Pilha.Navigator>

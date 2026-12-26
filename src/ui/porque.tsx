@@ -7,6 +7,7 @@ import { T } from './base';
 import { useNaTela } from './grafico';
 import { useLoja } from './loja';
 import { useMovimento } from './prazer';
+import { Regras } from './regras';
 import { cor } from './tema';
 
 /** O número grande, o que ele quer dizer e onde fica na régua de 0 a 100. */
@@ -53,6 +54,7 @@ export function PorQue({ g, v }: { g: number; v: VisaoGrupo }) {
       {x.subiu || x.desceu ? <T>{x.subiu ? PORQUE.subiu : PORQUE.desceu}</T> : null}
       {x.falta ? <T>{PORQUE.falta(x.falta.perto, x.falta.diferenca, x.falta.queda)}</T> : null}
       <T tipo="pequeno">{x.cercaDe ? `${PORQUE.cercaDe} ` : ''}{PORQUE.privado}</T>
+      <Regras o="nivel" de={PORQUE.titulo(v.rotulo)} />
     </View>
   );
 }

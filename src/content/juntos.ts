@@ -434,7 +434,7 @@ export const AVISOS_JUNTOS = {
 
 export const JUNTOS = {
   titulo: 'Um tempo para vocês',
-  sobre: 'Os combinados, um jogo, três pausas curtas e os dias de vocês, fora das perguntas dos temas. Nada aqui muda o nível de vocês.',
+  sobre: 'Os combinados, um jogo, três pausas curtas, os dias de vocês e os sonhos, fora das perguntas dos temas. Nada aqui muda o nível de vocês.',
   pergunta: {
     nome: 'Para puxar conversa',
     serve: 'Pergunta para abrir juntos e conversar: cada um responde no seu celular, e as duas respostas abrem ao mesmo tempo.',
@@ -554,7 +554,7 @@ export const COMBINADOS = {
 export const OLHAR = {
   nome: 'Reveja momentos',
   serve: 'Reveja um momento que te marcou. Ao longo do tempo, você junta vários, bons e ruins, e vê o que mais aparece neles.',
-  sozinho: { titulo: 'Um tempo para você', sobre: 'Uma pausa curta, fora das perguntas dos temas.' },
+  sozinho: { titulo: 'Um tempo para você', sobre: 'Os seus sonhos e uma pausa curta, fora das perguntas dos temas.' },
   abertura: 'Reveja um momento que te marcou',
   porque: 'Conte como um amigo de vocês dois contaria: na hora, cada um vê só o próprio lado. Com o tempo, você junta vários momentos, bons e ruins. Como foi este?',
   outro: 'Quer rever outro momento?',

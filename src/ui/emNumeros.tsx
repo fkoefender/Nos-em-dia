@@ -9,6 +9,7 @@ import { Bloco, T } from './base';
 import { useNaTela } from './grafico';
 import { useLoja } from './loja';
 import { Entra, useSubir } from './prazer';
+import { Regras } from './regras';
 import { cor, fonte } from './tema';
 import { diaMes } from './tempo';
 
@@ -112,6 +113,7 @@ export function EmNumeros() {
             <T tipo="pequeno">{N.nota(n.comigo)}</T>
           </View>
         ) : null}
+        <Regras o="combinados" de={N.titulo} />
       </Bloco>
     </View>
   );

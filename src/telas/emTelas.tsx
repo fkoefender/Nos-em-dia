@@ -13,6 +13,7 @@ import { Entra } from '../ui/prazer';
 import type { Rotas } from '../ui/rotas';
 import { Conta, ConviteTelas, DISTANCIA, DoisCirculos, gigante, grande, Pontos, TelasCurtas, type TelaCurta } from '../ui/telas';
 import { dataCurta, diaMes, periodo } from '../ui/tempo';
+import { Regras } from '../ui/regras';
 import { cor } from '../ui/tema';
 
 const medio = { fontSize: 18, lineHeight: 26 } as const;
@@ -171,6 +172,7 @@ export function RelatorioEmTelas() {
         {botao}
         <Botao jeito="contorno" texto={EM_TELAS.completo} onPress={() => nav.goBack()} />
         <Botao jeito="texto" texto={RETRO.deNovo} onPress={deNovo} />
+        <Regras o="resumo" de={EM_TELAS[lado].abre} tom={cor.tinta} />
       </>
     )} />
   );
