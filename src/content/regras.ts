@@ -20,7 +20,7 @@ export const REGRAS = {
     'Cada resposta vale de 0%, longe, a 100%, perto. A média das respostas de uma pessoa diz o quanto ela está perto.',
     'A diferença compara o que um sentiu com o que o outro fez, quando as perguntas falam do mesmo momento. Nas outras, compara a mesma pergunta. No fim, vale a média.',
     `Alinhados: os dois com ${c.alto}% ou mais e até ${c.distanciaAlinhados}% de diferença. Desalinhados: alguém com menos de ${c.baixo}%, ou ${c.distanciaDesalinhados}% ou mais de diferença. Entre os dois fica o meio do caminho.`,
-    'Antes de mostrar, o app refaz a conta trocando algumas respostas pela opção vizinha. Se o nível mudar com facilidade, aparece Falta confirmar.',
+    'Às vezes, o resultado fica bem no limite entre dois níveis. Aí aparece Falta confirmar, com mais 5 perguntas para cada um. O app nunca muda o que vocês responderam.',
   ],
   caminho: [
     'A posição é o nível do último retrato do tema, que sai quando os dois terminam as perguntas.',
