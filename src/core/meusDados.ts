@@ -108,6 +108,7 @@ export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo =
 
   const [sonhos, guardados, olhares] = [nosDias(p.desejos), nosDias(p.guardados), nosDias(p.olhares ?? [])];
   secao('Seus sonhos e desejos', [cartoes(sonhos.map((d) => ({ alto: data(d.em), texto: d.texto, baixo: SITUACAO[d.situacao], tom: 'sol' })))]);
+  secao('Suas datas importantes', [cartoes([...(p.datas ?? [])].sort((a, b) => a.dia.localeCompare(b.dia)).map((d) => ({ alto: d.todoAno ? `${d.dia.slice(8)}/${d.dia.slice(5, 7)}, todo ano` : paraTela(d.dia), texto: d.nome, tom: 'sol' })))]);
   secao('Suas frases guardadas', [cartoes(guardados.map((x) => ({ alto: data(x.em), texto: x.texto, tom: 'ceu' })))]);
   secao(OLHAR.nome, olhares.flatMap((m): Bloco[] => {
     const t = OLHAR.tipos[tipoDe(m)];

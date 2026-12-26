@@ -432,6 +432,24 @@ describe('resultado do casal', () => {
     const t = JSON.stringify(minhasParaEnviar(a.eu));
     for (const x of ['nuvem', 'secret', 'posicao', '"ms"']) expect(t).not.toContain(x);
   });
+  it('das datas, só a dividida chega ao par, e a escolha dos temas do plano só depois dos dois', async () => {
+    const [a, b] = await casal();
+    a.eu.datas = [{ id: 'd1', nome: 'data-secreta', dia: '2027-03-14', todoAno: true, em: agora, doCasal: false }, { id: 'd2', nome: 'Aniversário da Bia', dia: '2027-02-01', todoAno: true, em: agora, doCasal: true }];
+    a.eu.escolhidosNoPlano = { temas: [4, 6, 1], em: agora };
+    expect(JSON.stringify(minhasParaEnviar(a.eu))).not.toContain('secreta');
+    await a.minhas();
+    await b.ver();
+    expect(b.par.datas?.map((d) => d.nome)).toEqual(['Aniversário da Bia']);
+    expect(b.par.escolhidosNoPlano).toBeUndefined();
+    b.eu.escolhidosNoPlano = { temas: [7, 12], em: agora + 1 };
+    await b.minhas();
+    // O 1 já vem aberto no plano: não vale como escolha.
+    expect(b.par.escolhidosNoPlano?.temas).toEqual([4, 6]);
+    expect(await a.fazer('minhas', { ...minhasParaEnviar(a.eu), datas: [{ id: 'x', nome: 'x', dia: '2027-02-31', todoAno: true, em: agora, doCasal: true }] } as never)).toEqual({ invalido: 'minhas' });
+    await a.fazer('desfazer');
+    await b.ver();
+    expect(b.par.datas ?? []).toEqual([]);
+  });
   it('"Feito" não aparece para quem pediu', async () => {
     const [a, b] = await casal();
     const p = id();

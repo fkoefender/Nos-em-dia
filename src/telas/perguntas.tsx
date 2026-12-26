@@ -3,12 +3,12 @@ import { Linking, Platform, View } from 'react-native';
 import { StackActions, useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { DADOS } from '../content/dados';
 import { ESCOLHER } from '../content/gratis';
-import { grupo, GRUPOS, RETOMADA } from '../content/grupos';
+import { grupo, GRUPOS, RETOMADA, TEMAS } from '../content/grupos';
 import { PedirCopia } from './copia';
 import { REGRA_DO_NIVEL, MESMA_RESPOSTA, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_NO_FIM, AJUDA_VOLTA, CHECAGEM, CHECAGEM_PROTEGE, COBRANCA, CONTATOS, CONTESTAR, CVV, ESPERA, PAUSA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, recusouTudo, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
-import { acessoAo, faltaDoPar, noGratis } from '../core/gratis';
+import { acessoAo, faltaDoPar, noGratis, oQueAbre } from '../core/gratis';
 import { DIA, emRisco } from '../core/seguranca';
 import { config } from '../core/config';
 import type { Resposta } from '../core/tipos';
@@ -61,7 +61,7 @@ export function Perguntas() {
     return (
       <Tela voltar titulo={G.nome}>
         <T>{G.sobre}</T>
-        {acesso === 'par' ? <T>{ESCOLHER.doParComo(faltaDoPar(e, eu))}</T> : acesso === 'escolher' ? <Botao texto={ESCOLHER.este} onPress={() => nav.dispatch(StackActions.replace('Escolher', { g }))} /> : <TemaFechado g={g} jaTem={acesso === 'ver'} />}
+        {acesso === 'par' ? <T>{ESCOLHER.doParComo(faltaDoPar(e, eu, agora))}</T> : acesso === 'escolher' ? <Botao texto={ESCOLHER.este} onPress={() => nav.dispatch(StackActions.replace('Escolher', { g }))} /> : <TemaFechado g={g} jaTem={acesso === 'ver'} />}
       </Tela>
     );
   }
@@ -99,7 +99,7 @@ export function Perguntas() {
       <Entra key={q.id} de="lado" style={{ gap: 16 }}>
       <View style={{ gap: 6, marginTop: 8 }}>
         <T tipo="titulo">{q.tela}</T>
-        <T tipo="pequeno">{i < 6 ? '10 perguntas.' : i < 9 ? `Faltam ${10 - i}.` : 'Última pergunta.'} {noGratis(e, agora) ? ESCOLHER.emUmaLinha : 'São 15 temas, um por vez.'}</T>
+        <T tipo="pequeno">{i < 6 ? '10 perguntas.' : i < 9 ? `Faltam ${10 - i}.` : 'Última pergunta.'} {ESCOLHER.emUmaLinha(oQueAbre(e, agora)?.total ?? TEMAS.length, noGratis(e, agora))}</T>
       </View>
       <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
         {ordem.map((c, pos) => (

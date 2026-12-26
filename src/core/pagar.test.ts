@@ -138,11 +138,11 @@ describe('as formas de pagar', () => {
   it('aceito nos dias grátis, o presente abre os temas na hora e só gasta o tempo depois deles', () => {
     const e = casal();
     e.casal.comecou = T0 - DIA;
-    expect(acessoAo(e, 'A', 6, T0)).toBe('plano');
+    expect(acessoAo(e, 'A', 5, T0)).toBe('plano');
     darPresente(e, 'A', 'essencial', 'ano', T0);
-    expect(acessoAo(e, 'A', 6, T0)).toBe('plano');
+    expect(acessoAo(e, 'A', 5, T0)).toBe('plano');
     responderPresente(e, 'B', true, T0);
-    for (const q of ['A', 'B'] as const) expect(acessoAo(e, q, 6, T0)).toBe('aberto');
+    for (const q of ['A', 'B'] as const) expect(acessoAo(e, q, 5, T0)).toBe('aberto');
     expect(comecoDoPresente(e)).toBe(T0 + 6 * DIA);
     expect(fimDoPresente(e)).toBe(maisMeses(T0 + 6 * DIA, 12));
     // Nada diminui: o gráfico continua com os dias do começo até eles acabarem.

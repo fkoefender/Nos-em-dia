@@ -131,7 +131,7 @@ export function Creditos() {
           <T tipo="titulo">{USO.sugestao}</T>
           {acabaram.map((u) => {
             const x = planos().find((y) => y.id === u.plano)!;
-            const n = { separada: x.separadas, aTres: x.aTres, retrato: x.relatoriosExtras, jogo: x.jogo, temas: 15 }[u.qual];
+            const n = { separada: x.separadas, aTres: x.aTres, retrato: x.relatoriosExtras, jogo: x.jogo, temas: x.temas }[u.qual];
             return (
               <View key={u.qual} style={{ gap: 2 }}>
                 <T tipo="forte">{USO.nomes[u.qual][0]}</T>

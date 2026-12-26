@@ -434,7 +434,7 @@ export const AVISOS_JUNTOS = {
 
 export const JUNTOS = {
   titulo: 'Um tempo para vocês',
-  sobre: 'Os combinados, um jogo, três pausas curtas, os dias de vocês e os sonhos, fora das perguntas dos temas. Nada aqui muda o nível de vocês.',
+  sobre: 'Os combinados, um jogo, três pausas curtas, os dias e as datas de vocês e os sonhos, fora das perguntas dos temas. Nada aqui muda o nível de vocês.',
   pergunta: {
     nome: 'Para puxar conversa',
     serve: 'Pergunta para abrir juntos e conversar: cada um responde no seu celular, e as duas respostas abrem ao mesmo tempo.',
@@ -540,7 +540,7 @@ export const COMBINADOS = {
     feito: 'Você marcou Feito',
     semMarca: 'Terminou sem a marca Feito',
     conta: (n: number, total: number) => `${n} de ${total}`,
-    nota: (n: number) => `${n ? `A marca Feito só existe ${n === 1 ? 'no combinado que ficou' : `nos ${n} combinados que ficaram`} com você. Sem ela, pode ter acontecido do mesmo jeito. ` : ''}O app não vê o seu calendário: ele só sabe que você quis pôr lá.`,
+    nota: (n: number) => `${n ? `A marca Feito só existe ${n === 1 ? 'no combinado que ficou' : `nos ${n} combinados que ficaram`} com você. Sem ela, pode ter acontecido do mesmo jeito. ` : ''}O app não confere se o combinado está no seu calendário: ele só sabe que você quis pôr lá.`,
   },
   /** O gráfico da História. Fala do que foi combinado, nunca do que foi feito. */
   grafico: {
@@ -557,7 +557,7 @@ export const COMBINADOS = {
 export const OLHAR = {
   nome: 'Reveja momentos',
   serve: 'Reveja um momento que te marcou. Ao longo do tempo, você junta vários, bons e ruins, e vê o que mais aparece neles.',
-  sozinho: { titulo: 'Um tempo para você', sobre: 'Os seus sonhos e uma pausa curta, fora das perguntas dos temas.' },
+  sozinho: { titulo: 'Um tempo para você', sobre: 'As datas que importam, os seus sonhos e uma pausa curta, fora das perguntas dos temas.' },
   abertura: 'Reveja um momento que te marcou',
   porque: 'Conte como um amigo de vocês dois contaria: na hora, cada um vê só o próprio lado. Com o tempo, você junta vários momentos, bons e ruins. Como foi este?',
   outro: 'Quer rever outro momento?',

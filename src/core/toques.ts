@@ -8,7 +8,7 @@ export const VERSAO_APP = '0.1.0';
 
 const NUNCA = ['Checagem', 'Contatos', 'Entrada', 'Permissoes'];
 const DO_CASAL = ['Inicio', 'Relatorio', 'Historia', 'Guardado', 'Grupo', 'Trio', 'Contestar', 'Combinados', 'Juntos', 'Cartao', 'Quem', 'Dias', 'Bodas', 'Retrospectiva', 'RelatorioEmTelas'];
-const DA_PESSOA = ['Voce', 'Protecao', 'Escolher', 'Perguntas', 'Resumo', 'Login', 'Convite', 'Planos', 'Creditos', 'Conectar', 'Separada', 'Respostas', 'Momentos', 'Lembretes', 'Bom', 'Balanco', 'Ativar', 'Configurar', 'Grade', 'Olhar', 'Sonhos', 'MinhasMudancas', 'Ajustes', 'Preenchi', 'SolNuvem'];
+const DA_PESSOA = ['Voce', 'Protecao', 'Escolher', 'Perguntas', 'Resumo', 'Login', 'Convite', 'Planos', 'Creditos', 'Conectar', 'Separada', 'Respostas', 'Momentos', 'Lembretes', 'Bom', 'Balanco', 'Ativar', 'Configurar', 'Grade', 'Olhar', 'Sonhos', 'Datas', 'MinhasMudancas', 'Ajustes', 'Preenchi', 'SolNuvem'];
 /** Etapas cujo evento conta algo do casal: seguem a mesma regra das telas do casal. */
 const ETAPAS_DO_CASAL = ['relatorio'];
 const EVENTOS = ['entrada/aceite_concluido', 'grupo_1/inicio', 'grupo_1/fim', 'grupos/inicio', 'grupos/fim', 'conversa/perguntas_revistas', 'login/criado', 'convite/enviado', 'convite/entrou', 'plano/visto', 'plano/assinou', 'plano/recusou', 'relatorio/primeiro', 'relatorio/segundo'];

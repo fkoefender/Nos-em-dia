@@ -4,9 +4,19 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 import { FECHADO } from '../content/gratis';
 import { grupo } from '../content/grupos';
-import { planos, precoDe } from '../core/assinatura';
+import { nomePlano, planoDoCasal, precoDe } from '../core/assinatura';
+import { config } from '../core/config';
+import { oQueAbre, planosQueAbrem } from '../core/gratis';
 import { Bloco, Botao, T } from './base';
+import { useLoja } from './loja';
 import { cor } from './tema';
+
+/** Quantos temas o casal tem hoje e o nome do plano, quando não é o grátis. */
+export function useAbre() {
+  const { e, agora } = useLoja();
+  const plano = planoDoCasal(e, agora)?.plano;
+  return { abre: oQueAbre(e, agora), plano: plano && nomePlano(plano) };
+}
 
 export function Cadeado({ tamanho = 18 }: { tamanho?: number }) {
   return (
@@ -34,16 +44,19 @@ export function Rasura() {
 /** O que aparece no lugar das perguntas de um tema que só abre com um plano. O toque leva aos preços. */
 export function TemaFechado({ g, jaTem }: { g: number; jaTem?: boolean }) {
   const nav = useNavigation();
+  const { e, agora } = useLoja();
   const G = grupo(g);
-  const menor = [...planos()].sort((a, b) => a.mes - b.mes)[0];
+  const abrem = planosQueAbrem(e, g, agora);
+  const nomes = abrem.map((x) => x.nome);
   return (
     <Bloco fundo={cor.cinza}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Cadeado tamanho={24} />
-        <T tipo="sub" style={{ flex: 1 }}>{FECHADO.curto}</T>
+        <T tipo="sub" style={{ flex: 1 }}>{FECHADO.abre(nomes)}</T>
       </View>
-      {jaTem ? <T>{FECHADO.ver}</T> : <T>{G.opcional ? FECHADO.intimidade : FECHADO.texto}</T>}
-      <T>{FECHADO.preco(precoDe(menor.id, 'mes'))}</T>
+      <T>{jaTem ? FECHADO.ver(nomes) : config.gratis.livres.includes(g) ? FECHADO.texto : FECHADO.textoMaior(abrem.length > 1)}</T>
+      {G.opcional ? <T>{FECHADO.intimidade}</T> : null}
+      <T>{FECHADO.preco(precoDe(abrem[0].id, 'mes'))}</T>
       <Botao texto={FECHADO.botao} onPress={() => nav.navigate('Planos')} />
     </Bloco>
   );

@@ -42,6 +42,8 @@ export type Permissoes = { resultado: boolean; estatisticas: boolean; percurso: 
 /** Só o estado e a data. As respostas da checagem são usadas na hora e descartadas. */
 export type Checagem = { em: number; risco: boolean };
 export type Desejo = { id: string; texto: string; em: number; situacao: 'aberto' | 'caminho' | 'realizado' | 'mudou' | 'passou'; doCasal: boolean; /** Quando a pessoa mudou a situação pela última vez. */ mudouEm?: number };
+/** Uma data que a pessoa guardou. `dia` é a primeira vez; `todoAno` repete no mesmo dia e mês. Fica só no aparelho até ela dividir. */
+export type DataImportante = { id: string; nome: string; dia: Dia; todoAno: boolean; em: number; doCasal: boolean };
 export type Guardado = { id: string; texto: string; em: number; escondido?: boolean; /** De onde veio: a conversa sobre um tema, ou a pergunta de algo bom da semana. Sem isto, foi escrito na própria página. */ de?: number | 'bom' };
 export type Momento = { em: number; valor: 'sol' | 'nuvem' | 'pulou' | 'sem_resposta'; origem: 'notificacao' | 'widget' | 'app'; enviadoEm?: number; porque?: 'sorteio' | 'ia'; /** Momento da rotina em que o app perguntou. */ momento?: string; /** A pessoa pediu para perguntar de novo em 30 minutos. */ adiada?: boolean };
 export type RespostaAviso = 'sol' | 'nuvem' | 'pulou' | 'adiar';
@@ -49,7 +51,7 @@ export type RespostaAviso = 'sol' | 'nuvem' | 'pulou' | 'adiar';
 export type MomentoRotina = { id: string; nome: string; hora: number };
 /** Toque guardado pelo widget até o app abrir. */
 export type ToqueDoWidget = { id: string; valor: 'sol' | 'nuvem'; em: number };
-export type Lembrete = { id: string; texto: string; quando: number; origem: 'proprio' | 'par' | 'tarefa' | 'plano'; feito?: boolean; adiado?: boolean; gesto?: Gesto; semanal?: boolean; pedido?: string; /** Em pedido do par: ele autorizou pôr no calendário. Em combinado: a pessoa quis o horário no calendário dela. */ calendario?: boolean; /** Só em combinado: a pessoa não quis a notificação. */ semAviso?: boolean };
+export type Lembrete = { id: string; texto: string; quando: number; origem: 'proprio' | 'par' | 'tarefa' | 'plano'; /** O aviso de uma data importante: a chave dela. */ data?: string; feito?: boolean; adiado?: boolean; gesto?: Gesto; semanal?: boolean; pedido?: string; /** Em pedido do par: ele autorizou pôr no calendário. Em combinado: a pessoa quis o horário no calendário dela. */ calendario?: boolean; /** Só em combinado: a pessoa não quis a notificação. */ semAviso?: boolean };
 /** O que a pessoa escolhe para um combinado, só para si. `dia`: daqui a quantos dias. */
 export type Lembrar = { avisar: boolean; calendario: boolean; dia: number; hora: number; semanal: boolean };
 export type Gesto = 'perguntar' | 'ouvir' | 'junto' | 'agradecer';
@@ -88,6 +90,9 @@ export type Pessoa = {
   checagens: Checagem[];
   checagemPendente: boolean;
   desejos: Desejo[];
+  datas?: DataImportante[];
+  /** Datas comemorativas que a pessoa não quer ver. */
+  datasFora?: string[];
   guardados: Guardado[];
   momentos: Momento[];
   /** Aceitou o texto que inclui mostrar sol e nuvem por horário e dia. Quem aceitou só o texto antigo precisa aceitar este. */
@@ -132,6 +137,8 @@ export type Pessoa = {
   creditos?: Creditos;
   /** Os temas do grátis que esta pessoa escolheu, e quando. */
   escolhidos?: { temas: number[]; em: number };
+  /** Os temas a mais, no plano que abre só parte deles. */
+  escolhidosNoPlano?: { temas: number[]; em: number };
   /** Avisos do Início que a pessoa já fechou. Ficam no aparelho. */
   avisosFechados?: string[];
   /** Já respondeu ao primeiro ano, nesta conta. Só diz isso, nunca a data nem se foi igual à do par. */
@@ -297,7 +304,7 @@ export type EtapaContada =
   | 'entrada' | 'primeira_resposta' | 'tema_1' | 'login' | 'convite' | 'par_tema_1' | 'relatorio_1' | 'outro_dia' | 'relatorio_2' | 'plano_decidido' | 'mes_2'
   | 'dia_1' | 'dia_3' | 'dia_7' | 'dia_14' | 'dia_30';
 /** Cada coisa do app na lista da configuração inicial. */
-export type ItemId = 'temas' | 'retrato' | 'conversa' | 'trio' | 'combinados' | 'jogo' | 'pergunta' | 'cartao' | 'dias' | 'sol' | 'olhar' | 'sonhos' | 'lembretes' | 'frases' | 'preenchi' | 'historia' | 'datas' | 'combinam' | 'retro';
+export type ItemId = 'temas' | 'retrato' | 'conversa' | 'trio' | 'combinados' | 'jogo' | 'pergunta' | 'cartao' | 'dias' | 'importantes' | 'sol' | 'olhar' | 'sonhos' | 'lembretes' | 'frases' | 'preenchi' | 'historia' | 'datas' | 'combinam' | 'retro';
 /** O que a pessoa preenche no app, para os números dela e para o contador. */
 export type Preenchido = 'temas' | 'combinados' | 'sonhos' | 'escritos' | 'sol_nuvem' | 'momentos' | 'perguntas' | 'brincadeira' | 'jogo' | 'lembretes';
 export type AcaoContada = `${Preenchido}:${'comecou' | 'terminou' | 'de_novo' | 'parou' | 'mudou' | 'apagou' | 'pediu' | 'desistiu' | 'sem_resposta' | 'horario' | 'calendario' | 'feito' | 'sem_marca'}` | 'combinados:teve_pedido' | 'combinados:ficou' | 'par_ligado';

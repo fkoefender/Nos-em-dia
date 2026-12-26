@@ -27,6 +27,8 @@ import { Regras } from '../ui/regras';
 import { cor, fonte } from '../ui/tema';
 import { resumoDosCombinados } from './combinados';
 import { resumoDoJogo } from './quem';
+import { DATAS } from '../content/datas';
+import { resumoDasDatas } from './datas';
 import { resumoDosSonhos } from './sonhos';
 
 /** O que dizer na lista, sem cobrar ninguém. */
@@ -50,7 +52,7 @@ function resumoDosDias(e: Estado, eu: Quem, agora: number): string {
   return dia ? DIAS.resumo(diasJuntos(dia, agora)) : x ? DIAS.resumoMarcada : '';
 }
 
-const DO_CASAL: ItemId[] = ['combinados', 'jogo', 'pergunta', 'cartao', 'dias', 'sonhos', 'olhar'];
+const DO_CASAL: ItemId[] = ['combinados', 'jogo', 'pergunta', 'cartao', 'dias', 'importantes', 'sonhos', 'olhar'];
 
 /** Os combinados, o jogo e as três pausas da tela inicial, cada uma com o que ela serve para fazer. O que a pessoa marcou na configuração vem antes. Sem casal, ficam só as que são da própria pessoa. */
 export function UmTempo() {
@@ -66,6 +68,7 @@ export function UmTempo() {
     pergunta: { titulo: JUNTOS.pergunta.nome, detalhe: JUNTOS.pergunta.serve, agora: pergunta, onPress: () => nav.navigate('Juntos') },
     cartao: { titulo: JUNTOS.cartao.nome, detalhe: JUNTOS.cartao.serve, agora: cartao, onPress: () => nav.navigate('Cartao') },
     dias: { titulo: DIAS.nome, detalhe: DIAS.serve, agora: resumoDosDias(e, eu, agora), onPress: () => nav.navigate('Dias') },
+    importantes: { titulo: DATAS.nome, detalhe: DATAS.serve, agora: resumoDasDatas(e, eu, agora), onPress: () => nav.navigate('Datas') },
     sonhos: { titulo: SONHOS.titulo, detalhe: SONHOS.sobre, agora: resumoDosSonhos(p), onPress: () => nav.navigate('Sonhos') },
     olhar: { titulo: OLHAR.nome, detalhe: OLHAR.serve, onPress: () => nav.navigate('Olhar') },
   };
@@ -73,7 +76,7 @@ export function UmTempo() {
     <View>
       <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>{junto ? JUNTOS.titulo : OLHAR.sozinho.titulo}</T>
       <T>{junto ? JUNTOS.sobre : OLHAR.sozinho.sobre}</T>
-      {primeiroOsMeus(junto ? DO_CASAL : ['sonhos', 'olhar'], p.quero).map((x) => <Linha key={x} esquerda={<Icone qual={x} />} {...linhas[x as keyof typeof linhas]} />)}
+      {primeiroOsMeus(junto ? DO_CASAL : ['importantes', 'sonhos', 'olhar'], p.quero).map((x) => <Linha key={x} esquerda={<Icone qual={x} />} {...linhas[x as keyof typeof linhas]} />)}
       {esperando.length ? <T tipo="sub" style={{ marginTop: 16 }}>{LISTA.esperando}</T> : null}
       {esperando.map((x) => <Linha key={x} esquerda={<Icone qual={x} />} titulo={ITENS[x].nome} detalhe={ITENS[x].como} onPress={() => nav.navigate('Convite')} />)}
     </View>

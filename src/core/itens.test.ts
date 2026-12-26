@@ -7,7 +7,7 @@ import { diasGratis } from './casal';
 import { config } from './config';
 import { colunas, marcadosEm, noGratisFica, planosDoItem, precisaDoPar, primeiroOsMeus, quandoAparece, TODOS_OS_ITENS, valorDoItem } from './itens';
 import { comecarConversa, encerrarConversa, podeConversar, podeRelatorio } from './conversas';
-import { acessoAo } from './gratis';
+import { acessoAo, escolherTemas, paraEscolher } from './gratis';
 import { diasDaPergunta } from './juntos';
 import { conferirLinha } from './linha';
 import { meusDados } from './meusDados';
@@ -66,7 +66,7 @@ describe('a configuração inicial e a grade dos planos', () => {
       const v = (x: ItemId) => valorDoItem(x, c, diasGratis(e));
       const n = (x: ItemId) => +String(v(x)).match(/\d+/)![0];
       // Com plano, a conta é a de depois dos dias grátis: durante eles, vale o que for maior.
-      if (c !== 'gratis') { e.casal.comecou = T0 - 30 * DIA; assinar(e, 'A', c, 'mes', T0); }
+      if (c !== 'gratis') { e.casal.comecou = T0 - 30 * DIA; assinar(e, 'A', c, 'mes', T0); for (const q of ['A', 'B'] as const) escolherTemas(e, q, paraEscolher(e, q, T0).map((g) => g.id).slice(q === 'A' ? 0 : 2, q === 'A' ? 2 : 4), T0); }
       e.pessoas.A.uso = []; e.casal.conversas = [];
       // Conversas seguidas, com o intervalo entre elas, até o app dizer que acabou.
       const seguidas = (tipo: 'separada' | 'aTres') => { let k = 0; while (k < 40 && podeConversar(e, 'A', tipo, T0 + k * HORAS).pode) { const id = `${tipo}${k}`; comecarConversa(e, 'A', tipo, id, T0 + k * HORAS); encerrarConversa(e, 'A', tipo, id, 'completa', T0 + k * HORAS + 1); k++; } return k; };

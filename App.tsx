@@ -24,6 +24,7 @@ import { Grade } from './src/telas/grade';
 import { Combinados } from './src/telas/combinados';
 import { Cartao, Juntos } from './src/telas/juntos';
 import { Bodas } from './src/telas/bodas';
+import { Datas } from './src/telas/datas';
 import { Dias } from './src/telas/dias';
 import { QuemDeNos } from './src/telas/quem';
 import { Olhar } from './src/telas/olhar';
@@ -104,6 +105,7 @@ function Navegacao() {
           <Pilha.Screen name="Juntos" component={Juntos} />
           <Pilha.Screen name="Cartao" component={Cartao} />
           <Pilha.Screen name="Dias" component={Dias} />
+          <Pilha.Screen name="Datas" component={Datas} />
           <Pilha.Screen name="Bodas" component={Bodas} />
           <Pilha.Screen name="Quem" component={QuemDeNos} />
           <Pilha.Screen name="Retrospectiva" component={Retrospectiva} />
