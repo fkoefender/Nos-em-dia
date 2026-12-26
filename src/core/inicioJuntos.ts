@@ -1,3 +1,4 @@
+import { config } from './config';
 import type { Estado, Quem } from './tipos';
 
 /**
@@ -34,7 +35,8 @@ export const comBarras = (texto: string) => {
 };
 export const paraTela = (dia: Dia) => dia.split('-').reverse().join('/');
 
-export const diasJuntos = (dia: Dia, agora: number) => Math.max(0, numero(diaDe(agora)) - numero(dia));
+export const diasAte = (dia: Dia, ate: string) => Math.max(0, numero(ate) - numero(dia));
+export const diasJuntos = (dia: Dia, agora: number) => diasAte(dia, diaDe(agora));
 
 const MESES_DO_ANO = 12;
 /** O mesmo dia, `anos` anos depois. 29 de fevereiro vira 28 nos anos sem ele. */
@@ -51,10 +53,27 @@ export function somarMeses(dia: Dia, n: number, d = Number(dia.slice(8))): Dia {
   return doNumero(Date.UTC(ano, mes, Math.min(d, new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate())) / UM_DIA);
 }
 
-/** A próxima conta de cem em cem e quanto da centena de agora já passou, de 0 a 1. No próprio dia redondo, ela está completa. */
-export function proximaCentena(n: number): { alvo: number; parte: number; faltam: number } {
-  const alvo = Math.max(100, Math.ceil(n / 100) * 100);
-  return { alvo, parte: (n - alvo + 100) / 100, faltam: alvo - n };
+/** A próxima conta de sete em sete dias e quanto dela já passou, de 0 a 1. No próprio dia em que fecha, ela está completa. */
+export function proximaConta(n: number): { alvo: number; parte: number; faltam: number } {
+  const { passo } = config.diasJuntos;
+  const alvo = Math.max(passo, Math.ceil(n / passo) * passo);
+  return { alvo, parte: (n - alvo + passo) / passo, faltam: alvo - n };
+}
+
+export type Trecho = { alvo: number; de: number; ate: number };
+/**
+ * O que a barra anda quando a pessoa abre o app: do último dia em que ela abriu até hoje. Quem já abriu hoje, ou nunca abriu, sai de ontem.
+ * Se uma conta fechou nesse meio-tempo, a barra completa essa e começa a nova. De contas mais antigas, nada: seriam voltas demais.
+ */
+export function caminhoDaBarra(antes: number | undefined, n: number): Trecho[] {
+  const { passo } = config.diasJuntos;
+  const hoje = proximaConta(n);
+  const saida = proximaConta(Math.max(0, Math.min(antes ?? n, n - 1)));
+  if (saida.alvo === hoje.alvo) return [{ alvo: hoje.alvo, de: saida.parte, ate: hoje.parte }];
+  const anterior = hoje.alvo - passo;
+  const de = saida.alvo === anterior ? saida.parte : 0;
+  const nova = { alvo: hoje.alvo, de: 0, ate: hoje.parte };
+  return de === 1 ? [nova] : [{ alvo: anterior, de, ate: 1 }, nova];
 }
 
 export type DataEspecial = { tipo: 'anos' | 'dias'; n: number; dia: Dia; faltam: number };

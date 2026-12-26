@@ -141,6 +141,8 @@ export type Pessoa = {
   escolhidosNoPlano?: { temas: number[]; em: number };
   /** Avisos do Início que a pessoa já fechou. Ficam no aparelho. */
   avisosFechados?: string[];
+  /** O último dia em que a pessoa viu a barra de Dias juntos, AAAA-MM-DD: é de onde ela sai na próxima vez. Fica no aparelho. */
+  diasVistos?: string;
   /** Já respondeu ao primeiro ano, nesta conta. Só diz isso, nunca a data nem se foi igual à do par. */
   uniaoRespondida?: true;
   /** Falso quando a pessoa não quer o próprio sol e nuvem no Início. */

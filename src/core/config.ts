@@ -72,6 +72,8 @@ export const CONFIG_PADRAO = {
   /** A retrospectiva aparece depois destes dias de casal no app, no plano indicado. */
   /** `telaMs`: quanto cada tela da retrospectiva fica antes de passar sozinha. `minimoDias`: vezes para dizer qual é o dia do casal. */
   retrospectiva: { diasMinimos: 90, plano: 'completo', telaMs: 5000, minimoDias: 8 },
+  /** Dias juntos no Início. `passo`: de quantos em quantos dias a barra se completa. Ela para em `esperaMs` antes de andar e entre uma conta e outra. */
+  diasJuntos: { passo: 7, msPorDia: 450, minimoMs: 1500, esperaMs: 600 },
   /** Tempo que a bolinha leva da última posição até a atual, a cada volta. */
   bolinhaMs: 1800,
   trio: { conviteHoras: 24, retomarDias: 7, pausaMinutos: 20 },

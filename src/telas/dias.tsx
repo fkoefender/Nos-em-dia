@@ -6,14 +6,14 @@ import { BODAS } from '../content/bodas';
 import { DIAS } from '../content/dias';
 import { suspenso } from '../core/casal';
 import { config } from '../core/config';
-import { comBarras, diasJuntos, lerDia, paraTela, proximaCentena, proximasDatas } from '../core/inicioJuntos';
+import { caminhoDaBarra, comBarras, diaDe, diasAte, diasJuntos, lerDia, paraTela, proximaConta, proximasDatas, type Dia, type Trecho } from '../core/inicioJuntos';
 import { fixarDias, podeFixar } from '../nativo/widget';
 import { Bloco, Botao, Campo, Linha, T, Tela } from '../ui/base';
 import { Xis, useFechados } from '../ui/aviso';
 import { Coracao } from '../ui/coracao';
 import { useNaTela } from '../ui/grafico';
 import { useLoja } from '../ui/loja';
-import { useMovimento, useSubir } from '../ui/prazer';
+import { useMovimento } from '../ui/prazer';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
 import { Fora } from './juntos';
@@ -28,32 +28,72 @@ export function Aneis({ largura }: { largura: number }) {
   );
 }
 
-/** De uma centena de dias à outra: enche ao aparecer, um brilho corre até a ponta e o coração bate ali. */
-function BarraDaCentena({ n }: { n: number }) {
-  const { parte } = proximaCentena(n);
+/** O texto da faixa com a barra de sete em sete dias. Quando a pessoa abre o app, a barra sai do último dia em que ela abriu e anda até hoje; na chegada, o coração bate. */
+function AteAProxima({ dia, n, embaixo, aperta }: { dia: Dia; n: number; embaixo: string; aperta: boolean }) {
+  const { eu, p, agora, agir, voltas } = useLoja();
   const { caixa, vista } = useNaTela();
   const mover = useMovimento();
-  const [viu, setViu] = useState(false);
+  const chave = `${eu}${n}.${voltas}`;
   const [largura, setLargura] = useState(0);
+  const [passeio, setPasseio] = useState<{ chave: string; trechos: Trecho[] }>();
+  const [{ i, f }, setAnda] = useState({ i: 0, f: 0 });
   const [v] = useState(() => new Animated.Value(0));
-  useEffect(() => { if (vista) setViu(true); }, [vista]);
+  const trechos = passeio?.trechos ?? caminhoDaBarra(p.diasVistos ? diasAte(dia, p.diasVistos) : undefined, n);
   useEffect(() => {
-    if (!mover || !vista) return v.setValue(0);
-    const a = Animated.loop(Animated.timing(v, { toValue: 1, duration: 2200, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }));
-    a.start();
-    return () => a.stop();
-  }, [mover, vista, v]);
-  const cheia = largura * Math.max(0.06, parte) * useSubir(viu, 1600);
+    if (!vista || passeio?.chave === chave) return;
+    const hoje = diaDe(agora);
+    setAnda({ i: 0, f: 0 });
+    setPasseio({ chave, trechos: caminhoDaBarra(p.diasVistos ? diasAte(dia, p.diasVistos) : undefined, n) });
+    if (p.diasVistos !== hoje) agir((x) => void (x.pessoas[eu].diasVistos = hoje));
+  }, [vista, chave, passeio, p, dia, n, eu, agora, agir]);
+  useEffect(() => {
+    if (!passeio) return;
+    const { passo, msPorDia, minimoMs, esperaMs } = config.diasJuntos;
+    const fim = passeio.trechos.length - 1;
+    if (!mover) return setAnda({ i: fim, f: 1 });
+    let [k, inicio] = [0, Date.now() + esperaMs];
+    const id = setInterval(() => {
+      const ms = Math.max(minimoMs, (passeio.trechos[k].ate - passeio.trechos[k].de) * passo * msPorDia);
+      const t = Math.max(0, Math.min(1, (Date.now() - inicio) / ms));
+      setAnda({ i: k, f: t * t * (3 - 2 * t) });
+      if (t < 1) return;
+      if (k === fim) return clearInterval(id);
+      if (Date.now() - inicio > ms + esperaMs) [k, inicio] = [k + 1, Date.now()];
+    }, 33);
+    return () => clearInterval(id);
+  }, [passeio, mover]);
+  const chegou = !!passeio && f === 1;
+  useEffect(() => {
+    v.setValue(0);
+    if (!mover || !vista || !chegou) return;
+    const ir = (duration: number) => Animated.timing(v, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' });
+    const [batida, brilho] = [ir(900), Animated.loop(ir(2200))];
+    v.setValue(0.62);
+    batida.start(({ finished }) => { if (finished) brilho.start(); });
+    return () => { batida.stop(); brilho.stop(); };
+  }, [mover, vista, chegou, v]);
+  const { alvo, de, ate } = trechos[Math.min(i, trechos.length - 1)];
+  const cheia = largura * Math.max(0.06, de + (ate - de) * f);
   return (
-    <View ref={caixa} onLayout={(x) => setLargura(x.nativeEvent.layout.width)} style={{ flexGrow: 1, flexBasis: 46, height: 18, justifyContent: 'center' }}>
-      <View style={{ height: 10, borderRadius: 5, backgroundColor: cor.branco, overflow: 'hidden' }}>
-        <View style={{ height: 10, width: cheia, borderRadius: 5, backgroundColor: cor.coral, overflow: 'hidden' }}>
-          <Animated.View style={{ width: 16, height: 10, backgroundColor: cor.branco, opacity: 0.5, transform: [{ translateX: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [-16, Math.max(1, cheia), Math.max(1, cheia)] }) }] }} />
+    <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 6 }}>
+        <T tipo="forte" style={aperta ? { fontSize: 14 } : undefined}>{DIAS.embaixo(n)}</T>
+        <T tipo="pequeno" style={{ fontSize: 12, lineHeight: 17, marginLeft: 'auto' }}><T tipo="forte" style={{ fontSize: 13, lineHeight: 17 }}>{DIAS.numero(alvo)}</T>{` ${DIAS.embaixo(alvo)}`}</T>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+        <T tipo="pequeno" style={{ flexShrink: 1, fontSize: 12, lineHeight: 17 }}>{embaixo}</T>
+        <View ref={caixa} onLayout={(x) => setLargura(x.nativeEvent.layout.width)} style={{ flexGrow: 1, flexBasis: 46, height: 18, justifyContent: 'center' }}>
+          <View style={{ height: 10, borderRadius: 5, backgroundColor: cor.branco, overflow: 'hidden' }}>
+            <View style={{ height: 10, width: cheia, borderRadius: 5, backgroundColor: cor.coral, overflow: 'hidden' }}>
+              <Animated.View style={{ width: 16, height: 10, backgroundColor: cor.branco, opacity: chegou ? 0.5 : 0, transform: [{ translateX: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [-16, Math.max(1, cheia), Math.max(1, cheia)] }) }] }} />
+            </View>
+            {Array.from({ length: config.diasJuntos.passo - 1 }, (_, k) => <View key={k} style={{ position: 'absolute', left: `${((k + 1) / config.diasJuntos.passo) * 100}%`, width: 1.5, height: 10, backgroundColor: cor.ceuClaro }} />)}
+          </View>
+          <Animated.View style={{ position: 'absolute', left: Math.max(-4, Math.min(largura - 22, cheia - 13)), transform: [{ scale: v.interpolate({ inputRange: [0, 0.62, 0.72, 0.82, 0.92, 1], outputRange: [1, 1, 1.25, 1, 1.15, 1] }) }] }}>
+            <Coracao sol="calmo" t={26} />
+          </Animated.View>
         </View>
       </View>
-      <Animated.View style={{ position: 'absolute', left: Math.max(-4, Math.min(largura - 22, cheia - 13)), transform: [{ scale: v.interpolate({ inputRange: [0, 0.62, 0.72, 0.82, 0.92, 1], outputRange: [1, 1, 1.25, 1, 1.15, 1] }) }] }}>
-        <Coracao sol="calmo" t={26} />
-      </Animated.View>
     </View>
   );
 }
@@ -74,22 +114,18 @@ export function FaixaDosDias({ convida }: { /** Falso enquanto há coisa mais im
   // Em tela muito estreita, a barra tiraria o lugar da data.
   const barra = !!dia && !x && width >= 350;
   const aperta = barra && width < 380;
-  const { alvo, faltam } = proximaCentena(n);
+  const { alvo, faltam } = proximaConta(n);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: cor.ceuClaro, borderRadius: 20 }}>
-      <Toque tipo="link" accessibilityRole="button" accessibilityLabel={`${dia ? DIAS.resumo(n) : DIAS.nome}. ${embaixo}${barra ? `. ${DIAS.centena(faltam, alvo)}` : ''}`} onPress={() => nav.navigate('Dias')} style={({ pressed }) => ({ flex: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 10, paddingHorizontal: 14, opacity: pressed ? 0.6 : 1 })}>
+      <Toque tipo="link" accessibilityRole="button" accessibilityLabel={`${dia ? DIAS.resumo(n) : DIAS.nome}. ${embaixo}${barra ? `. ${DIAS.proxima(faltam, alvo)}` : ''}`} onPress={() => nav.navigate('Dias')} style={({ pressed }) => ({ flex: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 10, paddingHorizontal: 14, opacity: pressed ? 0.6 : 1 })}>
         <Aneis largura={aperta ? 34 : 40} />
         {dia ? <T tipo="grande" style={{ fontSize: aperta ? 25 : 29, lineHeight: 36 }}>{DIAS.numero(n)}</T> : null}
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 6 }}>
-            <T tipo="forte" style={aperta ? { fontSize: 14 } : undefined}>{dia ? DIAS.embaixo(n) : DIAS.nome}</T>
-            {barra ? <T tipo="pequeno" style={{ fontSize: 12, lineHeight: 17, marginLeft: 'auto' }}><T tipo="forte" style={{ fontSize: 13, lineHeight: 17 }}>{DIAS.numero(alvo)}</T>{` ${DIAS.embaixo(alvo)}`}</T> : null}
+        {barra ? <AteAProxima dia={dia} n={n} embaixo={embaixo} aperta={aperta} /> : (
+          <View style={{ flex: 1 }}>
+            <T tipo="forte">{dia ? DIAS.embaixo(n) : DIAS.nome}</T>
+            <T tipo="pequeno">{embaixo}</T>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-            <T tipo="pequeno" style={barra ? { flexShrink: 1, fontSize: 12, lineHeight: 17 } : undefined}>{embaixo}</T>
-            {barra ? <BarraDaCentena n={n} /> : null}
-          </View>
-        </View>
+        )}
       </Toque>
       {dia ? null : <Xis de={DIAS.nome} fechar={() => fechar(chave)} />}
     </View>

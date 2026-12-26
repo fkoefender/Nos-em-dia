@@ -51,6 +51,8 @@ type Loja = {
   perguntar: (nome: Nome, args?: Record<string, unknown>) => Promise<unknown>;
   sinc: Sinc;
   semRede: boolean;
+  /** Quantas vezes a pessoa voltou ao app sem ele ter saído da memória. Voltar também é abrir. */
+  voltas: number;
   trocarTudo: (e: Estado) => void;
 };
 const Contexto = createContext<Loja | null>(null);
@@ -59,6 +61,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   const [e, setE] = useState<Estado | null>(null);
   const atual = useRef<Estado | null>(null);
   const [semRede, setSemRede] = useState(false);
+  const [voltas, setVoltas] = useState(0);
   const [falhou, setFalhou] = useState<string | null>(null);
   const [tentativa, setTentativa] = useState(0);
   // As telas mostram horários: sem isto, um app parado aberto ficaria com a hora de quando foi tocado.
@@ -204,8 +207,13 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    let fora = false;
     const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'background') fora = true;
       if (s !== 'active') return;
+      // Quem deixou o app aberto de um dia para o outro vê o dia de hoje, e não o de ontem.
+      if (fora) setVoltas((x) => x + 1);
+      fora = false;
       valor.colherWidget().catch(() => {});
       valor.sinc.olhar();
     });
@@ -258,7 +266,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   if (!e) return <Abrindo />;
   const eu = e.ativa;
   return (
-    <Contexto value={{ e, eu, par: outra(eu), p: e.pessoas[eu], agora: Date.now() + e.relogio, agir: valor.agir, fazer: valor.fazer, perguntar: valor.perguntar, sinc: valor.sinc, semRede, trocarTudo: (x) => void valor.aplicar(x) }}>{children}</Contexto>
+    <Contexto value={{ e, eu, par: outra(eu), p: e.pessoas[eu], agora: Date.now() + e.relogio, agir: valor.agir, fazer: valor.fazer, perguntar: valor.perguntar, sinc: valor.sinc, semRede, voltas, trocarTudo: (x) => void valor.aplicar(x) }}>{children}</Contexto>
   );
 }
 
