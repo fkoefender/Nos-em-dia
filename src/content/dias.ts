@@ -27,6 +27,8 @@ export const DIAS = {
   datas: 'As próximas datas',
   data: (x: DataEspecial) => (x.tipo === 'anos' ? `${x.n} ${x.n === 1 ? 'ano' : 'anos'} juntos` : `${milhar(x.n)} dias juntos`),
   faltam: (n: number) => (n > 1 ? `faltam ${n} dias` : n ? 'é amanhã' : 'é hoje'),
+  /** Para o leitor de tela: o que a barra do Início mostra. */
+  centena: (faltam: number, alvo: number) => (faltam > 1 ? `Faltam ${faltam} dias para ${milhar(alvo)}` : faltam ? `Falta 1 dia para ${milhar(alvo)}` : `Hoje completa ${milhar(alvo)}`),
   hoje: (x: DataEspecial) => `Hoje: ${DIAS.data(x)}`,
   resumo: (n: number) => (n > 1 ? `${milhar(n)} dias juntos` : n ? '1 dia juntos' : 'Hoje é o primeiro dia'),
   resumoConfirmar: 'Falta você confirmar a data',

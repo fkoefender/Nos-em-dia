@@ -10,11 +10,14 @@ export const CORACAO = {
 const entre = (x: number) => Math.max(0, Math.min(1, x));
 /** As faixas da parte de sol, pedidas assim: acima de `todo`, pega fogo inteiro, com chamas para fora; com `pulsa` ou mais, bate e queima; com `fogo` ou mais, só o fogo se mexe; abaixo, ele fica parado e sem fogo; abaixo de `roxo`, muda de cor. */
 export const FAIXAS_DO_CORACAO = { todo: 0.9, pulsa: 0.75, fogo: 0.5, roxo: 0.25 };
+/** Só o desenho, sem dizer nada sobre sol e nuvem: inteiro, parado e sem fogo. */
+const CALMO = { todo: false, pulsa: false, fogo: 0, frio: 0, racha: 0, aberto: 0 };
 /**
  * Como o coração está, conforme a parte de sol, de 0 a 1. O fogo nasce baixo, mas já visível, e cresce com o sol.
  * Abaixo do meio, ele racha aos poucos e, com quase só nuvem, se parte.
  */
-export const estadoDoCoracao = (sol: number) => {
+export const estadoDoCoracao = (sol: number | 'calmo') => {
+  if (sol === 'calmo') return CALMO;
   const { todo, pulsa, fogo, roxo } = FAIXAS_DO_CORACAO;
   return {
     todo: sol > todo,

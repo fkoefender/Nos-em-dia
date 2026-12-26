@@ -12,11 +12,14 @@ import { pedirPermissao } from '../nativo/avisos';
 import { lerCalendario, temLeitura } from '../nativo/calendario';
 import { Apagar } from '../ui/apagar';
 import { Bloco, Botao, Campo, Escolha, Linha, T, Tela } from '../ui/base';
+import { Coracao } from '../ui/coracao';
 import { useLoja } from '../ui/loja';
 import { diaMes } from '../ui/tempo';
 import { cor } from '../ui/tema';
 
 const NO_COMECO = 6;
+/** A largura do desenho inteiro: o coração em si ocupa uns 56, um pouco mais do que o quadrado, para a data caber. */
+const CORACAO_T = 80;
 const meioDia = (dia: Dia) => new Date(`${dia}T12:00:00`).getTime();
 
 /** Na lista de Um tempo para vocês: a data mais perto, quando há uma. */
@@ -63,11 +66,13 @@ function Escondidas() {
   return p.datasFora?.length ? <Botao jeito="texto" texto={DATAS.mostrarDeNovo} onPress={() => agir((x) => void (x.pessoas[eu].datasFora = []))} /> : null;
 }
 
-/** O dia e o mês em um quadradinho, como uma folha de calendário. */
+/** O dia e o mês em um quadradinho, como uma folha de calendário. Nas datas do casal, dentro do coração do app, no mesmo espaço. */
 function Folha({ x }: { x: NaAgenda }) {
+  const casal = x.tipo === 'casal';
   const [dia, mes] = diaMes(meioDia(x.dia)).split(' ');
   return (
-    <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: x.tipo === 'comemorativa' ? cor.cinza : x.tipo === 'casal' ? cor.sol : cor.ceuClaro, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: casal ? undefined : x.tipo === 'comemorativa' ? cor.cinza : cor.ceuClaro, alignItems: 'center', justifyContent: 'center', paddingBottom: casal ? 1 : 0 }}>
+      {casal ? <View style={{ position: 'absolute', left: (48 - CORACAO_T) / 2, top: 24 - (CORACAO_T * 21) / 44 }}><Coracao sol="calmo" t={CORACAO_T} /></View> : null}
       <T tipo="forte" cresce={1.1} style={{ fontSize: 17, lineHeight: 20 }}>{dia}</T>
       <T tipo="pequeno" cresce={1.1} style={{ fontSize: 12, lineHeight: 15, color: cor.tinta }}>{mes}</T>
     </View>

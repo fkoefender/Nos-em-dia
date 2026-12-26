@@ -50,13 +50,12 @@ export function quadroDoAno(p: Pessoa, agora: number): Quadradinho[] {
  * As marcas do dia escolhido até hoje. Dos dias em que a hora já saiu do app só sobrou o resultado, então cada um conta como uma marca;
  * o dia empatado, como uma de cada.
  */
-export function contaDoSol(p: Pessoa, agora: number, desde: number): { sol: number; nuvem: number; /** Dias antigos somados. */ antigos: number } {
-  const c = { sol: 0, nuvem: 0, antigos: 0 };
+export function contaDoSol(p: Pessoa, agora: number, desde: number): { sol: number; nuvem: number } {
+  const c = { sol: 0, nuvem: 0 };
   for (const d of quadroDoAno(p, agora)) {
     if (d.em < desde) continue;
     for (const m of d.marcas) c[m.valor]++;
     if (d.marcas.length || !d.valor) continue;
-    c.antigos++;
     if (d.valor !== 'nuvem') c.sol++;
     if (d.valor !== 'sol') c.nuvem++;
   }

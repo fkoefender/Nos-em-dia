@@ -51,6 +51,12 @@ export function somarMeses(dia: Dia, n: number, d = Number(dia.slice(8))): Dia {
   return doNumero(Date.UTC(ano, mes, Math.min(d, new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate())) / UM_DIA);
 }
 
+/** A próxima conta de cem em cem e quanto da centena de agora já passou, de 0 a 1. No próprio dia redondo, ela está completa. */
+export function proximaCentena(n: number): { alvo: number; parte: number; faltam: number } {
+  const alvo = Math.max(100, Math.ceil(n / 100) * 100);
+  return { alvo, parte: (n - alvo + 100) / 100, faltam: alvo - n };
+}
+
 export type DataEspecial = { tipo: 'anos' | 'dias'; n: number; dia: Dia; faltam: number };
 /** O próximo aniversário e a próxima conta redonda, na ordem em que chegam. No próprio dia, `faltam` é zero. */
 export function proximasDatas(dia: Dia, agora: number): DataEspecial[] {

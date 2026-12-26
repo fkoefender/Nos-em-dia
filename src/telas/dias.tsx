@@ -1,16 +1,19 @@
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, Platform, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 import { BODAS } from '../content/bodas';
 import { DIAS } from '../content/dias';
 import { suspenso } from '../core/casal';
 import { config } from '../core/config';
-import { comBarras, diasJuntos, lerDia, paraTela, proximasDatas } from '../core/inicioJuntos';
+import { comBarras, diasJuntos, lerDia, paraTela, proximaCentena, proximasDatas } from '../core/inicioJuntos';
 import { fixarDias, podeFixar } from '../nativo/widget';
 import { Bloco, Botao, Campo, Linha, T, Tela } from '../ui/base';
 import { Xis, useFechados } from '../ui/aviso';
+import { Coracao } from '../ui/coracao';
+import { useNaTela } from '../ui/grafico';
 import { useLoja } from '../ui/loja';
+import { useMovimento, useSubir } from '../ui/prazer';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
 import { Fora } from './juntos';
@@ -25,11 +28,45 @@ export function Aneis({ largura }: { largura: number }) {
   );
 }
 
+/** De uma centena de dias à outra: enche ao aparecer, um brilho corre até a ponta e o coração bate ali. */
+function BarraDaCentena({ n }: { n: number }) {
+  const { alvo, parte } = proximaCentena(n);
+  const { caixa, vista } = useNaTela();
+  const mover = useMovimento();
+  const [viu, setViu] = useState(false);
+  const [largura, setLargura] = useState(0);
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => { if (vista) setViu(true); }, [vista]);
+  useEffect(() => {
+    if (!mover || !vista) return v.setValue(0);
+    const a = Animated.loop(Animated.timing(v, { toValue: 1, duration: 2200, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }));
+    a.start();
+    return () => a.stop();
+  }, [mover, vista, v]);
+  const cheia = largura * Math.max(0.06, parte) * useSubir(viu, 1600);
+  return (
+    <View ref={caixa} style={{ flexGrow: 1, flexBasis: 46, gap: 3 }}>
+      <T tipo="forte" style={{ fontSize: 13, lineHeight: 17, textAlign: 'right' }}>{DIAS.numero(alvo)}</T>
+      <View onLayout={(x) => setLargura(x.nativeEvent.layout.width)} style={{ height: 18, justifyContent: 'center' }}>
+        <View style={{ height: 10, borderRadius: 5, backgroundColor: cor.branco, overflow: 'hidden' }}>
+          <View style={{ height: 10, width: cheia, borderRadius: 5, backgroundColor: cor.coral, overflow: 'hidden' }}>
+            <Animated.View style={{ width: 16, height: 10, backgroundColor: cor.branco, opacity: 0.5, transform: [{ translateX: v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [-16, Math.max(1, cheia), Math.max(1, cheia)] }) }] }} />
+          </View>
+        </View>
+        <Animated.View style={{ position: 'absolute', left: Math.max(-4, Math.min(largura - 22, cheia - 13)), transform: [{ scale: v.interpolate({ inputRange: [0, 0.62, 0.72, 0.82, 0.92, 1], outputRange: [1, 1, 1.25, 1, 1.15, 1] }) }] }}>
+          <Coracao sol="calmo" t={26} />
+        </Animated.View>
+      </View>
+    </View>
+  );
+}
+
 /** No Início, em uma faixa: o número do casal. Sem data confirmada, o convite para marcar, que fecha no X e não volta. */
 export function FaixaDosDias({ convida }: { /** Falso enquanto há coisa mais importante para começar. */ convida: boolean }) {
   const nav = useNavigation();
   const { e, eu, agora } = useLoja();
   const { fechou, fechar } = useFechados();
+  const { width } = useWindowDimensions();
   if (!e.casal.ativo || suspenso(e)) return null;
   const { inicioJuntos: dia, inicioProposto: x } = e.casal;
   const chave = x ? `dias${x.dia}${x.de}` : 'fixo:dias';
@@ -37,15 +74,18 @@ export function FaixaDosDias({ convida }: { /** Falso enquanto há coisa mais im
   const n = dia ? diasJuntos(dia, agora) : 0;
   const especial = dia ? proximasDatas(dia, agora).find((y) => !y.faltam) : undefined;
   const embaixo = x ? (x.de === eu ? DIAS.resumoMarcada : DIAS.resumoConfirmar) : dia ? (especial ? DIAS.hoje(especial) : DIAS.desde(paraTela(dia))) : DIAS.marcar;
+  // Em tela muito estreita, a barra tiraria o lugar da data.
+  const barra = !!dia && !x && width >= 350;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: cor.ceuClaro, borderRadius: 20 }}>
-      <Toque tipo="link" accessibilityRole="button" accessibilityLabel={`${dia ? DIAS.resumo(n) : DIAS.nome}. ${embaixo}`} onPress={() => nav.navigate('Dias')} style={({ pressed }) => ({ flex: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 18, opacity: pressed ? 0.6 : 1 })}>
-        <Aneis largura={48} />
-        {dia ? <T tipo="grande" style={{ fontSize: 32, lineHeight: 38 }}>{DIAS.numero(n)}</T> : null}
-        <View style={{ flex: 1 }}>
+      <Toque tipo="link" accessibilityRole="button" accessibilityLabel={`${dia ? DIAS.resumo(n) : DIAS.nome}. ${embaixo}${barra ? `. ${DIAS.centena(proximaCentena(n).faltam, proximaCentena(n).alvo)}` : ''}`} onPress={() => nav.navigate('Dias')} style={({ pressed }) => ({ flex: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 10, paddingHorizontal: 14, opacity: pressed ? 0.6 : 1 })}>
+        <Aneis largura={40} />
+        {dia ? <T tipo="grande" style={{ fontSize: 29, lineHeight: 36 }}>{DIAS.numero(n)}</T> : null}
+        <View style={barra ? { flexShrink: 1 } : { flex: 1 }}>
           <T tipo="forte">{dia ? DIAS.embaixo(n) : DIAS.nome}</T>
-          <T tipo="pequeno">{embaixo}</T>
+          <T tipo="pequeno" style={barra ? { fontSize: 12, lineHeight: 17 } : undefined}>{embaixo}</T>
         </View>
+        {barra ? <BarraDaCentena n={n} /> : null}
       </Toque>
       {dia ? null : <Xis de={DIAS.nome} fechar={() => fechar(chave)} />}
     </View>

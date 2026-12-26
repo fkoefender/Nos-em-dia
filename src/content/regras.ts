@@ -60,6 +60,7 @@ export const REGRAS = {
   sol: [
     'O percentual é a quantidade de marcas de sol, ou de nuvem, dividida por todas as marcas do período.',
     'Pulou e sem resposta não contam.',
+    `Depois de ${config.retencao.horarioMomentoDias} dias, o app guarda só se o dia teve mais sol ou mais nuvem, sem os horários. Esse dia passa a valer 1 marca.`,
     'O coração acompanha a parte do sol.',
   ],
   solSemana: ['Cada linha é um horário do seu dia. Se houver mais de uma marca no mesmo horário, aparece a última.'],

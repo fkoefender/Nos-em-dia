@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DIAS } from '../content/dias';
 import * as A from './acoes';
 import { rodar } from './comandos';
-import { cancelarInicio, comBarras, confirmarInicio, diasJuntos, lerDia, proporInicio, proximasDatas, tirarInicio } from './inicioJuntos';
+import { cancelarInicio, comBarras, confirmarInicio, diasJuntos, lerDia, proporInicio, proximaCentena, proximasDatas, tirarInicio } from './inicioJuntos';
 import { conferirLinha } from './linha';
 import { visaoPara } from './visao';
 
@@ -35,6 +35,12 @@ describe('dias juntos', () => {
     expect(proximasDatas('2024-02-29', HOJE).find((x) => x.tipo === 'anos')).toMatchObject({ n: 3, dia: '2027-02-28' });
     expect(proximasDatas('2020-02-29', new Date(2023, 5, 1).getTime()).find((x) => x.tipo === 'anos')!.dia).toBe('2024-02-29');
     expect(proximasDatas('2025-12-31', HOJE).find((x) => x.tipo === 'anos')!.dia).toBe('2026-12-31');
+  });
+  it('a barra vai de uma centena à outra', () => {
+    expect(proximaCentena(1442)).toEqual({ alvo: 1500, parte: 0.42, faltam: 58 });
+    expect(proximaCentena(1500)).toEqual({ alvo: 1500, parte: 1, faltam: 0 });
+    expect(proximaCentena(1501)).toEqual({ alvo: 1600, parte: 0.01, faltam: 99 });
+    expect(proximaCentena(0)).toEqual({ alvo: 100, parte: 0, faltam: 100 });
   });
   it('um marca, e só vale com o sim do outro', () => {
     const e = casal();

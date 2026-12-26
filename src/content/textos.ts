@@ -580,7 +580,6 @@ export const SOL_E_NUVEM = {
   /** No giro automático, os textos guardados não aparecem. */
   guardados: (n: number) => (n ? `Você guardou ${n} ${n === 1 ? 'escrito' : 'escritos'}. Toque em “Meus escritos” para ler.` : 'Um lugar para escrever só para você. Toque em “Meus escritos” para começar.'),
   soEscritos: 'Só você vê.',
-  antigos: (dias: number) => `Os dias com mais de ${dias} dias contam uma marca cada, porque a hora já saiu do app.`,
   partes: {
     semana: ['Minha semana', 'Cada dia e o calendário do mês'],
     horarios: ['Horários e dias', 'Quando cada um aparece'],

@@ -8,15 +8,16 @@ import { cor } from './tema';
 
 const mistura = (a: number[], b: number[], t: number) => `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(',')})`;
 
-/** O coração rosa que pulsa e queima por dentro, para, apaga, racha e fica roxo, conforme a parte de sol, de 0 a 1. `t` é a largura. */
-export function Coracao({ sol, t = 46 }: { sol: number; t?: number }) {
+/** O coração rosa que pulsa e queima por dentro, para, apaga, racha e fica roxo, conforme a parte de sol, de 0 a 1. `t` é a largura. O `calmo` é só o desenho, mais claro, para levar um texto em cima. */
+export function Coracao({ sol, t = 46 }: { sol: number | 'calmo'; t?: number }) {
   const { todo, pulsa, fogo, frio, racha, aberto } = estadoDoCoracao(sol);
   const mover = useMovimento() && fogo > 0;
   const v = useChamas(mover);
+  const calmo = sol === 'calmo';
   const id = useId().replace(/\W/g, '');
   const k = t / QUADRO.l;
   const quadro = { width: t, height: QUADRO.a * k, viewBox: `${QUADRO.x} ${QUADRO.y} ${QUADRO.l} ${QUADRO.a}`, style: StyleSheet.absoluteFill };
-  const contorno = { fill: 'none', stroke: cor.tinta, strokeWidth: 2.3, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
+  const contorno = { fill: 'none', stroke: cor.tinta, strokeWidth: sol === 'calmo' ? 1.6 : 2.3, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
   const tom = `url(#t${id})`;
   const lado = (g: 1 | -1) => `translate(${g * 2.2 * aberto} 0) rotate(${g * 9 * aberto} 20 35)`;
   return (
@@ -32,8 +33,8 @@ export function Coracao({ sol, t = 46 }: { sol: number; t?: number }) {
           </LinearGradient>
           {/* Mais claro perto da borda e mais vivo no meio: o volume vem da luz, sem risco branco. */}
           <RadialGradient id={`t${id}`} gradientUnits="userSpaceOnUse" cx="21" cy="21" r="19">
-            <Stop offset="0" stopColor={mistura([238, 58, 142], [118, 60, 176], frio)} />
-            <Stop offset="0.55" stopColor={mistura([241, 86, 160], [138, 84, 198], frio)} />
+            <Stop offset="0" stopColor={mistura(calmo ? [248, 142, 192] : [238, 58, 142], [118, 60, 176], frio)} />
+            <Stop offset="0.55" stopColor={mistura(calmo ? [249, 150, 197] : [241, 86, 160], [138, 84, 198], frio)} />
             <Stop offset="1" stopColor={mistura([252, 164, 208], [192, 158, 236], frio)} />
           </RadialGradient>
         </Defs>

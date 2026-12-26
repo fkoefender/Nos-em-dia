@@ -98,7 +98,7 @@ export function MeuSolENuvem() {
   if (!p.permissoes.momentos || p.solNoInicio === false) return null;
   const dias = diasDoPlano(e, agora);
   const desde = desdeQuando(dias, agora);
-  const { sol, nuvem, antigos } = contaDoSol(p, agora, desde);
+  const { sol, nuvem } = contaDoSol(p, agora, desde);
   if (sol + nuvem < config.analise.minimoTemas) return null;
   return (
     <View ref={caixa}>
@@ -111,7 +111,6 @@ export function MeuSolENuvem() {
           <T tipo="pequeno">{DADOS.ultimos(dias)}{dias === null ? '' : `: ${periodo(desde, agora)}`}. {SOL_E_NUVEM.soEscritos}</T>
         </View>
         {!aberto ? <Escondido /> : <SolContraNuvem sol={sol} nuvem={nuvem} f={f} />}
-        {aberto && antigos ? <T tipo="pequeno">{SOL_E_NUVEM.antigos(config.retencao.horarioMomentoDias)}</T> : null}
         {aberto ? <Regras o="sol" de={SOL_E_NUVEM.meu} /> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 }}>
           <Botao jeito="texto" style={{ paddingHorizontal: 0 }} texto="Ver minha semana" onPress={() => nav.navigate('SolNuvem', { parte: 'semana' })} />
