@@ -39,7 +39,8 @@ const LINHAS: { nome: string; cada?: string; gratis: string; plano: (p: Plano) =
   { nome: 'Temas', cada: `com o nível de vocês em cada um. No Grátis e no Juntos, ${config.gratis.temas} são à escolha de vocês`, gratis: `${config.gratis.temas}`, plano: (p) => `${p.temas}` },
   { nome: `Conversas com ${NOME_IA}, a IA do app`, cada: 'por mês, para cada um', gratis: `${gratis.separadas}*`, plano: (p) => `${p.separadas}` },
   { nome: `Conversas a três com ${NOME_IA}`, cada: 'por mês', gratis: `${gratis.aTres}*`, plano: (p) => `${p.aTres}` },
-  { nome: 'Retratos do casal', cada: 'um por semana, e estes a mais por mês', gratis: '*', plano: (p) => (p.relatoriosExtras ? `+${p.relatoriosExtras}` : '+0') },
+  { nome: 'Retrato do casal', cada: 'por semana', gratis: 'só nos dias grátis*', plano: () => '1' },
+  { nome: 'Retratos a mais', cada: 'por mês', gratis: 'não', plano: (p) => (p.relatoriosExtras ? `${p.relatoriosExtras}` : 'não') },
   { nome: 'Dias no gráfico', gratis: `${graficoDepois}`, plano: (p) => (p.historicoDias ? `${p.historicoDias}` : 'todos') },
   { nome: JUNTOS.pergunta.nome, cada: 'perguntas por semana', gratis: `${semPlano.perguntas}`, plano: (p) => `${p.perguntas}` },
   { nome: `Jogo “${QUEM.nome}”`, cada: 'rodadas', gratis: `${semPlano.jogo}`, plano: (p) => `${p.jogo}` },
@@ -51,7 +52,7 @@ const LINHAS: { nome: string; cada?: string; gratis: string; plano: (p: Plano) =
 const COLUNA = 1;
 const Marca = ({ t, forte }: { t: string; forte?: boolean }) => (t === 'sim' || t === 'não' ? (
   <Svg width={18} height={18} viewBox="0 0 16 16"><Path d={t === 'sim' ? 'M3 8.5l3.5 3.5L13 5' : 'M4 8h8'} stroke={t === 'sim' ? cor.tinta : cor.neutro} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
-) : <T tipo="forte" cresce={1.15} style={{ fontSize: t.length > 3 ? 14 : forte ? 20 : 18, lineHeight: 24 }}>{t}</T>);
+) : <T tipo="forte" cresce={1.15} style={{ fontSize: t.length > 5 ? 12 : t.length > 3 ? 14 : forte ? 20 : 18, lineHeight: t.length > 5 ? 16 : 24, textAlign: 'center' }}>{t}</T>);
 
 /** O Grátis e os três planos lado a lado. Tocar no nome escolhe a coluna. */
 function LadoALado({ ciclo, plano, atual, escolher }: { ciclo: Ciclo; plano: PlanoId | null; atual?: PlanoId; escolher?: (p: PlanoId) => void }) {
@@ -81,7 +82,7 @@ function LadoALado({ ciclo, plano, atual, escolher }: { ciclo: Ciclo; plano: Pla
           <View key={l.nome} accessible accessibilityLabel={`${l.nome}${l.cada ? `, ${l.cada}` : ''}. ${colunas.map((c, i) => `${c.nome}: ${valores[i].replace('*', '')}`).join('. ')}`} style={{ borderTopWidth: 1, borderColor: cor.linha, paddingTop: 8 }}>
             <T tipo="pequeno" style={{ color: cor.tinta, textAlign: 'center' }}><T tipo="forte" style={{ fontSize: 14, lineHeight: 20 }}>{l.nome}</T>{l.cada ? `, ${l.cada}` : ''}</T>
             <View style={{ flexDirection: 'row', gap: 4 }}>
-              {valores.map((v, i) => <View key={colunas[i].nome} style={{ flex: COLUNA, minHeight: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: naCor(colunas[i].id) }}><Marca t={v === '*' ? 'livres*' : v} forte={!!plano && colunas[i].id === plano} /></View>)}
+              {valores.map((v, i) => <View key={colunas[i].nome} style={{ flex: COLUNA, minHeight: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: naCor(colunas[i].id) }}><Marca t={v} forte={!!plano && colunas[i].id === plano} /></View>)}
             </View>
           </View>
         );
