@@ -6,6 +6,7 @@ import { config } from './config';
 import { acessoAo } from './gratis';
 import { conferirLinha } from './linha';
 import { cancelarPresente, chegadaDoPar, comecoDoPresente, darPresente, desistirDaParte, fimDoPresente, maisMeses, parteDe, pagarParte, pararDividido, responderPresente, situacaoDividido, situacaoPresente } from './pagar';
+import { rodar } from './comandos';
 import { DIA } from './seguranca';
 import { visaoPara } from './visao';
 
@@ -103,8 +104,17 @@ describe('as formas de pagar', () => {
     expect(chegadaDoPar(e, 'A', T0)).toBe('convidado');
     A.conectar(e, 'B', codigo, T0);
     expect(chegadaDoPar(e, 'A', T0)).toBe('confirmar');
+    // Antes do sim de quem convidou, o presente não chega a ninguém.
+    darPresente(e, 'A', 'essencial', 'mes', T0);
+    rodar(e, 'B', 'responderPresente', { valor: true }, T0);
+    expect(situacaoPresente(e, T0)).toBe('enviado');
     A.confirmarConexao(e, 'A');
-    expect(chegadaDoPar(e, 'A', T0)).toBe('conexao');
+    expect(chegadaDoPar(e, 'A', T0)).toBe('conectados');
+    // Aceita sem precisar permitir os níveis.
+    expect(e.casal.ativo).toBe(false);
+    rodar(e, 'B', 'responderPresente', { valor: true }, T0);
+    expect(e.casal.presente!.aceito).toBe(T0);
+    expect(e.casal.confirmou).toEqual({ A: false, B: false });
   });
   it('recusado e sem resposta ficam iguais para quem deu', () => {
     const recusou = casal();

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { FECHADO } from '../content/gratis';
 import { COMBINADOS } from '../content/juntos';
-import { CALENDARIO_DOS_TEMAS, LADOS } from '../content/textos';
+import { CALENDARIO_DOS_TEMAS, LADOS, PAUSA } from '../content/textos';
 import { temasNoDia } from '../core/calendario';
 import { combinadoNaoEIsso, oQueCombinam } from '../core/combinam';
 import { useNavigation } from '@react-navigation/native';
@@ -16,7 +16,7 @@ import { antesEHoje, compararCom, daSemana, datasParaComparar, type Mudanca } fr
 import { diasDeHistorico, limitesJuntos, planoDoCasal, planos } from '../core/assinatura';
 import { DIA } from '../core/seguranca';
 import type { Passo } from '../core/tipos';
-import { Bloco, Botao, DoisLados, Linha, T, Tela } from '../ui/base';
+import { Bloco, Botao, Circulos, DoisLados, Linha, T, Tela } from '../ui/base';
 import { Apagar } from '../ui/apagar';
 import { MudouNaHistoria } from '../ui/analise';
 import { BarraQueAbre } from '../ui/barraQueAbre';
@@ -292,8 +292,10 @@ export function Historia() {
         </>
       ) : fora ? (
         <>
+          <View style={{ alignItems: 'center' }}><Circulos visao={{ situacao: 'comecar' }} largura={220} /></View>
           <T tipo="titulo">{e.casal.ativo ? NAO_DISPONIVEL : 'A história de vocês começa quando os dois permitirem os níveis'}</T>
           <T>{e.casal.ativo ? NAO_DISPONIVEL_EXPLICA : 'Aqui vão aparecer os retratos de cada tema, os combinados, as frases e os sonhos que vocês escolherem dividir. Até lá, a sua parte está em “Só meu”.'}</T>
+          {e.casal.ativo ? <Botao texto={PAUSA.soMeu} onPress={() => setLado('minha')} /> : null}
           {e.casal.ativo || !e.casal.conectou[eu] && !e.casal.conectou[par] ? null : <Botao jeito="contorno" texto="Ver o que falta" onPress={() => nav.navigate('Convite')} />}
         </>
       ) : (

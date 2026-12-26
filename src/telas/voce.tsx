@@ -3,7 +3,7 @@ import { Linking, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { AceiteCurto } from '../ui/aceite';
-import { ACEITE, ACEITE_CURTO, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, DESFAZER, GESTOS, LOGIN, MARCAR_PARA_OUTRO, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE, PREVISAO, SOL_E_NUVEM, USO } from '../content/textos';
+import { ACEITE, ACEITE_CURTO, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, DESFAZER, GESTOS, LOGIN, MARCAR_PARA_OUTRO, PAUSA, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE, PREVISAO, SOL_E_NUVEM, USO } from '../content/textos';
 import { BODAS } from '../content/bodas';
 import { DADOS } from '../content/dados';
 import { PREENCHI } from '../content/juntos';
@@ -13,7 +13,7 @@ import { montarPdf } from '../core/pdf';
 import { letrasDoApp } from '../nativo/letras';
 import { entregarPdf, limparPdf } from '../nativo/pdf';
 import { GRUPOS } from '../content/grupos';
-import { NAO_DISPONIVEL, suspenso, visaoDoGrupo } from '../core/casal';
+import { NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, suspenso, visaoDoGrupo } from '../core/casal';
 import { querPrevisao, retratoParaVer } from '../core/previsao';
 import { diasDoPlano, planoDoCasal, temPlanoPago } from '../core/assinatura';
 import { config } from '../core/config';
@@ -181,16 +181,64 @@ function Sair() {
   );
 }
 
+/** Uma coluna curta: um X no que sai do ar, um visto no que fica. */
+function Muda({ titulo, itens, fica }: { titulo: string; itens: readonly string[]; fica?: boolean }) {
+  return (
+    <View style={{ borderRadius: 18, padding: 16, gap: 8, backgroundColor: fica ? cor.solClaro : cor.ceuClaro }}>
+      <T tipo="forte">{titulo}</T>
+      {itens.map((x) => (
+        <View key={x} accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: fica ? cor.sol : cor.branco }}>
+            <Svg width={12} height={12} viewBox="0 0 12 12"><Path d={fica ? 'M2 6.5l2.6 2.6L10 3.4' : 'M2.5 2.5l7 7M9.5 2.5l-7 7'} stroke={cor.tinta} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+          </View>
+          <T style={{ flex: 1 }}>{x}</T>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Parar e voltar a mostrar. Antes de parar, a pessoa vê o que muda; depois, vê aqui como voltar. Nada disto entra no registro de toques. */
+function MostrarResultado() {
+  const { e, eu, fazer } = useLoja();
+  const pausado = e.casal.pausas.includes(eu);
+  const [vendo, setVendo] = useState(false);
+  const [voltou, setVoltou] = useState(false);
+  const mudar = (parar: boolean) => { fazer('pausar', { valor: parar }); setVendo(false); setVoltou(!parar); };
+  if (pausado) return (
+    <Bloco fundo={cor.solClaro}>
+      <T tipo="sub">{PAUSA.parou}</T>
+      <T>{PAUSA.parouComo}</T>
+      <Botao sigiloso texto={PAUSA.mostrar} onPress={() => mudar(false)} />
+    </Bloco>
+  );
+  if (vendo) return (
+    <Bloco>
+      <T tipo="sub">{PAUSA.pergunta}</T>
+      <Muda titulo={PAUSA.some} itens={PAUSA.somem} />
+      <Muda titulo={PAUSA.segue} itens={PAUSA.seguem} fica />
+      <T>{PAUSA.como}</T>
+      <Botao sigiloso texto={PAUSA.sim} onPress={() => mudar(true)} />
+      <Botao jeito="contorno" sigiloso texto={PAUSA.nao} onPress={() => setVendo(false)} />
+    </Bloco>
+  );
+  const fora = suspenso(e);
+  return (
+    <>
+      <T tipo="sub">{PAUSA.titulo}</T>
+      {voltou ? <Bloco fundo={cor.ceuClaro}><T tipo="forte">{PAUSA.voltou}</T><T>{fora ? `${PAUSA.ainda} ${NAO_DISPONIVEL_EXPLICA}` : PAUSA.voltouComo}</T></Bloco> : <T>{fora ? `${NAO_DISPONIVEL}.` : PAUSA.agora}</T>}
+      <Botao jeito="contorno" sigiloso texto={PAUSA.parar} onPress={() => { setVendo(true); setVoltou(false); }} />
+    </>
+  );
+}
+
 function NossoVinculo() {
   const nav = useNavigation();
   const { e, eu, agora, fazer } = useLoja();
-  const pausado = e.casal.pausas.includes(eu);
   if (!e.casal.ativo) return <T>Não há um vínculo agora.</T>;
   return (
     <>
-      <T tipo="sub">O resultado do casal</T>
-      <Botao jeito="contorno" sigiloso texto={pausado ? 'Voltar a mostrar o resultado do casal' : 'Parar de mostrar o resultado do casal'} onPress={() => fazer('pausar', { valor: !pausado })} />
-      <T tipo="pequeno">{pausado ? 'Você parou de mostrar, e pode desfazer aqui. ' : 'Não precisa dizer o motivo. '}Os dois veem só “{NAO_DISPONIVEL}”, sem saber quem parou.</T>
+      <MostrarResultado />
       <T tipo="sub" style={{ marginTop: 16 }}>O vínculo</T>
       <Botao jeito="contorno" texto={DESFAZER.pdf} onPress={() => nav.navigate('Ajustes', { parte: 'pdf' })} />
       <Confirmar

@@ -23,9 +23,10 @@ export type Forma = 'tudo' | 'parte' | 'presente';
 const por = (v: number, c: Ciclo) => `${S.reais(v)} por ${c === 'mes' ? 'mês' : 'ano'}`;
 
 /** De quem para quem, com o apelido do par ou o caminho até ele. */
-function ParaQuem({ o }: { o: 'presente' | 'parte' }) {
+export function ParaQuem({ o, soDesenho }: { o: 'presente' | 'parte'; /** Sem os passos, quando a tela já os mostra. */ soDesenho?: boolean }) {
   const { e, eu, par, p, agora } = useLoja();
-  const juntos = P.chegadaDoPar(e, eu, agora) === 'conectados';
+  const chegada = P.chegadaDoPar(e, eu, agora);
+  const juntos = chegada === 'conectados' || chegada === 'confirmar';
   const nome = e.pessoas[par].apelido || PARA_QUEM.falta;
   const roda = (texto: string, cheia: boolean, embaixo: string) => (
     <View style={{ alignItems: 'center', gap: 4, width: 84 }}>
@@ -36,8 +37,8 @@ function ParaQuem({ o }: { o: 'presente' | 'parte' }) {
     </View>
   );
   return (
-    <View style={{ borderRadius: 18, borderWidth: 1, borderColor: cor.linha, padding: 16, gap: 12 }}>
-      <T tipo="forte" style={{ textAlign: 'center' }}>{PARA_QUEM.titulo[o]}</T>
+    <View style={{ borderRadius: 18, borderWidth: soDesenho ? 0 : 1, borderColor: cor.linha, padding: soDesenho ? 0 : 16, gap: 12 }}>
+      {soDesenho ? null : <T tipo="forte" style={{ textAlign: 'center' }}>{PARA_QUEM.titulo[o]}</T>}
       <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start' }}>
         {roda((p.apelido || PARA_QUEM.voce)[0].toUpperCase(), true, PARA_QUEM.voce)}
         <View style={{ width: 72, height: 60, justifyContent: 'center' }}>
@@ -48,13 +49,14 @@ function ParaQuem({ o }: { o: 'presente' | 'parte' }) {
         </View>
         {roda(juntos ? nome[0].toUpperCase() : '?', juntos, juntos ? nome : PARA_QUEM.falta)}
       </View>
-      {juntos ? <T style={{ textAlign: 'center' }}>{(o === 'presente' ? PARA_QUEM.conectado : PARA_QUEM.conectadoParte)(nome)}</T> : <Passos feitos={0} lista={PARA_QUEM.passos[o]} />}
+      {soDesenho ? null : juntos ? <T style={{ textAlign: 'center' }}>{(o === 'presente' ? PARA_QUEM.conectado : PARA_QUEM.conectadoParte)(nome)}</T> : <Passos feitos={0} lista={PARA_QUEM.passos[o]} />}
     </View>
   );
 }
 
 /** As três formas de pagar o plano escolhido. Nenhuma vem marcada. */
 export function FormasDePagar({ plano, ciclo, soPresente, inicial, feito }: { plano: PlanoId; ciclo: Ciclo; /** O casal já tem um plano com data para acabar. */ soPresente?: boolean; /** A forma escolhida no convite. */ inicial?: Forma; feito: () => void }) {
+  const nav = useNavigation();
   const { e, eu, agora, agir } = useLoja();
   const [forma, setForma] = useState<Forma | null>(soPresente ? 'presente' : inicial ?? null);
   const total = S.precoDe(plano, ciclo);
@@ -63,7 +65,7 @@ export function FormasDePagar({ plano, ciclo, soPresente, inicial, feito }: { pl
   const atual = S.planoDoCasal(e, agora);
   const F = PAGAR[forma ?? 'tudo'];
   const linhas = !forma ? [] : forma === 'tudo' ? [PAGAR.tudo[ciclo](total)]
-    : forma === 'parte' ? (e.casal.ativo ? [PAGAR.parte.como(parte), PAGAR.parte[ciclo]] : [PAGAR.parte.antesDoPar(parte, config.assinatura.formas.presenteDias), PAGAR.parte[ciclo]])
+    : forma === 'parte' ? (P.chegadaDoPar(e, eu, agora) === 'conectados' ? [PAGAR.parte.como(parte), PAGAR.parte[ciclo]] : [PAGAR.parte.antesDoPar(parte, config.assinatura.formas.presenteDias), PAGAR.parte[ciclo]])
     : [PAGAR.presente.como(valor, PAGAR.presente.tempo[ciclo]), PAGAR.presente.par, atual?.fim ? PAGAR.presente.depois(dataCurta(atual.fim)) : PAGAR.presente.comeca];
   // Nos dias grátis, quem paga lê antes quando o plano começa.
   const noGratis = nosDiasGratis(e, agora) && (forma === 'tudo' || forma === 'parte');
@@ -81,6 +83,8 @@ export function FormasDePagar({ plano, ciclo, soPresente, inicial, feito }: { pl
       decidiuPlano(x, eu, 'assinou', em);
     });
     feito();
+    // Na primeira vez, o passo seguinte é mandar o convite, e não ficar na lista de planos.
+    if (forma !== 'tudo' && P.chegadaDoPar(e, eu, agora) !== 'conectados') nav.navigate('Convite', undefined, { pop: true });
   };
   return (
     <Bloco>
@@ -189,7 +193,7 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
           {antes ? <T>{PAGAR.noGratis.ateLa}</T> : null}
         </Aviso>
       ) : null}
-      {d && sd === 'espera' && (d.pagou[eu] || e.casal.ativo) && !visto(kd('e')) ? (
+      {d && sd === 'espera' && (d.pagou[eu] || chegada === 'conectados') && !visto(kd('e')) ? (
         <Aviso fundo={d.pagou[eu] ? cor.ceuClaro : cor.sol} titulo={d.pagou[eu] ? DIVIDIDO.esperaPar(nome, por(P.parteDe(d.plano, d.ciclo), d.ciclo)) : DIVIDIDO.espera(por(P.parteDe(d.plano, d.ciclo), d.ciclo))} fechar={comX(kd('e'))}>
           <T tipo="forte">{d.pagou[eu] ? DIVIDIDO.minhaPaga : DIVIDIDO.outraPaga(nome)}</T>
           <T>{S.nomePlano(d.plano)}, {S.precoDe(d.plano, d.ciclo)} para os dois. {DIVIDIDO.ate(dataCurta(P.prazoDasPartes(d)))}</T>
@@ -223,7 +227,7 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
           {chegada === 'conectados' ? null : <Botao texto={{ conexao: PRESENTE.conexao, confirmar: PRESENTE.confirmar, convidado: PRESENTE.verConvite, convidar: PRESENTE.convidar }[chegada]} onPress={() => nav.navigate('Convite')} />}
           {emPlanos ? <Botao jeito="texto" texto={PRESENTE.cancelar} onPress={() => agir((y, em) => P.cancelarPresente(y, eu, em))} /> : null}
         </Aviso>
-      )) : e.casal.ativo ? (
+      )) : chegada === 'conectados' ? (
         <Bloco fundo={cor.ceuClaro}>
           <T tipo="sub">{PRESENTE.chegou(nome[0].toUpperCase() + nome.slice(1))}</T>
           <T>{PRESENTE.oQue(S.nomePlano(x.plano), PAGAR.presente.tempo[x.ciclo])}</T>

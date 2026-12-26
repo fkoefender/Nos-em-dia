@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { ESCOLHER, FECHADO } from '../content/gratis';
 import { GRUPOS } from '../content/grupos';
-import { DUANIMA, ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PARA_PENSAR, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME, SIGNIFICADO, SOL_E_NUVEM } from '../content/textos';
+import { DUANIMA, ANALISE, ESPERA, FALTA_CONFIRMAR, LADOS, PAUSA, PARA_PENSAR, PRIMEIRA_MEDICAO, SENTIR_FAZER, SENTIR_FAZER_ANTES, SENTIR_FAZER_COMO, SENTIR_FAZER_LEGENDA, SENTIR_FAZER_NOME, SIGNIFICADO, SOL_E_NUVEM } from '../content/textos';
 import * as A from '../core/acoes';
 import { analisarCasal, analisarPessoa, EQUILIBRIOS, PASSOS, percentuais } from '../core/analise';
 import { precisaAssinar } from '../core/assinatura';
@@ -49,7 +49,7 @@ export function Relatorio() {
   return (
     <Tela>
       <DoisLados titulo="Retrato" frase={LADOS.relatorio[lado]} lados={[['meu', 'Só meu'], ['nosso', 'Do casal']]} lado={lado} mudar={setLado} />
-      {lado === 'nosso' ? <DoCasal /> : <SoMeu />}
+      {lado === 'nosso' ? <DoCasal soMeu={() => setLado('meu')} /> : <SoMeu />}
     </Tela>
   );
 }
@@ -296,7 +296,7 @@ function DesenhoDoBom({ t }: { t: TemaMedido }) {
   );
 }
 
-function DoCasal() {
+function DoCasal({ soMeu }: { soMeu: () => void }) {
   const nav = useNavigation();
   const { e, eu, p, agora, agir, fazer } = useLoja();
   const proximoPasso = useProximoPasso();
@@ -313,11 +313,11 @@ function DoCasal() {
     const fora = e.casal.ativo && suspenso(e);
     return (
       <>
-        <Circulos visao={{ situacao: 'comecar' }} largura={220} />
+        <View style={{ alignItems: 'center' }}><Circulos visao={{ situacao: 'comecar' }} largura={220} /></View>
         <T tipo="titulo">{fora ? NAO_DISPONIVEL : 'O retrato do casal chega com o primeiro nível'}</T>
         <T>{fora ? NAO_DISPONIVEL_EXPLICA : 'Ele mostra onde vocês estão em cada tema, de Desalinhados a Alinhados, e quais estão alinhando ou desalinhando. O primeiro é grátis.'}</T>
         <PodeFaltar />
-        {fora ? null : A.faltaNaConexao(e, eu) ? (
+        {fora ? <Botao texto={PAUSA.soMeu} onPress={soMeu} /> : A.faltaNaConexao(e, eu) ? (
           <Botao texto="Ver o que falta" onPress={() => nav.navigate('Convite')} />
         ) : !e.casal.ativo && !e.casal.conectou[eu] ? (
           <Botao texto="Convidar meu par" onPress={() => nav.navigate('Convite')} />

@@ -697,6 +697,28 @@ export const MARCAR_PARA_OUTRO = {
 
 /** O fim do vínculo. Uma pergunta só: não pede motivo, não mostra valor e não insiste. */
 const PLANO_CANCELADO = 'Desfazer o vínculo cancela a assinatura de vocês. O plano termina agora, nada mais é cobrado, e o valor dos dias não usados volta para quem pagou.';
+/** Parar de mostrar o resultado do casal: tudo o que muda é dito antes. Nunca diz a quem volta por que o resultado ainda não apareceu. */
+export const PAUSA = {
+  titulo: 'O resultado do casal',
+  agora: 'Está aparecendo para vocês dois.',
+  parar: 'Parar de mostrar o resultado',
+  pergunta: 'O que muda se você parar',
+  some: 'Deixa de aparecer, para os dois',
+  somem: ['Níveis e Retrato do casal', 'História do casal', 'Combinados e jogo', 'Perguntas e brincadeira da semana', 'Dias juntos', 'Conversa a três'],
+  segue: 'Continua igual',
+  seguem: ['Suas respostas e tudo em “Só meu”', 'Seu sol e nuvem', `Suas conversas com ${NOME_IA}`, 'A assinatura, com a mesma cobrança'],
+  como: 'Nada é apagado. Seu par percebe que o resultado saiu, mas o app não diz quem parou nem por quê.',
+  sim: 'Parar agora',
+  nao: 'Voltar',
+  parou: 'Você parou de mostrar',
+  parouComo: 'Os dois veem “Não disponível agora”. Você pode voltar a mostrar quando quiser, aqui mesmo.',
+  mostrar: 'Voltar a mostrar',
+  voltou: 'Você voltou a mostrar',
+  voltouComo: 'O resultado do casal já aparece para vocês dois.',
+  ainda: 'O resultado aparece assim que estiver disponível.',
+  soMeu: 'Ver o que é só seu',
+} as const;
+
 export const DESFAZER = {
   plano: 'A assinatura de vocês também é cancelada. O plano termina agora, nada mais é cobrado, e o valor dos dias não usados volta para quem pagou.',
   aviso: (pago: boolean) => `${pago ? `${PLANO_CANCELADO} ` : ''}Seu par vai perceber que o vínculo acabou${pago ? ', e a loja pode avisar quem pagou' : ''}. Cada um fica com o que é seu, e a história do casal deixa de aparecer para os dois. Se você tem medo da reação, ligue antes para o 180 ou o 190.`,

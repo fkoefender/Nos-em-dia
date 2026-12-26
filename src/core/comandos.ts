@@ -90,7 +90,8 @@ export const COMANDOS = {
   dizerCasamento: ({ e, q, a, agora }) => (conectados(e.casal) && !suspenso(e) ? dizerCasamento(e, q, diaEMesValido(a.dia) ? a.dia : falhar('dia'), agora) : undefined),
   tirarCasamento: ({ e, q }) => tirarCasamento(e, q),
   adiarOferta: ({ e }) => adiarOferta(e),
-  responderPresente: doCasal(({ e, q, a, agora }) => responderPresente(e, q, sim(a, 'valor'), agora)),
+  // Basta estar conectado: aceitar o presente não pode depender de permitir os níveis.
+  responderPresente: ({ e, q, a, agora }) => (conectados(e.casal) ? responderPresente(e, q, sim(a, 'valor'), agora) : undefined),
   comecarConversa: ({ e, q, a, agora }) => (e.pessoas[q].permissoes.ia ? comecarConversa(e, q, 'separada', ident(a), agora, talvez(a, 'credito')) : 'espera'),
   encerrarConversa: ({ e, q, a, agora }) => encerrarConversa(e, q, 'separada', ident(a), um(a, 'por', ['pessoa', 'completa', 'app']), agora),
   trioConvidar: doCasal(({ e, q, a, agora }) => {

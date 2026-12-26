@@ -352,7 +352,7 @@ function Inicio() {
               const novo = fechado({ g, v });
               const prazo = novo ? undefined : atualizacaoPara(e, eu, g.id, v, agora);
               const tom = prazo?.tom && tomPrazo[prazo.tom];
-              const detalhe = [acesso === 'ver' ? FECHADO.soVer : acesso === 'escolher' ? ESCOLHER.livre : acesso === 'par' ? ESCOLHER.doPar(faltaDoPar(e, eu)) : novo ? 'Retrato novo' : ativo ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.confirmar && 'falta confirmar', !novo && v.podeMudar && 'ainda pode mudar', g.opcional && 'opcional'].filter(Boolean).join(', ');
+              const detalhe = [acesso === 'ver' ? FECHADO.soVer : acesso === 'escolher' ? ESCOLHER.livre : acesso === 'par' ? ESCOLHER.doPar(faltaDoPar(e, eu)) : novo ? 'Retrato novo' : ativo && !fora ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.confirmar && 'falta confirmar', !novo && v.podeMudar && 'ainda pode mudar', g.opcional && 'opcional'].filter(Boolean).join(', ');
               return (
                 <Toque
                   key={g.id}

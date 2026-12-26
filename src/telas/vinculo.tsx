@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { CONECTAR, CONVERSA, ESPERA, LOGIN, PERMISSAO_CASAL, SEMANA_CONVITE, SO_ANDROID } from '../content/textos';
 import { ESPERANDO } from '../content/chegada';
-import { DIVIDIDO, PRESENTE } from '../content/pagar';
+import { DIVIDIDO, PARA_QUEM, PRESENTE } from '../content/pagar';
 import * as A from '../core/acoes';
 import * as S from '../core/assinatura';
 import { parteDe, prazoDasPartes, situacaoDividido, situacaoPresente } from '../core/pagar';
@@ -23,7 +23,7 @@ import type { Rotas } from '../ui/rotas';
 import { dataCurta, porExtenso } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { useProximo } from './escolher';
-import { PlanoNoConvite } from './pagar';
+import { AvisosDoPlano, ParaQuem, PlanoNoConvite } from './pagar';
 
 export function Login() {
   const nav = useNavigation();
@@ -128,6 +128,10 @@ export function Convite() {
     return () => clearInterval(t);
   }, [usoAberto]);
   const sair = () => (inicio ? nav.goBack() : nav.navigate('Casa'));
+  // O que já foi pago vai com o convite: um presente ou a metade do plano.
+  const presente = casal.presente?.de === eu && situacaoPresente(e, agora) === 'enviado';
+  const d = casal.dividido;
+  const pago = presente ? 'presente' : d && d.pagou[eu] && situacaoDividido(e, agora) === 'espera' ? 'parte' : undefined;
 
   if (casal.ativo && !semFesta(e, eu, agora)) {
     return (
@@ -151,6 +155,8 @@ export function Convite() {
     return (
       <Tela voltar={sair} titulo="Convite">
         <T tipo="titulo">{nomePar} entrou pelo seu convite. É seu par?</T>
+        {pago ? <ParaQuem o={pago} soDesenho /> : null}
+        {pago ? <T>{PARA_QUEM.seFor[pago](nomePar)}</T> : null}
         <T>O app só mostra algo do casal depois da sua confirmação.</T>
         <Botao texto="Sim, é meu par" onPress={() => fazer('confirmarConexao')} />
         <Botao jeito="contorno" texto="Não é meu par" onPress={() => fazer('cancelarConvite')} />
@@ -171,9 +177,10 @@ export function Convite() {
   if (casal.conectou[eu]) {
     return (
       <Tela voltar={sair} titulo="Conexão">
-        <Circulos visao={{ situacao: 'comecar' }} largura={220} />
+        <View style={{ alignItems: 'center' }}><Circulos visao={{ situacao: 'comecar' }} largura={220} /></View>
         <T tipo="titulo">{casal.conectou[par] ? `Você e ${nomePar} estão conectados` : `Falta ${nomePar} confirmar que é você`}</T>
         {usoAberto && A.conferirUso(e, eu, Date.now() + e.relogio) ? <CartaoUso /> : null}
+        <AvisosDoPlano />
         {casal.conectou[par] ? (
           <>
             <T>Falta uma permissão, que é sua e pode esperar.</T>
@@ -188,9 +195,7 @@ export function Convite() {
     );
   }
 
-  const presente = e.casal.presente?.de === eu && situacaoPresente(e, agora) === 'enviado';
-  const d = e.casal.dividido;
-  const minhaParte = d && d.pagou[eu] && situacaoDividido(e, agora) === 'espera' ? `${S.reais(parteDe(d.plano, d.ciclo))} por ${d.ciclo === 'mes' ? 'mês' : 'ano'}` : '';
+  const minhaParte = d && pago === 'parte' ? `${S.reais(parteDe(d.plano, d.ciclo))} por ${d.ciclo === 'mes' ? 'mês' : 'ano'}` : '';
   const junto = presente ? PRESENTE.noConvite : minhaParte ? DIVIDIDO.mensagem(S.nomePlano(d!.plano), minhaParte, minhaParte, dataCurta(prazoDasPartes(d!))) : '';
   const texto = (codigo: string) => `${mensagem.trim()} ${A.linkDoConvite(codigo)}${junto ? ` ${junto}` : ''}`;
   const enviou = () => agir((x, em) => {
@@ -233,11 +238,11 @@ export function Convite() {
   if (meu && !vencido) {
     return (
       <Tela voltar={sair} titulo="Seu convite">
-        <View style={{ alignItems: 'center' }}><Circulos visao={{ situacao: 'a_confirmar' }} largura={200} /></View>
-        <T tipo="grande">{ESPERANDO.titulo}</T>
+        {pago ? <ParaQuem o={pago} soDesenho /> : <View style={{ alignItems: 'center' }}><Circulos visao={{ situacao: 'a_confirmar' }} largura={200} /></View>}
+        <T tipo="grande">{pago ? PARA_QUEM.foi[pago] : ESPERANDO.titulo}</T>
         <Contagem />
         <T>{ESPERANDO.textoCopiado}</T>
-        <Passos feitos={1} lista={ESPERANDO.passos} />
+        <Passos feitos={pago ? 2 : 1} lista={pago ? PARA_QUEM.caminho[pago] : ESPERANDO.passos} />
         <EnquantoIsso inicio={inicio} sair={sair} />
         <PlanoNoConvite />
         <T tipo="sub" style={{ marginTop: 10 }}>{ESPERANDO.deNovo}</T>
@@ -258,7 +263,13 @@ export function Convite() {
   }
   return (
     <Tela voltar={sair} titulo="Convidar seu par">
-      <T tipo="titulo">Convide seu par</T>
+      {pago ? (
+        <View style={{ backgroundColor: cor.ceuClaro, borderRadius: 24, padding: 20, gap: 12 }}>
+          <ParaQuem o={pago} soDesenho />
+          <T tipo="titulo" style={{ textAlign: 'center' }}>{PARA_QUEM.mandar[pago]}</T>
+          <T style={{ textAlign: 'center' }}>{PARA_QUEM.mandarComo}</T>
+        </View>
+      ) : <T tipo="titulo">Convide seu par</T>}
       <T>{oferta ? `${SEMANA_CONVITE.chamada} ` : ''}{SEMANA_CONVITE.vontade}</T>
       {oferta ? <Bloco fundo={cor.solClaro}>
         <T>{SEMANA_CONVITE.antes(porExtenso(segundos), diasGratis(e))}</T>
@@ -266,7 +277,7 @@ export function Convite() {
         <T>{SEMANA_CONVITE.juntos}</T>
       </Bloco> : null}
       {escrever}
-      <Botao texto="Copiar link" desligado={!apelido.trim()} onPress={() => void copiarLink()} />
+      <Botao texto={pago ? PARA_QUEM.copiar[pago] : 'Copiar link'} desligado={!apelido.trim()} onPress={() => void copiarLink()} />
       {enviado ? <T tipo="forte">{enviado}</T> : null}
       <PlanoNoConvite />
       <Botao jeito="contorno" texto="Agora não" onPress={sair} />

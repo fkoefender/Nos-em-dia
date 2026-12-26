@@ -140,6 +140,19 @@ export const PRESENTE = {
 
 /** Para quem vai o presente ou a outra parte, dito antes de pagar e enquanto se espera. */
 export const PARA_QUEM = {
+  /** Na primeira vez, o par ainda não está no app: o que foi pago vai junto com o convite. */
+  mandar: { presente: 'Agora mande o presente', parte: 'Agora convide para dividir' },
+  mandarComo: 'Escolha a conversa do seu par e cole o convite. Quem entrar por ele aparece aqui, e você confirma se é a pessoa certa.',
+  copiar: { presente: 'Copiar o convite com o presente', parte: 'Copiar o convite' },
+  foi: { presente: 'O presente vai com o convite', parte: 'O convite diz quanto falta' },
+  caminho: {
+    presente: ['Presente pago', 'Você copiou o convite', 'Seu par entra por ele', 'Você confirma que é seu par', 'Seu par escolhe se aceita'],
+    parte: ['Sua parte está paga', 'Você copiou o convite', 'Seu par entra por ele', 'Você confirma que é seu par', 'Seu par escolhe se quer dividir'],
+  },
+  seFor: {
+    presente: (nome: string) => `Se for, o presente chega a ${nome}. Se não for, ele continua com você, para mandar à pessoa certa.`,
+    parte: (nome: string) => `Se for, ${nome} pode pagar a outra parte. Se não for, a sua parte continua guardada para a pessoa certa.`,
+  },
   titulo: { presente: 'Para quem vai o presente', parte: 'Quem paga a outra parte' },
   voce: 'Você',
   falta: 'Seu par',

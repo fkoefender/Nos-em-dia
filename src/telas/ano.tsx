@@ -30,19 +30,20 @@ function SemFoto() {
   return null;
 }
 
-/** Um ano de sol e nuvem. Abre coberto e volta a ficar coberto ao sair. Só mostra os dias: não conta, não compara e não conclui nada. */
+/** Um ano de sol e nuvem. Quem toca em “Meu ano” já vê o quadro (pedido do produto, 26/12/2026); ele some enquanto o app está atrás de outro, e dá para cobrir. Só mostra os dias: não conta, não compara e não conclui nada. */
 export function QuadroDoAno() {
   const { p, eu, agora, agir } = useLoja();
   const naFrente = useIsFocused();
-  const [aberto, setAberto] = useState(false);
+  const [coberto, setCoberto] = useState(false);
+  const [noFundo, setNoFundo] = useState(false);
+  const aberto = naFrente && !noFundo && !coberto;
   const [aceita, setAceita] = useState(false);
   const [largura, setLargura] = useState(0);
   const [i, setI] = useState<number | null>(null);
   useEffect(() => {
-    if (!naFrente) setAberto(false);
-    const s = AppState.addEventListener('change', (x) => x !== 'active' && setAberto(false));
+    const s = AppState.addEventListener('change', (x) => setNoFundo(x !== 'active'));
     return () => s.remove();
-  }, [naFrente]);
+  }, []);
   const dias = quadroDoAno(p, agora);
   const vao = 3;
   const lado = Math.floor((largura - vao * (COLUNAS - 1)) / COLUNAS);
@@ -62,7 +63,7 @@ export function QuadroDoAno() {
       ) : !aberto ? (
         <Bloco fundo={cor.cinza}>
           <T>{ANO.coberto}</T>
-          <Botao texto="Mostrar meu ano" onPress={() => setAberto(true)} />
+          <Botao texto="Mostrar meu ano" onPress={() => setCoberto(false)} />
         </Bloco>
       ) : (
         <>
@@ -94,7 +95,7 @@ export function QuadroDoAno() {
           </Bloco>
           <T tipo="pequeno">{ANO.prazo}</T>
           <Regras o="solAno" de="meu ano" />
-          <Botao jeito="contorno" texto="Cobrir de novo" onPress={() => setAberto(false)} />
+          <Botao jeito="contorno" texto="Cobrir" onPress={() => setCoberto(true)} />
         </>
       )}
     </>

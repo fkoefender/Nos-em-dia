@@ -1,3 +1,4 @@
+import { conectados } from './casamento';
 import { fimDoGratis, nosDiasGratis } from './casal';
 import { config } from './config';
 import { DIA } from './seguranca';
@@ -51,9 +52,9 @@ export function fimDoDividido(e: Estado): number | null {
 export function pagarParte(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agora: number): boolean {
   const espera = situacaoDividido(e, agora) === 'espera';
   // Quem convida pode pagar a sua parte antes de o par chegar. A segunda parte pede os dois conectados.
-  if (!e.casal.ativo && espera) return false;
+  if (!conectados(e.casal) && espera) return false;
   if (['valendo', 'vai_comecar'].includes(situacaoDividido(e, agora) ?? '')) return false;
-  if (!espera) e.casal.dividido = { plano, ciclo, em: agora, pagou: {}, ...(e.casal.ativo ? {} : { noConvite: true }) };
+  if (!espera) e.casal.dividido = { plano, ciclo, em: agora, pagou: {}, ...(conectados(e.casal) ? {} : { noConvite: true }) };
   const d = e.casal.dividido!;
   d.pagou[q] ??= agora;
   if (d.pagou[outra(q)]) {
@@ -132,8 +133,8 @@ export function cancelarPresente(e: Estado, q: Quem, agora: number) {
 /** Em que ponto está a chegada do par, para quem já pagou. O par é quem entrou pelo convite e teve o sim de quem convidou. */
 export function chegadaDoPar(e: Estado, q: Quem, agora: number): 'conectados' | 'conexao' | 'confirmar' | 'convidado' | 'convidar' {
   const c = e.casal;
-  if (c.ativo) return 'conectados';
-  if (c.conectou[outra(q)]) return c.conectou[q] ? 'conexao' : 'confirmar';
+  if (conectados(c)) return 'conectados';
+  if (c.conectou[outra(q)]) return 'confirmar';
   const x = c.convite;
   return c.conectou[q] ? 'conexao' : x && !x.usado && agora - x.em <= config.convite.dias * DIA ? 'convidado' : 'convidar';
 }

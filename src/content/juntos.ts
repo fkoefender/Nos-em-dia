@@ -702,7 +702,7 @@ export const MIMO = {
 export const ANO = {
   titulo: 'Meu ano na relação',
   privado: 'Só você vê.',
-  coberto: 'Um quadradinho por dia, com o sol e a nuvem que você marcou. Ele abre coberto, para ninguém ver ao passar.',
+  coberto: 'Um quadradinho por dia, com o sol e a nuvem que você marcou.',
   aceitar: 'O texto da permissão de sol e nuvem mudou para incluir este quadro. Leia e aceite de novo para ver. Sem isso, o resto continua como está.',
   toque: 'Toque em um dia para ver as suas marcas.',
   empate: 'Sol e nuvem, na mesma quantidade',
