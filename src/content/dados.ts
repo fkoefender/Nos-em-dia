@@ -54,7 +54,9 @@ export const DADOS = {
     pedido: (hora: string, ate: string, contato: string) => `Pedido confirmado às ${hora}. A cópia chega até as ${ate}, em ${contato}.`,
     enviada: (contato: string) => `O arquivo foi enviado para ${contato}.`,
     senha: 'A senha do arquivo é',
+    verSenha: 'Ver a senha do arquivo',
     anote: 'Anote: ela não vai no e-mail.',
+    dias: (n: number) => `A senha fica aqui por ${n} dias. Depois disso, faça outro pedido.`,
     copiarSenha: 'Copiar a senha',
     copiou: 'Senha copiada',
     falhou: 'O e-mail não saiu. Você pode salvar a cópia agora neste celular ou tentar o envio de novo. Se nada funcionar, fale com a gente aqui em Ajuda.',
@@ -65,6 +67,10 @@ export const DADOS = {
     /** Enquanto o envio por e-mail não estiver ligado para quem usa o app. */
     soSalvar: 'É grátis em qualquer plano. Salve a cópia completa neste celular.',
     salvar: 'Salvar neste celular',
+    /** O arquivo salvo sai aberto. Só aparece com a caixa marcada. */
+    aberto: 'Este arquivo vai mostrar também Carinho e intimidade e o que o app guarda da segurança, sem senha.',
+    semRede: 'Sem conexão agora. Este arquivo traz só o que está neste celular. Para a cópia completa, tente de novo com internet.',
+    salvarSoDaqui: 'Salvar só o que está neste celular',
     cancelar: 'Cancelar o pedido',
     novo: 'Fazer outro pedido',
     /** No Início, sem dizer do que se trata. */
@@ -73,6 +79,7 @@ export const DADOS = {
     previa: (codigo?: string) => `Na prévia, nenhum e-mail é enviado.${codigo ? ` O código é ${codigo}.` : ''}`,
     previaArquivo: 'Abrir o arquivo que iria por e-mail',
     noArquivo: 'Tudo o que o app guarda de você',
+    noArquivoSemRede: 'O que está neste celular',
     anexo: 'Os registros, um a um, estão no anexo registros.json, que abre em um computador.',
     conta: { titulo: 'Sua conta', apelido: 'Apelido', desde: 'No app desde', plano: 'Plano', gratis: 'Grátis', notificacoes: 'Notificações', ate: (n: number) => `Ligadas, até ${n} por dia`, desligadas: 'Desligadas' },
     seguranca: { titulo: 'Perguntas de segurança', sinal: 'O app guardou um sinal de que você pode precisar de ajuda.', nada: 'Nenhum sinal guardado.' },

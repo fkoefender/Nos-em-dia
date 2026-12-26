@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DADOS } from '../content/dados';
 import { GRUPOS } from '../content/grupos';
 import * as A from './acoes';
-import { chegaAte, codigoVale, copiaCompleta, eEmail, mascarado, terminarCopia } from './copia';
+import { chegaAte, codigoVale, copiaCompleta, copiaVale, eEmail, mascarado, terminarCopia } from './copia';
 import { criarFecho, emBase64, novaSenha } from './fechado';
 import { conferirLinha } from './linha';
 import { montarPdf } from './pdf';
@@ -77,14 +77,22 @@ describe('cópia completa dos dados', () => {
     expect(codigoVale(c, AGORA + 10 * 60_000)).toBe(false);
     expect(codigoVale({ ...c, erros: 5 }, AGORA)).toBe(false);
     expect(chegaAte({ ...c, confirmada: AGORA + 60_000 })).toBe(AGORA + 61 * 60_000);
-    terminarCopia(c, 'enviada');
+    terminarCopia(c, 'enviada', AGORA);
     expect(c).toMatchObject({ situacao: 'enviada', contato: 'f•••@exemplo.com' });
     expect(mascarado(c.contato)).toBe('f•••@exemplo.com');
+    // A senha fica no app por 7 dias depois do envio e sai junto com o pedido.
+    expect([copiaVale(c, AGORA + 7 * 86_400_000 - 1), copiaVale(c, AGORA + 7 * 86_400_000)]).toEqual([true, false]);
+    const e = casal();
+    e.pessoas.A.copia = { ...c, senha: 'SENHADOARQUIVO' };
+    A.limparVencidos(e, AGORA + 6 * 86_400_000);
+    expect(e.pessoas.A.copia).toBeDefined();
+    A.limparVencidos(e, AGORA + 7 * 86_400_000);
+    expect(JSON.stringify(e.pessoas.A)).not.toContain('SENHADOARQUIVO');
     expect([eEmail('a@b.co'), eEmail('a b@c.co'), eEmail('a@b')]).toEqual([true, false, false]);
   });
   it('os textos não cruzam a linha, e os e-mails não dizem do que se trata', () => {
     const C = DADOS.copia;
-    expect(conferirLinha(JSON.stringify([C, C.mandamos('x'), C.pedido('1h', '2h', 'x'), C.enviada('x')]))).toEqual({ ok: true });
+    expect(conferirLinha(JSON.stringify([C, C.mandamos('x'), C.pedido('1h', '2h', 'x'), C.enviada('x'), C.dias(7)]))).toEqual({ ok: true });
     expect(JSON.stringify([C.email, C.email.textoCodigo('123456', 10), C.recado])).not.toMatch(/casal|relaç|resposta|dados|cópia/i);
   });
 });

@@ -3,6 +3,7 @@ import * as A from '../../src/core/acoes';
 import { recalcular, suspenso } from '../../src/core/casal';
 import { COMANDOS, PedidoInvalido, ehComando, rodar } from '../../src/core/comandos';
 import { config } from '../../src/core/config';
+import { contarParado } from '../../src/core/parado';
 import { temPlanoPago } from '../../src/core/assinatura';
 import { compradosNoMes, comprarCreditos, conversaAberta, limiteDeUso } from '../../src/core/conversas';
 import { planoDoCasal } from '../../src/core/assinatura';
@@ -54,6 +55,7 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
   }
   async function gravarDoc(c: Consulta, codigo: string, d: Doc) {
     await guardarAceites(c, d.e);
+    contarParado(d.e, relogio());
     d.feitos = d.feitos.slice(-80);
     await c.query('insert into casais (codigo, dados, mudou) values ($1, $2, $3) on conflict (codigo) do update set dados = excluded.dados, mudou = excluded.mudou', [codigo, cofre.fechar('respostas', d, codigo), relogio()]);
   }
@@ -602,7 +604,7 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
     await banco.query('delete from convites where ate < $1', [agora]);
     await banco.query('delete from quedas where ate < $1', [agora - DIA]);
     const { rows: paradas } = await banco.query<Conta>('select id, prova from contas where uso < $1', [agora - (r.semUsoDias + r.semRespostaDias) * DIA]);
-    for (const p of paradas) await desfazer(p, true);
+    for (const p of paradas) if (!(await adiarParada(p, agora))) await desfazer(p, true);
     const { rows } = await banco.query<{ codigo: string }>('select codigo from casais');
     for (const { codigo } of rows) {
       await banco.transacao(async (c) => {
@@ -617,6 +619,13 @@ export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.
     await fecharMes(agora, rows.map((x) => x.codigo));
     await pulsar();
   }
+
+  /** Com um plano pago, a conta não conta como parada. Quando ele acaba, ainda há o tempo do aviso antes de apagar. */
+  const adiarParada = (conta: Conta, agora: number) => banco.transacao(async (c) => {
+    const pago = temPlanoPago((await lerDoc(c, (await ligacaoDe(c, conta)).casal)).e, agora);
+    if (pago) await c.query('update contas set uso = $2 where id = $1', [conta.id, agora - config.retencao.semUsoDias * DIA]);
+    return pago;
+  });
 
   /** Uma vez por mês, em totais: quantas pessoas compraram e usaram cada quantidade de créditos, por plano. */
   async function fecharMes(agora: number, codigos: string[]) {

@@ -263,7 +263,8 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
     falhou(x: { tela: string; tipo: string; versao: string }) {
       if (ligado) chamar('POST', '/v1/falha', x).catch(() => {});
     },
-    baixar: () => (ligado && conta ? chamar<unknown>('GET', '/v1/baixar').catch(() => null) : Promise.resolve(null)),
+    /** `null`: não há nada no servidor. `undefined`: há, mas não deu para trazer agora. */
+    baixar: () => (ligado && conta ? chamar<unknown>('GET', '/v1/baixar').catch(() => undefined) : Promise.resolve(null)),
   };
 }
 export type Sinc = ReturnType<typeof criarSinc>;

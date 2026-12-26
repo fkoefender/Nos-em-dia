@@ -16,7 +16,7 @@ export const TRAVA = {
 export const SAIR = {
   nome: 'Sair neste celular',
   curto: 'Fecha o app até você entrar de novo',
-  linhas: ['O app fecha neste celular e para de mandar notificações. Para voltar, entre com o mesmo e-mail.', 'Nada é apagado, e o vínculo continua. Quem quer apagar encontra Apagar tudo em Meus dados.'],
+  linhas: ['O app fecha neste celular e para de mandar notificações. Para voltar, entre com o mesmo e-mail.', 'Nada é apagado, e o vínculo continua. Quem quer apagar encontra Apagar tudo em Meus dados.', 'Sair não cancela a assinatura. Para cancelar, use os ajustes da Google Play.'],
   sim: 'Sair agora',
   fechado: 'Você saiu',
   entrar: 'Entrar com meu e-mail',

@@ -8,7 +8,7 @@ import { COMBINADOS, JUNTOS } from '../content/juntos';
 import { QUEM } from '../content/quem';
 import * as S from '../core/assinatura';
 import { diasGratis, inicioDoGratis } from '../core/casal';
-import { COBRANCA, GRATIS, NOME_IA } from '../content/textos';
+import { COBRANCA, CONVERSA, GRATIS, NOME_IA } from '../content/textos';
 import { config } from '../core/config';
 import { decidiuPlano } from '../core/contador';
 import { DIA } from '../core/seguranca';
@@ -168,6 +168,7 @@ export function Planos() {
 
       <LadoALado ciclo={ciclo} plano={plano} atual={atual?.plano} escolher={escolher || trocando ? setPlano : undefined} />
       <T tipo="pequeno">{GRATIS.asterisco(gratisAte, gratis.separadas, gratis.aTres, historicoGratisDias)}</T>
+      <T tipo="pequeno">{CONVERSA.cabe(config.conversas.falasMaximo)}</T>
       <T tipo="pequeno">{GRATIS.sempre}</T>
       {escolher && !plano ? <T tipo="forte" style={{ textAlign: 'center' }}>{GRATIS.toque}</T> : null}
       {plano && (escolher || trocando) ? (

@@ -1,3 +1,4 @@
+import { useNavigation } from '@react-navigation/native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CHAT, CONVERSA } from '../content/textos';
 import type { Cena, Etapa } from '../core/tipos';
@@ -50,6 +51,7 @@ export function Dialogo({ titulo, voltar, historia, pular, g, passo, inicio, ant
   falhou: (textos: string[]) => void;
   fim: (f: Fecho) => void;
 }) {
+  const nav = useNavigation();
   const { eu, p, agir, sinc } = useLoja();
   const esta = p.uso?.find((c) => c.id === conversa);
   const restam = esta ? falasQueRestam(esta) : undefined;
@@ -106,6 +108,7 @@ export function Dialogo({ titulo, voltar, historia, pular, g, passo, inicio, ant
       {historia}
       <Mensagens falas={falas} />
       {restam !== undefined && restam <= 5 && !espera ? <Recado>{restam ? CONVERSA.restam(restam) : CONVERSA.fimDasFalas}</Recado> : null}
+      {restam === 0 && !espera ? <Botao jeito="contorno" sigiloso texto="Preciso de ajuda agora" onPress={() => nav.navigate('Contatos')} /> : null}
       {longe ? <Balao minha={false}>{CONVERSA.fora}</Balao> : null}
       {espera ? <Digitando /> : !longe && falas.length > 1 && ultima.de === 'app' ? <Denunciar key={falas.length} fala={ultima.texto} /> : null}
     </Chat>

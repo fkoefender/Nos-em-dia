@@ -144,6 +144,8 @@ export const CONFIG_PADRAO = {
     formas: { partesDias: 3, presenteDias: 7 },
     /** Dias antes do fim do plano anual. Ele não renova sozinho. */
     avisosAnual: [30, 7],
+    /** Resultado fora do ar por mais do que isto: os dias parados voltam para o plano. */
+    paradoDias: 7,
     /** Por quantos dias o Início ainda diz que o plano terminou. */
     avisoDoFimDias: 14,
   },
@@ -182,7 +184,7 @@ export const CONFIG_PADRAO = {
    * Cópia completa dos dados, por e-mail. `porEmail` só é ligado quando o envio estiver contratado e testado:
    * até lá, quem não está na prévia só pode salvar no próprio celular, sem promessa de prazo.
    */
-  copia: { porEmail: false, minutos: 60, codigoMinutos: 10, tentativas: 5, pedidosPorDia: 5, repetirMinutos: 5, apagaHoras: 24, guardaAnos: 5 },
+  copia: { porEmail: false, senhaDias: 7, minutos: 60, codigoMinutos: 10, tentativas: 5, pedidosPorDia: 5, repetirMinutos: 5, apagaHoras: 24, guardaAnos: 5 },
   /** De quanto em quanto tempo a chave da conta é trocada. */
   chaveDias: 30,
   /** Depois de quantos dias algo pela metade conta como parado, só nos totais da equipe. */

@@ -6,7 +6,7 @@ import { ESPERANDO } from '../content/chegada';
 import { DIVIDIDO, PARA_QUEM, PRESENTE } from '../content/pagar';
 import * as A from '../core/acoes';
 import * as S from '../core/assinatura';
-import { parteDe, prazoDasPartes, situacaoDividido, situacaoPresente } from '../core/pagar';
+import { parteDe, prazoDasPartes, situacaoDividido, situacaoPresente, valor } from '../core/pagar';
 import { diasGratis } from '../core/casal';
 import { config } from '../core/config';
 import { contarEtapa } from '../core/contador';
@@ -195,8 +195,8 @@ export function Convite() {
     );
   }
 
-  const minhaParte = d && pago === 'parte' ? `${S.reais(parteDe(d.plano, d.ciclo))} por ${d.ciclo === 'mes' ? 'mês' : 'ano'}` : '';
-  const junto = presente ? PRESENTE.noConvite : minhaParte ? DIVIDIDO.mensagem(S.nomePlano(d!.plano), minhaParte, minhaParte, dataCurta(prazoDasPartes(d!))) : '';
+  const minhaParte = d && pago === 'parte' ? S.reais(parteDe(d.plano, d.ciclo)) : '';
+  const junto = presente ? PRESENTE.noConvite : minhaParte ? DIVIDIDO.mensagem(d!.ciclo, S.nomePlano(d!.plano), minhaParte, S.reais(valor(d!.plano, d!.ciclo)), dataCurta(prazoDasPartes(d!))) : '';
   const texto = (codigo: string) => `${mensagem.trim()} ${A.linkDoConvite(codigo)}${junto ? ` ${junto}` : ''}`;
   const enviou = () => agir((x, em) => {
     contarEtapa(x, eu, 'convite');

@@ -16,6 +16,7 @@ import { resumirDias } from './ano';
 import { juntosDeExemplo } from './exemplo';
 import { roteiro } from './trio';
 import { comecarConversa, encerrarConversa } from './conversas';
+import { copiaVale } from './copia';
 import { GRUPOS, grupo, pergunta } from '../content/grupos';
 import { VERSAO_ACEITE, VERSAO_CURTA } from '../content/textos';
 import { sortearOrdem } from './perguntasRetrato';
@@ -782,6 +783,8 @@ export function limparVencidos(e: Estado, agora: number) {
     }
     p.lembretes = p.lembretes.filter((l) => l.semanal || agora - l.quando <= config.retencao.lembreteDias * DIA);
     if (p.contestando && agora - p.contestando.em > config.retencao.conversaDias * DIA) delete p.contestando;
+    // A senha do arquivo não fica no celular para sempre.
+    if (p.copia && !copiaVale(p.copia, agora)) delete p.copia;
     p.conferencias = p.conferencias?.filter((x) => agora - x.em <= config.retencao.conversaDias * DIA);
     resumirDias(p, agora);
     if (p.rascunhos) for (const k of Object.keys(p.rascunhos)) if (agora - p.rascunhos[k].em > config.retencao.rascunhoDias * DIA) delete p.rascunhos[k];

@@ -64,14 +64,14 @@ export type Fala = { de: 'app' | 'pessoa'; texto: string; em: number };
 export type PlanoId = 'essencial' | 'juntos' | 'completo';
 export type Ciclo = 'mes' | 'ano';
 /** `depois`: o plano menor que começa quando o mês já pago terminar. */
-export type Assinatura = { plano: PlanoId; ciclo: Ciclo; em: number; /** O primeiro dia de plano, quando houve troca ou renovação sem parar: é dele que contam as rodadas novas do jogo. */ desde?: number; /** Paga nos dias grátis: começa quando eles terminam. */ espera?: true; depois?: { plano: PlanoId; em: number }; resposta?: 'mais_um_ano' | 'nao'; avisoVisto?: number };
+export type Assinatura = { plano: PlanoId; ciclo: Ciclo; em: number; /** O primeiro dia de plano, quando houve troca ou renovação sem parar: é dele que contam as rodadas novas do jogo. */ desde?: number; /** Paga nos dias grátis: começa quando eles terminam. */ espera?: true; depois?: { plano: PlanoId; em: number }; resposta?: 'mais_um_ano' | 'nao'; avisoVisto?: number; /** Dias a mais: o que sobrou do plano anterior, na troca para o anual, e o tempo em que o resultado ficou fora do ar. */ mais?: number };
 
 /** Conta das conversas com IA. Sem tema, sem texto e sem motivo do fim: `app` cobre falha e segurança. */
 export type Conversa = { id: string; em: number; falas: number; fim?: number; por?: 'app' | 'pessoa' | 'completa'; /** Quem usou um crédito para abrir. */ credito?: Quem };
 export type Creditos = { compras: { id: string; em: number; quantidade: number; restam: number }[]; usos: { em: number; compra: string; conversa?: string }[] };
 
 /** `em`: quando o código foi pedido. A hora de prazo conta de `confirmada`. */
-export type Copia = { em: number; contato: string; situacao: 'codigo' | 'enviando' | 'enviada' | 'falhou'; erros?: number; confirmada?: number; reservados?: true; senha?: string };
+export type Copia = { em: number; contato: string; situacao: 'codigo' | 'enviando' | 'enviada' | 'falhou'; erros?: number; confirmada?: number; enviada?: number; reservados?: true; senha?: string };
 
 export type Pessoa = {
   apelido: string;
@@ -231,7 +231,7 @@ export type Trio = {
   pergunta?: { passo: number; texto: string };
 };
 
-export type Dividido = { plano: PlanoId; ciclo: Ciclo; em: number; pagou: Partial<Record<Quem, number>>; abriu?: number; ate?: number; /** Pago nos dias grátis: começa quando eles terminam. */ espera?: true; /** A primeira parte foi paga por quem convida, antes de o par chegar. */ noConvite?: true };
+export type Dividido = { plano: PlanoId; ciclo: Ciclo; em: number; pagou: Partial<Record<Quem, number>>; abriu?: number; ate?: number; /** Pago nos dias grátis: começa quando eles terminam. */ espera?: true; /** A primeira parte foi paga por quem convida, antes de o par chegar. */ noConvite?: true; mais?: number };
 export type Casal = {
   ofertaAdiada?: boolean;
   conversasATres?: number;
@@ -278,7 +278,11 @@ export type Casal = {
   /** Cada um paga a sua parte. `pagou` do par só chega depois que o plano abre. `ate`: uma parte parou, e o plano termina para os dois. */
   dividido?: Dividido;
   /** Assinatura de presente. `voltou`: não foi ativada, sem dizer por quê. */
-  presente?: { de: Quem; plano: PlanoId; ciclo: Ciclo; em: number; aceito?: number; voltou?: boolean; depoisDe?: number };
+  presente?: { de: Quem; plano: PlanoId; ciclo: Ciclo; em: number; aceito?: number; voltou?: boolean; depoisDe?: number; mais?: number };
+  /** Desde quando o resultado está fora do ar. Nunca sai do servidor. */
+  paradoDesde?: number;
+  /** Os dias que voltaram para o plano depois de uma parada, sem o motivo. */
+  somou?: { dias: number; em: number };
   /** Quem assina não vê anúncio de outras empresas. */
   assinante?: boolean;
 };

@@ -3,7 +3,7 @@ import type { Gesto } from '../core/tipos';
 export const NOME_APP = 'Nós em Dia';
 /** O nome da IA. Não diz sozinho que é uma IA: por isso "a IA do app" vem junto onde ele aparece pela primeira vez. Fica só aqui. */
 export const NOME_IA = 'Duanima';
-export const VERSAO_ACEITE = '2026-12-26.1';
+export const VERSAO_ACEITE = '2026-12-26.2';
 /** Onde há frase curta, a prova do aceite guarda as duas versões: a do texto inteiro e a dela. */
 export const VERSAO_CURTA = `${VERSAO_ACEITE}+c1`;
 
@@ -36,7 +36,7 @@ export const ACEITE_CURTO = {
 const mesesParada = (r: { semUsoDias: number; semRespostaDias: number }) => Math.round((r.semUsoDias + r.semRespostaDias) / 30.4);
 export const CONTA_PARADA = {
   curto: 'Sua conta sai do servidor se ficar parada.',
-  texto: (r: { semUsoDias: number; semRespostaDias: number }) => `Se você ficar ${mesesParada(r)} meses sem abrir o app, o que está no servidor é apagado e o vínculo acaba. Antes disso, o celular avisa, se as notificações estiverem ligadas. O que está no celular continua nele.`,
+  texto: (r: { semUsoDias: number; semRespostaDias: number }) => `Se você ficar ${mesesParada(r)} meses sem abrir o app, o que está no servidor é apagado e o vínculo acaba. Antes disso, o celular avisa, se as notificações estiverem ligadas. O que está no celular continua nele. Enquanto houver um plano pago, a conta não conta como parada. Se sobrar crédito, devolvemos o valor.`,
   aviso: (ate: string) => `Abra o app até ${ate} para manter o que você guardou`,
 };
 /** Vai em toda cópia dos dados, haja ou não registro: assim a frase não conta o que o par escolheu. */
@@ -44,14 +44,14 @@ export const COPIA_TELAS_DO_CASAL = 'Toques nas telas do casal, se houver, podem
 export const PERMISSAO_CASAL = 'Aceito que meu par veja os níveis do casal. Entendo que, por sermos só dois, ele ou ela pode supor algo sobre mim.';
 
 /** Diz o que fica de verdade, a pedido (25/12/2026). Nunca explica o que cada resposta causa: quem lê por cima do ombro não pode descobrir nada. */
-export const PERMISSAO_CHECAGEM = 'Aceito responder às perguntas sobre a minha segurança. O app não guarda o que eu marquei em cada uma. Ele guarda, com proteção, a data e se alguma resposta pediu cuidado. O servidor recebe só essa segunda parte, sem a data, e a prova deste aceite.';
+export const PERMISSAO_CHECAGEM = 'Aceito responder às perguntas sobre a minha segurança. Elas servem só para o app me proteger. O app não guarda o que eu marquei em cada uma. Ele guarda, com proteção, a data e se alguma resposta pediu cuidado. O servidor recebe só dois sinais, sem a data: se alguma resposta pediu cuidado e se é preciso perguntar de novo. Recebe também a prova deste aceite. Os sinais ficam até eu desfazer a conexão ou apagar a conta.';
 export const CHECAGEM_PROTEGE = {
   titulo: 'Este espaço protege você',
   linhas: [
     'Seu par não vê estas respostas nem o que ficou guardado delas.',
     'Elas não entram no retrato, na História nem no PDF dos seus dados.',
     'O app não avisa ninguém por conta própria. Quem decide se liga ou conta é você.',
-    'Se você precisar agora, ligue 190. Para conversar sobre violência, ligue 180, de graça, a qualquer hora.',
+    'Se você precisar agora, ligue 190. Violência contra a mulher: 180. Outras violações: 100. É de graça, a qualquer hora.',
   ],
 };
 export const AJUDA_LIMITE = 'Ninguém acompanha as conversas em tempo real, e o app não chama a polícia nem o socorro. Em perigo, ligue 190.';
@@ -110,6 +110,7 @@ export const LOGIN = {
       'Nenhum e-mail fica gravado. Suas respostas ficam neste celular.',
       'Depois que você e seu par se conectarem, o que forma os níveis de vocês vai também para o servidor, com um código no lugar do nome.',
       'Se você perder ou trocar de celular, ou apagar o app, perde tudo. Ninguém consegue recuperar, nem a nossa equipe.',
+      'Se você tiver um plano, a cobrança continua na sua conta do Google até você cancelar.',
     ],
     aceito: 'Entendi que posso perder tudo e quero seguir sem e-mail',
   },
@@ -281,8 +282,8 @@ export const PARA_PENSAR = { voce: 'Só para pensar. Não precisa responder.', c
 /** Como cancelar e como pedir o dinheiro de volta. Aparece na Ajuda e em Planos. */
 const COMO_COBRA = [
   ['Cancelar o plano mensal', 'Na Google Play, toque na sua foto, em Pagamentos e assinaturas e em Assinaturas. Escolha Nós em Dia e Cancelar. O plano vai até o fim do mês já pago.'],
-  ['Plano anual e presente', 'São pagos de uma vez e não renovam sozinhos. Não é preciso cancelar.'],
-  ['Pedir o dinheiro de volta', `Você pode desistir em até ${config.assinatura.diasGratis} dias e receber tudo de volta. Na Google Play, abra Pagamentos e assinaturas, Orçamento e histórico, escolha a compra e toque em Pedir reembolso.`],
+  ['Plano anual e presente', `São pagos de uma vez e não renovam sozinhos. Se quiser parar o anual antes do fim, fale com a gente em Ajuda: depois dos ${config.assinatura.diasGratis} dias, devolvemos os meses inteiros que não foram usados.`],
+  ['Pedir o dinheiro de volta', `Você pode desistir em até ${config.assinatura.diasGratis} dias e receber tudo de volta. Na Google Play, abra Pagamentos e assinaturas, Orçamento e histórico, escolha a compra e toque em Pedir reembolso. Se a loja não devolver, fale com a gente em Ajuda, e nós devolvemos.`],
 ] as const;
 export const COBRANCA = {
   titulo: 'Cobrança, cancelamento e dinheiro de volta',
@@ -412,9 +413,9 @@ export const USO = {
   volta: (dia: string) => `Volta em ${dia}`,
   semVolta: 'Volta com um plano',
   sugestao: 'Para continuar agora',
-  noPlano: { separada: (nome: string, n: number) => `No ${nome}, são ${n} por mês para cada um.`, aTres: (nome: string, n: number) => `No ${nome}, são ${n} por mês.`, retrato: (nome: string, n: number) => `No ${nome}, são mais ${n} por mês, além do retrato da semana.`, jogo: (nome: string, n: number) => `No ${nome}, são ${n} rodadas.`, temas: () => 'Com um plano, abrem os 15 temas.' },
+  noPlano: { separada: (nome: string, n: number) => `No ${nome}, são ${n} por mês para cada um.`, aTres: (nome: string, n: number) => `No ${nome}, são ${n} por mês.`, retrato: (nome: string, n: number) => `No ${nome}, são mais ${n} por mês, além do retrato da semana.`, jogo: (nome: string, n: number, novas: number) => `No ${nome}, são ${n} rodadas e mais ${novas} ${novas === 1 ? 'nova' : 'novas'} por mês.`, temas: () => 'Com um plano, abrem os 15 temas.' },
   verPlano: (nome: string) => `Ver o ${nome}`,
-  comCredito: 'Ou use 1 crédito e siga sem esperar.',
+  comCredito: 'Ou use 1 crédito, se ainda não chegou ao limite de créditos.',
   saldo: (n: number) => (n === 1 ? 'crédito guardado' : 'créditos guardados'),
   privado: 'Seu par não vê as suas conversas nem os seus créditos.',
 } as const;

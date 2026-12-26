@@ -131,7 +131,7 @@ export function Creditos() {
             return (
               <View key={u.qual} style={{ gap: 2 }}>
                 <T tipo="forte">{USO.nomes[u.qual][0]}</T>
-                <T>{USO.noPlano[u.qual](x.nome, n)}</T>
+                <T>{USO.noPlano[u.qual](x.nome, n, x.jogoPorMes)}</T>
               </View>
             );
           })}

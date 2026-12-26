@@ -434,6 +434,25 @@ describe('separar, apagar e baixar', () => {
     expect((await pg.query('select * from contas')).rows).toHaveLength(0);
     expect(await casais()).toHaveLength(0);
   });
+  it('com um plano pago, a conta não conta como parada, e depois dele ainda há o tempo do aviso', async () => {
+    await casal();
+    const [x] = await casais();
+    const d = cofre.abrir<{ e: Estado }>('respostas', x.dados, x.codigo);
+    d.e.casal.comecou = agora - 30 * DIA;
+    d.e.pessoas.A.assinatura = { plano: 'juntos', ciclo: 'ano', em: agora, mais: 200 };
+    await pg.query('update casais set dados = $1 where codigo = $2', [cofre.fechar('respostas', d, x.codigo), x.codigo]);
+    const contas = async () => (await pg.query('select * from contas')).rows.length;
+    agora += 560 * DIA;
+    await s.limpar();
+    expect(await contas()).toBe(2);
+    // O plano acabou: a conta não some no dia seguinte.
+    agora += 10 * DIA;
+    await s.limpar();
+    expect(await contas()).toBe(2);
+    agora += 90 * DIA;
+    await s.limpar();
+    expect(await contas()).toBe(0);
+  });
 });
 
 describe('limite e créditos no servidor', () => {

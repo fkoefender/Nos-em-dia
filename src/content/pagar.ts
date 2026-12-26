@@ -22,6 +22,7 @@ export const PAGAR = {
     nome: 'Cada um paga a sua parte',
     como: (parte: string) => `São duas cobranças, uma para cada um, de ${parte}. O plano só abre quando as duas estiverem pagas. Se isso não acontecer em ${partesDias} dias, o valor volta.`,
     mes: 'Renova todo mês nas duas contas. Se uma das partes parar, o plano vai até o fim do mês já pago, para os dois, e o app cancela a outra cobrança e avisa.',
+    regras: 'Se o casal desfizer a conexão, o plano é cancelado, e cada um recebe de volta os dias que não usou. O plano dividido só pode ser trocado depois que terminar.',
     ano: 'Vale por um ano e não renova sozinho.',
     antesDoPar: (parte: string, dias: number) => `Você paga ${parte} hoje. O convite diz ao seu par que a sua parte está paga e quanto falta. Se a outra parte não for paga em ${dias} dias, o valor volta.`,
     botao: (parte: string) => `Pagar a minha parte, ${parte}`,
@@ -66,11 +67,13 @@ export const TROCA = {
   escolha: 'Escolha o novo plano na lista abaixo. Nada muda antes de você confirmar.',
   este: 'É o plano de vocês hoje.',
   proporcional: (de: string, para: string, paga: string) => `Você já tem o ${de}. Para ir ao ${para}, pague ${paga} agora: é a diferença só dos dias que faltam.`,
+  /** No anual, a loja não cobra só a diferença: cobra o preço inteiro, e o que sobrou vira tempo. */
+  inteiro: (de: string, para: string, paga: string) => `Você já tem o ${de}. Para ir ao ${para}, a loja cobra ${paga} agora. O que sobrou do ${de} vira dias a mais.`,
   renova: (para: string, preco: string, data: string) => `O ${para} começa na hora e renova por ${preco} em ${data}.`,
   vale: (para: string, data: string) => `O ${para} começa na hora, vale até ${data} e não renova sozinho.`,
   depois: (de: string, para: string, preco: string, data: string) => `O ${de} continua até ${data}, porque já está pago. Depois começa o ${para}, por ${preco}. Descer de plano não gera devolução.`,
   espera: (data: string) => `No plano anual, não dá para descer no meio. Quando ele terminar, em ${data}, vocês escolhem outro.`,
-  desistir: `Você pode desistir da troca em até ${desistir} dias e receber a diferença de volta.`,
+  desistir: { proporcional: `Você pode desistir da troca em até ${desistir} dias e receber a diferença de volta.`, inteiro: `Você pode desistir da troca em até ${desistir} dias e receber de volta o que pagou nela.` },
   subir: (paga: string) => `Trocar e pagar ${paga}`,
   descer: (data: string) => `Trocar em ${data}`,
   marcada: (para: string, data: string) => `Em ${data}, o plano de vocês passa a ser o ${para}.`,
@@ -78,19 +81,19 @@ export const TROCA = {
   feita: (para: string) => `Pronto. Vocês já têm o plano ${para}.`,
   soQuemAssinou: 'Quem assinou pode trocar de plano no próprio celular.',
   dividido: 'Para trocar um plano dividido, esperem ele terminar e escolham outro. No mensal, uma das partes pode parar antes.',
-  regra: 'Troca de plano: quem sobe usa o plano maior na hora e paga só a diferença dos dias que faltam. Quem desce fica no plano atual até o fim do tempo já pago, sem devolução da diferença.',
+  regra: 'Troca de plano: quem sobe usa o plano maior na hora. No mensal, paga só a diferença dos dias que faltam. No anual, a loja cobra o preço inteiro, e o que sobrou vira dias a mais. Quem desce fica no plano atual até o fim do tempo já pago, sem devolução da diferença.',
 } as const;
 
 /** O que cada um vê do plano dividido. O texto é o mesmo para os dois; só muda o que a própria pessoa já pagou. */
 export const DIVIDIDO = {
-  espera: (parte: string) => `Falta a sua parte: ${parte}`,
+  espera: (parte: string) => `Se quiser dividir o plano, a sua parte é ${parte}`,
   esperaPar: (nome: string, parte: string) => `Falta a parte de ${nome}: ${parte}`,
   outraPaga: (nome: string) => `A parte de ${nome} já está paga. Você escolhe se quer dividir.`,
   noConvite: 'O convite já diz que a sua parte está paga e quanto falta.',
   abriu: (plano: string) => `O plano ${plano} está aberto para vocês dois`,
   abriuComo: 'As duas partes estão pagas.',
   /** Vai na mensagem do convite, junto com o link. Diz onde se paga, para ninguém confundir com golpe. */
-  mensagem: (plano: string, paguei: string, falta: string, data: string) => `Já paguei a minha parte do plano ${plano}, ${paguei}, e estou esperando você. Falta a sua, de ${falta}. O pagamento é só dentro do app, pela Google Play: nunca por Pix, por link ou por mensagem. Se você não quiser, tudo bem: o que eu paguei volta para mim depois de ${data}.`,
+  mensagem: (ciclo: 'mes' | 'ano', plano: string, parte: string, total: string, data: string) => `Já paguei a minha parte do plano ${plano}, ${parte}. ${ciclo === 'mes' ? `O total é ${total} por mês para nós dois e renova todo mês. Se você quiser dividir, a sua parte é ${parte} por mês.` : `O total é ${total} por um ano para nós dois e não renova sozinho. Se você quiser dividir, a sua parte é ${parte}.`} Você não precisa pagar para entrar: começamos grátis. O pagamento é só dentro do app, pela Google Play: nunca por Pix, por link ou por mensagem. Se você não quiser, tudo bem: o que eu paguei volta para mim depois de ${data}.`,
   ate: (data: string) => `Ele abre quando as duas partes estiverem pagas. Se isso não acontecer até ${data}, o valor volta.`,
   minhaPaga: 'A sua parte está paga.',
   pagar: (parte: string) => `Pagar a minha parte, ${parte}`,
@@ -102,7 +105,7 @@ export const DIVIDIDO = {
   valendo: 'Pago em duas partes. Renova todo mês, até uma das partes parar.',
   parar: 'Parar a minha parte',
   confirmar: (data: string) => `O plano vai até ${data} para os dois, e a outra cobrança também para. Seu par é avisado da data.`,
-  sim: 'Parar mesmo assim',
+  sim: 'Parar a minha parte',
   nao: 'Continuar com o plano',
 } as const;
 
@@ -184,6 +187,9 @@ export const PLANO_NO_CONVITE = {
 
 /** O plano terminou. É o mesmo aviso para os dois. */
 export const FIM = {
+  /** O resultado ficou fora do ar por mais de 7 dias, por qualquer motivo, que nunca é dito. */
+  somamos: (dias: number) => `Somamos ${dias} dias ao plano de vocês`,
+  somamosComo: 'É o tempo em que o resultado do casal não apareceu.',
   vai: (plano: string, data: string) => `O plano ${plano} de vocês vai até ${data}`,
   como: 'Ele não renova sozinho, e nada é cobrado depois.',
   acabou: (plano: string, data: string) => `O plano ${plano} terminou em ${data}`,

@@ -2,6 +2,7 @@ import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNod
 import { AppState } from 'react-native';
 import * as A from '../core/acoes';
 import { acompanharEtapas } from '../core/contador';
+import { contarParado } from '../core/parado';
 import { acompanharPreenchidos } from '../core/preencher';
 import { config, structuredCloneSimples } from '../core/config';
 import type { Estado, Pessoa, Quem } from '../core/tipos';
@@ -82,9 +83,12 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       return gravou;
     };
     const sinc = criarSinc({ estado: () => atual.current, trocar: (x) => void aplicar(x), avisar: setSemRede });
+    /** Com o servidor, quem conta os dias parados é ele. */
+    const contar = (x: Estado) => { if (!sinc.ligado) contarParado(x, Date.now() + x.relogio); };
     const aqui = <T,>(acao: (e: Estado, agora: number) => T): T => {
       const copia = structuredCloneSimples(atual.current!);
       const saida = acao(copia, Date.now() + copia.relogio);
+      contar(copia);
       aplicar(copia);
       return saida;
     };
@@ -104,6 +108,7 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
       agir<T>(acao: (e: Estado, agora: number) => T): T {
         const copia = structuredCloneSimples(atual.current!);
         const saida = acao(copia, Date.now() + copia.relogio);
+        contar(copia);
         aplicar(copia);
         sinc.mudou();
         return saida;

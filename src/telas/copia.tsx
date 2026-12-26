@@ -1,7 +1,8 @@
 import { useNavigation } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { DADOS } from '../content/dados';
-import { chegaAte, codigoDaPrevia, codigoVale, copiaCompleta, eEmail, mascarado, terminarCopia } from '../core/copia';
+import { chegaAte, codigoDaPrevia, codigoVale, copiaCompleta, copiaVale, eEmail, mascarado, terminarCopia } from '../core/copia';
 import { config } from '../core/config';
 import { criarFecho, emBase64, novaSenha } from '../core/fechado';
 import { montarPdf } from '../core/pdf';
@@ -23,7 +24,7 @@ const hora = (em: number) => horaCurta(new Date(em).getHours() + new Date(em).ge
 function useEnvio() {
   const { eu, p, agir, sinc } = useLoja();
   useEffect(() => {
-    if (p.copia?.situacao === 'enviando') void sinc.copia.ver().then((s) => { if (s) agir((x) => { const c = x.pessoas[eu].copia; if (c) terminarCopia(c, s); }); });
+    if (p.copia?.situacao === 'enviando') void sinc.copia.ver().then((s) => { if (s) agir((x, em) => { const c = x.pessoas[eu].copia; if (c) terminarCopia(c, s, em); }); });
   }, []);
 }
 
@@ -41,12 +42,19 @@ export function AvisoDaCopia() {
 /** A cópia completa: por e-mail, com o código e a senha, ou salva na hora. Nada daqui entra no registro de toques. */
 export function PedirCopia() {
   const { e, eu, p, agora, agir, sinc } = useLoja();
-  const c = p.copia;
+  const c = p.copia && copiaVale(p.copia, agora) ? p.copia : undefined;
   const [contato, setContato] = useState('');
   const [codigo, setCodigo] = useState('');
   const [marcou, setMarcou] = useState(false);
   const [recado, setRecado] = useState('');
   const [indo, setIndo] = useState(false);
+  const [semRede, setSemRede] = useState(false);
+  const [aVista, setAVista] = useState(false);
+  // Quem pega o celular já desbloqueado não encontra a senha na tela.
+  useEffect(() => {
+    const s = AppState.addEventListener('change', (x) => { if (x === 'background') setAVista(false); });
+    return () => s.remove();
+  }, []);
   const porEmail = config.previa || (config.copia.porEmail && sinc.ligado);
   const reservados = c && c.situacao !== 'codigo' ? !!c.reservados : marcou;
   const mudar = (f: (x: Pessoa, em: number) => void) => agir((x, em) => f(x.pessoas[eu], em));
@@ -61,14 +69,15 @@ export function PedirCopia() {
     setRecado(pedeSenha && !(await desbloquear(C.desbloquear)) ? C.semSenha : await f());
     setIndo(false);
   };
-  const arquivo = async (comReservados: boolean, senha?: string) => {
+  /** `null`: há uma parte no servidor que não veio, e o arquivo não pode sair como se fosse completo. */
+  const arquivo = async (comReservados: boolean, { senha, soDaqui }: { senha?: string; soDaqui?: boolean } = {}) => {
     const letras = await letrasDoApp();
-    const servidor = await sinc.baixar();
-    return () => {
+    const servidor = soDaqui ? null : await sinc.baixar();
+    return servidor === undefined ? null : () => {
       const { secoes, temas, escritos, marcas, combinados, registros } = copiaCompleta(e, eu, agora, { reservados: comReservados, servidor });
       const { numeros } = DADOS;
       return montarPdf({
-        titulo: C.noArquivo,
+        titulo: soDaqui ? C.noArquivoSemRede : C.noArquivo,
         sob: `Nós em Dia, ${diaMes(agora)} de ${new Date(agora).getFullYear()}`,
         dias: DADOS.ultimos(null),
         numeros: ([[temas, numeros.temas], [escritos, numeros.escritos], [marcas, numeros.marcas], [combinados, numeros.combinados]] as const).flatMap(([n, nome]) => (n ? [[n, nome(n)] as [number, string]] : [])),
@@ -78,10 +87,15 @@ export function PedirCopia() {
       }, letras, { fecho: senha ? criarFecho(senha, acaso) : undefined, anexo: { nome: 'registros.json', dados: new TextEncoder().encode(JSON.stringify(registros, null, 1)) } });
     };
   };
-  const salvar = () => seguro(async () => entregarPdf(await arquivo(reservados), true));
+  const salvar = (soDaqui?: boolean) => seguro(async () => {
+    const montar = await arquivo(reservados, { soDaqui });
+    setSemRede(!montar);
+    return montar ? entregarPdf(montar, true) : '';
+  });
   const mandar = async (senha: string, comReservados: boolean) => {
-    const foi = await sinc.copia.mandar(emBase64((await arquivo(comReservados, senha))()));
-    if (!foi) mudar((x) => x.copia && terminarCopia(x.copia, 'falhou'));
+    const montar = await arquivo(comReservados, { senha });
+    const foi = !!montar && (await sinc.copia.mandar(emBase64(montar())));
+    if (!foi) mudar((x, em) => x.copia && terminarCopia(x.copia, 'falhou', em));
     return '';
   };
   const pedir = (para: string) => seguro(async () => {
@@ -135,19 +149,26 @@ export function PedirCopia() {
         <>
           <T tipo="forte">{c.situacao === 'falhou' ? C.falhou : c.situacao === 'enviada' ? C.enviada(c.contato) : C.pedido(hora(c.confirmada!), hora(chegaAte(c)), mascarado(c.contato))}</T>
           <Bloco fundo={cor.solClaro}>
-            <T>{C.senha}</T>
-            <T tipo="titulo" style={{ letterSpacing: 2 }}>{c.senha}</T>
-            <T tipo="pequeno">{C.anote}</T>
-            <Botao jeito="contorno" sigiloso texto={C.copiarSenha} onPress={() => void copiar(c.senha!).then((ok) => ok && setRecado(C.copiou))} />
+            {aVista ? (
+              <>
+                <T>{C.senha}</T>
+                <T tipo="titulo" style={{ letterSpacing: 2 }}>{c.senha}</T>
+                <T tipo="pequeno">{C.anote}</T>
+                <Botao jeito="contorno" sigiloso texto={C.copiarSenha} onPress={() => void copiar(c.senha!).then((ok) => ok && setRecado(C.copiou))} />
+              </>
+            ) : <Botao sigiloso texto={C.verSenha} desligado={indo} onPress={() => seguro(async () => { setAVista(true); return ''; })} />}
+            <T tipo="pequeno">{C.dias(config.copia.senhaDias)}</T>
           </Bloco>
           {c.situacao === 'falhou' ? <Botao sigiloso texto={C.tentar} desligado={indo} onPress={() => deNovo(c)} /> : null}
-          {config.previa ? <><T tipo="pequeno">{C.previa()}</T><Botao jeito="contorno" sigiloso texto={C.previaArquivo} desligado={indo} onPress={() => seguro(async () => entregarPdf(await arquivo(!!c.reservados, c.senha), true))} /></> : null}
+          {config.previa ? <><T tipo="pequeno">{C.previa()}</T><Botao jeito="contorno" sigiloso texto={C.previaArquivo} desligado={indo} onPress={() => seguro(async () => { const montar = await arquivo(!!c.reservados, { senha: c.senha }); return montar ? entregarPdf(montar, true) : C.semRede; })} /></> : null}
           <Botao jeito="texto" sigiloso texto={c.situacao === 'enviando' ? C.cancelar : C.novo} onPress={largar} />
         </>
       )}
       {/* Sempre à vista, em qualquer ponto do pedido. */}
       {porEmail ? <T>{C.agora}</T> : null}
-      <Botao jeito="contorno" sigiloso texto={C.salvar} desligado={indo} onPress={salvar} />
+      {reservados ? <T tipo="pequeno">{C.aberto}</T> : null}
+      <Botao jeito="contorno" sigiloso texto={C.salvar} desligado={indo} onPress={() => salvar()} />
+      {semRede ? <><T tipo="forte">{C.semRede}</T><Botao jeito="contorno" sigiloso texto={C.salvarSoDaqui} desligado={indo} onPress={() => salvar(true)} /></> : null}
       <T tipo="pequeno">{DADOS.aviso}</T>
       {recado ? <T tipo="forte">{recado}</T> : null}
     </Bloco>

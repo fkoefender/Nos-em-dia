@@ -45,8 +45,10 @@ export function situacaoDividido(e: Estado, agora: number): SituacaoDividido | n
 export function fimDoDividido(e: Estado): number | null {
   const d = e.casal.dividido;
   if (d?.abriu === undefined) return null;
-  return d.ate ?? (d.ciclo === 'ano' ? fimDe('ano', d.abriu) : null);
+  return d.ate ?? (d.ciclo === 'ano' ? fimDe('ano', d.abriu) + (d.mais ?? 0) * DIA : null);
 }
+/** Se uma parte parar agora, até quando o plano vai. */
+export const fimSePararParte = (d: Dividido, agora: number) => fimSeParar(d.abriu! + (d.mais ?? 0) * DIA, agora);
 
 /** O plano só abre quando as duas partes estão pagas. Com uma à espera, a outra pessoa paga o mesmo plano. */
 export function pagarParte(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agora: number): boolean {
@@ -75,7 +77,7 @@ export function desistirDaParte(e: Estado, q: Quem) {
 export function pararDividido(e: Estado, agora: number) {
   const d = e.casal.dividido;
   if (d?.abriu === undefined || d.ciclo === 'ano' || d.ate !== undefined) return;
-  d.ate = fimSeParar(d.abriu, agora);
+  d.ate = fimSePararParte(d, agora);
 }
 /** O fim do mês que já está pago. */
 const mesesPagos = (abriu: number, agora: number) => { let n = 1; while (maisMeses(abriu, n) <= agora) n++; return n; };
@@ -108,7 +110,7 @@ export function comecoDoPresente(e: Estado): number | null {
 }
 export function fimDoPresente(e: Estado): number | null {
   const de = comecoDoPresente(e);
-  return de === null ? null : fimDe(e.casal.presente!.ciclo, de);
+  return de === null ? null : fimDe(e.casal.presente!.ciclo, de) + (e.casal.presente!.mais ?? 0) * DIA;
 }
 export function darPresente(e: Estado, de: Quem, plano: PlanoId, ciclo: Ciclo, agora: number, /** Fim do plano que já está pago. */ depoisDe?: number): boolean {
   const s = situacaoPresente(e, agora);

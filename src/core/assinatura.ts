@@ -14,7 +14,9 @@ export const reais = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
 export const precoDe = (id: PlanoId, ciclo: Ciclo) => `${reais(planos().find((x) => x.id === id)![ciclo])} por ${ciclo === 'mes' ? 'mês' : 'ano'}`;
 
 /** O anual não renova sozinho: sem um novo sim, termina e nada é cobrado. O mensal vai até cancelar. */
-export const fimDoPlano = (a: Assinatura) => (a.ciclo === 'ano' ? a.em + ANO * DIA : null);
+export const fimDoPlano = (a: Assinatura) => (a.ciclo === 'ano' ? contaDe(a) + ANO * DIA : null);
+/** De onde contam os meses ou o ano pago, já com os dias a mais. */
+const contaDe = (a: Assinatura) => a.em + (a.mais ?? 0) * DIA;
 
 /** Pago durante os dias grátis: o plano só começa quando eles terminam (decisão do produto, 25/12/2026). */
 export const vaiComecar = (e: Estado, a: Assinatura | undefined, agora: number) => !!a?.espera && nosDiasGratis(e, agora);
@@ -79,25 +81,26 @@ export function assinar(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agora:
 export const vigente = (a: Assinatura | undefined, agora: number): Assinatura | undefined => (a?.depois && agora >= a.depois.em ? { plano: a.depois.plano, ciclo: 'mes', em: a.depois.em, desde: a.desde ?? a.em } : a);
 
 /**
- * Troca de plano (decisão do produto, 25/12/2026), só para quem assinou. Subir vale na hora, em qualquer dia, e cobra só a diferença dos dias que faltam.
+ * Troca de plano (decisão do produto, 25/12/2026), só para quem assinou. Subir vale na hora, em qualquer dia.
+ * No mensal, cobra só a diferença dos dias que faltam. Para o anual, a loja cobra o preço inteiro, e o que sobrou vira dias a mais.
  * Descer espera o fim do que já foi pago e não devolve nada. O anual não desce no meio.
  * Desistir da compra inteira em 7 dias é outra coisa e continua valendo.
  * Os valores daqui são os da prévia: com a loja, o número da tela vem dela.
  */
-export type Troca = { como: 'proporcional'; paga: number; fim: number } | { como: 'depois'; em: number } | { como: 'espera'; em: number };
+export type Troca = { como: 'proporcional'; paga: number; fim: number } | { como: 'inteiro'; paga: number; mais: number; fim: number } | { como: 'depois'; em: number } | { como: 'espera'; em: number };
 export function trocaPara(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agora: number): Troca | null {
   const a = vigente(e.pessoas[q].assinatura, agora);
   if (!a || planoDoCasal(e, agora)?.de !== q || (a.plano === plano && a.ciclo === ciclo)) return null;
   const ordem = (id: PlanoId) => planos().findIndex((x) => x.id === id);
-  const pago = fimDoPlano(a) ?? fimSeParar(a.em, agora);
+  const pago = fimDoPlano(a) ?? fimSeParar(contaDe(a), agora);
   const sobe = ordem(plano) >= ordem(a.plano) && valor(plano, ciclo) > valor(a.plano, a.ciclo);
   if (!sobe) return a.ciclo === 'mes' ? { como: 'depois', em: pago } : { como: 'espera', em: pago };
-  const centavos = (v: number) => Math.round(v * 100) / 100;
   // O mês pago começa no dia da assinatura: em meses curtos, voltar um mês a partir do fim daria outro dia.
-  const comecou = a.ciclo === 'ano' ? a.em : inicioDoMesPago(a.em, agora);
-  const falta = Math.max(0, (pago - agora) / (pago - comecou));
-  if (ciclo === a.ciclo) return { como: 'proporcional', paga: centavos((valor(plano, ciclo) - valor(a.plano, a.ciclo)) * falta), fim: pago };
-  return { como: 'proporcional', paga: centavos(valor(plano, ciclo) - valor(a.plano, a.ciclo) * falta), fim: agora + ANO * DIA };
+  const mes = pago - inicioDoMesPago(contaDe(a), agora);
+  if (ciclo === 'mes') return { como: 'proporcional', paga: Math.round((valor(plano, 'mes') - valor(a.plano, 'mes')) * Math.min(1, (pago - agora) / mes) * 100) / 100, fim: pago };
+  const sobra = valor(a.plano, a.ciclo) * ((pago - agora) / (a.ciclo === 'ano' ? ANO * DIA : mes));
+  const mais = Math.ceil((sobra / valor(plano, 'ano')) * ANO - 1e-6);
+  return { como: 'inteiro', paga: valor(plano, 'ano'), mais, fim: agora + (ANO + mais) * DIA };
 }
 export function trocarPlano(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, agora: number): boolean {
   const t = trocaPara(e, q, plano, ciclo, agora);
@@ -106,7 +109,8 @@ export function trocarPlano(e: Estado, q: Quem, plano: PlanoId, ciclo: Ciclo, ag
   if (t.como === 'depois') {
     if (ciclo !== 'mes') return false;
     e.pessoas[q].assinatura = { ...a, depois: { plano, em: t.em } };
-  } else e.pessoas[q].assinatura = { plano, ciclo, em: ciclo !== a.ciclo ? agora : a.em, ...(ciclo !== a.ciclo || a.desde ? { desde: a.desde ?? a.em } : {}) };
+  } else if (t.como === 'inteiro') e.pessoas[q].assinatura = { plano, ciclo, em: agora, desde: a.desde ?? a.em, mais: t.mais };
+  else e.pessoas[q].assinatura = { plano, ciclo, em: a.em, ...(a.desde ? { desde: a.desde } : {}), ...(a.mais ? { mais: a.mais } : {}) };
   return true;
 }
 /** Enquanto o plano menor não começou, dá para ficar no atual. */

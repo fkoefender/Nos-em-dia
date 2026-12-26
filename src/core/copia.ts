@@ -15,6 +15,8 @@ import type { Copia, Estado, GrupoPessoa, Quem } from './tipos';
 const MINUTO = 60_000;
 export const chegaAte = (c: Copia) => (c.confirmada ?? c.em) + config.copia.minutos * MINUTO;
 export const codigoVale = (c: Copia, agora: number) => agora < c.em + config.copia.codigoMinutos * MINUTO && (c.erros ?? 0) < config.copia.tentativas;
+/** Depois do envio, a senha do arquivo ainda fica no app por alguns dias. Aí o pedido some, com ela. */
+export const copiaVale = (c: Copia, agora: number) => agora < (c.enviada ?? c.confirmada ?? c.em) + config.copia.senhaDias * 1440 * MINUTO;
 /** Na prévia nada é enviado, então o código aparece na tela. */
 export const codigoDaPrevia = (c: Copia) => String(Math.floor(c.em / 1000) % 1_000_000).padStart(6, '0');
 export const eEmail = (t: string) => t.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t);
@@ -22,9 +24,9 @@ export const eEmail = (t: string) => t.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@
 export const mascarado = (contato: string) => (contato.includes('•') ? contato : `${contato[0]}•••${contato.slice(contato.lastIndexOf('@'))}`);
 
 /** Depois do envio, o e-mail inteiro sai também do aparelho. */
-export function terminarCopia(c: Copia, situacao: 'enviada' | 'falhou') {
+export function terminarCopia(c: Copia, situacao: 'enviada' | 'falhou', agora: number) {
   c.situacao = situacao;
-  if (situacao === 'enviada') c.contato = mascarado(c.contato);
+  if (situacao === 'enviada') Object.assign(c, { contato: mascarado(c.contato), enviada: agora });
 }
 
 const INTIMO = GRUPOS.find((g) => g.opcional)!.id;
