@@ -14,7 +14,7 @@ import type { Banco } from '../src/banco';
 import { criarCofre } from '../src/cofre';
 import { criarHttp } from '../src/http';
 import { conferirFala, conversar, lerPedidoIA, type IA } from '../src/ia';
-import { criarServico, trocarNomes, type Conta, type Servico } from '../src/servico';
+import { criarServico, type Correio, trocarNomes, type Conta, type Servico } from '../src/servico';
 
 let pg: PGlite;
 let banco: Banco;
@@ -23,6 +23,8 @@ let s: Servico;
 /** O que a IA de mentira responde, e tudo o que ela recebeu. */
 let respostas: (Record<string, unknown> | Error | string)[] = [];
 let recebido: string[] = [];
+let cartas: Parameters<Correio>[0][] = [];
+let correioCaiu = false;
 const gasto = { chamadas: 1, entrada: 100, saida: 50, cache_lido: 0, cache_escrito: 0 };
 const padrao = { risco: 'nenhum', fora: false, fala: 'O que aconteceu depois?', proximo: false, cena: null, motivo: null };
 const ia: IA = async (x) => {
@@ -37,14 +39,16 @@ const cofre = criarCofre({ respostas: chave(), ligacao: chave() });
 beforeAll(async () => {
   pg = new PGlite();
   banco = { query: (q, v) => pg.query(q, v) as never, transacao: (f) => pg.transaction((t) => f({ query: (q, v) => t.query(q, v) as never })) as never };
-  s = criarServico({ banco, cofre, ia, relogio: () => agora });
+  s = criarServico({ banco, cofre, ia, relogio: () => agora, correio: async (x) => { if (correioCaiu) throw new Error('fora'); cartas.push(x); } });
   await s.preparar();
 });
 beforeEach(async () => {
-  for (const t of ['contas', 'casais', 'percursos', 'convites', 'aceites', 'acessos', 'totais', 'servidor', 'quedas', 'denuncias', 'copias']) await pg.query(`delete from ${t}`);
+  for (const t of ['contas', 'casais', 'percursos', 'convites', 'aceites', 'acessos', 'totais', 'servidor', 'quedas', 'denuncias', 'copias', 'copias_codigos', 'copias_feitas']) await pg.query(`delete from ${t}`);
   agora = Date.UTC(2027, 0, 10, 15);
   respostas = [];
   recebido = [];
+  cartas = [];
+  correioCaiu = false;
 });
 
 /** Um celular de mentira: o mesmo estado do app, com o servidor do outro lado. */
@@ -655,6 +659,12 @@ describe('exigências do Google Play', () => {
       const mandar = (rota: string, dados: unknown) => fetch(`${base}${rota}`, { method: 'POST', headers: { authorization: `Bearer ${chave}` }, body: JSON.stringify(dados) }).then((x) => x.status);
       expect(await mandar('/v1/copia', { contato: 'pessoa@exemplo.com' })).toBe(200);
       expect(await mandar('/v1/copia', { contato: 'sem arroba' })).toBe(400);
+      expect(await mandar('/v1/copia/codigo', { codigo: '12' })).toBe(400);
+      expect(await mandar('/v1/copia/codigo', { codigo: cartas.at(-1)!.texto.match(/\d{6}/)![0] })).toBe(200);
+      // Cabe um arquivo maior do que os outros pedidos, e só ali.
+      const grande = Buffer.concat([Buffer.from('%PDF-2.0 /Encrypt 9 0 R '), Buffer.alloc(2_000_000, 7)]).toString('base64');
+      expect(await mandar('/v1/copia/arquivo', { arquivo: grande })).toBe(200);
+      expect(await mandar('/v1/copia/codigo', { codigo: grande })).toBe(413);
       expect(await mandar('/v1/falha', { tela: 'Casa', tipo: 'TypeError', versao: '0.1.0' })).toBe(200);
       expect(await mandar('/v1/falha', { tela: 'Casa', tipo: 'o que eu escrevi aqui', versao: '0.1.0' })).toBe(400);
       const { rows: totais } = await pg.query("select nome from totais where nome like 'falha:%'");
@@ -676,17 +686,73 @@ describe('acesso e cópia dos dados', () => {
     await expect(s.reconhecer(chave)).rejects.toThrow();
     expect((await s.reconhecer(nova)).id).toBe(conta.id);
   });
-  it('o pedido da cópia guarda o e-mail cifrado, um por conta, e some com a conta', async () => {
-    const conta = await s.reconhecer((await s.entrar()).chave);
-    const guardados = async () => (await pg.query<{ contato: string }>('select contato from copias')).rows;
+  const nova = async () => s.reconhecer((await s.entrar()).chave);
+  const linhas = async (t: string) => (await pg.query<Record<string, unknown>>(`select * from ${t}`)).rows;
+  const doCodigo = () => cartas.at(-1)!.texto.match(/\d{6}/)![0];
+  const FECHADO = Buffer.from('%PDF-2.0 conteudo /Encrypt 9 0 R').toString('base64');
+  const MIN = 60_000;
+  it('a cópia pede o código, guarda tudo cifrado e apaga e-mail e arquivo depois do envio', async () => {
+    const conta = await nova();
     await s.pedirCopia(conta, 'um@exemplo.com');
     await s.pedirCopia(conta, 'dois@exemplo.com');
-    expect(await guardados()).toHaveLength(1);
-    expect(JSON.stringify(await guardados())).not.toContain('exemplo');
-    await s.pedirCopia(conta, null);
-    expect(await guardados()).toEqual([]);
+    expect(await linhas('copias')).toHaveLength(1);
+    expect(JSON.stringify([await linhas('copias'), await linhas('copias_codigos')])).not.toMatch(/exemplo|\b\d{6}\b(?!\d)"/);
+    // Sem o código, o arquivo não é aceito.
+    await expect(s.receberCopia(conta, FECHADO)).rejects.toThrow('sem_pedido');
+    agora += 9 * MIN;
+    expect(await s.confirmarCopia(conta, doCodigo())).toEqual({ ate: agora + 60 * MIN });
+    // Um arquivo aberto nunca entra no servidor.
+    await expect(s.receberCopia(conta, Buffer.from('%PDF-1.4 aberto').toString('base64'))).rejects.toThrow('formato');
+    await s.receberCopia(conta, FECHADO);
+    const c = cartas.at(-1)!;
+    expect([c.para, c.assunto, c.anexo]).toEqual(['dois@exemplo.com', 'Seu arquivo do Nós em Dia', { nome: 'arquivo.pdf', base64: FECHADO }]);
+    expect(await linhas('copias')).toMatchObject([{ situacao: 'enviada', contato: '', arquivo: null, codigo: null }]);
+    expect(await linhas('copias_feitas')).toEqual([{ prova: conta.prova, pedida: agora, enviada: agora }]);
+    agora += 25 * 60 * MIN;
+    await s.limpar();
+    expect(await linhas('copias')).toEqual([]);
+    expect(await s.verCopia(conta)).toEqual({ situacao: 'enviada' });
+    // Os e-mails não dizem do que o arquivo trata.
+    expect(cartas.map((x) => x.assunto + x.texto).join()).not.toMatch(/casal|relaç|resposta|dados|cópia/i);
+  });
+  it('o código vale 10 minutos e 5 tentativas', async () => {
+    const conta = await nova();
+    await s.pedirCopia(conta, 'um@exemplo.com');
+    const errado = doCodigo() === '000000' ? '111111' : '000000';
+    for (let i = 0; i < 5; i++) await expect(s.confirmarCopia(conta, errado)).rejects.toThrow('codigo_errado');
+    await expect(s.confirmarCopia(conta, doCodigo())).rejects.toThrow('codigo_venceu');
+    await s.pedirCopia(conta, 'um@exemplo.com');
+    agora += 10 * MIN;
+    await expect(s.confirmarCopia(conta, doCodigo())).rejects.toThrow('codigo_venceu');
+  });
+  it('tenta de novo dentro da hora, avisa quando não deu, e nada passa de um dia', async () => {
+    const conta = await nova();
+    await s.pedirCopia(conta, 'um@exemplo.com');
+    await s.confirmarCopia(conta, doCodigo());
+    correioCaiu = true;
+    await s.receberCopia(conta, FECHADO);
+    expect(await s.verCopia(conta)).toEqual({ situacao: 'enviando' });
+    for (let i = 0; i < 60; i++) { agora += MIN; await s.enviarCopias(); }
+    expect(await s.verCopia(conta)).toEqual({ situacao: 'falhou' });
+    expect(await linhas('copias')).toMatchObject([{ arquivo: null }]);
+    // A pessoa tenta de novo sem outro código, e começa outra hora.
+    correioCaiu = false;
+    await s.receberCopia(conta, FECHADO);
+    expect(await s.verCopia(conta)).toEqual({ situacao: 'enviada' });
+    const outra = await nova();
+    await s.pedirCopia(outra, 'dois@exemplo.com');
+    agora += 25 * 60 * MIN;
+    await s.limpar();
+    expect(await linhas('copias')).toEqual([]);
+  });
+  it('ninguém enche a caixa de outra pessoa, e o pedido some com a conta', async () => {
+    for (let i = 0; i < 5; i++) await s.pedirCopia(await nova(), 'Alvo@exemplo.com');
+    await expect(s.pedirCopia(await nova(), 'alvo@exemplo.com')).rejects.toThrow('devagar');
+    const conta = await nova();
     await s.pedirCopia(conta, 'tres@exemplo.com');
     await s.apagar(conta);
-    expect(await guardados()).toEqual([]);
+    expect(await linhas('copias')).toHaveLength(5);
+    const semCorreio = criarServico({ banco, cofre, ia, relogio: () => agora });
+    await expect(semCorreio.pedirCopia(await nova(), 'um@exemplo.com')).rejects.toThrow('sem_envio');
   });
 });

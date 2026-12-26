@@ -249,9 +249,16 @@ export function criarSinc({ estado, trocar, avisar }: { estado: () => Estado | n
       return chamar<FalaDoServidor>('POST', '/v1/ia', pedido, 90).catch(() => null);
     },
     denunciar: (fala: string, motivo: string): Promise<boolean> => (ligado && conta ? chamar('POST', '/v1/denunciar', { fala, motivo }).then(() => true, () => false) : Promise.resolve(false)),
-    /** `null` cancela o pedido. */
-    pedirCopia(contato: string | null) {
-      if (ligado && conta) chamar('POST', '/v1/copia', { contato }).catch(() => {});
+    /** A cópia completa por e-mail. Sem servidor, na prévia, tudo dá certo e nada sai do aparelho. */
+    copia: {
+      pedir: (contato: string): Promise<string> => (ligado && conta ? chamar('POST', '/v1/copia', { contato }).then(() => 'ok', (x) => (x instanceof Erro ? x.motivo : 'sem_rede')) : Promise.resolve(config.previa ? 'ok' : 'sem_rede')),
+      confirmar: (codigo: string): Promise<boolean> => chamar('POST', '/v1/copia/codigo', { codigo }).then(() => true, () => false),
+      mandar: (arquivo: string): Promise<boolean> => (ligado && conta ? chamar('POST', '/v1/copia/arquivo', { arquivo }, 90).then(() => true, () => false) : Promise.resolve(config.previa)),
+      /** O que aconteceu com o envio, se já houve algo. */
+      ver: (): Promise<'enviada' | 'falhou' | null> => (ligado && conta ? chamar<{ situacao: string | null }>('GET', '/v1/copia').then(({ situacao: s }) => (s === 'enviada' || s === 'falhou' ? s : null), () => null) : Promise.resolve(null)),
+      cancelar() {
+        if (ligado && conta) chamar('POST', '/v1/copia', { contato: null }).catch(() => {});
+      },
     },
     falhou(x: { tela: string; tipo: string; versao: string }) {
       if (ligado) chamar('POST', '/v1/falha', x).catch(() => {});

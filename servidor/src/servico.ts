@@ -9,12 +9,13 @@ import { planoDoCasal } from '../../src/core/assinatura';
 import { textoDo } from '../../src/core/juntos';
 import { DIA } from '../../src/core/seguranca';
 import { apagarSemanaSuspensa, apagarTelasDoCasal, limparPercurso, receberPercurso, temPercurso } from '../../src/core/toques';
+import { DADOS } from '../../src/content/dados';
 import { COPIA_TELAS_DO_CASAL } from '../../src/content/textos';
 import { outra, type Estado, type GrupoPessoa, type Percurso, type Pessoa, type Quem } from '../../src/core/tipos';
 import { visaoPara, type Minhas, type Visao } from '../../src/core/visao';
 import { GRUPOS } from '../../src/content/grupos';
 import { TABELAS, diaDe, somar, type Banco, type Consulta } from './banco';
-import { acasoSeguro, novaChave, novoCodigo, resumo, type Cofre } from './cofre';
+import { acasoSeguro, codigoDeSeis, novaChave, novoCodigo, resumo, type Cofre } from './cofre';
 import { abreTrio, conversar, type IA, type PedidoIA, type RespostaIA } from './ia';
 
 export type Conta = { id: string; prova: string };
@@ -37,7 +38,11 @@ function docNovo(): Doc {
   return { e, feitos: [], contas: {} };
 }
 
-export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: Banco; cofre: Cofre; ia: IA | null; relogio?: () => number }) {
+/** Quem manda e-mails. Sem uma empresa contratada, fica `null`, e o app só oferece salvar no celular. */
+export type Correio = (x: { para: string; assunto: string; texto: string; anexo?: { nome: string; base64: string } }) => Promise<void>;
+const E = DADOS.copia.email;
+
+export function criarServico({ banco, cofre, ia, correio = null, relogio = Date.now }: { banco: Banco; cofre: Cofre; ia: IA | null; correio?: Correio | null; relogio?: () => number }) {
   const abrirLigacao = (texto: string, id: string) => cofre.abrir<Ligacao>('ligacao', texto, id);
 
   async function lerDoc(c: Consulta, codigo: string): Promise<Doc> {
@@ -486,12 +491,95 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
       };
     });
 
-  /** O pedido da cópia completa, com o e-mail cifrado. Um por conta: pedir de novo troca o anterior. */
+  // ---------- Cópia completa por e-mail ----------
+
+  type LinhaCopia = { conta: string; em: number; contato: string; codigo: string | null; erros: number; confirmada: number | null; arquivo: string | null; tentar: number | null; situacao: 'codigo' | 'confirmada' | 'enviando' | 'enviada' | 'falhou' };
+  const K = config.copia;
+  const copiaDe = async (conta: Conta) => (await banco.query<LinhaCopia>('select * from copias where conta = $1', [conta.id])).rows[0];
+
+  /** Manda o código que confirma o e-mail. Um pedido por conta: pedir de novo troca o anterior. `null` cancela e apaga. */
   async function pedirCopia(conta: Conta, contato: string | null) {
-    await banco.query('delete from copias where conta = $1', [conta.id]);
-    if (contato === null) return;
-    await banco.query('insert into copias (conta, em, contato) values ($1, $2, $3)', [conta.id, relogio(), cofre.fechar('ligacao', { contato }, conta.id)]);
-    await somar(banco, relogio(), 'copia:pedida');
+    if (contato === null) return void (await banco.query('delete from copias where conta = $1', [conta.id]));
+    if (!correio) throw new Recusado(503, 'sem_envio');
+    const agora = relogio();
+    // O freio conta por conta e por endereço, para ninguém encher a caixa de outra pessoa.
+    for (const quem of [conta.prova, cofre.marca(`copia:${contato.toLowerCase()}`)]) {
+      const { rows } = await banco.query<{ n: number }>('select count(*)::int as n from copias_codigos where quem = $1 and em > $2', [quem, agora - DIA]);
+      if (rows[0].n >= K.pedidosPorDia) throw new Recusado(429, 'devagar');
+    }
+    const codigo = codigoDeSeis();
+    await banco.transacao(async (c) => {
+      for (const quem of [conta.prova, cofre.marca(`copia:${contato.toLowerCase()}`)]) await c.query('insert into copias_codigos (quem, em) values ($1, $2)', [quem, agora]);
+      await c.query('delete from copias where conta = $1', [conta.id]);
+      await c.query('insert into copias (conta, em, contato, codigo) values ($1, $2, $3, $4)', [conta.id, agora, cofre.fechar('ligacao', { contato }, conta.id), cofre.marca(`${conta.id}:${codigo}`)]);
+    });
+    try {
+      await correio({ para: contato, assunto: E.assuntoCodigo, texto: E.textoCodigo(codigo, K.codigoMinutos) });
+    } catch {
+      await banco.query('delete from copias where conta = $1', [conta.id]);
+      throw new Recusado(503, 'sem_envio');
+    }
+    await somar(banco, agora, 'copia:pedida');
+  }
+
+  /** A hora de prazo conta daqui. Cada erro é guardado antes da resposta, e o código sai depois do último. */
+  async function confirmarCopia(conta: Conta, codigo: string) {
+    const agora = relogio();
+    const { rows } = await banco.query<LinhaCopia>("update copias set erros = erros + 1 where conta = $1 and situacao = 'codigo' and codigo is not null and erros < $2 and em > $3 returning *", [conta.id, K.tentativas, agora - K.codigoMinutos * 60_000]);
+    if (!rows[0]) throw new Recusado(410, 'codigo_venceu');
+    if (rows[0].codigo !== cofre.marca(`${conta.id}:${codigo}`)) throw new Recusado(400, 'codigo_errado');
+    await banco.query("update copias set situacao = 'confirmada', codigo = null, confirmada = $2 where conta = $1", [conta.id, agora]);
+    return { ate: agora + K.minutos * 60_000 };
+  }
+
+  /** O arquivo chega fechado com a senha que só o aparelho sabe. Um arquivo aberto é recusado. */
+  async function receberCopia(conta: Conta, arquivo: string) {
+    const b = Buffer.from(arquivo, 'base64');
+    if (b.subarray(0, 5).toString('latin1') !== '%PDF-' || !b.includes('/Encrypt ')) throw new Recusado(400, 'formato');
+    const agora = relogio();
+    const x = await copiaDe(conta);
+    if (!x?.confirmada || x.situacao === 'enviada') throw new Recusado(409, 'sem_pedido');
+    // Tentar de novo, depois de uma falha, começa outra hora com o mesmo e-mail já confirmado.
+    await banco.query("update copias set arquivo = $2, tentar = $3, situacao = 'enviando', confirmada = $4 where conta = $1", [conta.id, cofre.fechar('ligacao', { arquivo }, conta.id), agora, x.situacao === 'falhou' ? agora : x.confirmada]);
+    await enviarCopias();
+  }
+
+  /** Roda a cada minuto. Tenta dentro da hora prometida; depois dela, o arquivo sai do servidor e o app avisa. */
+  async function enviarCopias() {
+    if (!correio) return;
+    const agora = relogio();
+    const { rows } = await banco.query<{ conta: string; tentar: number }>("select conta, tentar from copias where situacao = 'enviando' and tentar <= $1 order by tentar limit 50", [agora]);
+    for (const { conta, tentar } of rows) {
+      // Só um servidor fica com cada envio: quem muda a hora primeiro é quem manda.
+      const { rows: minha } = await banco.query<LinhaCopia>("update copias set tentar = $3 where conta = $1 and tentar = $2 and situacao = 'enviando' returning *", [conta, tentar, agora + K.repetirMinutos * 60_000]);
+      const x = minha[0];
+      if (!x?.arquivo) continue;
+      const { contato } = cofre.abrir<{ contato: string }>('ligacao', x.contato, conta);
+      const { arquivo } = cofre.abrir<{ arquivo: string }>('ligacao', x.arquivo, conta);
+      const foi = await correio({ para: contato, assunto: E.assunto, texto: E.texto, anexo: { nome: E.arquivo, base64: arquivo } }).then(() => true, () => false);
+      if (foi) await fecharCopia(x, 'enviada');
+      else if (relogio() + K.repetirMinutos * 60_000 > x.confirmada! + K.minutos * 60_000) {
+        await banco.query("update copias set situacao = 'falhou', arquivo = null, tentar = null where conta = $1", [conta]);
+        await somar(banco, agora, 'copia:falhou');
+      }
+    }
+  }
+  /** O e-mail e o arquivo saem na hora. Ficam só as datas do pedido e do envio, para provar que foi atendido. */
+  async function fecharCopia(x: LinhaCopia, situacao: 'enviada' | 'vencida') {
+    await banco.transacao(async (c) => {
+      const { rows } = await c.query<Conta>('select id, prova from contas where id = $1', [x.conta]);
+      if (situacao === 'enviada') await c.query("update copias set situacao = 'enviada', contato = '', codigo = null, arquivo = null, tentar = null where conta = $1", [x.conta]);
+      else await c.query('delete from copias where conta = $1', [x.conta]);
+      if (rows[0]) await c.query('insert into copias_feitas (prova, pedida, enviada) values ($1, $2, $3)', [rows[0].prova, x.confirmada ?? x.em, situacao === 'enviada' ? relogio() : null]);
+    });
+    if (situacao === 'enviada') await somar(banco, relogio(), 'copia:enviada');
+  }
+  /** Um dia depois, só as datas ainda contam o que houve. */
+  async function verCopia(conta: Conta): Promise<{ situacao: LinhaCopia['situacao'] | null }> {
+    const x = await copiaDe(conta);
+    if (x) return { situacao: x.situacao };
+    const { rows } = await banco.query<{ enviada: number | null }>('select enviada from copias_feitas where prova = $1 order by pedida desc limit 1', [conta.prova]);
+    return { situacao: rows[0] ? (rows[0].enviada ? 'enviada' : 'falhou') : null };
   }
 
   // ---------- Rotina ----------
@@ -503,7 +591,14 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
     await banco.query('delete from acessos where em < $1', [agora - r.acessoDias * DIA]);
     await banco.query('delete from aceites where em < $1', [agora - r.aceiteAnos * 365.25 * DIA]);
     await banco.query('delete from denuncias where dia < $1', [diaDe(agora - r.denunciaDias * DIA)]);
-    await banco.query('delete from copias where em < $1', [agora - r.denunciaDias * DIA]);
+    // Nada de um pedido, nem o e-mail, passa de um dia no servidor.
+    const { rows: velhas } = await banco.query<LinhaCopia>('select * from copias where coalesce(confirmada, em) < $1', [agora - config.copia.apagaHoras * 3_600_000]);
+    for (const x of velhas) {
+      if (x.confirmada && x.situacao !== 'enviada') await fecharCopia(x, 'vencida');
+      else await banco.query('delete from copias where conta = $1', [x.conta]);
+    }
+    await banco.query('delete from copias_codigos where em < $1', [agora - DIA]);
+    await banco.query('delete from copias_feitas where pedida < $1', [agora - config.copia.guardaAnos * 365.25 * DIA]);
     await banco.query('delete from convites where ate < $1', [agora]);
     await banco.query('delete from quedas where ate < $1', [agora - DIA]);
     const { rows: paradas } = await banco.query<Conta>('select id, prova from contas where uso < $1', [agora - (r.semUsoDias + r.semRespostaDias) * DIA]);
@@ -567,7 +662,7 @@ export function criarServico({ banco, cofre, ia, relogio = Date.now }: { banco: 
 
   return {
     preparar: async () => void (await banco.transacao(async (c) => { for (const t of TABELAS.split(';\n')) if (t.trim()) await c.query(t); })),
-    entrar, reconhecer, renovar, pedirCopia, registrarAcesso, ver, fazer, falar, denunciar, creditar, comprasBarradas, baixar, limpar, pulsar, conviteVale,
+    entrar, reconhecer, renovar, pedirCopia, confirmarCopia, receberCopia, enviarCopias, verCopia, registrarAcesso, ver, fazer, falar, denunciar, creditar, comprasBarradas, baixar, limpar, pulsar, conviteVale,
     apagar: (conta: Conta) => desfazer(conta, true),
     somar: (nome: string) => somar(banco, relogio(), nome),
   };

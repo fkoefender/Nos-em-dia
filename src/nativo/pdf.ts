@@ -13,10 +13,19 @@ export function limparPdf() {
   } catch { /* sem cópia para apagar */ }
 }
 
-/** Pede o desbloqueio do celular, quando ele tem um, e abre a folha para escolher onde guardar. Devolve o que dizer na tela. */
-export async function entregarPdf(montar: () => Uint8Array): Promise<string> {
+/** Pede o desbloqueio do celular, quando ele tem um. */
+export async function desbloquear(motivo: string): Promise<boolean> {
   try {
-    if ((await getEnrolledLevelAsync()) !== SecurityLevel.NONE && !(await authenticateAsync({ promptMessage: DADOS.desbloquear, cancelLabel: 'Cancelar' })).success) return DADOS.semSenha;
+    return (await getEnrolledLevelAsync()) === SecurityLevel.NONE || (await authenticateAsync({ promptMessage: motivo, cancelLabel: 'Cancelar' })).success;
+  } catch {
+    return false;
+  }
+}
+
+/** Pede o desbloqueio e abre a folha para escolher onde guardar. Devolve o que dizer na tela. */
+export async function entregarPdf(montar: () => Uint8Array, jaDesbloqueou = false): Promise<string> {
+  try {
+    if (!jaDesbloqueou && !(await desbloquear(DADOS.desbloquear))) return DADOS.semSenha;
     if (!(await isAvailableAsync())) return DADOS.falhou;
     limparPdf();
     const f = copia();

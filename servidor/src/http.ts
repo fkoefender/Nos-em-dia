@@ -7,6 +7,8 @@ import { paginaDeApagar, paginaDoConvite, type Lojas } from './pagina';
 import { Recusado, type Pedido, type Servico } from './servico';
 
 const MAXIMO = 512 * 1024;
+/** O arquivo da cópia completa, já fechado com senha. */
+const MAXIMO_COPIA = 12 * 1024 * 1024;
 
 /** Conta batidas por minuto na memória. Protege o servidor e o código do convite de quem tenta adivinhar. */
 function freio(limite: number, janela = 60_000) {
@@ -20,12 +22,17 @@ function freio(limite: number, janela = 60_000) {
   };
 }
 
-async function corpo(req: IncomingMessage): Promise<any> {
+async function corpo(req: IncomingMessage, maximo = MAXIMO): Promise<any> {
+  // Quem já avisa que passa do limite recebe a resposta, em vez de uma conexão cortada no meio.
+  if (Number(req.headers['content-length']) > maximo) {
+    req.resume();
+    throw new Recusado(413, 'grande');
+  }
   const partes: Buffer[] = [];
   let n = 0;
   for await (const p of req) {
     n += (p as Buffer).length;
-    if (n > MAXIMO) throw new Recusado(413, 'grande');
+    if (n > maximo) throw new Recusado(413, 'grande');
     partes.push(p as Buffer);
   }
   if (!n) return {};
@@ -126,6 +133,19 @@ export function criarHttp(s: Servico, { lojas, origem = '', proxies = 0, contato
         const { contato } = await corpo(req);
         if (contato !== null && !(typeof contato === 'string' && contato.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contato))) throw new Recusado(400, 'formato');
         await s.pedirCopia(conta, contato);
+        return responder(res, 200, { feito: true });
+      }
+      case 'GET /v1/copia':
+        return responder(res, 200, await s.verCopia(conta));
+      case 'POST /v1/copia/codigo': {
+        const { codigo } = await corpo(req);
+        if (typeof codigo !== 'string' || !/^\d{6}$/.test(codigo)) throw new Recusado(400, 'formato');
+        return responder(res, 200, await s.confirmarCopia(conta, codigo));
+      }
+      case 'POST /v1/copia/arquivo': {
+        const { arquivo } = await corpo(req, MAXIMO_COPIA);
+        if (typeof arquivo !== 'string') throw new Recusado(400, 'formato');
+        await s.receberCopia(conta, arquivo);
         return responder(res, 200, { feito: true });
       }
       case 'POST /v1/apagar':

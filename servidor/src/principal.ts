@@ -53,6 +53,8 @@ await servico.preparar();
 await servico.pulsar();
 setInterval(() => void servico.pulsar().catch(() => console.error('pulso: falhou')), 10_000).unref();
 const limpar = () => void servico.limpar().catch((x) => console.error('limpeza: falhou', x?.code ?? x?.name));
+// Sem empresa de e-mail contratada, `correio` fica vazio e não há o que enviar.
+setInterval(() => void servico.enviarCopias().catch(() => console.error('cópia: envio falhou')), 60_000).unref();
 setTimeout(limpar, 60_000).unref();
 setInterval(limpar, 6 * 3_600_000).unref();
 

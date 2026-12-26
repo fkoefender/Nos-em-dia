@@ -54,7 +54,22 @@ create table if not exists denuncias (
 create table if not exists copias (
   conta uuid primary key,
   em bigint not null,
-  contato text not null
+  contato text not null,
+  codigo text,
+  erros int not null default 0,
+  confirmada bigint,
+  arquivo text,
+  tentar bigint,
+  situacao text not null default 'codigo'
+);
+create table if not exists copias_codigos (
+  quem text not null,
+  em bigint not null
+);
+create table if not exists copias_feitas (
+  prova text not null,
+  pedida bigint not null,
+  enviada bigint
 );
 create table if not exists totais (
   dia date not null,

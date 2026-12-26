@@ -4,6 +4,7 @@
  */
 import { REGRAS } from '../content/regras';
 import { NOME_NIVEL } from './casal';
+import { emHexa, type Fecho } from './fechado';
 import { ESPECIAIS, type Letra } from './letras';
 import type { DiaDoAno, Passo } from './tipos';
 import { cor } from '../ui/tema';
@@ -123,7 +124,10 @@ const LINHAS_POR_CARTAO = 38;
 
 export type Folha = { titulo: string; sob: string; /** De que dia até que dia o arquivo mostra. */ dias: string; numeros: [number, string][]; recado: string; rodape: string; blocos: Bloco[] };
 
-export function montarPdf({ titulo, sob, dias, numeros, recado, rodape, blocos }: Folha, letras: Letras = LETRAS_DE_TODOS): Uint8Array {
+/** Uma letra, um byte: o texto já passou por `emLetras`. */
+const latinos = (t: string) => Uint8Array.from(t, (x) => x.charCodeAt(0));
+
+export function montarPdf({ titulo, sob, dias, numeros, recado, rodape, blocos }: Folha, letras: Letras = LETRAS_DE_TODOS, { fecho, anexo }: { /** Com senha. Sem isto, o arquivo sai aberto. */ fecho?: Fecho; anexo?: { nome: string; dados: Uint8Array } } = {}): Uint8Array {
   const RECURSO: Record<Fonte, string> = { normal: 'F1', forte: 'F2', titulo: 'F3' };
   const largura = (t: string, s: Estilo) => larguraDe(emLetras(t), ESTILO[s][1], letras[ESTILO[s][0]]);
   const linha = (l: string, x: number, y: number, s: Estilo, c: string = ESTILO[s][3]) =>
@@ -287,7 +291,7 @@ export function montarPdf({ titulo, sob, dias, numeros, recado, rodape, blocos }
   // ---- Arquivo. Os objetos das letras vêm antes dos das páginas.
   const objetos: (string | [string, Uint8Array])[] = [];
   const por = (o: string | [string, Uint8Array]) => objetos.push(o);
-  por('<< /Type /Catalog /Pages 2 0 R /Lang (pt-BR) /ViewerPreferences << /DisplayDocTitle true >> >>');
+  por(''); // o começo, quando já se sabe onde o anexo ficou
   por(''); // as páginas, quando já se sabe onde cada uma ficou
   por(`<< /Title (${emLetras(titulo).replace(/[\\()]/g, '\\$&')}) >>`);
   const fontes = (Object.keys(RECURSO) as Fonte[]).map((f) => {
@@ -300,12 +304,23 @@ export function montarPdf({ titulo, sob, dias, numeros, recado, rodape, blocos }
   });
   const folhas = paginas.map((p, i) => {
     const tudoDela = p + pe(i);
-    const conteudo = por(`<< /Length ${tudoDela.length} >>\nstream\n${tudoDela}endstream`);
+    const conteudo = por([`<< /Length ${tudoDela.length} >>`, latinos(tudoDela)]);
     return por(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${LARGO} ${ALTO}] /Resources << /Font << ${fontes.join(' ')} >> >> /Contents ${conteudo} 0 R >>`);
   });
+  const preso = anexo && por([`<< /Type /EmbeddedFile /Length ${anexo.dados.length} /Params << /Size ${anexo.dados.length} >> >>`, anexo.dados]);
+  const ficha = anexo && por(`<< /Type /Filespec /F (${anexo.nome}) /UF (${anexo.nome}) /EF << /F ${preso} 0 R /UF ${preso} 0 R >> >>`);
+  objetos[0] = `<< /Type /Catalog /Pages 2 0 R /Lang (pt-BR) /ViewerPreferences << /DisplayDocTitle true >>${anexo ? ` /Names << /EmbeddedFiles << /Names [(${anexo.nome}) ${ficha} 0 R] >> >>` : ''} >>`;
   objetos[1] = `<< /Type /Pages /Count ${folhas.length} /Kids [${folhas.map((k) => `${k} 0 R`).join(' ')}] >>`;
 
-  const partes: (string | Uint8Array)[] = ['%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'];
+  // Com senha, todo texto e todo conteúdo é cifrado, um por um. Só a ficha que confere a senha fica legível.
+  if (fecho) objetos.forEach((o, i) => {
+    const textos = (x: string) => x.replace(/\(((?:\\.|[^\\()])*)\)/g, (_, t: string) => `<${emHexa(fecho.cifrar(latinos(t.replace(/\\(.)/g, '$1'))))}>`);
+    if (typeof o === 'string') return void (objetos[i] = textos(o));
+    const dados = fecho.cifrar(o[1]);
+    objetos[i] = [textos(o[0]).replace(/\/Length \d+/, `/Length ${dados.length}`), dados];
+  });
+  const selo = fecho && por(fecho.dicionario);
+  const partes: (string | Uint8Array)[] = [`%PDF-${fecho ? '2.0' : '1.4'}\n%\xe2\xe3\xcf\xd3\n`];
   let tamanho = partes[0].length;
   const juntar = (p: string | Uint8Array) => { partes.push(p); tamanho += p.length; };
   const onde = objetos.map((o, i) => {
@@ -317,7 +332,7 @@ export function montarPdf({ titulo, sob, dias, numeros, recado, rodape, blocos }
     return aqui;
   });
   const tabela = tamanho;
-  juntar(`xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n${onde.map((k) => `${String(k).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${tabela}\n%%EOF\n`);
+  juntar(`xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n${onde.map((k) => `${String(k).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R /Info 3 0 R${fecho ? ` /Encrypt ${selo} 0 R /ID [<${fecho.numero}> <${fecho.numero}>]` : ''} >>\nstartxref\n${tabela}\n%%EOF\n`);
   const bytes = new Uint8Array(tamanho);
   let i = 0;
   for (const p of partes) {

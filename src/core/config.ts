@@ -178,8 +178,11 @@ export const CONFIG_PADRAO = {
   anuncio: { ligado: false, empresa: '', texto: '', link: '' },
   /** Dias do plano do período grátis e limites dos avisos dele. */
   plano: { segundoTema: 3, fraseBoa: 5, relatorio: 8, terceiroTema: 10, balancoAntesDoFim: 1, hora: 18, /** Hora em que o relatório da semana entra sozinho, aos domingos. */ domingoHora: 18, semRespostaPara: 2 },
-  /** Prazo da cópia completa dos dados (LGPD, art. 19). */
-  copiaDias: 15,
+  /**
+   * Cópia completa dos dados, por e-mail. `porEmail` só é ligado quando o envio estiver contratado e testado:
+   * até lá, quem não está na prévia só pode salvar no próprio celular, sem promessa de prazo.
+   */
+  copia: { porEmail: false, minutos: 60, codigoMinutos: 10, tentativas: 5, pedidosPorDia: 5, repetirMinutos: 5, apagaHoras: 24, guardaAnos: 5 },
   /** De quanto em quanto tempo a chave da conta é trocada. */
   chaveDias: 30,
   /** Depois de quantos dias algo pela metade conta como parado, só nos totais da equipe. */

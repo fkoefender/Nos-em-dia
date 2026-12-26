@@ -4,6 +4,7 @@ import { StackActions, useFocusEffect, useNavigation, useRoute, type RouteProp }
 import { DADOS } from '../content/dados';
 import { ESCOLHER } from '../content/gratis';
 import { grupo, GRUPOS, RETOMADA } from '../content/grupos';
+import { PedirCopia } from './copia';
 import { REGRA_DO_NIVEL, MESMA_RESPOSTA, AJUDA_DE_NOVO, AJUDA_LIMITE, AJUDA_NO_FIM, AJUDA_VOLTA, CHECAGEM, CHECAGEM_PROTEGE, COBRANCA, CONTATOS, CONTESTAR, CVV, ESPERA, PAUSA, PERMISSAO_CHECAGEM, PODE_FALTAR } from '../content/textos';
 import * as A from '../core/acoes';
 import { NAO_DISPONIVEL, recusouTudo, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
@@ -164,33 +165,6 @@ export function PodeFaltar() {
       <T>{PODE_FALTAR}</T>
       {/* Quem ainda deve as de segurança vai direto a elas. Quem já respondeu não tem o que fazer na Ajuda. */}
       {p.checagens.length ? null : <Botao sigiloso jeito="contorno" texto="Abrir as perguntas de segurança" onPress={() => nav.navigate('Checagem')} />}
-    </Bloco>
-  );
-}
-
-/** O pedido sai daqui mesmo, sem escrever para ninguém. O e-mail vale só para esta resposta. */
-function PedirCopia() {
-  const { eu, p, agir, sinc } = useLoja();
-  const [contato, setContato] = useState('');
-  const C = DADOS.copia;
-  const vale = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contato.trim());
-  const pedir = () => { agir((x, em) => void (x.pessoas[eu].copia = { em, contato: contato.trim() })); sinc.pedirCopia(contato.trim()); };
-  return (
-    <Bloco>
-      {p.copia ? (
-        <>
-          <T tipo="forte">{C.pedido(dataComAno(p.copia.em), dataComAno(p.copia.em + config.copiaDias * 86_400_000), p.copia.contato)}</T>
-          <Botao jeito="texto" sigiloso texto={C.cancelar} onPress={() => { agir((x) => void delete x.pessoas[eu].copia); sinc.pedirCopia(null); }} />
-        </>
-      ) : (
-        <>
-          <T>{C.como(config.copiaDias)}</T>
-          <Campo rotulo={C.campo} valor={contato} mudar={setContato} dica={C.dica} linhas={1} maximo={120} />
-          <T tipo="pequeno">{C.cuidado}</T>
-          <Botao sigiloso texto={C.pedir} desligado={!vale} onPress={pedir} />
-        </>
-      )}
-      {config.previa ? <T tipo="pequeno">{C.previa}</T> : null}
     </Bloco>
   );
 }

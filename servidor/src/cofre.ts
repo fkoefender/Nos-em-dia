@@ -39,5 +39,6 @@ export function criarCofre(chaves: Record<Uso, string>): Cofre {
 
 export const novaChave = () => randomBytes(32).toString('base64url');
 export const resumo = (t: string) => createHash('sha256').update(t).digest('hex');
+export const codigoDeSeis = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
 export const novoCodigo = () => randomBytes(16).toString('hex');
 export const acasoSeguro = () => randomInt(0, 2 ** 40) / 2 ** 40;

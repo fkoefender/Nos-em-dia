@@ -43,6 +43,7 @@ import { UmTempo } from './juntos';
 import { Historia } from './historia';
 import { Relatorio } from './relatorio';
 import { Voce } from './voce';
+import { AvisoDaCopia } from './copia';
 
 const ABAS = [
   ['inicio', 'Início'],
@@ -279,6 +280,7 @@ function Inicio() {
         <Aviso fundo={cor.ceuClaro} titulo={DESFAZER.acabou} fechar={() => fechar(`desfeito${e.casal.cancelou ? 'c' : ''}`)}>{e.casal.cancelou ? <T>{DESFAZER.cancelada}</T> : null}</Aviso>
       ) : null}
       <CartaoAnual />
+      <AvisoDaCopia />
       <AvisosDoPlano />
 
       {!trio || fechou(chaveTrio) ? null : !trio.aceito && trio.convidou === par ? (

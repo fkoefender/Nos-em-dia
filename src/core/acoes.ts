@@ -657,6 +657,8 @@ export function completar(e: Estado) {
     const p = e.pessoas[q];
     p.permissoes = { ...nova.permissoes, ...p.permissoes };
     p.ordemPerguntas ??= sortearOrdem();
+    // O pedido antigo, de antes do código por e-mail, não tem como seguir.
+    if (p.copia && !p.copia.situacao) delete p.copia;
     p.avisos = { ...nova.avisos, ...p.avisos };
     p.avisos.rotina = ajustarRotina(p.avisos.rotina, p.avisos.porDia);
     for (const m of p.momentos) if ((m.valor as string) === 'agora_nao') m.valor = 'pulou';

@@ -70,12 +70,15 @@ export type Assinatura = { plano: PlanoId; ciclo: Ciclo; em: number; /** O prime
 export type Conversa = { id: string; em: number; falas: number; fim?: number; por?: 'app' | 'pessoa' | 'completa'; /** Quem usou um crédito para abrir. */ credito?: Quem };
 export type Creditos = { compras: { id: string; em: number; quantidade: number; restam: number }[]; usos: { em: number; compra: string; conversa?: string }[] };
 
+/** `em`: quando o código foi pedido. A hora de prazo conta de `confirmada`. */
+export type Copia = { em: number; contato: string; situacao: 'codigo' | 'enviando' | 'enviada' | 'falhou'; erros?: number; confirmada?: number; reservados?: true; senha?: string };
+
 export type Pessoa = {
   apelido: string;
   /** A ordem das perguntas da semana no Retrato. Fica só no aparelho. */
   ordemPerguntas?: number[];
-  /** Pediu a cópia completa dos dados: quando e para onde. */
-  copia?: { em: number; contato: string };
+  /** O pedido da cópia completa por e-mail. Fica só no aparelho, com a senha do arquivo. */
+  copia?: Copia;
   /** Tocou em Sair: o app fica coberto e sem avisos até entrar de novo. */
   saiu?: number;
   entrou: boolean;

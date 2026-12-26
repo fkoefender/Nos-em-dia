@@ -18,7 +18,8 @@ import { DIA } from './seguranca';
 import type { Desejo, Estado, Pessoa, Quem, Resposta, Rodada } from './tipos';
 
 const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-const data = (em: number) => { const d = new Date(em); return `${d.getDate() === 1 ? '1º' : d.getDate()} ${MES[d.getMonth()].slice(0, 3).toLowerCase()} ${d.getFullYear()}`; };
+export const dataNoArquivo = (em: number) => { const d = new Date(em); return `${d.getDate() === 1 ? '1º' : d.getDate()} ${MES[d.getMonth()].slice(0, 3).toLowerCase()} ${d.getFullYear()}`; };
+const data = dataNoArquivo;
 const hora = (em: number) => { const d = new Date(em); return `${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}`; };
 const SITUACAO: Record<Desejo['situacao'], string> = { aberto: 'Em aberto', caminho: 'A caminho', realizado: 'Realizado', mudou: 'Mudou', passou: 'Não faz mais sentido' };
 const PARECE = { muito: 'Para você, parece com vocês', pouco: 'Para você, parece um pouco', nada: 'Para você, não parece' };
@@ -46,16 +47,16 @@ export const marcasDoSol = (p: Pessoa, agora: number, desde: number) => quadroDo
 export type Dados = { /** Uma seção por assunto, cada uma com os quadros dela. */ secoes: { nome: string; blocos: Bloco[] }[]; temas: number; escritos: number; marcas: number; combinados: number };
 /**
  * O que é da própria pessoa, nos quadros do app. Nunca traz o que o par respondeu, escreveu ou fez sozinho.
- * Respostas de segurança e de Carinho e intimidade ficam fora sempre, iguais para todos, para o arquivo não expor ninguém.
+ * Respostas de segurança e de Carinho e intimidade ficam fora, iguais para todos, para o arquivo não expor ninguém. Só a cópia completa pode trazer, se a pessoa pedir.
  * `desde`: só o que tem data daí em diante. O nível de hoje aparece sempre. `tudo` é a versão para ler dentro do app, com as conversas com a IA.
  */
-export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo = false }: { desde?: number; tudo?: boolean } = {}): Dados {
+export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo = false, reservados = false }: { desde?: number; tudo?: boolean; /** Só na cópia completa, quando a pessoa marca a opção. */ reservados?: boolean } = {}): Dados {
   const p = e.pessoas[q];
   const secoes: Dados['secoes'] = [];
   const secao = (nome: string, blocos: Bloco[]) => { if (blocos.some((b) => !('itens' in b) || b.itens.length)) secoes.push({ nome, blocos }); };
   const cartoes = (itens: Cartao[]): Bloco => ({ tipo: 'cartoes', itens });
   const nosDias = <X extends { em: number }>(l: X[]) => l.filter((x) => x.em >= desde).sort((a, b) => b.em - a.em);
-  const temas = TEMAS.filter((g) => !g.opcional);
+  const temas = TEMAS.filter((g) => reservados || !g.opcional);
   let combinados = 0;
   let frases = 0;
 
@@ -87,7 +88,7 @@ export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo =
         cartoes(minhas.flatMap(({ x, em, minha }) => (x.tipo === 'cartao' ? [{ alto: data(em), texto: textoDo(x), baixo: `Você marcou ${minha.n ?? 0}`, tom: 'sol' as const }] : []))),
         ...minhas.flatMap(({ x, em, minha }): Bloco[] => (x.tipo === 'jogo' ? [{ tipo: 'jogo', nome: `Quem de nós dois? ${RODADAS[x.tema].nome}`, data: data(em), cartas: (minha.cartas ?? []).map((c, i) => ({ texto: RODADAS[x.tema].cartas[i], escolha: c === 2 ? 2 : (c === 0) === (q === 'A') ? 0 : 1 })) }] : [])),
       ]);
-      const levadas = nosDias(e.casal.frases.filter((f) => f.de === q && !grupo(f.grupo).opcional));
+      const levadas = nosDias(e.casal.frases.filter((f) => f.de === q && (reservados || !grupo(f.grupo).opcional)));
       frases = levadas.length;
       secao('Frases que você trouxe', [cartoes(levadas.map((f) => ({ alto: `${data(f.em)} · ${grupo(f.grupo).nome}`, texto: `“${f.texto}”`, tom: 'sol' })))]);
     }
@@ -95,7 +96,7 @@ export function meusDados(e: Estado, q: Quem, agora: number, { desde = 0, tudo =
 
   const rodada = (g: number, x: Rodada): Bloco[] => [
     { tipo: 'tema', nome: grupo(g).nome, data: data(x.fim!) },
-    x.pulada ? cartoes([{ texto: 'Você preferiu não responder este tema.' }]) : { tipo: 'perguntas', itens: grupo(g).perguntas.filter((k) => !k.seguranca).map((k) => {
+    x.pulada ? cartoes([{ texto: 'Você preferiu não responder este tema.' }]) : { tipo: 'perguntas', itens: grupo(g).perguntas.filter((k) => reservados || !k.seguranca).map((k) => {
       const [era, nova] = [x.respostas[k.id], x.revistas[k.id]];
       const nela = { pergunta: k.tela, resposta: resposta(k.cenas, era) };
       if (nova === undefined) return nela;
