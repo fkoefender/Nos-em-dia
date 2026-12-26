@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { COMECO } from '../content/gratis';
+import { COMECO, QUAIS_TEMAS } from '../content/gratis';
 import { DIVIDIDO, PAGAR, PRESENTE, TROCA } from '../content/pagar';
 import { COMBINADOS, JUNTOS } from '../content/juntos';
 import { QUEM } from '../content/quem';
@@ -180,6 +180,10 @@ export function Planos() {
       <T tipo="forte">{ciclo === 'mes' ? 'O plano mensal renova todo mês, até você cancelar.' : 'O plano anual é pago de uma vez e não renova sozinho.'}</T>
 
       <LadoALado ciclo={ciclo} plano={plano} atual={atual?.plano} escolher={escolher || trocando ? setPlano : undefined} />
+      <View style={{ gap: 4 }}>
+        <T tipo="forte">Quais temas</T>
+        {QUAIS_TEMAS.map((t) => <T key={t} tipo="pequeno">{t}</T>)}
+      </View>
       <T tipo="pequeno">{GRATIS.asterisco(gratisAte, gratis.separadas, gratis.aTres, historicoGratisDias)}</T>
       <T tipo="pequeno">{CONVERSA.cabe(config.conversas.falasMaximo)}</T>
       <T tipo="pequeno">{GRATIS.sempre}</T>

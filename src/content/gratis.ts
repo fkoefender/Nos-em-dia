@@ -1,4 +1,5 @@
 import { config } from '../core/config';
+import { TEMAS } from './grupos';
 import { NOME_IA } from './textos';
 
 const { temas } = config.gratis;
@@ -8,13 +9,14 @@ const doMeio = config.assinatura.planos.find((p) => p.temas > config.gratis.livr
 const aMais = doMeio.temas - config.gratis.livres.length;
 /** Onde um tema fechado abre: com qualquer plano ou só em alguns. */
 const onde = (nomes: string[]) => (nomes.length === config.assinatura.planos.length ? 'com um plano' : `no ${nomes.join(' ou no ')}`);
+const naoTroca = 'Depois que os dois escolherem, não dá para trocar.';
 const quantos = (n: number) => `${n} ${n === 1 ? 'tema' : 'temas'}`;
 
 /** O grátis e o plano que abre só parte dos temas: o resto é à escolha dos dois. `plano`: o nome dele, quando não é o grátis. Os temas fechados nunca falam das respostas, do par, de pressa nem de segurança. */
 export const ESCOLHER = {
   nome: 'Escolher temas',
   titulo: (n: number, mais: boolean) => `Escolha ${mais ? 'mais ' : ''}${quantos(n)}`,
-  como: (plano?: string) => (plano ? `No ${plano}, vocês têm ${config.gratis.livres.length} temas abertos e escolhem mais ${aMais}. Você escolhe ${aMais / 2}, seu par escolhe ${aMais / 2}, e os dois respondem aos mesmos.` : `Grátis, sem cartão: ${temas} dos ${TOTAL} temas. Você escolhe ${cada}, seu par escolhe ${cada}, e os dois respondem aos mesmos ${temas}.`),
+  como: (plano?: string) => (plano ? `No ${plano}, vocês têm ${config.gratis.livres.length} temas abertos e escolhem mais ${aMais}. Você escolhe ${aMais / 2}, seu par escolhe ${aMais / 2}, e os dois respondem aos mesmos. ${naoTroca}` : `Grátis, sem cartão: ${temas} dos ${TOTAL} temas. Você escolhe ${cada}, seu par escolhe ${cada}, e os dois respondem aos mesmos ${temas}. ${naoTroca}`),
   aparece: 'Os temas escolhidos aparecem para os dois quando os dois terminarem de escolher.',
   sozinho: `Sem o par, você já pode responder aos seus ${cada}. Ele escolhe os dele ao entrar.`,
   trocar: 'Até lá, dá para trocar um tema que você ainda não começou.',
@@ -50,3 +52,14 @@ export const FECHADO = {
 export const COMECO = {
   oferta: (dias: number) => `Grátis, sem cartão: ${temas} dos 15 temas, à escolha de vocês, e ${dias} dias de conversas com ${NOME_IA}, a IA do app. Depois, vocês decidem se querem assinar.`,
 };
+
+const emLista = (l: string[]) => `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`;
+/** Embaixo da grade dos planos: quem vai pagar vê quais temas leva, e não só quantos. */
+export const QUAIS_TEMAS = [
+  ...config.assinatura.planos.map((p) => {
+    const { length } = config.gratis.livres;
+    if (p.temas >= TOTAL) return `${p.nome}: os ${TOTAL}.`;
+    return p.temas > length ? `${p.nome}: esses ${length} e mais ${p.temas - length}, à escolha de vocês.` : `${p.nome}: ${emLista(TEMAS.filter((g) => config.gratis.livres.includes(g.id)).map((g) => g.nome))}.`;
+  }),
+  `${TEMAS.filter((g) => g.opcional).map((g) => g.nome).join(' e ')} só abre com o aceite dos dois.`,
+];

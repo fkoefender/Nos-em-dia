@@ -130,6 +130,7 @@ function Nova({ fechar }: { fechar: () => void }) {
     <Bloco fundo={cor.solClaro}>
       <T tipo="sub">{DATAS.qual}</T>
       <Campo rotulo={DATAS.qual} valor={nome} mudar={setNome} dica={DATAS.dicaNome} linhas={1} maximo={config.datas.letras} foco />
+      <T tipo="pequeno">{DATAS.evite}</T>
       <T tipo="sub">{DATAS.quando}</T>
       <Campo numeros rotulo={DATAS.quando} valor={dia} mudar={(t) => { setErro(false); setDia(comBarras(t)); }} dica={DATAS.dicaDia} linhas={1} maximo={10} />
       <Escolha quadrado marcado={todoAno} texto={DATAS.todoAno} onPress={() => { setErro(false); setTodoAno(!todoAno); }} />
@@ -169,6 +170,7 @@ function DoCelular({ pronto, aMao }: { pronto: (trouxe: number) => void; aMao: (
         <T tipo="sub">{DATAS.trazer}</T>
         <T>{DATAS.antes}</T>
         <T>{DATAS.fica}</T>
+        <T>{DATAS.ondeFica}</T>
         {config.previa ? <T tipo="pequeno">{DATAS.previa}</T> : null}
         {problema ? <T tipo="forte">{problema}</T> : null}
         <Botao texto={DATAS.procurar} desligado={lendo} onPress={() => void procurar()} />
@@ -182,6 +184,7 @@ function DoCelular({ pronto, aMao }: { pronto: (trouxe: number) => void; aMao: (
   return (
     <Bloco fundo={cor.ceuClaro}>
       <T tipo="sub">{DATAS.achou(achadas.length)}</T>
+      <T tipo="pequeno">{DATAS.evite}</T>
       {achadas.map((x, i) => <Escolha key={`${x.nome}-${x.dia}`} quadrado sigiloso marcado={marcadas.includes(i)} texto={`${x.nome}, ${paraTela(x.dia)}`} onPress={() => trocar(i)} />)}
       {achadas.length > 2 && marcadas.length < achadas.length ? <Botao jeito="texto" texto={DATAS.marcarTodas} onPress={() => setMarcadas(achadas.map((_, i) => i))} /> : null}
       {marcadas.length > vagas ? <T tipo="forte">{DATAS.cheio(config.datas.maximo)}</T> : null}
