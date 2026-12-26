@@ -53,10 +53,6 @@ export const REGRAS = {
   sentirPista: ['Quanto maior a diferença entre as duas médias, mais longe do meio fica a bolinha.'],
   sentirContagem: [`O percentual é a quantidade de temas em cada grupo dividida pelos temas que você já respondeu. Todos pesam igual. Com menos de ${a.minimoTemas} temas, aparece só a quantidade.`],
   sentirArea: [`Cada pedaço é um tema, na cor do grupo de hoje. O percentual é a quantidade de temas em ${meio} dividida pelos temas que você já respondeu naquela área.`],
-  respostas: [
-    'Compara a sua última resposta com a anterior, na mesma pergunta. Escolher uma opção mais próxima conta em Mais perto, e uma mais distante, em Mais longe.',
-    `Aparece com pelo menos ${a.minimoRespostas} perguntas para comparar. As perguntas de segurança não entram. ${arredonda}`,
-  ],
   sol: [
     'O percentual é a quantidade de marcas de sol, ou de nuvem, dividida por todas as marcas do período.',
     'Pulou e sem resposta não contam.',
@@ -90,6 +86,13 @@ export const REGRAS = {
     `Conta o que os dois fizeram ou dividiram: retratos, combinados, frases e o que abriram juntos. O tema é o que mais subiu de nível do primeiro retrato até hoje.`,
     `O dia da semana só aparece com pelo menos ${config.retrospectiva.minimoDias} registros e sem empate.`,
   ],
+  meusNumeros: ['Conta o que você terminou ou guardou desde que começou a usar o app. O que você apagou sai da conta.'],
+  mudouTema: [
+    'Compara a sua última resposta com a anterior, na mesma pergunta. Cada quadradinho é uma resposta que mudou.',
+    'Uma opção mais próxima conta em Mais perto, e uma mais distante, em Mais longe. As perguntas de segurança ficam fora, e Carinho e intimidade aparece sem conta.',
+  ],
+  solMeses: ['Cada coluna é um mês inteiro, dividida entre a parte do sol e a da nuvem. O número é a parte do sol.', `Depois de ${config.retencao.horarioMomentoDias} dias, cada dia passa a valer 1 marca, com o que mais teve nele.`],
+  meusDias: ['Cada desenho é um tipo de coisa que você fez naquele dia. Se houver mais de dois tipos, aparece quantos faltam.'],
   resumo: ['Os números são os mesmos do Retrato e da História. Lá, cada gráfico tem as suas regras.'],
 } as const satisfies Record<string, readonly string[]>;
 export type Regra = keyof typeof REGRAS;

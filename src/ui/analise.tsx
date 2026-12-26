@@ -4,7 +4,8 @@ import { useNavigation } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { GRUPOS } from '../content/grupos';
 import { ANALISE, FASE, SENTIR_FAZER_NOME } from '../content/textos';
-import { mudaramDeNivel, PASSOS, percentuais, type analisarCasal, type analisarPessoa, type Area } from '../core/analise';
+import { medirPessoa } from '../core/medicao';
+import { mudaramDeNivel, PASSOS, percentuais, type analisarCasal, analisarPessoa, type Area } from '../core/analise';
 import { NOME_NIVEL } from '../core/casal';
 import { config } from '../core/config';
 import type { Medicao } from '../core/medicao';
@@ -18,7 +19,7 @@ import { cor } from './tema';
 import { diaMes } from './tempo';
 
 const NIVEIS = PASSOS.map((p) => ({ nome: NOME_NIVEL[p], tom: BARRA[p].tom }));
-const RUMO = [BARRA.alinhados.tom, cor.neutro, BARRA.desalinhando.tom];
+export const RUMO = [BARRA.alinhados.tom, cor.neutro, BARRA.desalinhando.tom];
 const TOM_SENTIR_FAZER = { sente_mais: cor.sol, perto: cor.ceu, pratica_mais: cor.coral };
 const EQUILIBRIO = (['perto', 'sente_mais', 'pratica_mais'] as const).map((id) => ({ nome: SENTIR_FAZER_NOME[id][0], tom: TOM_SENTIR_FAZER[id] }));
 /** Com poucos casos, só a contagem: um percentual de 2 parece mais do que é. */
@@ -186,38 +187,35 @@ export function AnaliseDoCasal({ a }: { a: ReturnType<typeof analisarCasal> }) {
 
 /** Só a própria pessoa vê. */
 export function AnaliseMinha({ a }: { a: ReturnType<typeof analisarPessoa> }) {
-  const nav = useNavigation();
-  const [ideia, setIdeia] = useState(0);
-  if (!a.respostas && !a.areas.length) return null;
+  if (!a.areas.length) return null;
   return (
     <>
       <Secao t={ANALISE.meu} />
-      {a.respostas ? (
-        <Bloco>
-          <T tipo="forte">{ANALISE.respostas.titulo}</T>
-          <T>{ANALISE.respostas.sobre(a.respostas.total)}</T>
-          <Partes nomes={ANALISE.respostas.nomes} partes={a.respostas.partes} tons={RUMO} />
-          <Regras o="respostas" de={ANALISE.respostas.titulo} />
-          <Botao jeito="contorno" texto={ANALISE.respostas.ver} onPress={() => nav.navigate('MinhasMudancas')} />
-        </Bloco>
-      ) : null}
-      {a.respostas && a.respostas.partes[2] > a.respostas.partes[0] ? (
-        <Bloco fundo={cor.solClaro}>
-          <T tipo="sub">{FASE.titulo}</T>
-          <T>{FASE.texto}</T>
-          <T tipo="forte">{FASE.ideias[ideia % FASE.ideias.length]}</T>
-          <Botao jeito="contorno" texto={FASE.outra} onPress={() => setIdeia(ideia + 1)} />
-          <T>{FASE.ajuda}</T>
-          <Botao jeito="texto" sigiloso style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Ajuda" onPress={() => nav.navigate('Contatos')} />
-        </Bloco>
-      ) : null}
-      {a.areas.length ? (
-        <Bloco>
-          <T tipo="forte">{ANALISE.equilibrio.titulo}</T>
-          <Areas areas={a.areas} itens={EQUILIBRIO} falta={ANALISE.area.semResposta} legenda={<LegendaSentirFazer tons={TOM_SENTIR_FAZER} />} direita={(x) => `${SENTIR_FAZER_NOME.perto[0]}: ${dizer(x.partes[0], x.total)}`} />
-          <Regras o={['sentirArea', 'sentir']} de={ANALISE.equilibrio.titulo} />
-        </Bloco>
-      ) : null}
+      <Bloco>
+        <T tipo="forte">{ANALISE.equilibrio.titulo}</T>
+        <Areas areas={a.areas} itens={EQUILIBRIO} falta={ANALISE.area.semResposta} legenda={<LegendaSentirFazer tons={TOM_SENTIR_FAZER} />} direita={(x) => `${SENTIR_FAZER_NOME.perto[0]}: ${dizer(x.partes[0], x.total)}`} />
+        <Regras o={['sentirArea', 'sentir']} de={ANALISE.equilibrio.titulo} />
+      </Bloco>
     </>
+  );
+}
+
+/** Só quando mais respostas da própria pessoa ficaram longe do que perto. A ideia é para ela, e a Ajuda fica à vista. */
+export function IdeiaLeve() {
+  const nav = useNavigation();
+  const { p, agora } = useLoja();
+  const [ideia, setIdeia] = useState(0);
+  const m = medirPessoa(p, agora);
+  const r = m && analisarPessoa(p, m).respostas;
+  if (!r || r.partes[2] <= r.partes[0]) return null;
+  return (
+    <Bloco fundo={cor.solClaro}>
+      <T tipo="sub">{FASE.titulo}</T>
+      <T>{FASE.texto}</T>
+      <T tipo="forte">{FASE.ideias[ideia % FASE.ideias.length]}</T>
+      <Botao jeito="contorno" texto={FASE.outra} onPress={() => setIdeia(ideia + 1)} />
+      <T>{FASE.ajuda}</T>
+      <Botao jeito="texto" sigiloso style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} texto="Ajuda" onPress={() => nav.navigate('Contatos')} />
+    </Bloco>
   );
 }

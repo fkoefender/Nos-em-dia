@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import * as A from './acoes';
-import { minhaLinha, nossaLinha } from './historia';
+import { nossaLinha } from './historia';
 
 const T0 = Date.UTC(2026, 0, 10, 12);
 
 describe('história da relação', () => {
-  it('já mostra algo no primeiro dia, antes de qualquer resposta', () => {
+  it('fica vazia antes de os dois se ligarem', () => {
     const e = A.estadoInicial();
     A.entrar(e, 'A', { estatisticas: false, percurso: false }, T0);
-    expect(minhaLinha(e, 'A')).toEqual([{ em: T0, texto: 'Você começou a usar o app.' }]);
     expect(nossaLinha(e, 'A', T0)).toEqual([]);
   });
   it('conta o caminho do casal, do mais novo ao mais antigo, e diz para onde cada tema foi', () => {

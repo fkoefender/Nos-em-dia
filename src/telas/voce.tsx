@@ -6,7 +6,6 @@ import { AceiteCurto } from '../ui/aceite';
 import { ACEITE, ACEITE_CURTO, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, DESFAZER, GESTOS, LOGIN, MARCAR_PARA_OUTRO, PAUSA, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE, PREVISAO, SOL_E_NUVEM, USO } from '../content/textos';
 import { BODAS } from '../content/bodas';
 import { DADOS } from '../content/dados';
-import { PREENCHI } from '../content/juntos';
 import * as A from '../core/acoes';
 import { desdeQuando, primeiroDia, meusDados } from '../core/meusDados';
 import { montarPdf } from '../core/pdf';
@@ -112,7 +111,6 @@ export function Voce() {
       ]} />
       <Grupo titulo="No dia a dia" tom={cor.solClaro} itens={[
         { nome: 'Meus lembretes', detalhe: lembretes ? `${lembretes} ${lembretes === 1 ? 'momento separado' : 'momentos separados'}` : 'Separe um momento para o seu par', desenho: 'lembrar', ir: () => nav.navigate('Lembretes', {}) },
-        { nome: PREENCHI.nome, detalhe: PREENCHI.curto, desenho: 'numeros', ir: () => nav.navigate('Preenchi') },
         { nome: 'Notificações e widget', detalhe: p.avisos.ligados ? `Ligadas, até ${p.avisos.porDia} por dia` : 'Notificações desligadas', desenho: 'sino', ir: () => nav.navigate('Momentos') },
       ]} />
       <Grupo titulo="Vocês dois" tom={cor.ceuClaro} itens={[

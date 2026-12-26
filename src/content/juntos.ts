@@ -780,28 +780,3 @@ export const EM_TELAS = {
 };
 
 /** Os números de cada pessoa, só para ela. Contam o que existe, sem meta, nota, sequência nem comparação com o par. */
-export const PREENCHI = {
-  nome: 'O que já preenchi',
-  curto: 'Quanto você já fez e o que dá para continuar',
-  titulo: 'O que você já preencheu',
-  so: 'Só você vê. Seu par não recebe estes números, e nenhum deles muda o nível de vocês.',
-  continuar: 'Dá para continuar',
-  meio: 'Você começou e parou no meio. Continue se quiser.',
-  feito: 'Até aqui',
-  vazio: 'Quando você responder ou escrever algo, a conta aparece aqui.',
-  prazo: `Combinados e lembretes contam os últimos ${config.retencao.lembreteDias} dias.`,
-  itens: {
-    temas: ['Temas', 'tema respondido', 'temas respondidos'],
-    combinados: ['Combinados', 'combinado de vocês', 'combinados de vocês'],
-    lembretes: ['Meus lembretes', 'momento separado', 'momentos separados'],
-    sonhos: ['Sonhos e desejos', 'sonho ou desejo', 'sonhos e desejos'],
-    sol_nuvem: ['Sol e nuvem', 'resposta', 'respostas'],
-    escritos: ['Meus escritos', 'texto', 'textos'],
-    momentos: ['Reveja momentos', 'momento', 'momentos'],
-    perguntas: ['Para puxar conversa', 'pergunta respondida', 'perguntas respondidas'],
-    brincadeira: ['Brincadeira da semana', 'semana fechada', 'semanas fechadas'],
-    jogo: ['Quem de nós dois?', 'rodada', 'rodadas'],
-  } satisfies Record<Preenchido, [nome: string, um: string, varios: string]>,
-  realizados: (n: number) => (n === 1 ? '1 realizado' : `${n} realizados`),
-  feitos: (n: number) => `${n} com a marca Feito`,
-};

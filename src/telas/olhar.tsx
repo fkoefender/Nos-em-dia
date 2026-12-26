@@ -54,7 +54,7 @@ function Barra({ x, total, tipo }: { x: Aparece; total: number; tipo: TipoDeMome
 }
 
 /** Lê as palavras no próprio aparelho. Difíceis e bons ficam separados, para um não virar a conta do outro. */
-function OQueAparece({ l }: { l: MomentoRevisto[] }) {
+export function OQueAparece({ l }: { l: MomentoRevisto[] }) {
   const partes = (['ruim', 'bom'] as const).map((tipo) => ({ tipo, ...oQueAparece(l, tipo) })).filter((x) => x.itens.length);
   if (!partes.length) return null;
   return (

@@ -31,13 +31,11 @@ import { Olhar } from './src/telas/olhar';
 import { Sonhos } from './src/telas/sonhos';
 import { RelatorioEmTelas } from './src/telas/emTelas';
 import { Retrospectiva } from './src/telas/retrospectiva';
-import { MinhasMudancas } from './src/telas/historia';
 import { Guardado } from './src/telas/relatorio';
 import { Creditos } from './src/telas/limite';
 import { TelaTrio } from './src/telas/trio';
 import { Planos } from './src/telas/planos';
 import { Conectar, Convite, Login } from './src/telas/vinculo';
-import { Preenchi } from './src/telas/preenchi';
 import { SolNuvem } from './src/telas/solNuvem';
 import { Trava } from './src/telas/trava';
 import { Ajustes, Lembretes, Momentos } from './src/telas/voce';
@@ -90,11 +88,9 @@ function Navegacao() {
           <Pilha.Screen name="Trio" component={TelaTrio} />
           <Pilha.Screen name="Contestar" component={Contestar} />
           <Pilha.Screen name="Respostas" component={Respostas} getId={porTema} />
-          <Pilha.Screen name="MinhasMudancas" component={MinhasMudancas} />
           <Pilha.Screen name="Guardado" component={Guardado} />
           <Pilha.Screen name="Momentos" component={Momentos} />
           <Pilha.Screen name="Lembretes" component={Lembretes} />
-          <Pilha.Screen name="Preenchi" component={Preenchi} />
           <Pilha.Screen name="SolNuvem" component={SolNuvem} />
           <Pilha.Screen name="Bom" component={Bom} />
           <Pilha.Screen name="Balanco" component={Balanco} />

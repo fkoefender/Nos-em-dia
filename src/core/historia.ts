@@ -14,22 +14,6 @@ const passagem = (antes: Passo | undefined, hoje: Passo, revisao?: boolean) =>
   : antes === hoje ? `${revisao ? 'respostas revistas' : 'vocês responderam de novo'}, e continua em ${NOME_NIVEL[hoje]}.`
   : `${revisao ? 'com as respostas revistas, ' : ''}de ${NOME_NIVEL[antes]} para ${NOME_NIVEL[hoje]}.`;
 
-/** O caminho da própria pessoa, desde o primeiro dia. Só ela vê. Os sonhos têm lugar próprio na tela. */
-export function minhaLinha(e: Estado, q: Quem): Marco[] {
-  const p = e.pessoas[q];
-  const l: Marco[] = [];
-  for (const g of GRUPOS) {
-    const prontas = (p.grupos[g.id]?.rodadas ?? []).filter((r) => r.fim && !r.pulada);
-    prontas.forEach((r, i) => {
-      l.push({ em: r.fim!, texto: `${g.nome}: ${i ? 'você respondeu de novo.' : 'você respondeu às 10 perguntas.'}` });
-      if (r.revisadoEm) l.push({ em: r.revisadoEm, texto: `${g.nome}: você respondeu a 5 perguntas novas.` });
-    });
-  }
-  const inicio = p.desde ?? Math.min(...l.map((x) => x.em), ...p.desejos.map((d) => d.em), ...Object.values(p.grupos).flatMap((x) => x.rodadas.map((r) => r.inicio)));
-  if (Number.isFinite(inicio)) l.push({ em: inicio, texto: 'Você começou a usar o app.' });
-  return recentes(l);
-}
-
 /** Só o que os dois já podem ver. Tudo o que o casal viveu fica nesta linha, sem outra lista embaixo; os relatórios guardados ficam no Relatório. */
 export function nossaLinha(e: Estado, q: Quem, agora: number): Marco[] {
   if (!e.casal.ativo || suspenso(e)) return [];

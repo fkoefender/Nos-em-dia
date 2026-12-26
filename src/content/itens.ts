@@ -2,7 +2,8 @@ import { config } from '../core/config';
 import type { ItemId } from '../core/tipos';
 import { DATAS } from './datas';
 import { DIAS } from './dias';
-import { COMBINADOS, JUNTOS, OLHAR, PREENCHI, RETRO } from './juntos';
+import { COMBINADOS, JUNTOS, OLHAR, RETRO } from './juntos';
+import { MINHA_HISTORIA } from './minhaHistoria';
 import { QUEM } from './quem';
 import { NOME_IA, SO_ANDROID, SOL_E_NUVEM, SONHOS } from './textos';
 
@@ -60,7 +61,7 @@ export const ITENS: Record<ItemId, Item> = {
     ajuste: 'Em cada lembrete, você escolhe a notificação do app ou o calendário do celular.',
     onde: 'Aba Você',
   },
-  preenchi: { nome: PREENCHI.nome, como: 'Mostra em números o que você já fez no app e o que parou no meio. Só você vê.', ajuste: 'Toque em um número para continuar de onde parou.', onde: 'Aba Você' },
+  preenchi: { nome: MINHA_HISTORIA.numeros.titulo, como: 'Junta o que você já fez no app, o que mudou nas suas respostas e um calendário dos seus dias. Só você vê.', ajuste: 'Toque em um número ou em um dia para abrir.', onde: 'Aba História, em “Só meu”' },
   historia: {
     nome: 'História de vocês',
     como: 'Um gráfico mostra como cada tema andou, e embaixo fica o que vocês escolheram dividir.',

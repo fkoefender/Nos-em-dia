@@ -6,10 +6,10 @@ import { cor } from './tema';
 const AMARELOS: ItemId[] = ['cartao', 'combinados', 'retrato', 'trio', 'lembretes', 'combinam', 'datas'];
 
 /** Um desenho por item, para reconhecer sem ler. */
-export function Icone({ qual }: { qual: ItemId }) {
+export function Icone({ qual, t = 52 }: { qual: ItemId; t?: number }) {
   return (
-    <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: AMARELOS.includes(qual) ? cor.solClaro : cor.ceuClaro, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={36} height={36} viewBox="0 0 36 36">
+    <View style={{ width: t, height: t, borderRadius: t * 0.31, backgroundColor: AMARELOS.includes(qual) ? cor.solClaro : cor.ceuClaro, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={t * 0.69} height={t * 0.69} viewBox="0 0 36 36">
         {qual === 'combinados' ? (
           <>
             <Path d="M7 8h22a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z" fill={cor.branco} stroke={cor.tinta} strokeWidth={2.4} />

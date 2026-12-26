@@ -506,7 +506,7 @@ export const ANALISE = {
   },
   emDia: { titulo: 'O que é recente neste retrato', sobre: (n: number, total: number, dias: number) => (n ? `${n} de ${total} temas ${n === 1 ? 'foi atualizado' : 'foram atualizados'} nos últimos ${dias} dias. Os outros mostram` : `Nenhum tema foi atualizado nos últimos ${dias} dias. O retrato mostra`) + ' como vocês estavam na última vez que responderam.' },
   historia: { titulo: 'O que mudou na história de vocês', sobre: (n: number, total: number, desde: string) => `${n ? `${n} de ${total} temas ${n === 1 ? 'mudou' : 'mudaram'} de nível desde ${desde}. Os outros continuam` : `Desde ${desde}, os ${total} temas continuam`} no mesmo nível.` },
-  respostas: { titulo: 'O que mudou para você', sobre: (n: number) => `Em ${n} perguntas, dá para comparar a sua resposta de agora com a de antes. Hoje, você está:`, ver: 'Ver o que mudou', nomes: ['Mais perto', 'Igual', 'Mais longe'] },
+  respostas: { nomes: ['Mais perto', 'Igual', 'Mais longe'] },
   equilibrio: { titulo: 'Sentir e fazer, por área' },
 };
 
