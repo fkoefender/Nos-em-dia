@@ -6,6 +6,7 @@ import { AceiteCurto } from '../ui/aceite';
 import { ACEITE, ACEITE_CURTO, ATIVAR, AVISOS_POR_DIA, CALENDARIO, COPIA_TELAS_DO_CASAL, DESFAZER, GESTOS, LOGIN, MARCAR_PARA_OUTRO, PAUSA, WIDGET, PERMISSOES, PERMISSAO_INTIMIDADE, PREVISAO, SOL_E_NUVEM, USO } from '../content/textos';
 import { BODAS } from '../content/bodas';
 import { DADOS } from '../content/dados';
+import { COMBINADOS } from '../content/juntos';
 import * as A from '../core/acoes';
 import { desdeQuando, primeiroDia, meusDados } from '../core/meusDados';
 import { montarPdf } from '../core/pdf';
@@ -609,7 +610,10 @@ export function Lembretes() {
   };
   const podePedir = A.podeMarcarParaOutro(e);
   const aceitei = e.casal.marcarParaOutro.includes(eu);
-  const pedi = livre ? e.casal.pedidos.filter((x) => x.de === eu && x.tipo === 'lembrete' && x.situacao !== 'recusado' && (x.quando ?? 0) > agora) : [];
+  // Recusado ou sem resposta no prazo, o pedido sai da lista do mesmo jeito.
+  const abertos = A.pedidosAbertos(e, agora);
+  const nomePar = e.pessoas[par].apelido;
+  const pedi = livre ? e.casal.pedidos.filter((x) => x.de === eu && x.tipo === 'lembrete' && (x.situacao === 'aceito' || abertos.includes(x)) && (x.quando ?? 0) > agora) : [];
   return (
     <Tela voltar titulo="Meus lembretes">
       <T tipo="titulo">O que importa para o seu par nos próximos dias?</T>
@@ -635,7 +639,7 @@ export function Lembretes() {
         <>
           <T>Tem algo importante para você? Escreva no campo acima e escolha o dia.</T>
           <Escolha quadrado marcado={autoriza} texto={CALENDARIO.autorizar} onPress={() => setAutoriza(!autoriza)} />
-          <Botao jeito="contorno" texto={`Contar para ${e.pessoas[par].apelido}`} desligado={!texto.trim()} onPress={() => criar(true)} />
+          <Botao jeito="contorno" texto={`Contar para ${nomePar}`} desligado={!texto.trim()} onPress={() => criar(true)} />
           <T tipo="pequeno">Seu par decide se quer estar presente. Quem aceita escolhe o gesto e a repetição. Ninguém vê se o outro marcou como feito.</T>
         </>
       )}
@@ -644,6 +648,7 @@ export function Lembretes() {
         <Bloco key={x.id}>
           <T tipo="forte">{x.proposta ?? x.texto}</T>
           <T tipo="pequeno">{diaHora(x.quando!)}</T>
+          <T>{x.situacao === 'aceito' ? MARCAR_PARA_OUTRO.aceito(nomePar) : x.situacao === 'outra_proposta' ? COMBINADOS.propos(nomePar) : COMBINADOS.esperando(nomePar)}</T>
           <Botao jeito="texto" texto="Cancelar pedido" onPress={() => fazer('cancelarPedido', { id: x.id })} />
         </Bloco>
       ))}

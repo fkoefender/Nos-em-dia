@@ -79,6 +79,9 @@ export const PAGINA_CONVITE = {
   extra: (seg: string, dias: number) => `Quem chega à primeira pergunta em até ${seg}, contado de quando o link foi copiado, ganha mais ${dias} dias para os dois. O tempo de baixar conta.`,
 };
 export const CONECTAR = {
+  /** O botão de permitir os níveis fica fechado enquanto falta confirmar a permissão dada às pressas, dentro do minuto. */
+  abreDepois: 'O botão abre quando o minuto do convite terminar. Antes, o app confirma com você o uso das suas respostas.',
+  abreAgora: 'O botão abre depois que você escolher se mantém o uso das suas respostas.',
   oQue: 'Um vê o apelido do outro e, se os dois permitirem depois, os níveis do casal. As respostas de cada um não aparecem para o outro.',
   recusar: (dias: number) => `Você pode recusar e usar o app só para você. Leia com calma: os ${dias} dias grátis não mudam.`,
 };
@@ -99,6 +102,7 @@ export const LOGIN = {
       'O e-mail fica guardado longe das suas respostas. Seu par não vê nem recebe nada.',
       'Também é o que libera as notificações.',
     ],
+    ainda: 'O cadastro por e-mail ainda não está ligado nesta versão do app.',
   },
   sem: {
     nome: 'Seguir sem e-mail',
@@ -205,15 +209,16 @@ export const AJUDA_NO_FIM = 'Se algo na relação machuca ou dá medo, há conta
 export const FALTA_CONFIRMAR = {
   minha: 'As primeiras respostas de vocês deixaram dúvida. Com 5 perguntas novas de cada um, o app cruza de novo e mostra o nível quando os dois terminarem.',
   botao: 'Responder às 5 perguntas',
-  feita: 'A sua parte está pronta! O nível aparece quando os dois terminarem as perguntas novas.',
+  /** "Sua parte está pronta" já vem em cima, no lugar do nível. */
+  feita: 'O nível aparece quando os dois terminarem as perguntas novas.',
   semNivel: 'As respostas de vocês ainda não bastam para mostrar um nível. Com mais 5 de cada um, o app cruza tudo de novo.',
   recusou: 'Você preferiu não responder, e tudo bem. Se mudar de ideia, as perguntas continuam aqui.',
   semNivelFeita: 'A sua parte está pronta! O app cruza tudo de novo quando os dois terminarem.',
-  respondi: 'A sua parte está pronta! O resultado do casal aparece quando os dois terminam.',
+  respondi: 'O resultado do casal aparece quando os dois terminam.',
   curto: 'O app ainda não tem certeza do nível.',
   /** Um tema atualizado que deixou dúvida: o nível de antes continua na tela. */
   mantem: (dia: string) => `Este é o nível do retrato de ${dia}, e ele continua valendo. As respostas novas deixaram dúvida. Com 5 perguntas de cada um, o app confirma ou muda o nível.`,
-  mantemFeita: (dia: string) => `Este é o nível do retrato de ${dia}, e ele continua valendo. A sua parte está pronta! O app confirma ou muda o nível quando os dois terminarem as perguntas novas.`,
+  mantemFeita: (dia: string) => `Este é o nível do retrato de ${dia}, e ele continua valendo. O app confirma ou muda o nível quando os dois terminarem as perguntas novas.`,
   mantemSo: (dia: string) => `Este é o nível do retrato de ${dia}, e ele continua valendo.`,
   noRetrato: (n: number) => (n === 1 ? '1 desses temas mostra o último nível e falta confirmar.' : `${n} desses temas mostram o último nível e falta confirmar.`),
   noInicio: (tema: string) => `Falta confirmar ${tema}`,
@@ -225,6 +230,8 @@ export const MAIS_PRECISO = {
   titulo: 'Quer um nível mais preciso?',
   texto: '5 perguntas novas sobre o que deixou dúvida. Elas se somam às que você já deu. Seu par não vê. O nível se ajusta quando os dois tiverem respostas novas.',
   botao: 'Adicionar 5 respostas',
+  /** Quem já respondeu às perguntas e saiu antes de escrever: a parte dela está pronta, e o que falta é opcional. */
+  final: { titulo: 'Quer deixar algo escrito?', texto: 'Suas respostas novas já contam. Falta só o final, que é opcional.', botao: 'Ir para o final' },
 };
 /** O que os níveis mostram quando são vistos juntos. Descreve e pergunta; quem conclui é o casal. */
 export const CRUZAMENTO = {
@@ -383,6 +390,8 @@ export const CINCO = {
   perto: (n: number, de: number) => `${n} de ${de} respostas puxaram para perto.`,
   longe: (n: number, de: number) => `${n} de ${de} respostas puxaram para longe.`,
 };
+/** No alto de qualquer tela, enquanto o app não consegue falar com o servidor. */
+export const SEM_CONEXAO = 'Sem conexão agora. O que você fizer fica guardado neste celular e segue quando ela voltar.';
 export const SEM_SERVIDOR = 'Não deu para falar com o servidor. Confira a internet e tente de novo.';
 /** O cartão do que não custa nada, ao lado dos planos pagos. `itens` é o que o app já faz sem assinatura, e segue em todos os planos. */
 export const GRATIS = {
@@ -684,6 +693,7 @@ export const MARCAR_PARA_OUTRO = {
   explica: 'Cada pedido ainda precisa do sim de quem recebe. Você pode desligar quando quiser.',
   faltaAceite: 'Esta opção funciona quando os dois aceitam.',
   desligar: 'O que vocês marcaram um para o outro sai do app dos dois. Os seus lembretes continuam.',
+  aceito: (nome: string) => `${nome} quer estar presente`,
 };
 
 /** O fim do vínculo. Uma pergunta só: não pede motivo, não mostra valor e não insiste. */

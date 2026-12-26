@@ -227,6 +227,7 @@ export type VisaoGrupo = {
   confirmar?: { em: number; porque: 'duvida' | 'poucas' };
 };
 
+const FALTA = 'Falta confirmar';
 /** Tudo o que a tela do casal pode saber sobre um grupo. É igual para as duas pessoas. */
 export function visaoDoGrupo(e: Estado, g: number, agora: number): VisaoGrupo {
   if (!e.casal.ativo) return { situacao: 'comecar', rotulo: 'Para começar' };
@@ -238,7 +239,7 @@ export function visaoDoGrupo(e: Estado, g: number, agora: number): VisaoGrupo {
   // Atualizar um tema nunca apaga o que já havia: o último nível continua, igual no Início, no Retrato e na História.
   if (antes) return { situacao: 'nivel', rotulo: NOME_NIVEL[antes.passo], nivel: antes.nivel, passo: antes.passo, em: antes.em, valeAtualizar: false, confirmar: { em: p.em, porque: duvida ? 'duvida' : 'poucas' } };
   if (p.estado === 'sem_nivel' || !p.nivel) return { situacao: 'sem_nivel', rotulo: 'Sem nível', em: p.em };
-  if (duvida) return { situacao: 'a_confirmar', rotulo: 'Falta confirmar', em: p.em };
+  if (duvida) return { situacao: 'a_confirmar', rotulo: FALTA, em: p.em };
   const ultima = medidasDe(e, g).at(-1);
   const passo = ultima?.nivel === p.nivel ? ultima.passo : p.nivel === 'afastando' ? 'desalinhando' : p.nivel;
   return {
@@ -273,10 +274,15 @@ export function cincoNovas(e: Estado, q: Quem, g: number, v: Pick<VisaoGrupo, 's
   return r.revisadoEm && (duvida || r.revisadoEm > (v.confirmar?.em ?? v.em ?? 0)) ? 'feita' : 'fazer';
 }
 
-/** Quem já respondeu vê "Falta confirmar" enquanto não há nível. O motivo da espera nunca aparece. */
+/** Diz só de quem olha a tela. O motivo da espera nunca aparece. */
+export const SUA_PARTE = 'Sua parte está pronta';
+/** Com dúvida no tema: "Falta confirmar" é para quem ainda tem as 5 perguntas. Quem já respondeu não tem mais o que fazer ali. */
+export const faltaConfirmar = (e: Estado, q: Quem, g: number, v: VisaoGrupo): string => (cincoNovas(e, q, g, v) === 'feita' ? SUA_PARTE : FALTA);
+/** O que o tema mostra a esta pessoa enquanto não há nível. Sem as próprias perguntas de segurança, a parte dela ainda não está pronta. */
 export const rotuloPara = (e: Estado, q: Quem, g: number, v: VisaoGrupo): string => {
+  if (v.situacao === 'a_confirmar') return faltaConfirmar(e, q, g, v);
   const r = rodadaPronta(e.pessoas[q].grupos[g]);
-  return e.casal.ativo && v.situacao === 'comecar' && r && !r.pulada ? 'Falta confirmar' : v.rotulo;
+  return e.casal.ativo && v.situacao === 'comecar' && r && !r.pulada ? (e.pessoas[q].checagens.length ? SUA_PARTE : FALTA) : v.rotulo;
 };
 
 /**

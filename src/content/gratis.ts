@@ -18,6 +18,7 @@ export const ESCOLHER = {
   como: (plano?: string) => (plano ? `No ${plano}, vocês têm ${config.gratis.livres.length} temas abertos e escolhem mais ${aMais}. Você escolhe ${aMais / 2}, seu par escolhe ${aMais / 2}, e os dois respondem aos mesmos. ${naoTroca}` : `Grátis, sem cartão: ${temas} dos ${TOTAL} temas. Você escolhe ${cada}, seu par escolhe ${cada}, e os dois respondem aos mesmos ${temas}. ${naoTroca}`),
   aparece: 'Os temas escolhidos aparecem para os dois quando os dois terminarem de escolher.',
   sozinho: `Sem o par, você já pode responder aos seus ${cada}. Ele escolhe os dele ao entrar.`,
+  comPar: `Você já pode responder aos seus ${cada}, sem esperar seu par.`,
   trocar: 'Até lá, dá para trocar um tema que você ainda não começou.',
   igual: (nomes: string, plano?: string) => `Vocês dois escolheram ${nomes}. Comecem por aí e completem os ${plano ? aMais : temas} com outro tema.`,
   marcados: (n: number, de: number) => `${n} de ${de} marcados`,

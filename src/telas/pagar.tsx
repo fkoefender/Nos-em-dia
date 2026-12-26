@@ -4,9 +4,10 @@ import { useNavigation } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { DIVIDIDO, FIM, PAGAR, PARA_QUEM, PLANO_NO_CONVITE, PRESENTE, TROCA } from '../content/pagar';
 import * as S from '../core/assinatura';
-import { fimDoGratis, nosDiasGratis } from '../core/casal';
+import { diasGratis, fimDoGratis, nosDiasGratis } from '../core/casal';
 import { config } from '../core/config';
 import { decidiuPlano } from '../core/contador';
+import { semFesta } from '../core/descobertas';
 import * as P from '../core/pagar';
 import { inicioDoDia } from '../core/momentos';
 import { DIA } from '../core/seguranca';
@@ -202,6 +203,8 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
   const chavePago = `g${pago?.em}${antes ? 'a' : 'c'}`;
   const acabando = emPlanos ? null : S.anualAcabando(e, eu, agora);
   const acabou = emPlanos ? null : S.planoAcabou(e, agora);
+  // Depois de um sinal de sofrimento, nada aqui fala de plano. A data é a do último dia grátis, a mesma de "Vai até".
+  const gratisAte = emPlanos || semFesta(e, eu, agora) ? null : S.gratisAcabou(e, agora);
   const comAno = (em: number) => `${dataCurta(em)} de ${new Date(em).getFullYear()}`;
   return (
     <>
@@ -211,6 +214,12 @@ export function AvisosDoPlano({ emPlanos }: { emPlanos?: boolean }) {
       {acabou && !visto(`fim${acabou.fim}`) ? (
         <Aviso fundo={cor.ceuClaro} titulo={FIM.acabou(S.nomePlano(acabou.plano), comAno(acabou.fim))} fechar={comX(`fim${acabou.fim}`)}>
           <T>{FIM.fica}</T>
+          <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
+        </Aviso>
+      ) : null}
+      {gratisAte !== null && !visto(`fg${gratisAte}`) ? (
+        <Aviso fundo={cor.ceuClaro} titulo={FIM.gratis(diasGratis(e), dataCurta(gratisAte - DIA))} fechar={comX(`fg${gratisAte}`)}>
+          <T>{FIM.gratisFica}</T>
           <Botao jeito="contorno" texto="Ver os planos" onPress={() => nav.navigate('Planos')} />
         </Aviso>
       ) : null}

@@ -58,7 +58,7 @@ export function Escolher() {
     >
       <T tipo="titulo">{ESCOLHER.titulo(quantos, mais || !!plano)}</T>
       {mais && iguais.length ? <T>{ESCOLHER.igual(iguais.map((g) => grupo(g).nome).join(' e '), plano)}</T> : <T>{ESCOLHER.como(plano)}</T>}
-      {mais ? null : <T tipo="pequeno">{e.casal.ativo ? '' : `${ESCOLHER.sozinho} `}{ESCOLHER.aparece} {ESCOLHER.trocar}</T>}
+      {mais ? null : <T tipo="pequeno">{e.casal.ativo ? '' : `${e.casal.conectou.A || e.casal.conectou.B ? ESCOLHER.comPar : ESCOLHER.sozinho} `}{ESCOLHER.aparece} {ESCOLHER.trocar}</T>}
       <View style={{ gap: 10 }}>
         {lista.map((g) => {
           const sim = marcados.includes(g.id);

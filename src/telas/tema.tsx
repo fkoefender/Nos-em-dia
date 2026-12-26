@@ -6,7 +6,7 @@ import { ESCOLHER, FECHADO } from '../content/gratis';
 import { PARECE } from '../content/juntos';
 import { CINCO, ESPERA, FALTA_CONFIRMAR, MAIS_PRECISO, PEDIDO, PERMISSAO_INTIMIDADE, PORQUE, PRAZO, SIGNIFICADO } from '../content/textos';
 import * as A from '../core/acoes';
-import { atualizacaoPara, cincoNovas, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, recusouTudo, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { atualizacaoPara, cincoNovas, faltaConfirmar, medidasDe, NAO_DISPONIVEL_EXPLICA, rodadaAberta, recusouTudo, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { config } from '../core/config';
 import { acessoAo, faltaDoPar, podeResponder } from '../core/gratis';
 import { aoAcaso } from '../core/niveis';
@@ -67,12 +67,14 @@ export function Tema() {
   /** As 5 perguntas são para tirar a dúvida: só em "Falta confirmar" e "Sem nível". Quem ainda deve a sua parte já tem o botão no alto. Quem parou no meio sempre pode seguir. */
   const botaoCinco = curso ? 'Continuar de onde parei' : semNivel ? MAIS_PRECISO.botao : FALTA_CONFIRMAR.botao;
   const maisPreciso = respondeu && cinco !== 'fazer' && (cinco === 'feita' || !!curso);
+  /** Já respondeu às perguntas e saiu antes do que é opcional: não é "parou no meio". */
+  const soFinal = !!curso && curso.passo >= perguntas && Object.keys(curso.cenas).length > 0;
   const cartaoPreciso = maisPreciso ? (
     <Bloco>
-      <T tipo="sub">{curso ? 'Você parou no meio' : MAIS_PRECISO.titulo}</T>
-      <T>{curso ? 'O que você já respondeu está guardado.' : MAIS_PRECISO.texto}</T>
+      <T tipo="sub">{soFinal ? MAIS_PRECISO.final.titulo : curso ? 'Você parou no meio' : MAIS_PRECISO.titulo}</T>
+      <T>{soFinal ? MAIS_PRECISO.final.texto : curso ? 'O que você já respondeu está guardado.' : MAIS_PRECISO.texto}</T>
       <Botao
-        texto={curso ? (curso.passo < perguntas ? `Continuar da pergunta ${curso.passo + 1} de ${perguntas}` : 'Continuar de onde parei') : MAIS_PRECISO.botao}
+        texto={soFinal ? MAIS_PRECISO.final.botao : curso ? (curso.passo < perguntas ? `Continuar da pergunta ${curso.passo + 1} de ${perguntas}` : 'Continuar de onde parei') : MAIS_PRECISO.botao}
         leitura={curso ? undefined : `${MAIS_PRECISO.botao}: ${G.nome}`}
         onPress={() => nav.navigate('Cinco', { g })}
       />
@@ -96,7 +98,7 @@ export function Tema() {
         <View>
           <T tipo="grande" style={{ textAlign: 'center' }}>{rotuloPara(e, eu, g, v)}</T>
           <T tipo="sub" style={{ textAlign: 'center' }}>{G.nome}</T>
-          {v.confirmar ? <T tipo="forte" style={{ textAlign: 'center' }}>Falta confirmar</T> : null}
+          {v.confirmar ? <T tipo="forte" style={{ textAlign: 'center' }}>{faltaConfirmar(e, eu, g, v)}</T> : null}
         </View>
         {atualizar ? (
           <View style={{ alignSelf: 'stretch', gap: 6 }}>

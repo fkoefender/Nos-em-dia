@@ -517,7 +517,7 @@ export const COMBINADOS = {
   nome: 'Combinados',
   serve: 'O que vocês dois querem fazer juntos. Crie, responda, marque o dia e acompanhe aqui.',
   titulo: 'O que vocês dois combinaram',
-  como: (nome: string) => `Você escreve um pedido, e ${nome} aceita, propõe outra coisa ou recusa. Com o sim, vira um combinado, e cada um marca o seu dia.`,
+  como: (nome: string) => `Você escreve um pedido, e ${nome} aceita, propõe outra coisa ou recusa. Com o sim, vira um combinado, e cada um marca o seu dia. Sem o sim, o pedido sai da lista.`,
   criar: 'Criar um combinado',
   oQue: (nome: string) => `O que você quer combinar com ${nome}?`,
   ideiasTitulo: 'Ou comece por uma ideia',

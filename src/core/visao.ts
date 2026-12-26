@@ -76,7 +76,8 @@ export function visaoPara(e: Estado, q: Quem, agora: number): Visao {
     par: {
       apelido: c.conectou[par] || c.conectou[q] ? dele.apelido : '',
       semanaExtra: dele.semanaExtra && { dias: dele.semanaExtra.dias },
-      assinatura: dele.assinatura && { plano: dele.assinatura.plano, ciclo: dele.assinatura.ciclo, em: dele.assinatura.em, depois: dele.assinatura.depois, mais: dele.assinatura.mais },
+      // O plano vale para os dois: sem `espera` e `desde`, ele começaria antes da hora ou traria outro número de rodadas neste celular.
+      assinatura: dele.assinatura && { plano: dele.assinatura.plano, ciclo: dele.assinatura.ciclo, em: dele.assinatura.em, espera: dele.assinatura.espera, desde: dele.assinatura.desde, depois: dele.assinatura.depois, mais: dele.assinatura.mais },
       // Os temas de um só aparecem para o outro quando os dois já escolheram.
       escolhidos: osDoisEscolheram(e, 'escolhidos') ? dele.escolhidos : undefined,
       escolhidosNoPlano: osDoisEscolheram(e, 'escolhidosNoPlano') ? dele.escolhidosNoPlano : undefined,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GRUPOS, RETOMADA } from '../content/grupos';
 import * as A from './acoes';
-import { cincoNovas, rodadaPronta, visaoDoGrupo } from './casal';
+import { cincoNovas, rodadaPronta, rotuloPara, SUA_PARTE, visaoDoGrupo } from './casal';
 import { medirCasal } from './medicao';
 import { calcular, destravar, juntas, pontos } from './niveis';
 import { ladoDe, perguntasDaTrava, quantas } from './retomada';
@@ -82,8 +82,12 @@ describe('o nível destrava', () => {
   it('sai de "Falta confirmar" só quando os dois terminam, e o selo não conta quem puxou para onde', () => {
     const e = casal();
     expect(visaoDoGrupo(e, 1, T0).situacao).toBe('a_confirmar');
+    const ve = (q: Quem) => rotuloPara(e, q, 1, visaoDoGrupo(e, 1, T0));
+    expect([ve('A'), ve('B')]).toEqual(['Falta confirmar', 'Falta confirmar']);
     marcar(e, 'A', 3, T0 + 1);
     expect(visaoDoGrupo(e, 1, T0).situacao).toBe('a_confirmar');
+    // Só quem já respondeu às 5 lê que terminou. Para o outro, nada muda.
+    expect([ve('A'), ve('B')]).toEqual([SUA_PARTE, 'Falta confirmar']);
     const iguais = structuredClone(e);
     marcar(iguais, 'B', 3, T0 + 2);
     expect(visaoDoGrupo(iguais, 1, T0)).toMatchObject({ situacao: 'nivel', nivel: 'alinhados', podeMudar: false });

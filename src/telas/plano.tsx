@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as A from '../core/acoes';
-import { rodadaPronta } from '../core/casal';
+import { rodadaPronta, suspenso } from '../core/casal';
 import { inicioDoDia } from '../core/momentos';
 import { marcarEtapa, planoGratis, type EtapaPlano } from '../core/plano';
 import { GRUPOS } from '../content/grupos';
@@ -24,8 +24,8 @@ const MOTIVO: Record<EtapaPlano, [string, string, string]> = {
   balanco: ['Nossos primeiros dias', 'O que vocês fizeram juntos até aqui.', 'Ver'],
 };
 
-/** Cartão da tela inicial: um motivo de volta por vez, com a data final sempre à vista. */
-export function CartaoPlano() {
+/** Cartão da tela inicial: um motivo de volta por vez, com a data final sempre à vista. `semData`: outro aviso da tela já diz até quando vai. */
+export function CartaoPlano({ semData }: { semData?: boolean }) {
   const { e, eu, agora } = useLoja();
   const nav = useNavigation();
   const p = planoGratis(e, eu, agora);
@@ -35,6 +35,7 @@ export function CartaoPlano() {
   const chave = p && `g${p.ate}-${p.dia}`;
   if (!p || fechou(chave!)) return null;
   const m = p.atual && MOTIVO[p.atual];
+  if (semData && !m) return null;
   const abrir = () => {
     if (p.atual === 'relatorio') nav.navigate('Casa', { aba: 'relatorio' });
     else if (p.atual === 'bom') nav.navigate('Bom');
@@ -42,7 +43,7 @@ export function CartaoPlano() {
     else proximo?.ir();
   };
   return (
-    <Aviso quando={`Dia ${p.dia} de ${p.total} grátis. Vai até ${dataCurta(p.ate)}, sem cartão e sem cobrança automática.`} titulo={m?.[0]} fechar={() => fechar(chave!)}>
+    <Aviso quando={semData ? undefined : `Dia ${p.dia} de ${p.total} grátis. Vai até ${dataCurta(p.ate)}, sem cartão e sem cobrança automática.`} titulo={m?.[0]} fechar={() => fechar(chave!)}>
       {m ? (
         <>
           <T>{m[1]}</T>
@@ -55,17 +56,19 @@ export function CartaoPlano() {
 
 export function Bom() {
   const nav = useNavigation();
-  const { e, eu, agir } = useLoja();
+  const { e, eu, agir, fazer } = useLoja();
   const [texto, setTexto] = useState('');
   const [levar, setLevar] = useState(false);
+  const comPar = e.casal.ativo && !suspenso(e);
   const guardar = () => {
     const s = agir((x, em) => {
       const lido = A.conferirTexto(x, eu, texto);
       x.pessoas[eu].guardados.push({ id: String(em), texto: A.limparTexto(x, eu, texto), em, de: 'bom' });
-      if (levar && !lido.violencia && !lido.vida) A.podeLevar(x, eu, texto, 1, em);
       marcarEtapa(x, eu, 'bom');
       return lido;
     });
+    // A frase só chega ao outro celular pelo servidor. Com sinal de violência ou de sofrimento, fica só com a pessoa.
+    if (comPar && levar && !s.violencia && !s.vida) fazer('podeLevar', { texto, g: 1 });
     if (s.vida || s.violencia) nav.navigate('Contatos');
     else nav.navigate('Casa');
   };
@@ -73,7 +76,7 @@ export function Bom() {
     <Tela voltar rodape={<Botao texto="Guardar" desligado={!texto.trim()} onPress={guardar} />}>
       <T tipo="titulo">O que foi bom nesta semana?</T>
       <Campo rotulo="Algo bom desta semana" valor={texto} mudar={setTexto} dica="Uma frase sua" maximo={200} />
-      {e.casal.ativo ? <Escolha quadrado marcado={levar} texto="Pode levar: mostrar esta frase ao meu par no Retrato" onPress={() => setLevar(!levar)} /> : null}
+      {comPar ? <Escolha quadrado marcado={levar} texto="Pode levar: mostrar esta frase ao meu par no Retrato" onPress={() => setLevar(!levar)} /> : null}
       <T tipo="pequeno">Sem essa marca, só você vê.</T>
     </Tela>
   );

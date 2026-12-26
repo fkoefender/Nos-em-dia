@@ -1,4 +1,4 @@
-import { fimDoGratis, nosDiasGratis } from './casal';
+import { fimDoGratis, nosDiasGratis, suspenso } from './casal';
 import { RODADAS } from '../content/quem';
 import { config } from './config';
 import { fimDoDividido, fimDoPresente, fimSeParar, inicioDoMesPago, maisMeses, pagoJunto, situacaoDividido, situacaoPresente, valor, type Valendo } from './pagar';
@@ -159,6 +159,13 @@ export function planoAcabou(e: Estado, agora: number): { plano: PlanoId; fim: nu
     x && { plano: x.plano, fim: fimDoPresente(e) },
   ].flatMap((y) => (y && y.fim !== null && y.fim <= agora && agora - y.fim < config.assinatura.avisoDoFimDias * DIA ? [{ plano: y.plano, fim: y.fim }] : []));
   return fins.sort((y, z) => z.fim - y.fim)[0] ?? null;
+}
+
+/** Os dias grátis terminaram há pouco, e ninguém assinou: a data do fim. Igual para os dois, e com o resultado fora do ar não diz nada. */
+export function gratisAcabou(e: Estado, agora: number): number | null {
+  const fim = fimDoGratis(e);
+  if (fim === null || !e.casal.ativo || suspenso(e) || !precisaAssinar(e, agora) || temPlanoPago(e, agora) || planoAcabou(e, agora)) return null;
+  return agora - fim < config.assinatura.avisoDoFimDias * DIA ? fim : null;
 }
 
 /** Sem resposta, volta a valer como antes da pergunta. */

@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import * as A from '../../src/core/acoes';
 import { inicioDoGratis, nosDiasGratis, suspenso, visaoDoGrupo } from '../../src/core/casal';
+import { nossaLinha } from '../../src/core/historia';
 import { darPresente } from '../../src/core/pagar';
 import { DIA } from '../../src/core/seguranca';
 import type { Cena, Estado } from '../../src/core/tipos';
@@ -416,6 +417,15 @@ describe('resultado do casal', () => {
     a.eu.cinco[1] = { em: agora, rodada: agora, passo: 5, fila: [], cenas: {}, textos: { 5: 'conclusao-secreta' }, escreveu: false };
     const t = JSON.stringify(minhasParaEnviar(a.eu));
     for (const x of ['nuvem', 'secret', 'posicao', '"ms"']) expect(t).not.toContain(x);
+  });
+  it('o sonho dividido que se realizou aparece no mesmo dia na história dos dois', async () => {
+    const [a, b] = await casal();
+    a.eu.desejos = [{ id: 's1', texto: 'Ver o mar juntos', em: agora - 9 * DIA, situacao: 'realizado', mudouEm: agora - DIA, doCasal: true }];
+    await a.minhas();
+    await b.ver();
+    const [de, para] = [a, b].map((c) => nossaLinha(c.e, c.e.ativa, agora).filter((x) => x.texto.includes('Ver o mar')).map((x) => x.em));
+    expect(para).toEqual([agora - DIA]);
+    expect(para).toEqual(de);
   });
   it('das datas, só a dividida chega ao par, e a escolha dos temas do plano só depois dos dois', async () => {
     const [a, b] = await casal();

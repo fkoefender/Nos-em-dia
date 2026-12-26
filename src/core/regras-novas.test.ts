@@ -4,7 +4,8 @@ import { GRUPOS } from '../content/grupos';
 import { RODADAS } from '../content/quem';
 import { ACEITE_CURTO, VERSAO_ACEITE, VERSAO_CURTA } from '../content/textos';
 import * as A from './acoes';
-import { assinar, limitesJuntos, planoAcabou } from './assinatura';
+import { assinar, gratisAcabou, limitesJuntos, planoAcabou, planoDoCasal, trocarPlano } from './assinatura';
+import { fimDoGratis } from './casal';
 import { config } from './config';
 import { conferirLinha } from './linha';
 import { primeiroDia } from './meusDados';
@@ -14,10 +15,13 @@ import { perguntaDoCasal, perguntaParaVoce, sortearOrdem } from './perguntasRetr
 import { daSemana } from './relatorio';
 import { DIA } from './seguranca';
 import { usoDe } from './uso';
-import { minhasParaEnviar, visaoPara } from './visao';
+import type { Estado, Quem } from './tipos';
+import { aplicarVisao, minhasParaEnviar, visaoPara } from './visao';
 
 const T0 = new Date(2027, 0, 13, 15, 0).getTime();
 const depois = (dias = 30) => { const e = A.casalDeExemplo(T0); e.casal.comecou = T0 - dias * DIA; return e; };
+/** O celular de `q`: o que é da própria pessoa e o que o servidor manda. */
+const celularDe = (e: Estado, q: Quem, agora: number) => { const c = structuredClone(e); c.ativa = q; aplicarVisao(c, structuredClone(visaoPara(e, q, agora))); return c; };
 const semanas = (n: number) => Array.from({ length: n }, (_, i) => T0 + i * 7 * DIA);
 
 describe('a pergunta da semana no Retrato', () => {
@@ -67,6 +71,28 @@ describe('o que cada plano abre', () => {
     expect(planoAcabou(e, fim - 1)).toBeNull();
     expect(planoAcabou(e, fim + DIA)).toEqual({ plano: 'juntos', fim });
     expect(planoAcabou(e, fim + 40 * DIA)).toBeNull();
+  });
+  it('pago nos dias grátis ou trocado depois, o plano começa no mesmo dia e traz as mesmas rodadas nos dois celulares', () => {
+    const e = depois(3);
+    assinar(e, 'A', 'juntos', 'mes', T0);
+    const fim = fimDoGratis(e)!;
+    const iguais = (t: number) => { const c = celularDe(e, 'B', t); expect([planoDoCasal(c, t)?.plano, limitesJuntos(c, t)]).toEqual([planoDoCasal(e, t)?.plano, limitesJuntos(e, t)]); };
+    expect(planoDoCasal(celularDe(e, 'B', T0), T0)).toBeNull();
+    for (const t of [T0, fim - 1, fim, maisMeses(fim, 3)]) iguais(t);
+    expect(trocarPlano(e, 'A', 'completo', 'ano', maisMeses(fim, 4))).toBe(true);
+    for (const t of [maisMeses(fim, 4) + 1, maisMeses(fim, 6)]) iguais(t);
+  });
+  it('quando os dias grátis acabam sem plano, os dois são avisados por alguns dias, e com o resultado fora do ar ninguém', () => {
+    const e = depois(0);
+    const fim = fimDoGratis(e)!;
+    expect(gratisAcabou(e, fim - 1)).toBeNull();
+    for (const q of ['A', 'B'] as const) expect(gratisAcabou(celularDe(e, q, fim + DIA), fim + DIA)).toBe(fim);
+    expect(gratisAcabou(e, fim + 40 * DIA)).toBeNull();
+    const pago = structuredClone(e);
+    assinar(pago, 'B', 'essencial', 'mes', fim + DIA);
+    expect(gratisAcabou(pago, fim + 2 * DIA)).toBeNull();
+    A.alternarPausa(e, 'B');
+    for (const q of ['A', 'B'] as const) expect(gratisAcabou(celularDe(e, q, fim + DIA), fim + DIA)).toBeNull();
   });
 });
 

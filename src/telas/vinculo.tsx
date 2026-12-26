@@ -40,13 +40,15 @@ export function Login() {
     depois();
   };
   const F = LOGIN;
+  /** Fora da prévia, o cadastro por e-mail ainda não existe: o app não diz que guardou o que não guardou. */
+  const semCadastro = qual === 'com' && !config.previa;
   return (
     <Tela
       voltar
       rodape={
         <Botao
           texto={qual === 'com' ? (config.previa ? 'Simular o cadastro' : F.com.nome) : qual === 'sem' ? F.sem.nome : 'Escolha uma das duas'}
-          desligado={!qual || (qual === 'sem' && !ciente)}
+          desligado={!qual || semCadastro || (qual === 'sem' && !ciente)}
           onPress={seguir}
         />
       }
@@ -57,6 +59,7 @@ export function Login() {
         <Bloco key={k} fundo={qual === k ? cor.ceuClaro : undefined}>
           <Escolha marcado={qual === k} texto={F[k].nome} onPress={() => setQual(k)} />
           {F[k].linhas.map((t) => <T key={t}>{t}</T>)}
+          {k === 'com' && semCadastro ? <T tipo="forte">{F.com.ainda}</T> : null}
           {k === 'sem' && qual === 'sem' ? <Escolha quadrado marcado={ciente} texto={F.sem.aceito} onPress={() => setCiente(!ciente)} /> : null}
         </Bloco>
       ))}
@@ -232,7 +235,7 @@ export function Convite() {
             <Escolha quadrado marcado={aceita} texto={PERMISSAO_CASAL} onPress={() => setAceita(!aceita)} />
             {p.apelido ? null : <Campo rotulo="Como seu par chama você?" valor={apelido} mudar={setApelido} dica="Um apelido, sem sobrenome" linhas={1} maximo={20} />}
             <Botao texto="Permitir" desligado={!aceita || usoAberto || !(p.apelido || apelido.trim())} onPress={() => { if (!p.apelido) fazer('apelido', { texto: apelido }); fazer('permitirNiveis'); }} />
-            {usoAberto ? <T tipo="pequeno">O botão abre em instantes, depois que você confirmar o uso das suas respostas.</T> : null}
+            {usoAberto ? <T tipo="pequeno">{A.conferirUso(e, eu, Date.now() + e.relogio) ? CONECTAR.abreAgora : CONECTAR.abreDepois}</T> : null}
           </>
         ) : null}
         <Botao jeito="texto" texto="Continuar" onPress={sair} />

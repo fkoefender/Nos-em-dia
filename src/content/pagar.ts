@@ -228,4 +228,7 @@ export const FIM = {
   como: 'Ele não renova sozinho, e nada é cobrado depois.',
   acabou: (plano: string, data: string) => `O plano ${plano} terminou em ${data}`,
   fica: 'Tudo o que vocês salvaram continua aqui. No grátis, alguns temas ficam só para ver.',
+  /** Os primeiros dias acabaram, e ninguém assinou. */
+  gratis: (dias: number, data: string) => `Os ${dias} dias grátis terminaram em ${data}`,
+  gratisFica: `Os ${config.gratis.temas} temas de vocês, os combinados e a história continuam grátis. Retratos novos vêm com um plano, e nada é cobrado sem você escolher assinar.`,
 } as const;

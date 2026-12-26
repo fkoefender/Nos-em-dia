@@ -8,7 +8,7 @@ import { ESCOLHER, FECHADO } from '../content/gratis';
 import { GRUPOS, grupo, porNome } from '../content/grupos';
 import * as A from '../core/acoes';
 import { lerCurso } from '../core/rascunhos';
-import { atualizacaoPara, cincoNovas, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, nosDiasGratis, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
+import { atualizacaoPara, cincoNovas, faltaConfirmar, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, nosDiasGratis, rodadaPronta, rotuloPara, suspenso, visaoDoGrupo } from '../core/casal';
 import { conversaSobreAvisos, perguntaAberta } from '../core/momentos';
 import { agendar } from '../nativo/avisos';
 import { anuncioAtual } from '../core/anuncio';
@@ -47,6 +47,7 @@ import { Voce } from './voce';
 import { AvisoDaResposta } from '../ui/conferencias';
 import { AvisoDaCopia } from './copia';
 
+const minuscula = (t: string) => t[0].toLowerCase() + t.slice(1);
 const ABAS = [
   ['inicio', 'Início'],
   ['relatorio', 'Retrato'],
@@ -214,9 +215,11 @@ function Inicio() {
   const nuvens = A.muitasNuvens(p);
   // Até terminar o primeiro tema, no máximo dois cartões por vez, do que é preciso fazer para o que pode esperar.
   const primeiro = !GRUPOS.some((g) => rodadaPronta(p.grupos[g.id]));
-  const ganhou = !!p.semanaExtra && e.casal.conectou[eu] && !p.semanaExtra.vista && !p.gratisAntes && gratis && nosDiasGratis(e, agora);
+  // Com o resultado fora do ar, a tela não sabe se os dias já contam: o aviso espera ele voltar.
+  const ganhou = !!p.semanaExtra && !fora && e.casal.conectou[eu] && !p.semanaExtra.vista && !p.gratisAntes && gratis && nosDiasGratis(e, agora);
   const fila = [A.conferirUso(e, eu, agora) && 'uso', passo?.escolher && 'escolher', proximo && 'proximo', temAvisoDasBodas(e, eu, agora) && 'bodas', ganhou && 'semana', faltaConfigurar(p) && 'configurar'].filter(Boolean);
   const cabe = (x: string) => !primeiro || fila.slice(0, 2).includes(x);
+  const contaDosDias = ganhou && cabe('semana');
   const fimGratis = planoGratis(e, eu, agora)?.ate;
   // Os pedidos de combinado são respondidos em Combinados. Aqui fica só o aviso, e o lembrete que um marca para o outro.
   const pedidos = fora ? [] : pedidosParaMim(e, eu, agora).filter((x) => x.tipo === 'lembrete');
@@ -242,6 +245,8 @@ function Inicio() {
   // Com um tema em dúvida, nada diz que está tudo em dia.
   const refazer = paraRefazer && !paraRefazer.vale && !paraRefazer.feita && duvidas.length ? null : paraRefazer;
   const apelidos = { apelidoA: e.pessoas.A.apelido, apelidoB: e.pessoas.B.apelido };
+  /** O tema de que o quadro fala: o que ainda pede algo desta pessoa, depois o que ela já respondeu. */
+  const doQuadro = visoes.find((x) => cincoNovas(e, eu, x.g.id, x.v) === 'fazer') ?? visoes.find((x) => rodadaPronta(p.grupos[x.g.id])) ?? visoes[0];
   const [chegou, setChegou] = useState(() => ativo && !fora && !calma && !p.vistos?.chegada);
 
   if (chegou) return <Celebracao o="chegada" dados={apelidos} arte={<Encontro a={apelidos.apelidoA} b={apelidos.apelidoB} />} seguir={() => setChegou(false)} />;
@@ -252,8 +257,8 @@ function Inicio() {
         <View style={{ backgroundColor: cor.ceuClaro, borderRadius: 28, padding: 22, gap: 12, alignItems: 'center' }}>
           {ativo ? (
             <>
-              <Circulos visao={visoes[0].v} largura={260} />
-              <T tipo="grande" style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL : rotuloPara(e, eu, visoes[0].g.id, visoes[0].v)}</T>
+              <Circulos visao={doQuadro.v} largura={260} />
+              <T tipo="grande" style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL : rotuloPara(e, eu, doQuadro.g.id, doQuadro.v)}</T>
               <T style={{ textAlign: 'center' }}>{fora ? NAO_DISPONIVEL_EXPLICA : ESPERA}</T>
             </>
           ) : (
@@ -272,7 +277,7 @@ function Inicio() {
       <PodeFaltar />
       {cabe('configurar') ? <CartaoConfigurar /> : null}
       <CartaoMomento />
-      {ganhou && cabe('semana') ? (
+      {contaDosDias ? (
         <Aviso titulo={SEMANA_CONVITE.ganharam(p.semanaExtra!.dias)} fechar={() => agir((x) => void (x.pessoas[eu].semanaExtra!.vista = true))}>
           <T>{fimGratis ? SEMANA_CONVITE.ate(dataCurta(fimGratis)) : SEMANA_CONVITE.semData}</T>
         </Aviso>
@@ -299,7 +304,7 @@ function Inicio() {
         </Descoberta>
       ) : null}
 
-      <CartaoPlano />
+      <CartaoPlano semData={contaDosDias && !!fimGratis} />
       {confirmar ? (
         <Bloco fundo={cor.solClaro}>
           <T tipo="sub">{FALTA_CONFIRMAR.noInicio(confirmar.nome)}</T>
@@ -351,7 +356,8 @@ function Inicio() {
               const novo = fechado({ g, v });
               const prazo = novo ? undefined : atualizacaoPara(e, eu, g.id, v, agora);
               const tom = prazo?.tom && tomPrazo[prazo.tom];
-              const detalhe = [acesso === 'ver' ? FECHADO.soVer : acesso === 'escolher' ? ESCOLHER.livre : acesso === 'par' ? ESCOLHER.doPar(faltaDoPar(e, eu, agora)) : novo ? 'Retrato novo' : ativo && !fora ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? 'Você já respondeu' : 'Para começar', !novo && v.confirmar && 'falta confirmar', !novo && v.podeMudar && 'ainda pode mudar', g.opcional && 'opcional'].filter(Boolean).join(', ');
+              const quando = prazo?.texto.replace(/há (\d+) dias/, 'há\u00a0$1\u00a0dias');
+              const detalhe = [acesso === 'ver' ? FECHADO.soVer : acesso === 'escolher' ? ESCOLHER.livre : acesso === 'par' ? ESCOLHER.doPar(faltaDoPar(e, eu, agora)) : novo ? 'Retrato novo' : ativo && !fora ? rotuloPara(e, eu, g.id, v) : rodadaPronta(p.grupos[g.id]) ? !prazo && 'Você já respondeu' : 'Para começar', !novo && v.confirmar && minuscula(faltaConfirmar(e, eu, g.id, v)), !novo && v.podeMudar && 'ainda pode mudar', g.opcional && 'opcional'].filter(Boolean).join(', ');
               return (
                 <Toque
                   key={g.id}
@@ -363,9 +369,9 @@ function Inicio() {
                   <T tipo="forte" style={{ fontSize: 15, lineHeight: 19 }}>{g.nome}</T>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Circulos visao={novo ? { situacao: 'comecar' } : v} largura={42} />
-                    <T tipo="pequeno" style={{ flex: 1, fontSize: 13, lineHeight: 16 }}>{detalhe}</T>
+                    <T tipo="pequeno" style={{ flex: 1, fontSize: 13, lineHeight: 16 }}>{detalhe || quando}</T>
                   </View>
-                  {prazo ? <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 16, color: cor.tinta }}>{prazo.texto.replace(/há (\d+) dias/, 'há\u00a0$1\u00a0dias')}</T> : null}
+                  {quando && detalhe ? <T tipo="pequeno" style={{ fontSize: 13, lineHeight: 16, color: cor.tinta }}>{quando}</T> : null}
                 </Toque>
               );
             })}

@@ -742,6 +742,7 @@ export function conferirMinhas(m: Minhas): Minhas {
       texto: String(d.texto).slice(0, 600),
       em: num(d.em),
       situacao: (['aberto', 'caminho', 'realizado', 'mudou', 'passou'] as const).find((s) => s === d.situacao) ?? nao(),
+      mudouEm: d.mudouEm === undefined ? undefined : num(d.mudouEm),
       doCasal: true,
     })),
   };

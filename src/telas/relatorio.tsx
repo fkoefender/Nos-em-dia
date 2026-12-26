@@ -10,7 +10,7 @@ import { analisarCasal, analisarPessoa, EQUILIBRIOS, PASSOS, percentuais } from 
 import { precisaAssinar } from '../core/assinatura';
 import { config } from '../core/config';
 import { abriuRelatorio, decidiuPlano } from '../core/contador';
-import { cincoNovas, diasGratis, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
+import { cincoNovas, diasGratis, faltaConfirmar, NAO_DISPONIVEL, NAO_DISPONIVEL_EXPLICA, NOME_NIVEL, rodadaAberta, rodadaPronta, suspenso, visaoDoGrupo } from '../core/casal';
 import { diasDesde, haDias, tomDosDias } from '../core/dias';
 import { podeRelatorio } from '../core/limites';
 import { contar, semFesta } from '../core/descobertas';
@@ -221,7 +221,8 @@ function MudouNaSemana({ m }: { m: OQueMudou }) {
 function CartaoTema({ t }: { t: TemaMedido }) {
   const nav = useNavigation();
   const { e, eu, p, agora } = useLoja();
-  const cinco = cincoNovas(e, eu, t.grupo, visaoDoGrupo(e, t.grupo, agora));
+  const v = visaoDoGrupo(e, t.grupo, agora);
+  const cinco = cincoNovas(e, eu, t.grupo, v);
   const confirmar = !!cinco;
   const semNivel = t.situacao === 'sem_nivel';
   const desde = t.medicoes.at(-1)?.em;
@@ -234,11 +235,11 @@ function CartaoTema({ t }: { t: TemaMedido }) {
         <T tipo="sub" style={{ flex: 1 }}>{t.nome}</T>
         <Circulos visao={{ situacao: t.situacao, passo: t.passo }} largura={58} />
       </View>
-      <T tipo="forte">{t.rotulo}</T>
+      <T tipo="forte">{t.situacao === 'a_confirmar' ? faltaConfirmar(e, eu, t.grupo, v) : t.rotulo}</T>
       <GraficoNiveis medicoes={t.medicoes} agora={agora} nome={t.nome} atual={t.passo} vazio={t.rotulo} />
       {t.medicoes.length ? <Regras o="caminho" de={t.nome} /> : null}
       {parou ? <T tipo="forte">{FALTA_CONFIRMAR.comecou}</T> : null}
-      {t.confirmar && desde ? <><T tipo="forte">Falta confirmar</T><T>{FALTA_CONFIRMAR[cinco === 'feita' ? 'mantemFeita' : cinco ? 'mantem' : 'mantemSo'](dataCurta(desde))}</T></> : confirmar ? <T>{cinco === 'feita' ? (semNivel ? FALTA_CONFIRMAR.semNivelFeita : FALTA_CONFIRMAR.feita) : semNivel ? FALTA_CONFIRMAR.semNivel : FALTA_CONFIRMAR.minha}</T> : null}
+      {t.confirmar && desde ? <><T tipo="forte">{faltaConfirmar(e, eu, t.grupo, v)}</T><T>{FALTA_CONFIRMAR[cinco === 'feita' ? 'mantemFeita' : cinco ? 'mantem' : 'mantemSo'](dataCurta(desde))}</T></> : confirmar ? <T>{cinco === 'feita' ? (semNivel ? FALTA_CONFIRMAR.semNivelFeita : FALTA_CONFIRMAR.feita) : semNivel ? FALTA_CONFIRMAR.semNivel : FALTA_CONFIRMAR.minha}</T> : null}
       {t.direcao ? <T tipo="pequeno">{t.direcao === 'primeira' ? PRIMEIRA_MEDICAO : fraseDoCaminho(t.direcao, t.passo!, t.medicoes.at(-2)?.passo)}{t.valeAtualizar ? ` Atualizado ${haDias(diasDesde(t.medicoes.at(-1)!.em, agora))}.` : ''}</T> : null}
       {confirmar && acao ? <Botao texto={acao.texto} leitura={`${acao.texto}: ${t.nome}`} onPress={acao.ir} /> : null}
       {t.valeAtualizar && !confirmar && minha && !rodadaAberta(p.grupos[t.grupo]) && tomDosDias(diasDesde(minha.fim!, agora)) && podeResponder(e, eu, t.grupo, agora) ? <Botao texto={`Atualizar ${t.nome}`} onPress={() => nav.navigate('Perguntas', { g: t.grupo })} /> : null}

@@ -43,6 +43,7 @@ import { ouvirFalhas } from './src/ui/falhas';
 import { Abrindo } from './src/ui/naoabriu';
 import { Protecao as SemTelaBranca } from './src/ui/protecao';
 import { BarraPrevia } from './src/ui/previa';
+import { SemConexao } from './src/ui/semConexao';
 import { ouvirRetrato } from './src/nativo/avisos';
 import type { Rotas } from './src/ui/rotas';
 import { telaAberta } from './src/ui/toque';
@@ -67,6 +68,7 @@ function Navegacao() {
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
       <StatusBar style={config.previa ? 'light' : 'dark'} />
       {config.previa ? <BarraPrevia nav={nav} /> : <View style={{ height: top }} />}
+      <SemConexao />
       <NavigationContainer ref={nav} theme={tema} documentTitle={{ enabled: false }} onStateChange={abriu} onReady={() => { abriu(); setPronta(true); }}>
         <Pilha.Navigator initialRouteName={p.entrou ? 'Casa' : 'Entrada'} screenOptions={{ headerShown: false }} UNSTABLE_router={voltarParaAberta}>
           <Pilha.Screen name="Entrada" component={Entrada} />
