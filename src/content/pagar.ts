@@ -2,6 +2,8 @@ import { config } from '../core/config';
 
 const { partesDias, presenteDias } = config.assinatura.formas;
 const desistir = config.assinatura.diasGratis;
+/** O valor não se parte no fim da linha. */
+const junto = (preco: string) => preco.replace(' ', '\u00a0');
 
 /**
  * As formas de pagar. O total do casal vem sempre primeiro e maior; quanto dá para cada um é só um apoio.
@@ -54,7 +56,13 @@ export const PAGAR = {
   renovar: {
     titulo: (plano: string) => `Mais um ano do ${plano}`,
     quando: (de: string, ate: string) => `O novo ano começa em ${de}, sem perder nenhum dia do atual, e vai até ${ate}.`,
-    falta: (plano: string, valor: string) => `Mais um ano do ${plano} custa ${valor}. Sem o pagamento, o plano termina e nada é cobrado.`,
+    quer: (plano: string) => `Quer mais um ano do ${plano}?`,
+    falta: (plano: string) => `Falta o pagamento de mais um ano do ${plano}.`,
+    desconto: (data: string, cheio: string, paga: string) => `${config.assinatura.descontoRenovar}% de desconto se renovar antes de ${data}: de ${junto(cheio)} por ${junto(paga)}.`,
+    noAno: (menos: number) => `O anual já custa ${menos}% menos que 12 meses no mensal.`,
+    semResposta: 'Sem resposta, o plano termina e nada é cobrado.',
+    semPagar: 'Sem o pagamento, o plano termina e nada é cobrado.',
+    botao: (paga: string) => `Pagar ${paga}`,
     seguir: 'Ir para o pagamento',
     outro: 'Quero outro plano',
     pronto: (ate: string) => `Pronto. Vocês têm o plano até ${ate}.`,

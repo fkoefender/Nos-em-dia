@@ -23,7 +23,7 @@ import type { Rotas } from '../ui/rotas';
 import { dataCurta } from '../ui/tempo';
 import { cor } from '../ui/tema';
 import { Toque } from '../ui/toque';
-import { AvisosDoPlano, FormasDePagar, PararParte, Trocar } from './pagar';
+import { AvisosDoPlano, DescontoDoAno, FormasDePagar, PararParte, Trocar } from './pagar';
 
 type Plano = (typeof config.assinatura.planos)[number];
 const vezes = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
@@ -172,7 +172,7 @@ export function Planos() {
       ) : null}
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        {([['mes', 'Mensal'], ['ano', 'Anual, 20% menos']] as const).map(([c, t]) => (
+        {([['mes', 'Mensal'], ['ano', `Anual, ${S.menosNoAno()}% menos`]] as const).map(([c, t]) => (
           <View key={c} style={{ flex: 1 }}><Escolha marcado={ciclo === c} texto={t} onPress={() => setCiclo(c)} /></View>
         ))}
       </View>
@@ -226,10 +226,11 @@ export function CartaoAnual() {
   const aviso = S.avisoDoAnual(e, eu, agora);
   if (!aviso) return null;
   const { plano, resposta } = e.pessoas[eu].assinatura!;
-  const valor = S.reais(S.planos().find((x) => x.id === plano)!.ano);
   return (
     <Aviso fundo={cor.ceuClaro} titulo={`Seu plano anual vai até ${comAno(aviso.fim)}`} fechar={() => agir((x) => void (x.pessoas[eu].assinatura!.avisoVisto = aviso.qual))}>
-      <T>{resposta ? PAGAR.renovar.falta(S.nomePlano(plano), valor) : `Quer mais um ano do ${S.nomePlano(plano)} por ${valor}? Sem resposta, o plano termina e nada é cobrado.`}</T>
+      <T>{PAGAR.renovar[resposta ? 'falta' : 'quer'](S.nomePlano(plano))}</T>
+      <DescontoDoAno plano={plano} fim={aviso.fim} />
+      <T>{PAGAR.renovar[resposta ? 'semPagar' : 'semResposta']}</T>
       <Botao jeito="contorno" texto={resposta ? PAGAR.renovar.seguir : 'Quero mais um ano'} onPress={() => { agir((x) => S.responderAnual(x, eu, 'mais_um_ano')); nav.navigate('Planos'); }} />
       <Botao jeito="contorno" texto="Não quero" onPress={() => agir((x) => S.responderAnual(x, eu, 'nao'))} />
     </Aviso>

@@ -147,6 +147,8 @@ export const CONFIG_PADRAO = {
     formas: { partesDias: 3, presenteDias: 7 },
     /** Dias antes do fim do plano anual. Ele não renova sozinho. */
     avisosAnual: [30, 7],
+    /** Quem paga mais um ano do mesmo plano antes de o atual vencer tem este desconto, em % (decisão do produto, 26/12/2026). */
+    descontoRenovar: 5,
     /** Resultado fora do ar por mais do que isto: os dias parados voltam para o plano. */
     paradoDias: 7,
     /** Por quantos dias o Início ainda diz que o plano terminou. */
