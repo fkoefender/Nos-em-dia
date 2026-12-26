@@ -66,6 +66,9 @@ export const PAGAR = {
   desistir: `Desistiu em até ${desistir} dias? Devolvemos tudo. No presente, os ${desistir} dias contam da compra ou do aceite, o que vier por último.`,
 } as const;
 
+/** O que acontece com os temas de quem desce de plano. */
+const soVer = 'Os temas que o novo plano não abre, e que vocês já responderam, ficam só para ver.';
+
 /**
  * Troca de plano, a pedido (25/12/2026): subir vale na hora e cobra a diferença dos dias que faltam; descer não devolve nada e espera o fim do que já foi pago.
  * O direito de desistir da compra inteira em 7 dias fica sempre ao lado, para ninguém confundir os dois.
@@ -81,8 +84,8 @@ export const TROCA = {
   inteiro: (de: string, para: string, paga: string) => `Você já tem o ${de}. Para ir ao ${para}, a loja cobra ${paga} agora. O que sobrou do ${de} vira dias a mais.`,
   renova: (para: string, preco: string, data: string) => `O ${para} começa na hora e renova por ${preco} em ${data}.`,
   vale: (para: string, data: string) => `O ${para} começa na hora, vale até ${data} e não renova sozinho.`,
-  depois: (de: string, para: string, preco: string, data: string) => `O ${de} continua até ${data}, porque já está pago. Depois começa o ${para}, por ${preco}. Descer de plano não gera devolução.`,
-  espera: (data: string) => `No plano anual, não dá para descer no meio. Quando ele terminar, em ${data}, vocês escolhem outro.`,
+  depois: (de: string, para: string, preco: string, data: string) => `O ${de} continua até ${data}, porque já está pago. Depois começa o ${para}, por ${preco}. Descer de plano não gera devolução. ${soVer}`,
+  espera: (data: string) => `No plano anual, não dá para descer no meio. Quando ele terminar, em ${data}, vocês escolhem outro. ${soVer}`,
   desistir: { proporcional: `Você pode desistir da troca em até ${desistir} dias e receber a diferença de volta.`, inteiro: `Você pode desistir da troca em até ${desistir} dias e receber de volta o que pagou nela.` },
   subir: (paga: string) => `Trocar e pagar ${paga}`,
   descer: (data: string) => `Trocar em ${data}`,

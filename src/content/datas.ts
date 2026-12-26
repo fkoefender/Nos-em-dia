@@ -22,8 +22,10 @@ export const DATAS = {
   guardar: 'Guardar a data',
 
   trazer: 'Trazer do meu calendário',
-  antes: 'O app procura aniversários e outras datas que se repetem todo ano, nos próximos 12 meses. O celular vai pedir a sua permissão para ler o calendário.',
+  antes: 'O app procura aniversários, datas que se repetem todo ano e eventos como casamento e formatura, nos próximos 12 meses. O celular vai pedir a sua permissão para ler o calendário.',
   fica: 'A lista aparece só para você, e o app guarda só o nome e o dia das que você marcar. O resto do calendário não é guardado nem enviado. O app só lê quando você toca aqui e não muda nada nele.',
+  ondeFica: 'As que você marcar ficam no seu celular. Só vão ao nosso servidor as que você mostrar ao seu par. Você tira a permissão quando quiser, nos ajustes do celular.',
+  evite: 'Evite datas que contem doença, religião ou segredo de outra pessoa.',
   procurar: 'Procurar no calendário',
   previa: 'Na prévia, o calendário é de exemplo.',
   achou: (n: number) => (n === 1 ? 'O app achou 1 data. Quer trazer?' : `O app achou ${n} datas. Marque as que quer trazer.`),
