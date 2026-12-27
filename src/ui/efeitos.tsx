@@ -329,7 +329,7 @@ export function Roda({ cheios, total, lado, espera, ms = 1300, tom = cor.tinta, 
 }
 
 /** Os nomes passam depressa, freiam e param no certo. */
-export function Roleta({ nomes, certo, espera, ms = 1900, tam = 38, largura, tom = cor.tinta, fundo }: { /** Os que só passam. */ nomes: string[]; certo: string; espera: number; ms?: number; tam?: number; largura: number; tom?: string; /** A cor da tela, para clarear os vizinhos enquanto passam. */ fundo: string }) {
+export function Roleta({ nomes, certo, espera, ms = 1900, tam = 38, largura, tom = cor.tinta }: { /** Os que só passam. */ nomes: string[]; certo: string; espera: number; ms?: number; tam?: number; largura: number; tom?: string }) {
   const lista = useMemo(() => [...Array.from({ length: 13 }, (_, i) => nomes[(i * 5) % Math.max(1, nomes.length)] ?? certo), certo], [nomes, certo]);
   const alto = tam * 1.5;
   const v = useLinha(ms, espera, Easing.out(Easing.poly(4)));
@@ -341,19 +341,16 @@ export function Roleta({ nomes, certo, espera, ms = 1900, tam = 38, largura, tom
     const ts = Array.from({ length: n }, (_, k) => setTimeout(tique, espera + (1 - (1 - (k + 1) / (n + 0.02)) ** 0.25) * ms));
     return () => ts.forEach(clearTimeout);
   }, [mover, lista, espera, ms]);
-  const apaga = useLinha(200, espera + ms - 60);
   const cabe = (t: string) => Math.min(tam, largura / (t.length * 0.55));
-  const some = apaga.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
-  const veu = { position: 'absolute', left: 0, right: 0, height: alto, backgroundColor: fundo, opacity: apaga.interpolate({ inputRange: [0, 1], outputRange: [0.62, 0] }) } as const;
+  // Cada nome acende ao chegar ao meio e apaga antes da borda: nenhum aparece cortado.
+  const luz = (i: number) => v.interpolate({ inputRange: [-1, -0.7, -0.25, 0.25, 0.7, 1].map((d) => (i + d) / (lista.length - 1)), outputRange: [0, 0.35, 1, 1, 0.35, 0] });
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={certo} style={{ width: largura, height: alto * 3, overflow: 'hidden', alignSelf: 'center' }}>
       <Animated.View style={{ transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [alto, -(lista.length - 2) * alto] }) }] }}>
         {lista.map((t, i) => (
-          <Animated.View key={i} style={{ height: alto, alignItems: 'center', justifyContent: 'center', opacity: i === lista.length - 1 ? 1 : some }}><T cresce={1} style={{ fontFamily: fonte.titulo, fontSize: cabe(t), lineHeight: alto, color: tom, textAlign: 'center' }}>{t}</T></Animated.View>
+          <Animated.View key={i} style={{ height: alto, alignItems: 'center', justifyContent: 'center', opacity: luz(i) }}><T cresce={1} style={{ fontFamily: fonte.titulo, fontSize: cabe(t), lineHeight: alto, color: tom, textAlign: 'center' }}>{t}</T></Animated.View>
         ))}
       </Animated.View>
-      <Animated.View style={[veu, { top: 0 }]} />
-      <Animated.View style={[veu, { bottom: 0 }]} />
     </View>
   );
 }

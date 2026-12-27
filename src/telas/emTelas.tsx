@@ -14,7 +14,7 @@ import { DIA } from '../core/seguranca';
 import { marcaDe, marcarTelas, telasASeguir, telasNovas, type Telas } from '../core/telasCurtas';
 import type { Estado, Quem } from '../core/tipos';
 import { Botao, T, Tela } from '../ui/base';
-import { Aproximou, Chegada, Colunas, Conversa, EuNoCentro, lerMs, NaRoda, Papel, Pergunta, TemaNaRoleta, Titulo } from '../ui/cenas';
+import { Aproximou, Chegada, Colunas, Conversa, EuNoCentro, lerMs, NaRoda, Papel, PAROU, Pergunta, TemaNaRoleta, Titulo } from '../ui/cenas';
 import { Balao, Batendo, Chuva, Estouro, Etiqueta, Palavras, Soco } from '../ui/efeitos';
 import { useLoja } from '../ui/loja';
 import { Entra } from '../ui/prazer';
@@ -76,8 +76,8 @@ function doCasal(r: ResumoCasal, agora: number, nomes: [string, string], eu: Que
       </View>
     ) } satisfies TelaCurta] : []),
     ...(r.tema && r.palpite ? [telaDoPalpite(t.palpite, r.palpite)] : []),
-    ...(r.tema ? [{ id: 'tema', fundo: cor.ceuClaro, vida: ['coracoes', cor.ceu], ms: 5300, corpo: (palpite) => (
-      <TemaNaRoleta titulo={t.tema} certo={r.tema!.nome} palpite={palpite} fundo={cor.ceuClaro}><Aproximou de={r.tema!.de} para={r.tema!.para} espera={2500} /></TemaNaRoleta>
+    ...(r.tema ? [{ id: 'tema', fundo: cor.ceuClaro, vida: ['coracoes', cor.ceu], ms: 4900, corpo: (palpite) => (
+      <TemaNaRoleta titulo={t.tema} certo={r.tema!.nome} palpite={palpite}><Aproximou de={r.tema!.de} para={r.tema!.para} espera={PAROU + 370} /></TemaNaRoleta>
     ) } satisfies TelaCurta] : []),
     ...(r.respostas ? [{ id: 'respostas', fundo: cor.solClaro, vida: ['bolhas', cor.sol], ms: lerMs(3900, letraMs, r.respostas.pergunta, r.respostas.A, r.respostas.B), corpo: <Conversa rotulo={t.respostas} r={r.respostas} nomes={nomes} /> } satisfies TelaCurta] : []),
     ...(r.frase ? [{ id: 'frase', fundo: cor.solClaro, vida: ['coracoes', cor.sol], ms: lerMs(3600, letraMs, r.frase.texto), corpo: (
@@ -119,7 +119,7 @@ function soMeu(r: ResumoMeu, agora: number, nome: string): TelaCurta[] {
       </NaRoda>
     ) },
     ...(r.mais && r.palpite ? [telaDoPalpite(t.palpite, r.palpite)] : []),
-    ...(r.mais ? [{ id: 'mais', fundo: cor.sol, vida: ['coracoes', cor.coral], ms: 4300, corpo: (palpite) => <TemaNaRoleta titulo={t.mais} certo={r.mais!} palpite={palpite} fundo={cor.sol}><View style={{ marginTop: 14 }}><Batendo t={132} tom={cor.coral} espera={2200} /></View></TemaNaRoleta> } satisfies TelaCurta] : []),
+    ...(r.mais ? [{ id: 'mais', fundo: cor.sol, vida: ['coracoes', cor.coral], ms: 4300, corpo: (palpite) => <TemaNaRoleta titulo={t.mais} certo={r.mais!} palpite={palpite}><View style={{ marginTop: 14 }}><Batendo t={132} tom={cor.coral} espera={PAROU + 70} /></View></TemaNaRoleta> } satisfies TelaCurta] : []),
     ...(p && pct ? [{ id: 'respostas', fundo: cor.ceuClaro, vida: ['bolhas', cor.ceu], ms: 4500, corpo: (
       <View style={{ gap: 14 }}>
         <Titulo t={t.respostas} />

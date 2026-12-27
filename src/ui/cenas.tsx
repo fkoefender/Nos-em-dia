@@ -137,16 +137,18 @@ function Barra({ alto, h, de, topo, tom, espera, estreita }: { alto: number; h: 
 export const DoPalpite = ({ palpite, certo, espera }: { palpite?: string; certo: string; espera: number }) =>
   !palpite ? null : palpite === certo ? <Etiqueta espera={espera} gira={-4} fundo={cor.coral} tom={cor.tinta} texto={EM_TELAS.acertou} /> : <Entra espera={espera} ms={300} style={{ alignSelf: 'center' }}><T cresce={1.15} style={{ textAlign: 'center' }}>{EM_TELAS.seuPalpite(palpite)}</T></Entra>;
 
+/** Quando o nome certo para no meio. A roleta ainda termina de frear depois disso, mas já não dá para ver. */
+export const PAROU = 1750;
 /** A roleta de temas que para no certo, com o tranco e a festa. */
-export function TemaNaRoleta({ titulo, certo, palpite, fundo, children }: { titulo: string; certo: string; palpite?: string; fundo: string; children?: ReactNode }) {
+export function TemaNaRoleta({ titulo, certo, palpite, children }: { titulo: string; certo: string; palpite?: string; children?: ReactNode }) {
   const { l } = useEspaco();
   return (
     <View>
       <Titulo t={titulo} />
       <View style={{ marginTop: 4 }}>
-        <Soco espera={2130} forca={1.14}><Roleta nomes={NOMES_NA_ROLETA.filter((x) => x !== certo)} certo={certo} espera={250} ms={1900} tam={36} largura={l} fundo={fundo} /></Soco>
-        <Estouro espera={2150} raio={150} />
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 2, alignItems: 'center' }}><DoPalpite palpite={palpite} certo={certo} espera={2350} /></View>
+        <Soco espera={PAROU} forca={1.14}><Roleta nomes={NOMES_NA_ROLETA.filter((x) => x !== certo)} certo={certo} espera={250} ms={1900} tam={36} largura={l} /></Soco>
+        <Estouro espera={PAROU + 20} raio={150} />
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 2, alignItems: 'center' }}><DoPalpite palpite={palpite} certo={certo} espera={PAROU + 220} /></View>
       </View>
       {children}
     </View>
