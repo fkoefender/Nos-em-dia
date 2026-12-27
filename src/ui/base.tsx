@@ -4,8 +4,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, ClipPath, Defs, G, Path } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 import type { VisaoGrupo } from '../core/casal';
+import { config } from '../core/config';
 import { cor, fonte, LARGURA } from './tema';
 import { Toque } from './toque';
+
+/** A prévia aberta no navegador: ali senha, calendário e notificação são de mentira. Instalada no celular, até a prévia usa os de verdade. */
+export const NO_NAVEGADOR = config.previa && Platform.OS === 'web';
 
 export function Tela({ children, fundo = cor.fundo, voltar, titulo, ajuda, rodape, rolar = true, rolagem }: { /** Para levar a pessoa a uma parte da tela. */ rolagem?: RefObject<ScrollViewInstance | null>; /** Link para a Ajuda no alto, igual ao das abas. */ ajuda?: boolean; children: ReactNode; fundo?: string; voltar?: boolean | (() => void); titulo?: string; rodape?: ReactNode; rolar?: boolean }) {
   const nav = useNavigation();

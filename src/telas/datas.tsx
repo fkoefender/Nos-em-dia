@@ -11,7 +11,7 @@ import type { Estado, Quem } from '../core/tipos';
 import { pedirPermissao } from '../nativo/avisos';
 import { lerCalendario, temLeitura } from '../nativo/calendario';
 import { Apagar } from '../ui/apagar';
-import { Bloco, Botao, Campo, Escolha, Linha, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Escolha, Linha, NO_NAVEGADOR, T, Tela } from '../ui/base';
 import { Coracao } from '../ui/coracao';
 import { useLoja } from '../ui/loja';
 import { diaMes } from '../ui/tempo';
@@ -176,7 +176,7 @@ function DoCelular({ pronto, aMao }: { pronto: (trouxe: number) => void; aMao: (
         <T>{DATAS.antes}</T>
         <T>{DATAS.fica}</T>
         <T>{DATAS.ondeFica}</T>
-        {config.previa ? <T tipo="pequeno">{DATAS.previa}</T> : null}
+        {NO_NAVEGADOR ? <T tipo="pequeno">{DATAS.previa}</T> : null}
         {problema ? <T tipo="forte">{problema}</T> : null}
         <Botao texto={DATAS.procurar} desligado={lendo} onPress={() => void procurar()} />
         {problema ? <Botao jeito="contorno" texto={DATAS.nova} onPress={aMao} /> : null}
@@ -185,13 +185,15 @@ function DoCelular({ pronto, aMao }: { pronto: (trouxe: number) => void; aMao: (
     );
   }
   const vagas = config.datas.maximo - (e.pessoas[eu].datas?.length ?? 0);
+  // O botão troca de nome em vez de sumir: a página subiria, e "Agora não" ficaria no lugar de "Trazer".
+  const todas = marcadas.length === achadas.length;
   const trocar = (i: number) => setMarcadas(marcadas.includes(i) ? marcadas.filter((x) => x !== i) : [...marcadas, i]);
   return (
     <Bloco fundo={cor.ceuClaro}>
       <T tipo="sub">{DATAS.achou(achadas.length)}</T>
       <T tipo="pequeno">{DATAS.evite}</T>
       {achadas.map((x, i) => <Escolha key={`${x.nome}-${x.dia}`} quadrado sigiloso marcado={marcadas.includes(i)} texto={`${x.nome}, ${paraTela(x.dia)}`} onPress={() => trocar(i)} />)}
-      {achadas.length > 2 && marcadas.length < achadas.length ? <Botao jeito="texto" texto={DATAS.marcarTodas} onPress={() => setMarcadas(achadas.map((_, i) => i))} /> : null}
+      {achadas.length > 2 ? <Botao jeito="texto" texto={todas ? DATAS.desmarcarTodas : DATAS.marcarTodas} onPress={() => setMarcadas(todas ? [] : achadas.map((_, i) => i))} /> : null}
       {marcadas.length > vagas ? <T tipo="forte">{DATAS.cheio(config.datas.maximo)}</T> : null}
       <Botao texto={DATAS.trazerMarcadas(marcadas.length)} desligado={!marcadas.length || marcadas.length > vagas} onPress={() => pronto(agir((x, em) => guardarDatas(x, eu, achadas.filter((_, i) => marcadas.includes(i)), em)))} />
       <Botao jeito="texto" texto="Agora não" onPress={() => pronto(0)} />

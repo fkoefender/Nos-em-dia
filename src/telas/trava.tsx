@@ -6,7 +6,7 @@ import { config } from '../core/config';
 import { agendar } from '../nativo/avisos';
 import { useEsconder } from '../nativo/semfoto';
 import { destravar, temSenha } from '../nativo/trava';
-import { Botao, Circulos, Escolha, T } from '../ui/base';
+import { Botao, Circulos, Escolha, NO_NAVEGADOR, T } from '../ui/base';
 import { useLoja } from '../ui/loja';
 import { cor } from '../ui/tema';
 
@@ -65,7 +65,7 @@ export function Trava({ children }: { children: ReactNode }) {
           <Circulos visao={{ situacao: 'comecar' }} largura={180} />
           <T tipo="titulo">{saiuDaConta ? SAIR.fechado : TRAVA.fechado}</T>
           <Botao texto={saiuDaConta ? SAIR.entrar : TRAVA.botao} onPress={saiuDaConta ? entrar : abrir} />
-          {config.previa ? <T tipo="pequeno">{saiuDaConta ? SAIR.previa : TRAVA.previa}</T> : null}
+          {saiuDaConta ? (config.previa ? <T tipo="pequeno">{SAIR.previa}</T> : null) : NO_NAVEGADOR ? <T tipo="pequeno">{TRAVA.previa}</T> : null}
         </View>
       ) : null}
     </View>

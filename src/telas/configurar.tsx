@@ -14,7 +14,7 @@ import type { ItemId, MomentoRotina, Pessoa } from '../core/tipos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { fixarWidget, podeFixar } from '../nativo/widget';
 import { Aviso } from '../ui/aviso';
-import { Bloco, Botao, Caixa, Escolha, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Bloco, Botao, Caixa, Escolha, NO_NAVEGADOR, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Icone } from '../ui/icones';
 import { useLoja } from '../ui/loja';
 import { useRascunho } from '../ui/rascunho';
@@ -136,7 +136,7 @@ export function Configurar() {
           ))}
           <T tipo="pequeno">{CONFIGURAR.horarios}</T>
           {podeFixar || config.previa ? <Escolha quadrado marcado={widget} texto={CONFIGURAR.widget} onPress={() => setWidget(!widget)} /> : null}
-          {widget ? <T tipo="pequeno">{WIDGET.explica}{config.previa ? ' Na prévia, isso é só para ver.' : ''}</T> : null}
+          {widget ? <T tipo="pequeno">{WIDGET.explica}{NO_NAVEGADOR ? ' Na prévia, isso é só para ver.' : ''}</T> : null}
         </>
       ) : null}
     </>

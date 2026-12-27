@@ -7,7 +7,7 @@ import { config } from '../core/config';
 import { diasDaPergunta, type ComData } from '../core/juntos';
 import { agendar, pedirPermissao } from '../nativo/avisos';
 import { Aviso, useFechados } from './aviso';
-import { Bloco, Botao, Escolha, T } from './base';
+import { Bloco, Botao, Escolha, NO_NAVEGADOR, T } from './base';
 import { useLoja } from './loja';
 import { cor } from './tema';
 
@@ -91,7 +91,7 @@ export function AvisosDeJuntos({ tipo }: { tipo: ComData }) {
           <Botao jeito="contorno" texto="Criar minha conta" onPress={() => nav.navigate('Login', { volta: true })} />
         </>
       )}
-      <T tipo="pequeno">{N.so} {N.onde}{config.previa ? ` ${N.previa}` : ''}</T>
+      <T tipo="pequeno">{N.so} {N.onde}{NO_NAVEGADOR ? ` ${N.previa}` : ''}</T>
     </Aviso>
   );
 }

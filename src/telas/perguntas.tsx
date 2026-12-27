@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Platform, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { StackActions, useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { DADOS } from '../content/dados';
 import { ESCOLHER } from '../content/gratis';
@@ -12,7 +12,7 @@ import { acessoAo, faltaDoPar, noGratis, oQueAbre } from '../core/gratis';
 import { DIA, emRisco } from '../core/seguranca';
 import { config } from '../core/config';
 import type { Resposta } from '../core/tipos';
-import { Bloco, Botao, Campo, Escolha, Linha, T, Tela } from '../ui/base';
+import { Bloco, Botao, Campo, Escolha, Linha, NO_NAVEGADOR, T, Tela } from '../ui/base';
 import { TemaFechado } from '../ui/fechado';
 import { Exemplo } from '../ui/exemplo';
 import { useLoja } from '../ui/loja';
@@ -136,7 +136,7 @@ export function ListaContatos() {
   return (
     <View style={{ gap: 10 }}>
       <T tipo="pequeno">{AJUDA_LIMITE}</T>
-      {config.previa && Platform.OS === 'web' ? <T tipo="pequeno">Na prévia, tocar no número pode não abrir a ligação. No celular, abre.</T> : null}
+      {NO_NAVEGADOR ? <T tipo="pequeno">Na prévia, tocar no número pode não abrir a ligação. No celular, abre.</T> : null}
       {CONTATOS.map((c) => (
         <Toque sigiloso key={c.numero} accessibilityRole="link" accessibilityLabel={`Ligar para ${c.servico}, ${c.numero}`} onPress={() => Linking.openURL(`tel:${c.numero}`).catch(() => {})}>
           <Bloco style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>

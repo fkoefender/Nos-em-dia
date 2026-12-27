@@ -30,6 +30,7 @@ export const DATAS = {
   previa: 'Na prévia, o calendário é de exemplo.',
   achou: (n: number) => (n === 1 ? 'O app achou 1 data. Quer trazer?' : `O app achou ${n} datas. Marque as que quer trazer.`),
   marcarTodas: 'Marcar todas',
+  desmarcarTodas: 'Desmarcar todas',
   trazerMarcadas: (n: number) => (n ? `Trazer ${n === 1 ? '1 data' : `${n} datas`}` : 'Trazer as marcadas'),
   nada: 'O app não achou datas novas no calendário deste celular. Dá para adicionar à mão.',
   negou: 'O celular não liberou o calendário. Dá para adicionar à mão ou liberar nos ajustes do aparelho.',
