@@ -102,11 +102,9 @@ function Caminhos({ medicao }: { medicao: ReturnType<typeof medirCasal> }) {
           {mudaram.map((x) => (
             <View key={x.grupo} accessible accessibilityLabel={`${x.nome}. Antes de ${dataCurta(toque.em)}: ${NOME_NIVEL[x.antes!]}. Hoje: ${NOME_NIVEL[x.hoje!]}`} style={{ gap: 2 }}>
               <T tipo="forte">{x.nome}</T>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 5 }}>
-                <Barrinha passo={x.antes!} />
-                <T style={{ fontSize: 15 }}>Antes de {dataCurta(toque.em)}: {NOME_NIVEL[x.antes!]}</T>
-                <Barrinha passo={x.hoje!} />
-                <T tipo="forte" style={{ fontSize: 15 }}>Hoje: {NOME_NIVEL[x.hoje!]}</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 5, maxWidth: '100%' }}><Barrinha passo={x.antes!} /><T style={{ fontSize: 15, flexShrink: 1 }}>Antes de {dataCurta(toque.em)}: {NOME_NIVEL[x.antes!]}</T></View>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 5, maxWidth: '100%' }}><Barrinha passo={x.hoje!} /><T tipo="forte" style={{ fontSize: 15, flexShrink: 1 }}>Hoje: {NOME_NIVEL[x.hoje!]}</T></View>
               </View>
             </View>
           ))}

@@ -198,7 +198,7 @@ export const EXEMPLO = {
 
 /** O texto só cita a posição em que o tema está. Outra posição só aparece quando ele passou de uma para a outra. */
 /** A cor do quadro fala só do prazo. */
-export const PRAZO = { legenda: 'Dias sem atualizar o tema:', vale: 'O nível continua valendo.', recentes: (n: number, total: number, dias: number) => `${Math.round((n / total) * 100)}% recente: ${n} de ${total} temas têm um retrato dos últimos ${dias} dias.` };
+export const PRAZO = { legenda: 'Dias sem atualizar o tema:', vale: 'O nível continua valendo.', recentes: (n: number, total: number, dias: number) => `${Math.round((n / total) * 100)}% recente: ${n} de ${total} temas ${n === 1 ? 'tem' : 'têm'} um retrato dos últimos ${dias} dias.` };
 /** Ao refazer um tema: há perguntas sobre algo que não acontece toda semana, e repetir a resposta também é uma resposta. */
 export const MESMA_RESPOSTA = 'Se nada novo aconteceu desde a última vez, vale a mesma resposta.';
 export const PRIMEIRA_MEDICAO = 'Foi a primeira vez. O movimento aparece quando vocês refizerem o tema.';

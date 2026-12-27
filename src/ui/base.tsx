@@ -27,7 +27,7 @@ export function Tela({ children, fundo = cor.fundo, voltar, titulo, ajuda, rodap
     </View>
   );
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: fundo }} edges={EDGES}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: fundo }} edges={useContext(NaAba) ? LADOS : EDGES}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {topo}
         {rolar ? (
@@ -43,7 +43,10 @@ export function Tela({ children, fundo = cor.fundo, voltar, titulo, ajuda, rodap
   );
 }
 
-const EDGES = ['left', 'right', 'bottom'] as const;
+const LADOS = ['left', 'right'] as const;
+const EDGES = [...LADOS, 'bottom'] as const;
+/** Dentro das abas, quem já deixa livre a faixa de baixo do celular é a barra delas. */
+export const NaAba = createContext(false);
 
 type Tipo = 'grande' | 'titulo' | 'sub' | 'forte' | 'corpo' | 'pequeno';
 /** Sobre rosa forte ou coral, o texto pequeno escurece: na cor de sempre, o contraste fica abaixo do recomendado para leitura. */

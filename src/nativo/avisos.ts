@@ -81,7 +81,17 @@ export async function pedirPermissao(): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
-export async function agendar(e: Estado, q: Quem) {
+let pedidos = 0;
+let fila: Promise<unknown> = Promise.resolve();
+/** Um toque pode pedir a agenda por dois caminhos quase juntos. Um espera o outro, e só o último marca: ao mesmo tempo, cada notificação ficava marcada duas vezes. */
+export function agendar(e: Estado, q: Quem): Promise<void> {
+  const meu = ++pedidos;
+  const feito = fila.then(() => (meu === pedidos ? marcarTudo(e, q) : undefined));
+  fila = feito.catch(() => {});
+  return feito;
+}
+
+async function marcarTudo(e: Estado, q: Quem) {
   await Notifications.cancelAllScheduledNotificationsAsync();
   const p = e.pessoas[q];
   if (!p.avisos.ligados || p.saiu) return;

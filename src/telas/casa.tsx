@@ -19,7 +19,7 @@ import { temaParaRefazer } from '../core/relatorio';
 import { retratoFechado, semFesta } from '../core/descobertas';
 import { CHAMARIZ, DESFAZER, ESPERA, FALTA_CONFIRMAR, PRAZO, SEMANA_CONVITE, SOL_E_NUVEM } from '../content/textos';
 import { Aviso, useFechados } from '../ui/aviso';
-import { Bloco, Botao, Circulos, Nuvem, Sol, T, Tela } from '../ui/base';
+import { Bloco, Botao, Circulos, NaAba, Nuvem, Sol, T, Tela } from '../ui/base';
 import { Cadeado, Rasura, useAbre } from '../ui/fechado';
 import { useDeslizar } from '../ui/deslizar';
 import { useLoja } from '../ui/loja';
@@ -88,7 +88,7 @@ export function Casa() {
   return (
     <View style={{ flex: 1, backgroundColor: cor.fundo }}>
       <View {...deslizar} style={{ flex: 1, overflow: 'hidden' }}>
-        {lado ? <Entra key={`${aba}${volta}`} de={lado} style={{ flex: 1 }}>{tela}</Entra> : <View key={`${aba}${volta}`} style={{ flex: 1 }}>{tela}</View>}
+        <NaAba value>{lado ? <Entra key={`${aba}${volta}`} de={lado} style={{ flex: 1 }}>{tela}</Entra> : <View key={`${aba}${volta}`} style={{ flex: 1 }}>{tela}</View>}</NaAba>
       </View>
       <View style={{ borderTopWidth: 1, borderTopColor: cor.linha, paddingBottom: margem.bottom }}>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', width: '100%', maxWidth: LARGURA, alignSelf: 'center' }}>
