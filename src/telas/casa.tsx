@@ -330,7 +330,7 @@ function Inicio() {
 
       <FaixaDosDias convida={!primeiro} />
       <MeuSolENuvem />
-      {refazer && (refazer.dias > config.temaAtualizado.vermelho || !proximo) ? <Chamariz x={refazer} /> : null}
+      {refazer && !refazer.feita && (refazer.dias > config.temaAtualizado.vermelho || !proximo) ? <Chamariz x={refazer} /> : null}
       <View style={{ gap: 8 }}>
         <T tipo="titulo" style={{ marginTop: 12, marginBottom: 4 }}>Os 15 temas</T>
         {abre ? <T tipo="pequeno">{nomeDoPlano ? ESCOLHER.noPlano(passo?.escolher ?? 0, abre.total, nomeDoPlano, config.assinatura.planos.filter((x) => x.temas > abre.total).map((x) => x.nome), faltaDoPar(e, eu, agora)) : ESCOLHER.noInicio(passo?.escolher ?? 0, abre.total)}</T> : null}
@@ -386,11 +386,10 @@ function Inicio() {
   );
 }
 
-/** Uma faixa baixa, em cima dos 15 temas, que chama para eles pelo que pode ter mudado. Com tudo em dia, vira uma linha só. */
+/** Uma faixa baixa, em cima dos 15 temas, que chama para eles pelo que pode ter mudado. Com tudo em dia, vira uma linha só. Some para quem já respondeu: o quadro do tema já diz isso. */
 function Chamariz({ x }: { x: NonNullable<ReturnType<typeof temaParaRefazer>> }) {
   const nav = useNavigation();
   const { e, agora } = useLoja();
-  if (x.feita) return <T tipo="pequeno" style={{ marginTop: 12 }}>{CHAMARIZ.feita(x.nome)}</T>;
   if (!x.vale) return <T tipo="pequeno" style={{ marginTop: 12 }}>{CHAMARIZ.emDia(x.nome, dataCurta(x.em))}</T>;
   const branco = { color: cor.branco };
   const v = visaoDoGrupo(e, x.grupo, agora);

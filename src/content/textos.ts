@@ -470,7 +470,6 @@ export const LADOS = {
 export const CHAMARIZ = {
   titulo: (tema: string) => `Atualizar ${tema}`,
   texto: (dias: number, casal: boolean) => `${casal ? 'É o tema da vez, o mesmo para os dois' : 'É o tema há mais tempo sem atualizar'}: ${dias} dias. São 10 perguntas${casal ? ' para cada um' : ''}.`,
-  feita: (tema: string) => `Você já respondeu ${tema}, o tema da vez de vocês. O retrato muda quando os dois responderem.`,
   emDia: (tema: string, dia: string) => `Seus temas estão em dia. O próximo a atualizar é ${tema}, a partir de ${dia}.`,
 };
 
