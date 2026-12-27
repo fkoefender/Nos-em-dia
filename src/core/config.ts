@@ -71,8 +71,10 @@ export const CONFIG_PADRAO = {
     avisos: { pergunta: { hora: 19 }, marcar: { dias: [3, 6], hora: 20 }, fechar: { dias: [0], hora: 18 } },
   },
   /** A retrospectiva aparece depois destes dias de casal no app, no plano indicado. */
-  /** `telaMs`: quanto cada tela da retrospectiva fica antes de passar sozinha. `minimoDias`: vezes para dizer qual é o dia do casal. */
-  retrospectiva: { diasMinimos: 90, plano: 'completo', telaMs: 5000, minimoDias: 8 },
+  /** `minimoDias`: vezes para dizer qual é o dia do casal. */
+  retrospectiva: { diasMinimos: 90, plano: 'completo', minimoDias: 8 },
+  /** As telas curtas do Retrato e da Retrospectiva. `ms`: quanto cada uma fica antes de passar sozinha. `palpiteMs`: a do palpite, que também abre sozinha para quem não toca. `letraMs`: o tempo a mais por letra, nas que têm um texto de alguém para ler. `letras`: até que tamanho um texto entra nelas. Um maior não é cortado, porque cortar mudaria o que a pessoa disse: entra outro no lugar, e ele continua inteiro na página dele. */
+  telas: { ms: 4300, palpiteMs: 7000, letraMs: 32, letras: { resposta: 140, combinado: 110, sonho: 70 } },
   /** Dias juntos no Início. `passo`: de quantos em quantos dias a barra se completa. A cada vez que o app abre, ela espera `esperaMs`, sai do começo e anda um dia por vez até hoje. */
   diasJuntos: { passo: 7, msPorDia: 800, esperaMs: 500 },
   /** Tempo que a bolinha leva da última posição até a atual, a cada volta. */

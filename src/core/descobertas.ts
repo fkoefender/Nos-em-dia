@@ -84,6 +84,9 @@ export function seguidasEmAlinhados(medidas: Medida[]): { vezes: number; desde?:
  */
 export const temSurpresa = (q: Quem, g: number, em: number) => sorteador(semente(`${q}|${g}|${em}`))() < config.chanceDeSurpresa;
 
+/** A festa das telas curtas segue o mesmo sorteio, um por dia. Na prévia, sai sempre. */
+export const temFestaNasTelas = (e: Estado, q: Quem, agora: number) => !semFesta(e, q, agora) && (config.previa || temSurpresa(q, 0, Math.floor(agora / DIA)));
+
 /** Uma surpresa por medição, sem repetir as que estão abertas nos outros temas. */
 export function abrirSurpresa(p: Pessoa, g: number, em: number, acaso = Math.random()) {
   if (p.surpresas?.[g]?.em === em) return;

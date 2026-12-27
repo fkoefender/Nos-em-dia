@@ -86,7 +86,8 @@ export const REGRAS = {
   desenho: ['Cada risco é uma marca daquela pessoa na semana. O tamanho do risco varia só no desenho e não quer dizer nada.', 'O desenho dos dois aparece quando os dois fecham a semana.'],
   retro: [
     `Conta o que os dois fizeram ou dividiram: retratos, combinados, frases e o que abriram juntos. O tema é o que mais subiu de nível do primeiro retrato até hoje.`,
-    `O dia da semana só aparece com pelo menos ${config.retrospectiva.minimoDias} registros e sem empate.`,
+    `O dia da semana só aparece com pelo menos ${config.retrospectiva.minimoDias} registros e sem empate. Os dias juntos contam da data que os dois confirmaram.`,
+    'O palpite é só uma brincadeira: não fica guardado e não muda nada.',
   ],
   meusNumeros: ['Conta o que você terminou ou guardou desde que começou a usar o app. O que você apagou sai da conta.'],
   mudouTema: [
@@ -95,6 +96,10 @@ export const REGRAS = {
   ],
   solMeses: ['Cada coluna é um mês inteiro, dividida entre a parte do sol e a da nuvem. O número é a parte do sol.', `Depois de ${config.retencao.horarioMomentoDias} dias, cada dia passa a valer 1 marca, com o que mais teve nele.`],
   meusDias: ['Cada desenho é um tipo de coisa que você fez naquele dia. Se houver mais de dois tipos, aparece quantos faltam.'],
-  resumo: ['Os números são os mesmos do Retrato e da História. Lá, cada gráfico tem as suas regras.'],
+  resumo: [
+    'Os números são os mesmos do Retrato e da História. Lá, cada gráfico tem as suas regras.',
+    'O tema que mais se aproximou é o que mais subiu de nível desde o retrato anterior. No seu lado, o mais perto é o tema em que as suas respostas sobre o que você sente ficaram mais próximas.',
+    'O palpite é só uma brincadeira: não fica guardado e não muda nada.',
+  ],
 } as const satisfies Record<string, readonly string[]>;
 export type Regra = keyof typeof REGRAS;

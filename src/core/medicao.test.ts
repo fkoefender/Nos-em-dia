@@ -88,7 +88,7 @@ describe('medição de uma pessoa só', () => {
     responder(e, 'A', 11, 1, 1, T0);
     const m = medirPessoa(e.pessoas.A, 0)!;
     expect(m.temas.map((t) => [t.grupo, t.hoje])).toEqual([[8, 'sente_mais'], [11, 'perto']]);
-    expect(m.extremos).toEqual({ mais: 'Afeto e admiração', menos: 'Dinheiro' });
+    expect(m.extremos).toEqual({ mais: 'Afeto e admiração', menos: 'Dinheiro', empatam: [] });
     expect(m.foco.grupo).toBe(8);
     expect(m.faltam).toHaveLength(13);
     expect(JSON.stringify(m)).not.toMatch(/alinhados|afastando|sentir|distancia/);

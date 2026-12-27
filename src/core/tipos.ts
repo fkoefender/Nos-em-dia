@@ -118,6 +118,8 @@ export type Pessoa = {
   contagens?: Record<number, number>;
   /** O que os dois responderam e esta pessoa já abriu. */
   juntosAbertos?: string[];
+  /** O resultado de cada conjunto de telas curtas que a pessoa já assistiu, para o convite dizer "Novo" só quando há algo novo. Fica no aparelho. */
+  telasVistas?: Partial<Record<'nosso' | 'meu' | 'retro', number>>;
   /** Textos deixados pela metade, por tela. */
   rascunhos?: Record<string, { em: number; valor: unknown }>;
   lembretes: Lembrete[];

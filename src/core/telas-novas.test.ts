@@ -14,7 +14,8 @@ import { sonhosDoPar, suspenso } from './casal';
 import { fraseDiscreta, inicioDoDia } from './momentos';
 import { guardarRascunho, lerRascunho } from './rascunhos';
 import { montarRelatorio } from './relatorio';
-import { retrospectiva } from './retrospectiva';
+import { diaDe } from './inicioJuntos';
+import { lembrancaDosDois, retrospectiva } from './retrospectiva';
 import { DIA } from './seguranca';
 import type { Estado, Quem } from './tipos';
 import { minhasParaEnviar, visaoPara } from './visao';
@@ -284,5 +285,28 @@ describe('relatório em cartões e retrospectiva', () => {
     if (r.dia) expect(r.dia.vezes[r.dia.qual]).toBe(Math.max(...r.dia.vezes));
     if (r.tema) expect(PASSOS.indexOf(r.tema.para)).toBeGreaterThan(PASSOS.indexOf(r.tema.de));
     expect(retrospectiva(e, QUARTA + 380 * DIA, true)!.titulo).toBe('Um ano');
+    // Pelo nome, só o sonho que a pessoa dividiu. Os dias juntos, só com a data que os dois confirmaram.
+    expect(r.nomesDosSonhos).toEqual(['x']);
+    expect(r.nomesDosCombinados).toHaveLength(2);
+    e.pessoas.A.desejos[0].texto = 'x'.repeat(config.telas.letras.sonho + 1);
+    expect(retrospectiva(e, em)).toMatchObject({ sonhos: 1, nomesDosSonhos: [] });
+    delete e.casal.inicioJuntos;
+    expect(retrospectiva(e, em)!.juntos).toBeUndefined();
+    e.casal.inicioProposto = { dia: '2020-01-01', de: 'A', em };
+    expect(retrospectiva(e, em)!.juntos).toBeUndefined();
+    e.casal.inicioJuntos = diaDe(em - 100 * DIA);
+    expect(retrospectiva(e, em)!.juntos).toEqual({ dias: 100, desde: diaDe(em - 100 * DIA) });
+    if (r.dia) expect(r.dia.palpite).toContain(r.dia.qual);
+  });
+  it('a lembrança dos dois nunca mostra o que a pessoa ainda não abriu', () => {
+    const e = exemplo();
+    e.casal.juntos = [];
+    expect(lembrancaDosDois(e, 'A')).toEqual({});
+    const jogo = { id: 'jogo-1', tipo: 'jogo' as const, vez: 1, tema: 0, partes: { A: { em: 1, cartas: [0, 1, 0, 2, 1] }, B: { em: 2, cartas: [0, 1, 1, 2, 1] } } };
+    e.casal.juntos.push(jogo as never);
+    expect(lembrancaDosDois(e, 'A')).toEqual({});
+    e.pessoas.A.juntosAbertos = ['jogo-1:2'];
+    expect(lembrancaDosDois(e, 'A')).toEqual({ jogo: { iguais: 4, total: 5 } });
+    expect(lembrancaDosDois(e, 'B')).toEqual({});
   });
 });

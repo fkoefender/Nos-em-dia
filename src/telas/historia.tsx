@@ -269,6 +269,7 @@ export function Historia() {
         </>
       ) : (
         <>
+          <ConviteRetrospectiva />
           {/* A posição de agora fica no Relatório. Aqui fica o caminho desde o começo, para as duas abas não repetirem o mesmo painel. */}
           <T tipo="sub">O caminho de cada tema</T>
           {dias.length ? <Botao jeito="texto" style={{ alignSelf: 'flex-start', paddingHorizontal: 0, marginTop: -10 }} texto={DIAS_DO_CASAL.ver} onPress={ir} /> : null}
@@ -276,7 +277,6 @@ export function Historia() {
           <Caminhos medicao={medicao} />
           {dias.length ? <View ref={alvo} collapsable={false}><NossosDias dias={dias} temas={medicao?.temas ?? []} /></View> : null}
           <OQueCombinam />
-          <ConviteRetrospectiva />
           {medicao ? <MudouNaHistoria m={medicao} /> : null}
           <UmTempo />
           <LinhaDoTempo key="nossa" marcos={linha} nota="Combinados, frases e sonhos que vocês dividirem também entram aqui." />

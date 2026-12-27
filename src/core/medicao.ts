@@ -109,7 +109,7 @@ export type MedicaoMinha = {
   faltam: { grupo: number; nome: string }[];
   contagem: Record<Equilibrio, number>;
   /** Comparação da pessoa com ela mesma, só com dois temas ou mais. */
-  extremos: { mais: string; menos: string } | null;
+  extremos: { mais: string; menos: string; /** Outros temas tão perto quanto o primeiro. */ empatam?: string[] } | null;
   foco: { grupo: number; nome: string; hoje: Equilibrio; pergunta: string };
 };
 
@@ -140,7 +140,7 @@ export function medirPessoa(p: Pessoa, agora: number): MedicaoMinha | null {
     temas: [...temas].sort(porNome),
     faltam: TEMAS.filter((g) => !temas.some((t) => t.grupo === g.id)).map((g) => ({ grupo: g.id, nome: g.nome })),
     contagem: { sente_mais: contar('sente_mais'), perto: contar('perto'), pratica_mais: contar('pratica_mais') },
-    extremos: mais.sentir - menos.sentir > 0.001 ? { mais: mais.tema.nome, menos: menos.tema.nome } : null,
+    extremos: mais.sentir - menos.sentir > 0.001 ? { mais: mais.tema.nome, menos: menos.tema.nome, empatam: ordem.slice(1).filter((x) => mais.sentir - x.sentir < 0.001).map((x) => x.tema.nome) } : null,
     foco: { grupo: alvo.tema.grupo, nome: alvo.tema.nome, hoje: alvo.hoje, pergunta: perguntaParaVoce(p, alvo.tema.grupo, agora) },
   };
 }
