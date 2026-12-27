@@ -240,6 +240,19 @@ export function Papel({ texto, nomes, espera, embaixo }: { texto: string; /** Va
   );
 }
 
+/** Um papel com um coração por cima: dá para ver que há algo escrito, e não o quê. */
+export function Lacrado({ espera }: { espera: number }) {
+  const v = useLinha(520, espera, Easing.out(Easing.back(1.5)));
+  return (
+    <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignSelf: 'center', width: 250, opacity: v.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-180, 0] }) }, { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['-14deg', '-3deg'] }) }] }}>
+      <View style={{ backgroundColor: cor.branco, borderRadius: 26, paddingVertical: 30, paddingHorizontal: 26, gap: 16 }}>
+        {(['100%', '88%', '94%', '58%'] as const).map((l) => <View key={l} style={{ width: l, height: 13, borderRadius: 7, backgroundColor: cor.ceuClaro }} />)}
+      </View>
+      <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><Batendo t={76} tom={cor.coral} espera={espera + 380} /></View>
+    </Animated.View>
+  );
+}
+
 /** Os nomes caem um por cima do outro. O último fica à vista. */
 export function Pilha({ textos, espera, entre = 700 }: { textos: string[]; espera: number; entre?: number }) {
   const alto = 128;

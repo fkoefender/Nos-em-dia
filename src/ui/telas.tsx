@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { config } from '../core/config';
 import type { Passo } from '../core/tipos';
-import { FundoForte, T } from './base';
+import { Botao, FundoForte, T } from './base';
 import { Escuro, Festa, FundoVivo, Onda, Pulso, Respira, type Vida } from './efeitos';
 import { useNaTela } from './grafico';
 import { larguraDe, nomeEmLinhas } from './linhas';
@@ -68,6 +68,8 @@ export type TelaCurta = {
   corpo: ReactNode | ((palpite?: string) => ReactNode);
   /** Opções para tocar. Quem não toca vê a resposta do mesmo jeito, na tela seguinte. */
   palpite?: string[];
+  /** O que só a pessoa deve ler: a tela passa sem mostrar, e só o toque no botão descobre. `ms`: o tempo de ler, contado do toque. */
+  coberta?: { botao: string; aberta: ReactNode; ms: number };
 };
 
 const CORES_DO_PALPITE = [cor.sol, cor.ceu, cor.branco];
@@ -96,6 +98,7 @@ export function TelasCurtas({ titulo, telas, fim, festa, por }: { titulo: string
   const [leitor, setLeitor] = useState(false);
   const [segura, setSegura] = useState(false);
   const [palpite, setPalpite] = useState<string>();
+  const [abriu, setAbriu] = useState(false);
   const [v] = useState(() => new Animated.Value(0));
   const passou = useRef(0);
   const segurou = useRef(false);
@@ -115,7 +118,10 @@ export function TelasCurtas({ titulo, telas, fim, festa, por }: { titulo: string
   const t = telas[i];
   const ultima = i === telas.length - 1;
   const sozinha = mover && !leitor && !ultima;
-  const ms = t.ms ?? (t.palpite ? config.telas.palpiteMs : config.telas.ms);
+  const descoberta = abriu ? t.coberta : undefined;
+  const fechada = abriu ? undefined : t.coberta;
+  const comBotao = !!t.palpite || !!fechada;
+  const ms = descoberta?.ms ?? t.ms ?? (t.palpite ? config.telas.palpiteMs : config.telas.ms);
 
   const ir = (k: number) => {
     if (k < 0 || k >= telas.length) return;
@@ -123,12 +129,14 @@ export function TelasCurtas({ titulo, telas, fim, festa, por }: { titulo: string
     passou.current = 0;
     v.setValue(0);
     setSegura(false);
+    setAbriu(false);
     setAntes(telas[aqui.current].fundo);
     aqui.current = k;
     setI(k);
   };
   const irDepois = useRef(ir);
   useEffect(() => { irDepois.current = ir; });
+  const descobrir = () => { passou.current = 0; v.setValue(0); tique(); setAbriu(true); };
   const escolher = (x: string) => {
     setPalpite(x);
     clearTimeout(espera.current);
@@ -152,15 +160,17 @@ export function TelasCurtas({ titulo, telas, fim, festa, por }: { titulo: string
       onPressOut={() => { if (segurou.current) setSegura(false); segurou.current = false; }}
       style={{ width: largura }} />
   );
-  /** As áreas de toque. No palpite, ficam embaixo das opções; nas outras telas, por cima de tudo. */
+  /** As áreas de toque. Onde há botão, ficam embaixo dele; nas outras telas, por cima de tudo. */
   const areas = ultima ? null : <View key="areas" style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>{lado('Tela anterior', i - 1, '32%')}{lado('Próxima tela', i + 1, '68%')}</View>;
+  const conteudo = descoberta ? descoberta.aberta : typeof t.corpo === 'function' ? t.corpo(palpite) : t.corpo;
   const corpo = (
-    <View key={t.id} pointerEvents={t.palpite ? 'box-none' : ultima ? 'auto' : 'none'} style={[{ justifyContent: 'center' }, ultima ? { flexGrow: 1, paddingBottom: 12 } : { flex: 1, paddingBottom: 40 }]}>
+    <View key={abriu ? `${t.id}-aberta` : t.id} pointerEvents={comBotao ? 'box-none' : ultima ? 'auto' : 'none'} style={[{ justifyContent: 'center' }, ultima ? { flexGrow: 1, paddingBottom: 12 } : { flex: 1, paddingBottom: 40 }]}>
       <FundoForte fundo={t.fundo}>
-        <View pointerEvents={t.palpite ? 'none' : 'auto'} style={{ flexShrink: 1 }}>
-          {mover && !ultima ? <Respira ms={ms}>{typeof t.corpo === 'function' ? t.corpo(palpite) : t.corpo}</Respira> : typeof t.corpo === 'function' ? t.corpo(palpite) : t.corpo}
+        <View pointerEvents={comBotao ? 'none' : 'auto'} style={{ flexShrink: 1 }}>
+          {mover && !ultima ? <Respira ms={ms}>{conteudo}</Respira> : conteudo}
         </View>
         {t.palpite ? <Palpite opcoes={t.palpite} escolhido={palpite} escolher={escolher} /> : null}
+        {fechada ? <Entra de="baixo" espera={900} ms={350} style={{ marginTop: 26, alignSelf: 'center' }}><Botao sigiloso texto={fechada.botao} onPress={descobrir} /></Entra> : null}
       </FundoForte>
     </View>
   );
@@ -189,7 +199,7 @@ export function TelasCurtas({ titulo, telas, fim, festa, por }: { titulo: string
                 {corpo}
                 <View style={{ gap: 6, paddingBottom: 12 }}>{fim(() => ir(0))}</View>
               </ScrollView>
-            ) : t.palpite ? [areas, corpo] : [corpo, areas]}
+            ) : comBotao ? [areas, corpo] : [corpo, areas]}
             <Toque tipo="voltar" accessibilityRole="button" accessibilityLabel="Fechar" hitSlop={8} onPress={() => nav.goBack()} style={{ position: 'absolute', top: 18, right: 14, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
               <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M6 6l12 12M18 6L6 18" stroke={tom} strokeWidth={2.4} strokeLinecap="round" /></Svg>
             </Toque>

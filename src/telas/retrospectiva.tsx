@@ -121,7 +121,8 @@ export function Retrospectiva() {
   // O cartão ocupa o que sobra entre o alto e os botões. Em tela baixa, o convite para as outras telas dá o lugar a ele.
   const livre = a - top - bottom - (config.previa ? 46 : 0);
   const cabeOutra = !!proximas && livre >= 650;
-  const alto = Math.min(480, Math.max(250, livre - (cabeOutra ? 380 : 306)));
+  const comDias = !!r?.juntos?.dias;
+  const alto = Math.min(480, Math.max(250, livre - (cabeOutra ? 380 : 306) - (comDias ? 20 : 0)));
   const largo = alto * (L / H);
   const linhas = r ? ([r.juntos?.dias && DIAS.resumo(r.juntos.dias), r.semanas && RETRO.semanas(r.semanas), r.combinados && RETRO.combinados(r.combinados), r.sonhos && RETRO.sonhos(r.sonhos)].filter((x) => !!x) as string[]) : [];
   const cartao = r ? (
@@ -155,7 +156,7 @@ export function Retrospectiva() {
   return (
     <TelasCurtas titulo={RETRO.titulo} telas={montarDe(foto, eu, em, r, cartao)} festa={festa} por={<Chuva espera={500} />} fim={(deNovo) => (
       <>
-        <T tipo="pequeno" style={{ color: cor.tinta }}>{RETRO.aviso}</T>
+        <T tipo="pequeno" style={{ color: cor.tinta }}>{comDias ? `${RETRO.aviso} ${RETRO.avisoDias}` : RETRO.aviso}</T>
         {aviso ? <T tipo="forte">{aviso}</T> : null}
         {config.previa && planoDoCasal(e, agora)?.plano !== config.retrospectiva.plano ? <T tipo="pequeno" style={{ color: cor.tinta }}>Só na prévia: no app, a retrospectiva vem com o plano Completo, depois de 3 meses.</T> : null}
         <Botao texto="Compartilhar" onPress={() => void enviarDesenho(desenho.current, 'nos-em-dia.png', { width: L * 3, height: H * 3 }).then(setAviso)} />

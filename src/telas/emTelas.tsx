@@ -14,7 +14,7 @@ import { DIA } from '../core/seguranca';
 import { marcaDe, marcarTelas, telasASeguir, telasNovas, type Telas } from '../core/telasCurtas';
 import type { Estado, Quem } from '../core/tipos';
 import { Botao, T, Tela } from '../ui/base';
-import { Aproximou, Chegada, Colunas, Conversa, EuNoCentro, lerMs, NaRoda, Papel, PAROU, Pergunta, TemaNaRoleta, Titulo } from '../ui/cenas';
+import { Aproximou, Chegada, Colunas, Conversa, EuNoCentro, Lacrado, lerMs, NaRoda, Papel, PAROU, Pergunta, TemaNaRoleta, Titulo } from '../ui/cenas';
 import { Balao, Batendo, Chuva, Estouro, Etiqueta, Palavras, Soco } from '../ui/efeitos';
 import { useLoja } from '../ui/loja';
 import { Entra } from '../ui/prazer';
@@ -137,12 +137,17 @@ function soMeu(r: ResumoMeu, agora: number, nome: string): TelaCurta[] {
         <Palavras meio texto={r.andou} espera={1900} tam={36} />
       </View>
     ) } satisfies TelaCurta] : []),
-    ...(r.escrito ? [{ id: 'escrito', fundo: cor.solClaro, vida: ['bolhas', cor.sol], ms: lerMs(3300, letraMs, r.escrito.texto), corpo: (
+    ...(r.escrito ? [{ id: 'escrito', fundo: cor.solClaro, vida: ['bolhas', cor.sol], ms: 5600, corpo: (
+      <View style={{ gap: 26 }}>
+        <Titulo t={t.escreveu(dataCurta(r.escrito.em))} tam={28} />
+        <Lacrado espera={350} />
+      </View>
+    ), coberta: { botao: t.verEscrito, ms: lerMs(3300, letraMs, r.escrito.texto), aberta: (
       <View style={{ gap: 24 }}>
         <Titulo t={t.escrito} />
-        <Papel texto={`“${r.escrito.texto}”`} nomes={[]} espera={500} embaixo={dataCurta(r.escrito.em)} />
+        <Papel texto={`“${r.escrito.texto}”`} nomes={[]} espera={150} embaixo={dataCurta(r.escrito.em)} />
       </View>
-    ) } satisfies TelaCurta] : []),
+    ) } } satisfies TelaCurta] : []),
     { id: 'fim', fundo: cor.ceu, vida: ['raios', cor.ceuClaro], corpo: <Pergunta rotulo={t.fim} texto={r.pergunta?.texto ?? t.semPergunta} tema={r.pergunta?.nome} /> },
   ];
 }

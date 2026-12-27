@@ -737,6 +737,8 @@ export const ANO = {
 export const RETRO = {
   titulo: 'Retrospectiva de vocês',
   aviso: 'Só este cartão pode sair daqui, e só se você tocar em Compartilhar. Ele não leva tema, nível nem nome.',
+  /** Junto do aviso, quando o cartão tem a linha dos dias: pelo número, dá para chegar à data. */
+  avisoDias: 'Leva há quantos dias vocês estão juntos.',
   assistir: (n: number) => `Assistir, ${n} telas curtas`,
   adivinhe: 'Adivinhe o dia em que vocês mais aparecem por aqui',
   deNovo: 'Ver de novo',
@@ -800,6 +802,9 @@ export const EM_TELAS = {
     comparadas: (n: number, total: number) => `${n} de ${total} que dá para comparar`,
     andou: 'O que você sente passou a aparecer no que você faz',
     lados: ['Sente', 'Demonstra'] as [string, string],
+    /** A tela passa coberta: outra pessoa pode estar olhando o mesmo celular. */
+    escreveu: (data: string) => `Você escreveu algo bom em ${data}`,
+    verEscrito: 'Ver o que escrevi',
     escrito: 'O que foi bom, nas suas palavras',
     fim: 'E agora, uma pergunta para você',
     semPergunta: 'O que você quer olhar primeiro?',
