@@ -32,8 +32,12 @@
       android:textStyle="bold" />
 
     <TextView
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
+      android:layout_width="match_parent"
+      android:layout_height="24dp"
+      android:autoSizeMaxTextSize="14sp"
+      android:autoSizeMinTextSize="8sp"
+      android:autoSizeTextType="uniform"
+      android:gravity="center"
       android:maxLines="1"
       android:text="@string/widget_dias_varios"
       android:textColor="@color/widget_tinta"

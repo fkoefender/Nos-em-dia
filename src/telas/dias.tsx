@@ -173,7 +173,7 @@ export function FaixaDosDias({ convida }: { /** Falso enquanto há coisa mais im
   const nav = useNavigation();
   const { e, eu, p, agora, agir } = useLoja();
   const { fechou, fechar } = useFechados();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const trocou = useRef(0);
   if (!e.casal.ativo || suspenso(e)) return null;
   const { inicioJuntos: dia, inicioProposto: x } = e.casal;
@@ -210,12 +210,14 @@ export function FaixaDosDias({ convida }: { /** Falso enquanto há coisa mais im
   const letra = aperta ? 14 : 16;
   const primeiro = !n && formato === 'dias';
   // O número encolhe só o que precisa para a linha caber: em minutos, ele passa de um milhão. Se nem assim couber, saem as alianças.
-  const sobra = Math.min(width, LARGURA) - 121 - letra * 0.53 * (DIAS.unidade(n, formato).length + (primeiro ? DIAS.primeiro : DIAS.juntos).length);
+  const sobra = Math.min(width, LARGURA) - 121 - letra * fontScale * 0.53 * (DIAS.unidade(n, formato).length + (primeiro ? DIAS.primeiro : DIAS.juntos).length);
   const alianca = aperta ? 32 : 38;
-  const cabe = (x: number) => Math.min(aperta ? 26 : 29, x / (DIAS.numero(n, formato).length * 0.56));
+  const cabe = (x: number) => Math.min(aperta ? 26 : 29, x / (DIAS.numero(n, formato).length * 0.56 * Math.min(fontScale, 1.2)));
   const comAneis = cabe(sobra - alianca - 9) >= 17;
   const tam = Math.max(17, cabe(comAneis ? sobra - alianca - 9 : sobra));
   const mini = { fontSize: 12, lineHeight: 17 };
+  // Com a letra grande do celular, a barra desce para a linha dela, e a data e o próximo número ficam lado a lado.
+  const letraGrande = fontScale > 1.1;
   const palavra = (t: string) => <Enfeite><T tipo="forte" style={{ fontSize: letra }}>{t}</T></Enfeite>;
   return (
     <View style={{ backgroundColor: cor.ceuClaro, borderRadius: 20 }}>
@@ -232,8 +234,9 @@ export function FaixaDosDias({ convida }: { /** Falso enquanto há coisa mais im
         </View>
         <Enfeite style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 9 }}>
           <T tipo="pequeno" style={barra ? mini : undefined}>{embaixo}</T>
-          {barra ? <AteOProximo dia={dia} formato={formato} /> : null}
-          {barra ? <T tipo="pequeno" style={mini}><T tipo="forte" style={{ fontSize: 13, lineHeight: 17 }}>{DIAS.numero(alvo, formato)}</T>{` ${formato === 'minutos' || (aperta && formato === 'horas') ? DIAS.unidade(alvo, formato) : DIAS.embaixo(alvo, formato)}`}</T> : null}
+          {barra && !letraGrande ? <AteOProximo dia={dia} formato={formato} /> : null}
+          {barra ? <T tipo="pequeno" style={[mini, { marginLeft: 'auto' }]}><T tipo="forte" style={{ fontSize: 13, lineHeight: 17 }}>{DIAS.numero(alvo, formato)}</T>{` ${formato === 'minutos' || (aperta && formato === 'horas') ? DIAS.unidade(alvo, formato) : DIAS.embaixo(alvo, formato)}`}</T> : null}
+          {barra && letraGrande ? <View style={{ width: '100%', flexDirection: 'row' }}><AteOProximo dia={dia} formato={formato} /></View> : null}
         </Enfeite>
       </View>
     </View>
