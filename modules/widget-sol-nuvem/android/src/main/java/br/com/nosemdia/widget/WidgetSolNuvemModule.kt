@@ -29,7 +29,7 @@ class WidgetSolNuvemModule : Module() {
 
     AsyncFunction("fixar") { fixar(SolNuvemWidget.componente(contexto)) }
 
-    AsyncFunction("configurarDias") { dia: String -> DiasJuntosWidget.configurar(contexto, dia) }
+    AsyncFunction("configurarDias") { dia: String, emMeses: Boolean -> DiasJuntosWidget.configurar(contexto, dia, emMeses) }
 
     AsyncFunction("fixarDias") { fixar(DiasJuntosWidget.componente(contexto)) }
   }

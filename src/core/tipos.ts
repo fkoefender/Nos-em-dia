@@ -1,5 +1,5 @@
 import type { Casamento } from './casamento';
-import type { Dia } from './inicioJuntos';
+import type { Dia, Formato } from './inicioJuntos';
 import type { MomentoRevisto } from './olhar';
 
 export type Quem = 'A' | 'B';
@@ -141,6 +141,8 @@ export type Pessoa = {
   uniaoRespondida?: true;
   /** Falso quando a pessoa não quer o próprio sol e nuvem no Início. */
   solNoInicio?: boolean;
+  /** Como a pessoa vê Dias juntos: em dias, meses, horas ou minutos. Fica no aparelho, e cada um tem a sua. */
+  formatoDosDias?: Formato;
   /** De quem pagou. O par usa o mesmo plano. */
   assinatura?: Assinatura;
   /** Hora da primeira cópia do link do convite. Só quem copiou vê. Não recomeça. */

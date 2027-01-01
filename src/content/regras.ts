@@ -47,6 +47,12 @@ export const REGRAS = {
     'Cada desenho é um tipo de coisa que vocês fizeram naquele dia. Se houver mais de dois tipos, aparece quantos faltam.',
     'Nos dias com retrato, a conta é a quantidade de temas em Alinhados entre os que já tinham nível até ali.',
   ],
+  juntos: [
+    'A conta começa na data que os dois confirmaram. Cada dia do calendário vale 1.',
+    'Cada mês se completa no mesmo dia do começo. Nos meses sem esse dia, vale o último.',
+    'Horas e minutos contam da meia-noite do primeiro dia, porque o app só sabe a data.',
+    `No Início, a barra vai de ${config.diasJuntos.passo} em ${config.diasJuntos.passo} dias. Em meses, horas e minutos, ela vai até o próximo número.`,
+  ],
   historia: ['Compara o primeiro nível de cada tema no período com os seguintes. Um tema conta uma vez só, mesmo que tenha mudado mais de uma. O percentual é a parte dos temas que mudou.'],
   sentir: [
     'Cada tema tem 5 perguntas sobre o que você sente e 5 sobre o que você faz. Cada parte vira uma média, de 0% a 100%.',

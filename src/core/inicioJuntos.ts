@@ -59,6 +59,52 @@ export function proximaConta(n: number): { alvo: number; andou: number; faltam: 
   return { alvo, andou: n % passo, faltam: alvo - n };
 }
 
+/** Em que medida a pessoa vê o tempo dos dois. Cada um escolhe a sua, e a escolha fica no aparelho. */
+export const FORMATOS = ['dias', 'meses', 'horas', 'minutos'] as const;
+export type Formato = (typeof FORMATOS)[number];
+export const proximoFormato = (f: Formato): Formato => FORMATOS[(FORMATOS.indexOf(f) + 1) % FORMATOS.length];
+
+/** `n`: o número de agora. `alvo`: o próximo que a barra espera. `andou` de `passo`: quanto da barra já passou, com fração em horas e minutos, que andam ao vivo. */
+export type Tempo = { n: number; alvo: number; andou: number; passo: number };
+const HORAS_DO_DIA = 24;
+const SESSENTA = 60;
+
+/**
+ * O tempo dos dois em um formato. O app só sabe a data: horas e minutos contam da meia-noite do primeiro dia, pelo relógio do celular,
+ * e por isso batem sempre com os dias, mesmo quando muda o horário de verão.
+ */
+export function tempoJuntos(dia: Dia, formato: Formato, agora: number): Tempo {
+  const dias = diasJuntos(dia, agora);
+  if (formato === 'dias') {
+    const { alvo, andou } = proximaConta(dias);
+    return { n: dias, alvo, andou, passo: config.diasJuntos.passo };
+  }
+  if (formato === 'meses') {
+    const hoje = diaDe(agora);
+    let n = Math.max(0, (Number(hoje.slice(0, 4)) - Number(dia.slice(0, 4))) * MESES_DO_ANO + Number(hoje.slice(5, 7)) - Number(dia.slice(5, 7)));
+    if (n && numero(somarMeses(dia, n)) > numero(hoje)) n--;
+    const [de, ate] = [n, n + 1].map((x) => numero(somarMeses(dia, x)));
+    return { n, alvo: n + 1, andou: Math.max(0, numero(hoje) - de), passo: ate - de };
+  }
+  const d = new Date(agora);
+  const horas = dias * HORAS_DO_DIA + d.getHours();
+  const segundos = d.getSeconds() + d.getMilliseconds() / 1000;
+  if (formato === 'horas') return { n: horas, alvo: horas + 1, andou: d.getMinutes() + segundos / SESSENTA, passo: SESSENTA };
+  const n = horas * SESSENTA + d.getMinutes();
+  return { n, alvo: n + 1, andou: segundos, passo: SESSENTA };
+}
+
+export type Pedaco = [n: number, de: Formato | 'segundos'];
+/** O que sobra do número cheio, do maior para o menor: em meses, os dias, as horas e os minutos que já passaram do último. */
+export function alemDe(dia: Dia, formato: Formato, agora: number): Pedaco[] {
+  const d = new Date(agora);
+  if (formato === 'minutos') return [[d.getSeconds(), 'segundos']];
+  const l: Pedaco[] = [[d.getMinutes(), 'minutos']];
+  if (formato !== 'horas') l.unshift([d.getHours(), 'horas']);
+  if (formato === 'meses') l.unshift([tempoJuntos(dia, 'meses', agora).andou, 'dias']);
+  return l;
+}
+
 export type DataEspecial = { tipo: 'anos' | 'dias'; n: number; dia: Dia; faltam: number };
 /** O próximo aniversário e a próxima conta redonda, na ordem em que chegam. No próprio dia, `faltam` é zero. */
 export function proximasDatas(dia: Dia, agora: number): DataEspecial[] {

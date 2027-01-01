@@ -1,5 +1,5 @@
 import { DIAS } from '../content/dias';
-import { diasJuntos } from '../core/inicioJuntos';
+import { tempoJuntos } from '../core/inicioJuntos';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -50,7 +50,8 @@ function useResumo(tipo: ComData) {
 function resumoDosDias(e: Estado, eu: Quem, agora: number): string {
   const { inicioJuntos: dia, inicioProposto: x } = e.casal;
   if (x && x.de !== eu) return DIAS.resumoConfirmar;
-  return dia ? DIAS.resumo(diasJuntos(dia, agora)) : x ? DIAS.resumoMarcada : '';
+  const formato = e.pessoas[eu].formatoDosDias;
+  return dia ? DIAS.resumo(tempoJuntos(dia, formato ?? 'dias', agora).n, formato) : x ? DIAS.resumoMarcada : '';
 }
 
 const DO_CASAL: ItemId[] = ['combinados', 'jogo', 'pergunta', 'cartao', 'dias', 'importantes', 'sonhos', 'olhar'];

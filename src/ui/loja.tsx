@@ -64,11 +64,16 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
   const [voltas, setVoltas] = useState(0);
   const [falhou, setFalhou] = useState<string | null>(null);
   const [tentativa, setTentativa] = useState(0);
-  // As telas mostram horários: sem isto, um app parado aberto ficaria com a hora de quando foi tocado.
+  // As telas mostram horários: sem isto, um app parado aberto ficaria com a hora de quando foi tocado. Bate no começo e no meio de cada minuto, para quem conta minutos ver o número virar na hora certa.
   const [, bater] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => bater((n) => n + 1), 30_000);
-    return () => clearInterval(t);
+    let t: ReturnType<typeof setTimeout>;
+    const marcar = () => {
+      const passou = (Date.now() + (atual.current?.relogio ?? 0)) % 30_000;
+      t = setTimeout(() => { bater((n) => n + 1); marcar(); }, 30_000 - passou + 20);
+    };
+    marcar();
+    return () => clearTimeout(t);
   }, []);
 
   const valor = useMemo(() => {
@@ -238,7 +243,9 @@ export function ProvedorLoja({ children }: { children: ReactNode }) {
 
   // Fica igual com o resultado fora do ar, para o widget não contar nada sobre ele.
   const inicio = e?.casal.ativo ? e.casal.inicioJuntos : undefined;
-  useEffect(() => void (dono && configurarDias(inicio).catch(() => {})), [dono, inicio]);
+  // O widget só vira de tempos em tempos: ele acompanha dias e meses. Horas e minutos ficariam atrasados nele.
+  const emMeses = !!dono && e.pessoas[dono].formatoDosDias === 'meses';
+  useEffect(() => void (dono && configurarDias(inicio, emMeses).catch(() => {})), [dono, inicio, emMeses]);
 
   // O aceite do par pode chegar pelo servidor: o horário do combinado passa a valer na hora, e sai quando ele acaba.
   const doCombinado = dono ? A.lembretesVisiveis(e, dono).filter((l) => l.origem === 'tarefa' && !l.feito && !l.semAviso).map((l) => `${l.id} ${l.quando}`).join() : '';
